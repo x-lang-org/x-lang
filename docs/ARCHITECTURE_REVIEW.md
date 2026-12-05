@@ -37,9 +37,10 @@ X 已经是一个**能端到端工作**的编译器：词法 → 语法 → 类�
 | 性能基线 | `tests/benchmarks_game/bench.py`（scaled，best-of-N，**先校验输出与 C 逐字节一致再计时**） |
 
 > 绝对值受机器负载/时段影响，判定一律使用同一轮内的比值。用 `bench.py` 复测：
-> Zig **8/10** 达到 ≤1.5× C（fannkuch-redux 已由 2.35× 降至约 1.4×，spectral-norm 由 1.27× 降至约 1.0×）；
+> Zig **9/10** 达到 ≤1.5× C（fannkuch-redux 已由 2.35× 降至约 1.4×，spectral-norm 由 1.27× 降至约 1.1×）；
 > Native 仍为 **3/10**（寄存器分配与表达式级内联尚未实现，见 §P2）。
-> k-nucleotide（约 2.5×）与 fannkuch 是 Zig 侧残余差距，原因见 R1 的「剩余后果」。
+> 唯一超出的是 k-nucleotide（约 3.3×）：`Map` 的 `get`/`put` 每次查找分配 `*Option` 与装箱值，
+> 属 R1 的「剩余后果」，需要类型化 Map 值存储才能收敛。
 > 该脚本取代了此前不存在且被 gitignore 的 `test_output/cross_bench/bench.py`。
 
 ---
