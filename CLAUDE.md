@@ -26,7 +26,7 @@ This project uses **Cargo** (Rust package manager). Buck2 is not used.
 
 ### Zig Compiler Dependency
 
-The Zig backend requires Zig 0.16.0 (the currently supported/tested version) installed and in PATH. Zig is used to generate native and Wasm code, and includes LLVM backend out of the box, so the Zig backend doesn't require a separate LLVM installation. The generated code targets the Zig 0.16 standard-library API (e.g. lowercase `@typeInfo` tags like `.pointer`, `std.net.Server`); older Zig releases are no longer supported.
+The Zig backend requires Zig 0.16.0 or newer (tested with 0.17.1) installed and in PATH. Zig is used to generate native and Wasm code, and includes LLVM backend out of the box, so the Zig backend doesn't require a separate LLVM installation. The generated code targets the Zig 0.16+ standard-library API (e.g. lowercase `@typeInfo` tags like `.pointer`, `std.net.Server`). `x compile` optimizes with `ReleaseFast` by default; pass `--debug` for an unoptimized build.
 
 Download Zig: https://ziglang.org/download/
 

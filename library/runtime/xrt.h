@@ -27,6 +27,27 @@ typedef enum {
 
 typedef struct XValue XValue;
 
+/* boxed value / list layout shared with codegen (native inlines these). */
+#define XRT_VALUE_SIZE 16
+#define XRT_VALUE_PAYLOAD 8
+#define XRT_LIST_DATA 0
+#define XRT_LIST_LEN 8
+#define XRT_LIST_CAP 16
+#define XRT_LIST_KIND 24
+#define XRT_TYPED_SLOT 8
+
+/* Per-list element kind. DYN keeps boxed 16-byte XValues; every other kind
+ * stores raw 8-byte slots. Typed access on a DYN (or cross-kind) list falls
+ * back to boxed conversion, so the static element type is never trusted for
+ * storage without a runtime kind check. */
+typedef enum {
+    XK_DYN = 0,
+    XK_INT = 1,
+    XK_FLOAT = 2,
+    XK_STR = 3,
+    XK_PTR = 4,
+} XKind;
+
 /* Boxing constructors. Booleans/chars are passed as i64 from codegen. */
 XValue *x_from_int(long long v);
 XValue *x_from_double(double v);
@@ -35,12 +56,33 @@ XValue *x_from_char(long long v);
 XValue *x_from_str(const char *s);
 XValue *x_from_ptr(void *p);
 
-/* Lists (heterogeneous, boxed values). */
+/* Bump allocation for compiler-generated objects (classes/enums/closures).
+ * Objects are never freed individually (Perceus release is a no-op), so a
+ * monotonic arena is functionally equivalent to malloc and far cheaper. */
+void *x_alloc_bytes(size_t n);
+
+/* Lists. `x_list_new` creates a dynamic (boxed) list; `x_list_new_kind`
+ * creates one with 8-byte typed slots. */
 XValue *x_list_new(void);
+XValue *x_list_new_kind(long long kind);
 void x_list_push(XValue *list, XValue *item);
 XValue *x_list_get(XValue *list, long long index);
+/* Fused read+unbox (codegen fast path for `xs[i]` in numeric expressions). */
+double x_list_get_double(XValue *list, long long index);
+long long x_list_get_int(XValue *list, long long index);
+char *x_list_get_str(XValue *list, long long index);
+long long x_list_get_ptr(XValue *list, long long index);
 void x_list_set(XValue *list, long long index, XValue *item);
+void x_list_set_int(XValue *list, long long index, long long value);
+void x_list_set_double(XValue *list, long long index, double value);
+void x_list_set_str(XValue *list, long long index, const char *value);
+void x_list_set_ptr(XValue *list, long long index, long long value);
+void x_list_push_int(XValue *list, long long value);
+void x_list_push_double(XValue *list, double value);
+void x_list_push_str(XValue *list, const char *value);
+void x_list_push_ptr(XValue *list, long long value);
 long long x_list_len(XValue *list);
+long long x_str_char_at(const char *s, long long index);
 
 /* Maps (insertion-ordered, boxed keys/values). */
 XValue *x_map_new(void);
@@ -69,9 +111,36 @@ char *x_fmt_value(XValue *v);
 char *x_to_str(XValue *v);
 char *x_str_concat(const char *a, const char *b);
 
+/* Adopt a raw char* as an X string (identity; used by FFI shims). */
+char *x_ptr_to_str(void *p);
+
+/* String builder (loop `s = s + rhs` accumulation).
+ * x_sb_finish returns the NUL-terminated buffer; the builder and its data
+ * are never freed (values are leaked in this runtime). */
+void *x_sb_new(void);
+void *x_sb_from(const char *s);
+void x_sb_append(void *builder, const char *s);
+char *x_sb_finish(void *builder);
+void x_sb_reset(void *builder);
+long long x_sb_len(void *builder);
+char *x_sb_snapshot(void *builder);
+void x_sb_set(void *builder, const char *s);
+
+/* Substring with the same semantics as the interpreter's builtin: indices
+ * are clamped against the byte length; an invalid range yields "". */
+char *x_substring(const char *s, long long start, long long end);
+
+/* FNV-1a hash of a NUL-terminated string, returned as a signed 64-bit value
+ * (callers mask the low bits to index hash tables). */
+long long x_string_hash(const char *s);
+
 /* Printing. */
 void x_print(XValue *v);        /* value + newline */
 void x_print_inline(XValue *v); /* value, no newline */
 void x_print_newline(void);
+
+/* Perceus ownership hooks (no-ops until freeing is implemented). */
+void x_perceus_retain(void *p);
+void x_perceus_release(void *p);
 
 #endif /* X_RUNTIME_XRT_H */

@@ -110,9 +110,12 @@ enum Commands {
         /// 仅生成目标文件，不链接
         #[arg(long)]
         no_link: bool,
-        /// 使用 release 优化构建
+        /// 使用 release 优化构建（默认开启；保留以兼容旧脚本）
         #[arg(long)]
         release: bool,
+        /// 生成未优化的调试版本（关闭默认的 ReleaseFast 优化）
+        #[arg(long)]
+        debug: bool,
         /// 构建目标平台 (native, wasm32-wasi)
         #[arg(long)]
         target: Option<String>,
@@ -626,13 +629,16 @@ fn dispatch(cli: Cli) -> Result<(), String> {
             emit,
             no_link,
             release,
+            debug,
             target,
         } => commands::compile::exec(
             &file,
             output.as_deref(),
             emit.as_deref(),
             no_link,
-            release,
+            // Optimize by default: an unoptimized build of a numeric loop is
+            // ~20x slower, which users read as "the language is slow".
+            release || !debug,
             target.as_deref(),
         ),
 

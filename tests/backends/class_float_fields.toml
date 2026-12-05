@@ -1,0 +1,44 @@
+# 后端测试 - 类浮点字段
+name = "backend_class_float_fields"
+description = "类方法内 this.field 的静态类型（浮点字段参与运算/打印）与布尔装箱"
+category = "backends/class"
+
+source = """
+class Point {
+    private let x: float
+    private let y: float
+
+    public new(x: float, y: float) {
+        this.x = x
+        this.y = y
+    }
+
+    public function getX() -> float = this.x
+    public function sum() -> float = this.x + this.y
+    public function scaled(k: float) -> float = this.x * k
+    public function isOrigin() -> boolean = this.x == 0.0
+}
+
+let p = Point(3.0, 4.0)
+println(p.getX())
+println(p.sum())
+println(p.scaled(2.0))
+println("P(" + p.getX() + ", " + p.sum() + ")")
+println(p.isOrigin())
+println("bool=" + p.isOrigin())
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "3.0\n7.0\n6.0\nP(3.0, 7.0)\nfalse\nbool=false\n"
+
+# this.x 在方法体内必须解析为 float（而非整数位模式）；
+# 布尔值经 x_from_bool 装箱时需显式转换为 long long。
+[expect.backend.native.execute]
+output = "3.0\n7.0\n6.0\nP(3.0, 7.0)\nfalse\nbool=false\n"
+
+[expect.backend.zig.execute]
+output = "3.0\n7.0\n6.0\nP(3.0, 7.0)\nfalse\nbool=false\n"

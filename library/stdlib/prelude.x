@@ -29,6 +29,49 @@ export function abs(x: integer) -> integer {
     }
 }
 
+/// Smaller of two integers (`min(a, b)`).
+export function min(a: integer, b: integer) -> integer {
+    if a < b {
+        a
+    } else {
+        b
+    }
+}
+
+/// Larger of two integers (`max(a, b)`).
+export function max(a: integer, b: integer) -> integer {
+    if a > b {
+        a
+    } else {
+        b
+    }
+}
+
+/// Convert an integer to its decimal string representation.
+export function int_to_string(n: integer) -> string {
+    // i64::MIN cannot be negated; handle it explicitly to avoid overflow.
+    if n < -9223372036854775807 {
+        return "-9223372036854775808"
+    }
+    if n == 0 {
+        return "0"
+    }
+    let digits = "0123456789"
+    let mutable v = n
+    let mutable sign = ""
+    if v < 0 {
+        sign = "-"
+        v = 0 - v
+    }
+    let mutable out = ""
+    while v > 0 {
+        let d = v % 10
+        out = digits.substring(d, d + 1) + out
+        v = v / 10
+    }
+    return sign + out
+}
+
 export function println(message: string) -> unit {
     unsafe {
         let result = puts(message as *character);
@@ -78,16 +121,12 @@ export function array_push(xs: any, item: any) -> unit {
 }
 
 /// `s.substring(start, end)` → string_substring(s, start, end)
+external "c" function x_substring(s: string, start: integer, end: integer) -> string
+
 export function string_substring(s: string, start: integer, end: integer) -> string {
-    let mut i = start
-    let mut out = ""
-    while i < end {
-        if i >= 0 {
-            out = out ++ (s[i] as string)
-        }
-        i = i + 1
+    unsafe {
+        x_substring(s, start, end)
     }
-    out
 }
 
 /// `s.contains(sub)` → string_contains(s, sub)

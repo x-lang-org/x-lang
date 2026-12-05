@@ -24,13 +24,8 @@ fn get_value_at_key<'a>(doc: &'a toml_edit::DocumentMut, key: &str) -> Option<&'
     let parts: Vec<&str> = key.split('.').collect();
     let mut current: &toml_edit::Item = doc.as_item();
     for part in &parts {
-        match current.as_table_like() {
-            Some(tbl) => match tbl.get(part) {
-                Some(item) => current = item,
-                None => return None,
-            },
-            None => return None,
-        }
+        let tbl = current.as_table_like()?;
+        current = tbl.get(part)?;
     }
     Some(current)
 }

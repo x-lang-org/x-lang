@@ -2,7 +2,7 @@ use crate::ast::{
     spanned, BinaryOp, Block, CatchClause, ClassDecl, ClassMember, ClassModifiers, ConstructorDecl,
     Declaration, DoWhileStatement, Effect, EffectDecl, EnumDecl, EnumVariant, EnumVariantData,
     ExportDecl, Expression, ExpressionKind, ExternFunctionDecl, ForStatement, FunctionDecl,
-    IfStatement, ImplementDecl, ImportDecl, ImportSymbol, Literal, LayoutAttr, MatchCase,
+    IfStatement, ImplementDecl, ImportDecl, ImportSymbol, LayoutAttr, Literal, MatchCase,
     MatchStatement, MethodModifiers, ModuleDecl, Newtype, Parameter, Pattern, Program, RecordDecl,
     Statement, StatementKind, TraitDecl, TryStatement, Type, TypeAlias, TypeConstraint,
     TypeParameter, UnaryOp, UnsignedWidth, VariableDecl, Visibility, WaitType, WhileStatement,
@@ -268,12 +268,8 @@ impl XParser {
                                     v.is_constant = true;
                                     v
                                 }
-                                Token::Val => {
-                                    self.parse_variable(ti, false)?
-                                }
-                                Token::Var => {
-                                    self.parse_variable(ti, true)?
-                                }
+                                Token::Val => self.parse_variable(ti, false)?,
+                                Token::Var => self.parse_variable(ti, true)?,
                                 Token::Const => {
                                     let mut v = self.parse_variable(ti, false)?;
                                     v.is_constant = true;
@@ -287,7 +283,9 @@ impl XParser {
                             };
                             let name = match var.simple_name() {
                                 Some(n) => n.to_string(),
-                                None => return Err(self.err("期望导出变量有简单名称".to_string(), ti)),
+                                None => {
+                                    return Err(self.err("期望导出变量有简单名称".to_string(), ti))
+                                }
                             };
                             declarations.push(Declaration::Variable(var));
                             declarations.push(Declaration::Export(ExportDecl {
@@ -2755,19 +2753,43 @@ impl XParser {
                 match suffix.as_str() {
                     "u8" => {
                         let n: u8 = s.parse().map_err(|_| self.err("无效 u8 整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::UnsignedInteger(n as u64, UnsignedWidth::W8))))
+                        Ok(self.mk_expr(
+                            ti,
+                            ExpressionKind::Literal(Literal::UnsignedInteger(
+                                n as u64,
+                                UnsignedWidth::W8,
+                            )),
+                        ))
                     }
                     "u16" => {
                         let n: u16 = s.parse().map_err(|_| self.err("无效 u16 整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::UnsignedInteger(n as u64, UnsignedWidth::W16))))
+                        Ok(self.mk_expr(
+                            ti,
+                            ExpressionKind::Literal(Literal::UnsignedInteger(
+                                n as u64,
+                                UnsignedWidth::W16,
+                            )),
+                        ))
                     }
                     "u32" => {
                         let n: u32 = s.parse().map_err(|_| self.err("无效 u32 整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::UnsignedInteger(n as u64, UnsignedWidth::W32))))
+                        Ok(self.mk_expr(
+                            ti,
+                            ExpressionKind::Literal(Literal::UnsignedInteger(
+                                n as u64,
+                                UnsignedWidth::W32,
+                            )),
+                        ))
                     }
                     "u64" => {
                         let n: u64 = s.parse().map_err(|_| self.err("无效 u64 整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::UnsignedInteger(n, UnsignedWidth::W64))))
+                        Ok(self.mk_expr(
+                            ti,
+                            ExpressionKind::Literal(Literal::UnsignedInteger(
+                                n,
+                                UnsignedWidth::W64,
+                            )),
+                        ))
                     }
                     "i8" | "i16" | "i32" | "i64" | "i128" => {
                         // 有符号整数后缀，按 i64 处理
@@ -2777,7 +2799,13 @@ impl XParser {
                     "u128" => {
                         // u128 超出 i64 范围，暂按 u64 处理
                         let n: u64 = s.parse().map_err(|_| self.err("无效 u128 整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::UnsignedInteger(n, UnsignedWidth::W64))))
+                        Ok(self.mk_expr(
+                            ti,
+                            ExpressionKind::Literal(Literal::UnsignedInteger(
+                                n,
+                                UnsignedWidth::W64,
+                            )),
+                        ))
                     }
                     _ => Err(self.err(format!("未知的整数后缀: {}", suffix), ti)),
                 }
@@ -3095,34 +3123,34 @@ impl XParser {
                 // 2. 如果接下来是 }  → 不能区分空块和空字典，暂按字典处理（因为 x = {} 需要字典语义）
                 // 3. 如果接下来是标识符或字符串，再向后再看一个 token，如果是 : 或 => → 字典
                 // 4. 否则按字典尝试（解析失败就是语法错误）
-                let is_block = match ti.peek() {
+                let is_block = matches!(
+                    ti.peek(),
                     Some(Ok((Token::Let, _)))
-                    | Some(Ok((Token::Const, _)))
-                    | Some(Ok((Token::Var, _)))
-                    | Some(Ok((Token::Mut, _)))
-                    | Some(Ok((Token::If, _)))
-                    | Some(Ok((Token::While, _)))
-                    | Some(Ok((Token::For, _)))
-                    | Some(Ok((Token::Return, _)))
-                    | Some(Ok((Token::Break, _)))
-                    | Some(Ok((Token::Continue, _)))
-                    | Some(Ok((Token::Match, _)))
-                    | Some(Ok((Token::Given, _)))
-                    | Some(Ok((Token::New, _)))
-                    | Some(Ok((Token::Import, _)))
-                    | Some(Ok((Token::Export, _)))
-                    | Some(Ok((Token::Module, _)))
-                    | Some(Ok((Token::Use, _)))
-                    | Some(Ok((Token::Try, _)))
-                    | Some(Ok((Token::Catch, _)))
-                    | Some(Ok((Token::Finally, _)))
-                    | Some(Ok((Token::Await, _)))
-                    | Some(Ok((Token::When, _)))
-                    | Some(Ok((Token::Async, _)))
-                    | Some(Ok((Token::Atomic, _)))
-                    | Some(Ok((Token::Concurrently, _))) => true,
-                    _ => false,
-                };
+                        | Some(Ok((Token::Const, _)))
+                        | Some(Ok((Token::Var, _)))
+                        | Some(Ok((Token::Mut, _)))
+                        | Some(Ok((Token::If, _)))
+                        | Some(Ok((Token::While, _)))
+                        | Some(Ok((Token::For, _)))
+                        | Some(Ok((Token::Return, _)))
+                        | Some(Ok((Token::Break, _)))
+                        | Some(Ok((Token::Continue, _)))
+                        | Some(Ok((Token::Match, _)))
+                        | Some(Ok((Token::Given, _)))
+                        | Some(Ok((Token::New, _)))
+                        | Some(Ok((Token::Import, _)))
+                        | Some(Ok((Token::Export, _)))
+                        | Some(Ok((Token::Module, _)))
+                        | Some(Ok((Token::Use, _)))
+                        | Some(Ok((Token::Try, _)))
+                        | Some(Ok((Token::Catch, _)))
+                        | Some(Ok((Token::Finally, _)))
+                        | Some(Ok((Token::Await, _)))
+                        | Some(Ok((Token::When, _)))
+                        | Some(Ok((Token::Async, _)))
+                        | Some(Ok((Token::Atomic, _)))
+                        | Some(Ok((Token::Concurrently, _)))
+                );
                 if is_block {
                     let block = self.parse_block(ti)?;
                     return Ok(self.mk_expr(ti, ExpressionKind::Block(block)));
@@ -3821,7 +3849,7 @@ impl XParser {
                     self.expect_token(ti, "'-' 分隔符")?; // the '-' in 32-bit
                     self.expect_token(ti, "'bit'")?; // the 'bit' in 32-bit
                     self.expect_token(ti, "integer")?; // the final 'integer' keyword
-                    // 解析位宽
+                                                       // 解析位宽
                     let width = n.parse::<u32>().ok().and_then(|bits| match bits {
                         8 => Some(UnsignedWidth::W8),
                         16 => Some(UnsignedWidth::W16),
@@ -4925,53 +4953,6 @@ impl XParser {
             layout,
             span: self.current_span(ti),
         })
-    }
-
-    /// 解析内存布局属性
-    /// 支持: layout(packed), layout(c), layout(align(N))
-    fn parse_layout_attribute(&self, ti: &mut TokenIterator) -> Result<LayoutAttr, ParseError> {
-        // 检查是否有 layout 关键字
-        if !matches!(ti.peek(), Some(Ok((Token::Ident(ref name), _))) if name == "layout") {
-            return Ok(LayoutAttr::Default);
-        }
-
-        ti.next(); // 消费 layout
-
-        // 期望 (
-        match self.expect_token(ti, "(")? {
-            Token::LeftParen => {}
-            t => return Err(self.err(format!("期望 (，但得到 {:?}", t), ti)),
-        }
-
-        // 解析布局类型
-        let layout = match self.expect_token(ti, "布局类型")? {
-            Token::Ident(name) => match name.as_str() {
-                "packed" => LayoutAttr::Packed,
-                "c" | "C" => LayoutAttr::C,
-                "align" => {
-                    // 解析对齐字节数
-                    match self.expect_token(ti, "对齐字节数")? {
-                        Token::DecimalInt(n) => {
-                            match n.parse::<usize>() {
-                                Ok(align) => LayoutAttr::Align(align),
-                                Err(_) => return Err(self.err(format!("无效的对齐字节数: {}", n), ti)),
-                            }
-                        }
-                        t => return Err(self.err(format!("期望数字，但得到 {:?}", t), ti)),
-                    }
-                }
-                _ => return Err(self.err(format!("未知的布局类型: {}", name), ti)),
-            },
-            t => return Err(self.err(format!("期望布局类型，但得到 {:?}", t), ti)),
-        };
-
-        // 期望 )
-        match self.expect_token(ti, ")")? {
-            Token::RightParen => {}
-            t => return Err(self.err(format!("期望 )，但得到 {:?}", t), ti)),
-        }
-
-        Ok(layout)
     }
 
     /// 解析效果声明：`effect Name<T> { op: Input -> Output, ... }`

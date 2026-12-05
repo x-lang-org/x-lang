@@ -160,14 +160,102 @@ fn add_runtime_declarations(program: &mut Program) {
             vec![Type::Pointer(Box::new(Type::Void))],
         ),
         ext("x_list_new", xptr(), vec![]),
+        ext("x_list_new_kind", xptr(), vec![Type::LongLong]),
         ext("x_list_push", Type::Void, vec![xptr(), xptr()]),
+        ext("x_list_push_int", Type::Void, vec![xptr(), Type::LongLong]),
+        ext("x_list_push_double", Type::Void, vec![xptr(), Type::Double]),
+        ext("x_list_push_str", Type::Void, vec![xptr(), cstr()]),
+        ext("x_list_push_ptr", Type::Void, vec![xptr(), Type::LongLong]),
         ext("x_list_get", xptr(), vec![xptr(), Type::LongLong]),
+        ext(
+            "x_list_get_double",
+            Type::Double,
+            vec![xptr(), Type::LongLong],
+        ),
+        ext(
+            "x_list_get_int",
+            Type::LongLong,
+            vec![xptr(), Type::LongLong],
+        ),
+        ext("x_list_get_str", cstr(), vec![xptr(), Type::LongLong]),
+        ext(
+            "x_list_get_ptr",
+            Type::LongLong,
+            vec![xptr(), Type::LongLong],
+        ),
         ext(
             "x_list_set",
             Type::Void,
             vec![xptr(), Type::LongLong, xptr()],
         ),
+        ext(
+            "x_list_set_int",
+            Type::Void,
+            vec![xptr(), Type::LongLong, Type::LongLong],
+        ),
+        ext(
+            "x_list_set_double",
+            Type::Void,
+            vec![xptr(), Type::LongLong, Type::Double],
+        ),
+        ext(
+            "x_list_set_str",
+            Type::Void,
+            vec![xptr(), Type::LongLong, cstr()],
+        ),
+        ext(
+            "x_list_set_ptr",
+            Type::Void,
+            vec![xptr(), Type::LongLong, Type::LongLong],
+        ),
+        ext(
+            "x_str_char_at",
+            Type::LongLong,
+            vec![cstr(), Type::LongLong],
+        ),
         ext("x_list_len", Type::LongLong, vec![xptr()]),
+        // String builder primitives (loop accumulation of `s = s + rhs`).
+        ext("x_sb_new", Type::Pointer(Box::new(Type::Void)), vec![]),
+        ext(
+            "x_sb_from",
+            Type::Pointer(Box::new(Type::Void)),
+            vec![cstr()],
+        ),
+        ext(
+            "x_sb_append",
+            Type::Void,
+            vec![Type::Pointer(Box::new(Type::Void)), cstr()],
+        ),
+        ext(
+            "x_sb_finish",
+            cstr(),
+            vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_sb_reset",
+            Type::Void,
+            vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_sb_len",
+            Type::LongLong,
+            vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_sb_snapshot",
+            cstr(),
+            vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_sb_set",
+            Type::Void,
+            vec![Type::Pointer(Box::new(Type::Void)), cstr()],
+        ),
+        ext(
+            "x_substring",
+            cstr(),
+            vec![cstr(), Type::LongLong, Type::LongLong],
+        ),
         ext("x_map_new", xptr(), vec![]),
         ext("x_map_put", Type::Void, vec![xptr(), xptr(), xptr()]),
         ext("x_map_get", xptr(), vec![xptr(), xptr()]),
@@ -327,10 +415,7 @@ fn emit_region(
                 }
                 // if (!cond) break;
                 loop_body.push(Statement::If(crate::IfStatement {
-                    condition: Expression::Unary(
-                        UnaryOp::Not,
-                        Box::new(lower_operand(cond)),
-                    ),
+                    condition: Expression::Unary(UnaryOp::Not, Box::new(lower_operand(cond))),
                     then_branch: Box::new(Statement::Break),
                     else_branch: None,
                 }));
@@ -417,8 +502,7 @@ fn emit_region(
                 default,
             } => {
                 let join = {
-                    let mut targets: Vec<usize> =
-                        cases.iter().map(|(_, b)| *b).collect();
+                    let mut targets: Vec<usize> = cases.iter().map(|(_, b)| *b).collect();
                     targets.push(*default);
                     let mut j = None;
                     for t in targets {
@@ -644,17 +728,6 @@ fn reachable_set(
     seen
 }
 
-fn lower_basic_block(block: &MirBasicBlock, body: &mut Block) -> LirLowerResult<()> {
-    body.add(Statement::Label(block_label(block.id)));
-
-    for instr in &block.instructions {
-        lower_instruction_into(instr, body)?;
-    }
-
-    lower_terminator(&block.terminator, body)?;
-    Ok(())
-}
-
 fn lower_instruction_into(instr: &MirInstruction, body: &mut Block) -> LirLowerResult<()> {
     match instr {
         MirInstruction::Assign { dest, value } => {
@@ -812,57 +885,6 @@ fn lower_instruction_into(instr: &MirInstruction, body: &mut Block) -> LirLowerR
     Ok(())
 }
 
-fn lower_terminator(term: &MirTerminator, body: &mut Block) -> LirLowerResult<()> {
-    match term {
-        MirTerminator::Branch { target } => {
-            body.add(Statement::Goto(block_label(*target)));
-        }
-        MirTerminator::CondBranch {
-            cond,
-            then_block,
-            else_block,
-        } => {
-            body.add(Statement::If(crate::IfStatement {
-                condition: lower_operand(cond),
-                then_branch: Box::new(Statement::Goto(block_label(*then_block))),
-                else_branch: Some(Box::new(Statement::Goto(block_label(*else_block)))),
-            }));
-        }
-        MirTerminator::Return { value } => {
-            let ret = match value {
-                Some(MirOperand::Constant(MirConstant::Unit)) | None => None,
-                Some(v) => Some(lower_operand(v)),
-            };
-            body.add(Statement::Return(ret));
-        }
-        MirTerminator::Unreachable => {
-            body.add(Statement::Expression(Expression::Call(
-                Box::new(Expression::Variable("abort".to_string())),
-                vec![],
-            )));
-        }
-        MirTerminator::Switch {
-            value,
-            cases,
-            default,
-        } => {
-            body.add(Statement::Switch(crate::SwitchStatement {
-                expression: lower_operand(value),
-                cases: cases
-                    .iter()
-                    .map(|(constant, block)| crate::SwitchCase {
-                        value: lower_constant_to_expression(constant),
-                        body: Box::new(Statement::Goto(block_label(*block))),
-                    })
-                    .collect(),
-                default: Some(Box::new(Statement::Goto(block_label(*default)))),
-            }));
-        }
-    }
-
-    Ok(())
-}
-
 fn lower_operand(operand: &MirOperand) -> Expression {
     match operand {
         MirOperand::Local(id) => Expression::Variable(local_name(*id)),
@@ -909,6 +931,8 @@ fn lower_type(ty: &MirType) -> Type {
             _ => Type::Pointer(Box::new(lower_type(inner))),
         },
         MirType::Array(inner, len) => Type::Array(Box::new(lower_type(inner)), Some(*len as u64)),
+        // Lists are runtime XList objects carried as XValue* handles.
+        MirType::List(_) => Type::Pointer(Box::new(Type::Named("XValue".to_string()))),
         MirType::Struct(name, fields) if name == "tuple" => {
             Type::Tuple(fields.iter().map(lower_type).collect())
         }
@@ -973,10 +997,6 @@ fn param_name(index: usize) -> String {
     format!("arg{index}")
 }
 
-fn block_label(id: usize) -> String {
-    format!("bb{id}")
-}
-
 fn default_return_expr(ty: &MirType) -> Option<Expression> {
     match ty {
         MirType::Unit => None,
@@ -985,7 +1005,7 @@ fn default_return_expr(ty: &MirType) -> Option<Expression> {
         MirType::Float(_) => Some(Expression::Literal(Literal::Double(0.0))),
         MirType::String => Some(Expression::Literal(Literal::String(String::new()))),
         MirType::Char => Some(Expression::Literal(Literal::Char('\0'))),
-        MirType::Pointer(_) => Some(Expression::Literal(Literal::NullPointer)),
+        MirType::Pointer(_) | MirType::List(_) => Some(Expression::Literal(Literal::NullPointer)),
         MirType::Array(_, _)
         | MirType::Struct(_, _)
         | MirType::Function(_, _)
@@ -1525,13 +1545,13 @@ mod tests {
         let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
         let text = lir.to_string();
         // Strip declarations; only look at the function body.
-        let body = text
-            .split("int if_in_while")
-            .nth(1)
-            .expect("function body");
+        let body = text.split("int if_in_while").nth(1).expect("function body");
 
         // Outer loop reconstructed as while(true) { if (!cond) break; ... }
-        assert!(body.contains("while (true)"), "expected outer while: {body}");
+        assert!(
+            body.contains("while (true)"),
+            "expected outer while: {body}"
+        );
         // Nested conditional must be a real if/else, not a second while(true)
         assert!(
             body.contains("if (arg1)") && body.contains("else"),
@@ -1543,7 +1563,10 @@ mod tests {
             "nested if must not become a second while: {body}"
         );
         // Then/else arms assign distinct values
-        assert!(body.contains("(t0 = 1)") && body.contains("(t0 = 2)"), "{body}");
+        assert!(
+            body.contains("(t0 = 1)") && body.contains("(t0 = 2)"),
+            "{body}"
+        );
     }
 
     #[test]
@@ -2087,7 +2110,9 @@ mod tests {
         };
         let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
         let text = lir.to_string();
-        assert!(text.contains(".x"));
+        // Class instances are pointers at this level, so field access is
+        // emitted as PointerMember and renders C-style (`obj->x`).
+        assert!(text.contains("->x"));
     }
 
     // ==================== Array Access ====================

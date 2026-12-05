@@ -1,0 +1,41 @@
+# 非枚举 match：字面量逐项比较、变量绑定与守卫
+name = "literal_match"
+description = "整型/字符串字面量模式与守卫按顺序分派，通配模式兜底"
+category = "patterns/literals"
+spec = ["SPEC.md"]
+
+source = """
+function classify(x: integer) -> integer = match x {
+    1 => 10,
+    2 => 20,
+    n when n > 100 => 999,
+    n => n + 1,
+}
+
+function pick(s: string) -> integer = match s {
+    "a" => 1,
+    "b" => 2,
+    _ => 0,
+}
+
+function main() -> integer {
+    println(classify(1))
+    println(classify(2))
+    println(classify(7))
+    println(classify(200))
+    println(pick("a"))
+    println(pick("b"))
+    println(pick("z"))
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "10\n20\n8\n999\n1\n2\n0\n"
+
+[expect.backend.native.execute]
+output = "10\n20\n8\n999\n1\n2\n0\n"

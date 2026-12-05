@@ -13,8 +13,7 @@ use std::collections::{HashMap, HashSet};
 use x_lexer::span::Span;
 use x_parser::ast::{
     Block, ClassDecl, ClassMember, Declaration, Expression, ExpressionKind, FunctionDecl, Literal,
-    Newtype, Program, Statement, StatementKind, TraitDecl, TypeAlias, UnsignedWidth, VariableDecl,
-    Visibility,
+    Newtype, Program, Statement, StatementKind, TraitDecl, TypeAlias, VariableDecl, Visibility,
 };
 
 /// 类型检查结果（支持多错误收集）
@@ -782,13 +781,12 @@ fn collect_function_signature(
     let span = func_decl.span;
 
     // 检查函数名是否已存在
-    if env.functions.contains_key(&func_decl.name) {
-        if !env.consume_builtin_function(&func_decl.name) {
-            return Err(TypeError::DuplicateDeclaration {
-                name: func_decl.name.clone(),
-                span,
-            });
-        }
+    if env.functions.contains_key(&func_decl.name) && !env.consume_builtin_function(&func_decl.name)
+    {
+        return Err(TypeError::DuplicateDeclaration {
+            name: func_decl.name.clone(),
+            span,
+        });
     }
 
     // 创建函数类型
@@ -811,13 +809,13 @@ fn collect_extern_function_signature(
     let span = extern_func_decl.span;
 
     // 检查函数名是否已存在
-    if env.functions.contains_key(&extern_func_decl.name) {
-        if !env.consume_builtin_function(&extern_func_decl.name) {
-            return Err(TypeError::DuplicateDeclaration {
-                name: extern_func_decl.name.clone(),
-                span,
-            });
-        }
+    if env.functions.contains_key(&extern_func_decl.name)
+        && !env.consume_builtin_function(&extern_func_decl.name)
+    {
+        return Err(TypeError::DuplicateDeclaration {
+            name: extern_func_decl.name.clone(),
+            span,
+        });
     }
 
     // 创建函数类型
@@ -3094,13 +3092,7 @@ pub fn occurs_in(var_name: &str, ty: &Type) -> bool {
         | Type::Dynamic
         | Type::Void => false,
 
-        Type::Generic(name) => {
-            if name == var_name {
-                true
-            } else {
-                false
-            }
-        }
+        Type::Generic(name) => name == var_name,
 
         // C FFI 类型 - 不包含类型变量
         Type::CInt
@@ -5104,11 +5096,11 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
             // 推断对象类型
             let obj_type = infer_expression_type(obj, env)?;
 
-            if let Some(method_type) = resolve_stdlib_method_type(&obj_type, member, env) {
-                if let Type::Function(params, ret) = method_type {
-                    if params.is_empty() {
-                        return Ok((*ret).clone());
-                    }
+            if let Some(Type::Function(params, ret)) =
+                resolve_stdlib_method_type(&obj_type, member, env)
+            {
+                if params.is_empty() {
+                    return Ok((*ret).clone());
                 }
             }
 
@@ -5396,26 +5388,22 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                 }
                 if let Type::Generic(record_name) = &receiver_type {
                     if env.get_record(record_name).is_some() {
-                        if let Some(function_type) = env.get_function(method_name) {
-                            if let Type::Function(param_types, return_type) = function_type {
-                                if let Some(first_param) = param_types.first() {
-                                    if types_equal_resolved(
-                                        first_param.as_ref(),
-                                        &receiver_type,
+                        if let Some(Type::Function(param_types, return_type)) =
+                            env.get_function(method_name)
+                        {
+                            if let Some(first_param) = param_types.first() {
+                                if types_equal_resolved(first_param.as_ref(), &receiver_type, env) {
+                                    let bound_method_type = Type::Function(
+                                        param_types.iter().skip(1).cloned().collect(),
+                                        return_type.clone(),
+                                    );
+                                    return infer_call_return_type(
+                                        bound_method_type,
+                                        args,
                                         env,
-                                    ) {
-                                        let bound_method_type = Type::Function(
-                                            param_types.iter().skip(1).cloned().collect(),
-                                            return_type.clone(),
-                                        );
-                                        return infer_call_return_type(
-                                            bound_method_type,
-                                            args,
-                                            env,
-                                            span,
-                                            callee.span,
-                                        );
-                                    }
+                                        span,
+                                        callee.span,
+                                    );
                                 }
                             }
                         }
@@ -5494,14 +5482,19 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
             let left_type = infer_expression_type(left, env)?;
             let right_type = infer_expression_type(right, env)?;
 
-            // 检查是否是 Int 和 Float 的混合运算
-            let is_int_float_mixed = (types_equal(&left_type, &Type::Int)
-                && types_equal(&right_type, &Type::Float))
-                || (types_equal(&left_type, &Type::Float) && types_equal(&right_type, &Type::Int));
+            // 检查是否是 Int 和 Float 的混合运算。这里要求两边**确实**是
+            // 对应类型：Dynamic 与任何类型 types_equal，若参与判断会把
+            // `Int + Dynamic` 误判为浮点运算并返回 Float。
+            let is_int_float_mixed = (matches!(left_type, Type::Int)
+                && matches!(right_type, Type::Float))
+                || (matches!(left_type, Type::Float) && matches!(right_type, Type::Int));
 
-            // 检查是否是字符串连接（任一操作数是字符串类型）
+            // 检查是否是字符串连接。必须要求操作数**确实**是 String：
+            // types_equal 把 Dynamic 视为与任何类型相等，若用它判断，
+            // `s + m[k]`（m[k] 为 Dynamic）会被误判成字符串连接并返回 String，
+            // 导致合法的数值表达式类型错误。
             let is_string_concat =
-                types_equal(&left_type, &Type::String) || types_equal(&right_type, &Type::String);
+                matches!(left_type, Type::String) || matches!(right_type, Type::String);
 
             let is_array_concat = matches!(op, x_parser::ast::BinaryOp::Add)
                 && match (&left_type, &right_type) {
@@ -5526,8 +5519,10 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                 || (matches!(op, x_parser::ast::BinaryOp::Add) && is_string_concat)
                 || is_array_concat
                 || (matches!(op, x_parser::ast::BinaryOp::Less)
-                    && ((types_equal(&left_type, &Type::Int) && matches!(right_type, Type::UnsignedInt(_)))
-                        || (matches!(left_type, Type::UnsignedInt(_)) && types_equal(&right_type, &Type::Int))));
+                    && ((types_equal(&left_type, &Type::Int)
+                        && matches!(right_type, Type::UnsignedInt(_)))
+                        || (matches!(left_type, Type::UnsignedInt(_))
+                            && types_equal(&right_type, &Type::Int))));
 
             if !types_match {
                 return Err(TypeError::TypeMismatch {
@@ -5589,6 +5584,12 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                 | x_parser::ast::BinaryOp::LessEqual
                 | x_parser::ast::BinaryOp::Greater
                 | x_parser::ast::BinaryOp::GreaterEqual => Ok(Type::Bool),
+                // 位运算按 64 位整数求值（与 MIR 的类型规则一致）。
+                x_parser::ast::BinaryOp::BitAnd
+                | x_parser::ast::BinaryOp::BitOr
+                | x_parser::ast::BinaryOp::BitXor
+                | x_parser::ast::BinaryOp::LeftShift
+                | x_parser::ast::BinaryOp::RightShift => Ok(Type::Int),
                 _ => Ok(Type::Unit), // 其他操作暂不实现
             }
         }
@@ -6353,6 +6354,7 @@ fn infer_call_return_type(
         };
 
         let type_ok = types_equal_resolved(arg_type, param_type_ref, env)
+            || is_implicit_numeric_widening(arg_type, param_type_ref, env)
             || is_type_param
             || matches!(arg_type, Type::Var(_) | Type::TypeParam(_) | Type::Dynamic);
         if !type_ok {
@@ -6796,6 +6798,15 @@ fn types_equal(ty1: &Type, ty2: &Type) -> bool {
 
         _ => false,
     }
+}
+
+/// Integer arguments may be passed where a `float` parameter is expected
+/// (`pow(2, 3)`, `2.pow(3)`); the MIR lowering inserts the conversion.
+fn is_implicit_numeric_widening(arg: &Type, param: &Type, env: &TypeEnv) -> bool {
+    let arg = resolve_type_aliases(arg, env);
+    let param = resolve_type_aliases(param, env);
+    matches!(param, Type::Float)
+        && matches!(arg, Type::Int | Type::UnsignedInt(_) | Type::IntSized(_))
 }
 
 /// 检查类型兼容性（是否可以从 source 赋值给 target）

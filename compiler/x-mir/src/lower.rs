@@ -41,6 +41,18 @@ pub enum MirLowerError {
 
 pub type MirLowerResult<T> = Result<T, MirLowerError>;
 
+/// MIR lowering options. The backend capability flags decide whether the
+/// lowerer may emit typed list primitives; every backend understands the
+/// default boxed form.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MirLowerOptions {
+    /// Emit `x_list_get_*` / `x_list_set_*` / `x_list_push_*` /
+    /// `x_list_new_kind` when the static element type is known. The runtime
+    /// keeps a per-list element kind and falls back to boxing for dynamic
+    /// values, so disabling this only costs performance.
+    pub typed_lists: bool,
+}
+
 /// XValue 哨兵类型：表示一个装箱的动态值（运行时以指针表示）。
 fn xvalue_ty() -> MirType {
     MirType::Struct("XValue".to_string(), Vec::new())
@@ -50,10 +62,60 @@ fn is_xvalue(ty: &MirType) -> bool {
     matches!(ty, MirType::Struct(name, _) if name == "XValue")
 }
 
-/// True for the XValue runtime representation: the bare boxed struct or the
-/// `*XValue` handle produced by `lower_user_type` for `any` / array types.
+/// True for the XValue runtime representation: the bare boxed struct, the
+/// `*XValue` handle produced by `lower_user_type` for `any`, and list handles
+/// (the runtime list object itself is an XValue tagged `X_LIST`).
 fn is_xvalue_repr(ty: &MirType) -> bool {
-    is_xvalue(ty) || matches!(ty, MirType::Pointer(inner) if is_xvalue(inner))
+    is_xvalue(ty)
+        || matches!(ty, MirType::Pointer(inner) if is_xvalue(inner))
+        || matches!(ty, MirType::List(_))
+}
+
+/// Runtime kind of a typed list slot. Mirrors the `XKind` enum in xrt.h.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ListKind {
+    Dyn = 0,
+    Int = 1,
+    Float = 2,
+    Str = 3,
+    Ptr = 4,
+}
+
+impl ListKind {
+    fn code(self) -> i64 {
+        self as i64
+    }
+
+    fn suffix(self) -> &'static str {
+        match self {
+            ListKind::Dyn => "",
+            ListKind::Int => "int",
+            ListKind::Float => "double",
+            ListKind::Str => "str",
+            ListKind::Ptr => "ptr",
+        }
+    }
+}
+
+/// Element kind for a statically known element type, or `None` when the
+/// element must stay boxed.
+fn list_kind_of(elem: &MirType) -> Option<ListKind> {
+    match elem {
+        // Bool/Char keep boxed XValue storage: a typed INT slot would box
+        // back as X_INT, changing `println(list)` / `any` results (true vs 1,
+        // 'A' vs 65). They are not hot numeric element types.
+        MirType::Bool | MirType::Char => None,
+        MirType::Int(_) => Some(ListKind::Int),
+        MirType::Float(_) => Some(ListKind::Float),
+        MirType::String => Some(ListKind::Str),
+        MirType::Pointer(inner) => match inner.as_ref() {
+            MirType::Struct(name, _) if name != "XValue" => Some(ListKind::Ptr),
+            MirType::Char => Some(ListKind::Str),
+            _ => None,
+        },
+        MirType::Struct(name, _) if name != "XValue" => Some(ListKind::Ptr),
+        _ => None,
+    }
 }
 
 fn mir_stdlib_ufcs_name(recv: &MirType, method: &str) -> Option<&'static str> {
@@ -67,6 +129,8 @@ fn mir_stdlib_ufcs_name(recv: &MirType, method: &str) -> Option<&'static str> {
         (MirType::String, "to_lower" | "toLowerCase") => Some("string_to_lower"),
         (MirType::Array(_, _), "length") => Some("array_length"),
         (MirType::Array(_, _), "push") => Some("array_push"),
+        (MirType::List(_), "length") => Some("array_length"),
+        (MirType::List(_), "push") => Some("array_push"),
         // XValue lists (heterogeneous runtime arrays)
         (MirType::Struct(name, _), "length") if name == "XValue" => Some("array_length"),
         (MirType::Struct(name, _), "push") if name == "XValue" => Some("array_push"),
@@ -97,6 +161,7 @@ fn mir_types_compatible(a: &MirType, b: &MirType) -> bool {
         (MirType::Int(_), MirType::Int(_)) => true,
         (MirType::Float(_), MirType::Float(_)) => true,
         (MirType::Pointer(_), MirType::Pointer(_)) => true,
+        (MirType::List(a), MirType::List(b)) => mir_types_compatible(a, b),
         (MirType::Struct(a, _), MirType::Struct(b, _)) => a == b,
         _ => a == b,
     }
@@ -135,6 +200,8 @@ struct TypeCtx {
     globals: HashMap<String, MirType>,
     /// 变体名 -> (枚举名, 负载数量)。用于裸构造器（Some/None/Ok/Err 等）。
     variant_to_enum: HashMap<String, (String, usize)>,
+    /// 是否发出类型化列表原语（仅 native/Zig 等支持的 backend 打开）。
+    typed_lists: bool,
 }
 
 impl TypeCtx {
@@ -154,7 +221,16 @@ impl TypeCtx {
 
 /// 将整个 HIR 程序 lowering 为 MIR 模块
 pub fn lower_hir_to_mir(hir: &Hir) -> MirLowerResult<MirModule> {
+    lower_hir_to_mir_with_options(hir, &MirLowerOptions::default())
+}
+
+/// Lower with explicit backend capabilities.
+pub fn lower_hir_to_mir_with_options(
+    hir: &Hir,
+    options: &MirLowerOptions,
+) -> MirLowerResult<MirModule> {
     let mut lowerer = HirToMirLowerer::new(&hir.module_name);
+    lowerer.ctx.typed_lists = options.typed_lists;
 
     // 1) 预扫描：收集类型环境（函数/类/枚举/记录）
     lowerer.prescan(hir);
@@ -740,6 +816,12 @@ impl<'ctx> FunctionLowerer<'ctx> {
         for p in &function.parameters {
             var_types.insert(p.name.clone(), p.ty.clone());
         }
+        // 方法体的 `this` 与首参 `self` 同义（值查找见 lookup_param）。
+        // 这里同步类型别名，否则 `this.field` 的类型推断会退化为 Unknown，
+        // 导致浮点字段被当作整数参与运算/打印。
+        if let Some(self_ty) = var_types.get("self").cloned() {
+            var_types.entry("this".to_string()).or_insert(self_ty);
+        }
         Self {
             function,
             current_block: MirBasicBlock {
@@ -861,7 +943,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
             HirStatement::Variable(var) => {
                 // Prefer the declared type when present. Initializer inference
                 // of `null` is Unit/Unknown and must not erase `*T` annotations.
-                let declared = lower_user_type(&var.ty, &self.ctx);
+                let declared = lower_user_type(&var.ty, self.ctx);
                 let from_init = var
                     .initializer
                     .as_ref()
@@ -874,6 +956,14 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     // (e.g. `c` from `buffer[i]` on a char*), and boxing happens
                     // at use sites via box_for_print / as_cstr.
                     (d, Some(t)) if is_xvalue_repr(d) && !is_xvalue_repr(&t) => t,
+                    // An inferred `[Dynamic]` annotation must not hide the more
+                    // precise element type inferred from the literal.
+                    (MirType::List(de), Some(MirType::List(ie)))
+                        if matches!(de.as_ref(), MirType::Unknown)
+                            && !matches!(ie.as_ref(), MirType::Unknown) =>
+                    {
+                        MirType::List(ie)
+                    }
                     (d, _) if !matches!(d, MirType::Unknown) => declared,
                     (_, Some(t)) => t,
                     _ => declared,
@@ -1120,7 +1210,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
         // both the bare struct and the pointer handle as listlike so for-loops
         // over such lists lower to a real CFG loop, not the one-shot fallback.
         let is_listlike = is_xvalue(&iter_ty)
-            || matches!(iter_ty, MirType::Array(_, _))
+            || matches!(iter_ty, MirType::Array(_, _) | MirType::List(_))
             || matches!(&iter_ty, MirType::Pointer(inner) if is_xvalue(inner));
 
         if !is_listlike {
@@ -1136,13 +1226,17 @@ impl<'ctx> FunctionLowerer<'ctx> {
 
         // Determine the element type of the loop variable
         let elem_ty = match &iter_ty {
-            MirType::Array(inner, _) => *inner.clone(),
+            MirType::Array(inner, _) | MirType::List(inner)
+                if !matches!(inner.as_ref(), MirType::Unknown) =>
+            {
+                (**inner).clone()
+            }
             _ => xvalue_ty(), // XValue list - element is XValue
         };
 
         // iter 操作数
         let iter_op = self.lower_expression(&for_stmt.iterator)?;
-        let iter_local = self.materialize(iter_op, xvalue_ty());
+        let iter_local = self.materialize(iter_op, iter_ty.clone());
 
         // len = x_list_len(iter)
         let len_local = self.new_local(MirType::Int(64));
@@ -1186,17 +1280,26 @@ impl<'ctx> FunctionLowerer<'ctx> {
         self.switch_to_block(body_id);
 
         self.push_scope();
-        // item = x_list_get(iter, i)  —— item 为 XValue
-        let item_local = self.new_local(xvalue_ty());
-        self.current_block.instructions.push(MirInstruction::Call {
-            dest: Some(item_local),
-            func: MirOperand::Global("x_list_get".to_string()),
-            args: vec![MirOperand::Local(iter_local), MirOperand::Local(idx_local)],
-        });
+        // item = x_list_get(iter, i)  —— typed when the element type is known.
+        let item_op = self.emit_list_get(
+            MirOperand::Local(iter_local),
+            MirOperand::Local(idx_local),
+            &elem_ty,
+        );
+        let item_local = match &item_op {
+            MirOperand::Local(id) => *id,
+            _ => self.materialize(item_op.clone(), elem_ty.clone()),
+        };
+        let item_ty = self.operand_mir_type(&item_op);
         if let HirPattern::Variable(name) = &for_stmt.pattern {
             self.bind_local(name.clone(), item_local);
             // Use the element type for the loop variable, not XValue
-            self.var_types.insert(name.clone(), elem_ty);
+            let bound = if matches!(item_ty, MirType::Unknown) {
+                elem_ty.clone()
+            } else {
+                item_ty
+            };
+            self.var_types.insert(name.clone(), bound);
         } else {
             self.bind_pattern(&for_stmt.pattern)?;
         }
@@ -1305,6 +1408,20 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 if matches!(ty, AstType::String) {
                     return self.as_cstr(e);
                 }
+                // Array cast supplies the element type for list construction;
+                // the runtime representation is a list handle in both cases.
+                if let AstType::Array(elem_ast) = ty {
+                    if let HirExpression::Array(items) = e.as_ref() {
+                        let elem = match elem_ast.as_ref() {
+                            AstType::Dynamic => MirType::Unknown,
+                            other => lower_ast_type_opt(other, self.ctx)
+                                .map(|t| wrap_user_type(t, self.ctx))
+                                .unwrap_or(MirType::Unknown),
+                        };
+                        return self.construct_list_hinted(items, Some(&elem));
+                    }
+                    return self.lower_expression(e);
+                }
                 let target = match ty {
                     AstType::Int | AstType::UnsignedInt(_) | AstType::IntSized(_) => {
                         Some(MirType::Int(64))
@@ -1320,8 +1437,15 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     ),
                     _ => None,
                 };
-                let src = self.type_of(e);
                 let op = self.lower_expression(e)?;
+                // Decide by the operand's actual MIR type: after typed list
+                // reads the static HIR type can still say Dynamic.
+                let op_ty = self.operand_mir_type(&op);
+                let src = if matches!(op_ty, MirType::Unknown) {
+                    self.type_of(e)
+                } else {
+                    op_ty
+                };
                 // 数值类型间转换（int<->float、宽度变化）发一条 Cast 指令；其余原样传递。
                 let numeric = |t: &MirType| {
                     matches!(
@@ -1330,7 +1454,10 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     )
                 };
                 if let Some(target) = target {
-                    if numeric(&src) && numeric(&target) && src != target {
+                    if src == target {
+                        return Ok(op);
+                    }
+                    if numeric(&src) && numeric(&target) {
                         let dest = self.new_local(target.clone());
                         self.current_block.instructions.push(MirInstruction::Cast {
                             dest,
@@ -1345,16 +1472,19 @@ impl<'ctx> FunctionLowerer<'ctx> {
                         MirType::Pointer(inner)
                             if matches!(inner.as_ref(), MirType::Struct(n, _) if n != "XValue")
                     ) {
-                        let dest = self.new_local(target.clone());
-                        self.current_block.instructions.push(MirInstruction::Call {
-                            dest: Some(dest),
-                            func: MirOperand::Global("x_as_ptr".to_string()),
-                            args: vec![op],
-                        });
-                        return Ok(MirOperand::Local(dest));
+                        if is_xvalue_repr(&src) {
+                            let dest = self.new_local(target.clone());
+                            self.current_block.instructions.push(MirInstruction::Call {
+                                dest: Some(dest),
+                                func: MirOperand::Global("x_as_ptr".to_string()),
+                                args: vec![op],
+                            });
+                            return Ok(MirOperand::Local(dest));
+                        }
+                        return Ok(op);
                     }
                     // XValue → float/int/bool/char unbox
-                    if !numeric(&src) {
+                    if is_xvalue_repr(&src) && !numeric(&src) {
                         let (func, ret) = match &target {
                             MirType::Float(_) => ("x_as_double", target.clone()),
                             MirType::Int(_) => ("x_as_int", target.clone()),
@@ -1655,6 +1785,9 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     let params = self.params_of(&free_name);
                     let obj_op = self.lower_expression(obj)?;
                     // UFCS inserts the receiver as the first formal parameter.
+                    // The typechecker accepts `integer` → `float` widening
+                    // (`2.pow(3)`), so materialize the cast here.
+                    let obj_op = self.coerce_numeric_arg(obj_op, params.first());
                     let mut lowered_args = vec![obj_op];
                     for (i, a) in args.iter().enumerate() {
                         // `array_push(list, item)` stores boxed XValues.
@@ -1715,6 +1848,40 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 return Ok(MirOperand::Local(dest));
             }
             let idx_ty = self.type_of(&args[1]);
+            let int_index = matches!(
+                idx_ty,
+                MirType::Int(_) | MirType::Unknown | MirType::Char | MirType::Bool
+            );
+            if self.ctx.typed_lists && int_index {
+                log::debug!(
+                    "__index__ typed check: coll_ty={:?} idx_ty={:?}",
+                    coll_ty,
+                    idx_ty
+                );
+                // String indexing: read the byte without boxing.
+                if matches!(coll_ty, MirType::String) {
+                    let coll = self.lower_expression(&args[0])?;
+                    let idx = self.lower_expression(&args[1])?;
+                    let dest = self.new_local(MirType::Char);
+                    self.current_block.instructions.push(MirInstruction::Call {
+                        dest: Some(dest),
+                        func: MirOperand::Global("x_str_char_at".to_string()),
+                        args: vec![coll, idx],
+                    });
+                    return Ok(MirOperand::Local(dest));
+                }
+                // Typed list indexing: direct element read, no box/allocation.
+                if let MirType::List(elem) = &coll_ty {
+                    if let Some(kind) = list_kind_of(elem) {
+                        if kind != ListKind::Dyn {
+                            let coll = self.lower_expression(&args[0])?;
+                            let idx = self.lower_expression(&args[1])?;
+                            let elem = (**elem).clone();
+                            return Ok(self.emit_list_get(coll, idx, &elem));
+                        }
+                    }
+                }
+            }
             if matches!(idx_ty, MirType::String)
                 || !matches!(idx_ty, MirType::Int(_) | MirType::Unknown | MirType::Char)
             {
@@ -1727,6 +1894,32 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     args: vec![map, key],
                 });
                 return Ok(MirOperand::Local(dest));
+            }
+        }
+
+        // Typed list push: append the raw element when the receiver's element
+        // type is statically known. `array_push` otherwise boxes and calls the
+        // same runtime primitive.
+        if (runtime_name == "x_list_push" || runtime_name == "array_push")
+            && args.len() == 2
+            && self.ctx.typed_lists
+        {
+            let recv_ty = self.type_of(&args[0]);
+            if let MirType::List(elem) = &recv_ty {
+                if let Some(kind) = list_kind_of(elem) {
+                    if kind != ListKind::Dyn {
+                        let list = self.lower_expression(&args[0])?;
+                        let item = self.lower_expression(&args[1])?;
+                        let item = self.coerce_for_list_elem(item, elem);
+                        let func = format!("x_list_push_{}", kind.suffix());
+                        self.current_block.instructions.push(MirInstruction::Call {
+                            dest: None,
+                            func: MirOperand::Global(func),
+                            args: vec![list, item],
+                        });
+                        return Ok(MirOperand::Constant(MirConstant::Unit));
+                    }
+                }
             }
         }
 
@@ -1781,6 +1974,10 @@ impl<'ctx> FunctionLowerer<'ctx> {
         if let HirExpression::Variable(name) = callee {
             if name == "__index__" {
                 return xvalue_ty();
+            }
+            // 经函数指针变量/参数发起的调用：返回类型取自签名。
+            if let Some(MirType::Function(_, ret)) = self.var_types.get(name) {
+                return ret.as_ref().clone();
             }
             if let Some(rt) = self.ctx.functions.get(name) {
                 return rt.clone();
@@ -1867,6 +2064,40 @@ impl<'ctx> FunctionLowerer<'ctx> {
         Ok(MirOperand::Constant(MirConstant::Unit))
     }
 
+    /// 若操作数是装箱的动态值（XValue 句柄），按目标类型拆箱。
+    fn unbox_dynamic_for(&mut self, op: &MirOperand, target: &MirType) -> MirOperand {
+        let op_ty = self.operand_mir_type(op);
+        if !is_xvalue_repr(&op_ty) {
+            return op.clone();
+        }
+        let (func, ret) = match target {
+            MirType::Float(_) => ("x_as_double", target.clone()),
+            MirType::String => ("x_as_str", MirType::String),
+            MirType::Pointer(_) => ("x_as_ptr", target.clone()),
+            MirType::Bool => ("x_as_bool", MirType::Int(64)),
+            _ => ("x_as_int", target.clone()),
+        };
+        let dest = self.new_local(ret);
+        self.current_block.instructions.push(MirInstruction::Call {
+            dest: Some(dest),
+            func: MirOperand::Global(func.to_string()),
+            args: vec![op.clone()],
+        });
+        if matches!(target, MirType::Bool) {
+            let bdest = self.new_local(MirType::Bool);
+            self.current_block
+                .instructions
+                .push(MirInstruction::BinaryOp {
+                    dest: bdest,
+                    op: MirBinOp::Ne,
+                    left: MirOperand::Local(dest),
+                    right: MirOperand::Constant(MirConstant::Int(0)),
+                });
+            return MirOperand::Local(bdest);
+        }
+        MirOperand::Local(dest)
+    }
+
     /// 把一个实参装箱为 XValue 操作数（用于打印）
     fn box_for_print(&mut self, arg: &HirExpression) -> MirLowerResult<MirOperand> {
         let ty = self.type_of(arg);
@@ -1899,7 +2130,29 @@ impl<'ctx> FunctionLowerer<'ctx> {
         if param_ty.as_ref().is_some_and(is_xvalue_repr) {
             return self.box_for_print(arg);
         }
-        self.lower_expression(arg)
+        let op = self.lower_expression(arg)?;
+        Ok(self.coerce_numeric_arg(op, param_ty.as_ref()))
+    }
+
+    /// Insert an integer → float conversion when a scalar meets a `float`
+    /// formal parameter. Mirrors the typechecker's implicit widening so the
+    /// generated call type-checks in the target language.
+    fn coerce_numeric_arg(&mut self, op: MirOperand, param_ty: Option<&MirType>) -> MirOperand {
+        let Some(MirType::Float(width)) = param_ty else {
+            return op;
+        };
+        let op_ty = self.operand_mir_type(&op);
+        if matches!(op_ty, MirType::Int(_) | MirType::Char) && !is_xvalue_repr(&op_ty) {
+            let target = MirType::Float(*width);
+            let dest = self.new_local(target.clone());
+            self.current_block.instructions.push(MirInstruction::Cast {
+                dest,
+                value: op,
+                ty: target,
+            });
+            return MirOperand::Local(dest);
+        }
+        op
     }
 
     /// Parameter types for a free function (empty if unknown).
@@ -1919,6 +2172,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
             MirType::String => "x_from_str",
             MirType::Char => "x_from_char",
             MirType::Struct(name, _) if name == "XValue" => return op,
+            MirType::List(_) => return op,
             // Pointer to XValue is already boxed - don't box again
             MirType::Pointer(inner) if matches!(inner.as_ref(), MirType::Struct(name, _) if name == "XValue") => {
                 return op
@@ -1971,6 +2225,39 @@ impl<'ctx> FunctionLowerer<'ctx> {
 
         let lhs_op = self.lower_expression(lhs)?;
         let rhs_op = self.lower_expression(rhs)?;
+        // 动态值（如字典 `m[k]`）在运行时是装箱的 XValue 句柄；直接参与
+        // 算术会把指针当整数。根据实际操作数的 MIR 类型拆箱。
+        let lhs_ty = self.operand_mir_type(&lhs_op);
+        let rhs_ty = self.operand_mir_type(&rhs_op);
+        let is_comparison = matches!(
+            op,
+            HirBinaryOp::Equal
+                | HirBinaryOp::NotEqual
+                | HirBinaryOp::Less
+                | HirBinaryOp::LessEqual
+                | HirBinaryOp::Greater
+                | HirBinaryOp::GreaterEqual
+        );
+        let (lhs_op, rhs_op) = if is_comparison {
+            // Compare raw values: unbox a dynamic operand to the other side's
+            // static type so `xs[i] == v` does not compare pointers.
+            match (is_xvalue_repr(&lhs_ty), is_xvalue_repr(&rhs_ty)) {
+                (true, false) if !matches!(rhs_ty, MirType::Unknown) => {
+                    (self.unbox_dynamic_for(&lhs_op, &rhs_ty), rhs_op)
+                }
+                (false, true) if !matches!(lhs_ty, MirType::Unknown) => {
+                    (lhs_op, self.unbox_dynamic_for(&rhs_op, &lhs_ty))
+                }
+                _ => (lhs_op, rhs_op),
+            }
+        } else if matches!(result_ty, MirType::Int(_) | MirType::Float(_)) {
+            (
+                self.unbox_dynamic_for(&lhs_op, &result_ty),
+                self.unbox_dynamic_for(&rhs_op, &result_ty),
+            )
+        } else {
+            (lhs_op, rhs_op)
+        };
         let dest = self.new_local(result_ty);
         self.current_block
             .instructions
@@ -2083,8 +2370,34 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 if matches!(callee.as_ref(), HirExpression::Variable(n) if n == "__index__")
                     && args.len() == 2 =>
             {
-                let coll = self.lower_expression(&args[0])?;
+                let coll_ty = self.type_of(&args[0]);
                 let idx_ty = self.type_of(&args[1]);
+                // Typed list store: write the raw element, no boxing.
+                if self.ctx.typed_lists
+                    && matches!(
+                        idx_ty,
+                        MirType::Int(_) | MirType::Unknown | MirType::Char | MirType::Bool
+                    )
+                {
+                    if let MirType::List(elem) = &coll_ty {
+                        if let Some(kind) = list_kind_of(elem) {
+                            if kind != ListKind::Dyn {
+                                let coll = self.lower_expression(&args[0])?;
+                                let idx = self.lower_expression(&args[1])?;
+                                let elem = (**elem).clone();
+                                let val = self.coerce_for_list_elem(value_op.clone(), &elem);
+                                let func = format!("x_list_set_{}", kind.suffix());
+                                self.current_block.instructions.push(MirInstruction::Call {
+                                    dest: None,
+                                    func: MirOperand::Global(func),
+                                    args: vec![coll, idx, val],
+                                });
+                                return Ok(value_op);
+                            }
+                        }
+                    }
+                }
+                let coll = self.lower_expression(&args[0])?;
                 let value_ty = self.type_of(value);
                 let op_ty = match &value_op {
                     MirOperand::Local(id) => self
@@ -2128,19 +2441,63 @@ impl<'ctx> FunctionLowerer<'ctx> {
 
     // --- 集合构造 -----------------------------------------------------
     fn construct_list(&mut self, items: &[HirExpression]) -> MirLowerResult<MirOperand> {
-        let list = self.new_local(xvalue_ty());
+        self.construct_list_hinted(items, None)
+    }
+
+    fn construct_list_hinted(
+        &mut self,
+        items: &[HirExpression],
+        hint: Option<&MirType>,
+    ) -> MirLowerResult<MirOperand> {
+        let inferred = infer_array_elem(items, self.ctx, Some(&self.var_types));
+        let elem = match hint {
+            Some(h) if !matches!(h, MirType::Unknown) => h.clone(),
+            _ => inferred,
+        };
+        let kind = if self.ctx.typed_lists {
+            list_kind_of(&elem).filter(|k| *k != ListKind::Dyn)
+        } else {
+            None
+        };
+        let dest_ty = if self.ctx.typed_lists {
+            MirType::List(Box::new(elem.clone()))
+        } else {
+            xvalue_ty()
+        };
+        let list = self.new_local(dest_ty);
+        let (new_func, new_args) = match kind {
+            Some(k) => (
+                "x_list_new_kind",
+                vec![MirOperand::Constant(MirConstant::Int(k.code()))],
+            ),
+            None => ("x_list_new", vec![]),
+        };
         self.current_block.instructions.push(MirInstruction::Call {
             dest: Some(list),
-            func: MirOperand::Global("x_list_new".to_string()),
-            args: vec![],
+            func: MirOperand::Global(new_func.to_string()),
+            args: new_args,
         });
         for item in items {
-            let boxed = self.box_for_print(item)?;
-            self.current_block.instructions.push(MirInstruction::Call {
-                dest: None,
-                func: MirOperand::Global("x_list_push".to_string()),
-                args: vec![MirOperand::Local(list), boxed],
-            });
+            match kind {
+                Some(k) => {
+                    let op = self.lower_expression(item)?;
+                    let op = self.coerce_for_list_elem(op, &elem);
+                    let func = format!("x_list_push_{}", k.suffix());
+                    self.current_block.instructions.push(MirInstruction::Call {
+                        dest: None,
+                        func: MirOperand::Global(func),
+                        args: vec![MirOperand::Local(list), op],
+                    });
+                }
+                None => {
+                    let boxed = self.box_for_print(item)?;
+                    self.current_block.instructions.push(MirInstruction::Call {
+                        dest: None,
+                        func: MirOperand::Global("x_list_push".to_string()),
+                        args: vec![MirOperand::Local(list), boxed],
+                    });
+                }
+            }
         }
         Ok(MirOperand::Local(list))
     }
@@ -2253,32 +2610,119 @@ impl<'ctx> FunctionLowerer<'ctx> {
             return self.lower_enum_match(discriminant, &enum_name, cases);
         }
 
-        // 非枚举：保守地求值并顺序执行（用于 prelude 中的其它 match 死代码）
-        let _ = self.lower_expression(discriminant)?;
-        for case in &cases {
-            self.push_scope();
+        // 非枚举判别式：按模式顺序生成“比较 → 分支”链。字面量模式逐项
+        // 比较；变量/通配模式总是匹配；守卫为假时继续测试后续分支。
+        // 不支持的模式（数组/元组/记录/或模式等）保守地视为不匹配，
+        // 避免把不该执行的分支无条件执行。
+        let scrut_op = self.lower_expression(discriminant)?;
+        let scrut_ty = self.type_of(discriminant);
+        let scrut_local = self.materialize(scrut_op, scrut_ty.clone());
+        let scrut = MirOperand::Local(scrut_local);
+
+        // match 作为表达式时的结果局部：取第一个可推断的分支尾值类型。
+        let result_ty = cases
+            .iter()
+            .find_map(|case| match case.body.statements.last() {
+                Some(HirStatement::Expression(e)) => {
+                    let t = self.type_of(e);
+                    (!matches!(t, MirType::Unknown)).then_some(t)
+                }
+                _ => None,
+            })
+            .unwrap_or(MirType::Unknown);
+        let merge_id = self.alloc_block_id();
+        let result_local = self.new_local(result_ty);
+        self.current_block
+            .instructions
+            .push(MirInstruction::Assign {
+                dest: result_local,
+                value: MirOperand::Constant(MirConstant::Unit),
+            });
+
+        let ncases = cases.len();
+        for (idx, case) in cases.into_iter().enumerate() {
+            let has_next = idx + 1 < ncases;
+            let next_id = if has_next {
+                self.alloc_block_id()
+            } else {
+                merge_id
+            };
+            let arm_id = self.alloc_block_id();
+
             match &case.kind {
-                NormPat::Enum { bindings, .. } => {
-                    for (name, _) in bindings {
-                        let local = self.new_local(MirType::Unknown);
-                        self.bind_local(name.clone(), local);
+                NormPat::Literal(lit) => {
+                    let cond = self.new_local(MirType::Bool);
+                    self.current_block
+                        .instructions
+                        .push(MirInstruction::BinaryOp {
+                            dest: cond,
+                            op: MirBinOp::Eq,
+                            left: scrut.clone(),
+                            right: MirOperand::Constant(lit.clone()),
+                        });
+                    self.current_block.terminator = MirTerminator::CondBranch {
+                        cond: MirOperand::Local(cond),
+                        then_block: arm_id,
+                        else_block: next_id,
+                    };
+                }
+                NormPat::Bind(_) | NormPat::Wildcard => {
+                    self.close_open_with_branch(arm_id);
+                }
+                NormPat::Enum { .. } | NormPat::Other => {
+                    // 判别式不是枚举，这些模式无法在此安全匹配：跳过。
+                    self.close_open_with_branch(next_id);
+                    if has_next {
+                        self.switch_to_block(next_id);
                     }
+                    continue;
                 }
-                NormPat::Bind(name) => {
-                    let local = self.new_local(MirType::Unknown);
-                    self.bind_local(name.clone(), local);
-                }
-                _ => {}
+            }
+
+            self.switch_to_block(arm_id);
+            self.push_scope();
+            if let NormPat::Bind(name) = &case.kind {
+                let bound = self.new_local(scrut_ty.clone());
+                self.current_block
+                    .instructions
+                    .push(MirInstruction::Assign {
+                        dest: bound,
+                        value: scrut.clone(),
+                    });
+                self.bind_local(name.clone(), bound);
+                self.var_types.insert(name.clone(), scrut_ty.clone());
             }
             if let Some(g) = &case.guard {
-                let _ = self.lower_expression(g)?;
+                let gv = self.lower_expression(g)?;
+                let body_id = self.alloc_block_id();
+                self.current_block.terminator = MirTerminator::CondBranch {
+                    cond: gv,
+                    then_block: body_id,
+                    else_block: next_id,
+                };
+                self.switch_to_block(body_id);
             }
-            for stmt in &case.body.statements {
-                self.lower_statement(stmt)?;
+            let tail = self.lower_block(&case.body)?;
+            if let Some(v) = tail {
+                if self.block_open() {
+                    self.current_block
+                        .instructions
+                        .push(MirInstruction::Assign {
+                            dest: result_local,
+                            value: v,
+                        });
+                }
             }
+            self.close_open_with_branch(merge_id);
             self.pop_scope();
+
+            if has_next {
+                self.switch_to_block(next_id);
+            }
         }
-        Ok(None)
+
+        self.switch_to_block(merge_id);
+        Ok(Some(MirOperand::Local(result_local)))
     }
 
     fn lower_enum_match(
@@ -2361,7 +2805,8 @@ impl<'ctx> FunctionLowerer<'ctx> {
                         });
                     }
                 }
-                NormPat::Other => {}
+                // 字面量对枚举判别式没有意义（tag 在别处比较），忽略。
+                NormPat::Literal(_) | NormPat::Other => {}
             }
         }
 
@@ -2490,7 +2935,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                         || self.ctx.enums.contains_key(g)
                         || self.ctx.records.contains_key(g)
                     {
-                        return lower_user_type(t, &self.ctx);
+                        return lower_user_type(t, self.ctx);
                     }
                     if let Some(pos) = info.type_params.iter().position(|p| p == g) {
                         if let Some(ta) = type_args.get(pos) {
@@ -2501,7 +2946,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     // 避免误用 x_as_ptr 把整数/布尔当指针拆箱。
                     return xvalue_ty();
                 }
-                lower_user_type(t, &self.ctx)
+                lower_user_type(t, self.ctx)
             })
             .collect()
     }
@@ -2575,6 +3020,118 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 id
             }
         }
+    }
+
+    /// Emit a list element read. Uses the typed runtime primitive when the
+    /// backend supports typed lists and the element type is statically known;
+    /// otherwise falls back to the boxed `x_list_get` (XValue* copy).
+    fn emit_list_get(&mut self, list: MirOperand, idx: MirOperand, elem: &MirType) -> MirOperand {
+        if self.ctx.typed_lists && !matches!(elem, MirType::Unknown) {
+            if let Some(kind) = list_kind_of(elem) {
+                if kind != ListKind::Dyn {
+                    if kind == ListKind::Ptr {
+                        // The runtime returns the raw pointer as an integer;
+                        // convert to the static element type.
+                        let func = "x_list_get_ptr";
+                        let raw = self.new_local(MirType::Int(64));
+                        self.current_block.instructions.push(MirInstruction::Call {
+                            dest: Some(raw),
+                            func: MirOperand::Global(func.to_string()),
+                            args: vec![list, idx],
+                        });
+                        let dest = self.new_local(elem.clone());
+                        self.current_block.instructions.push(MirInstruction::Cast {
+                            dest,
+                            value: MirOperand::Local(raw),
+                            ty: elem.clone(),
+                        });
+                        return MirOperand::Local(dest);
+                    }
+                    let func = format!("x_list_get_{}", kind.suffix());
+                    let raw_ty = match kind {
+                        ListKind::Float => MirType::Float(64),
+                        ListKind::Int => match elem {
+                            MirType::Char => MirType::Char,
+                            _ => MirType::Int(64),
+                        },
+                        ListKind::Str => MirType::String,
+                        ListKind::Ptr | ListKind::Dyn => unreachable!(),
+                    };
+                    let dest = self.new_local(raw_ty);
+                    self.current_block.instructions.push(MirInstruction::Call {
+                        dest: Some(dest),
+                        func: MirOperand::Global(func),
+                        args: vec![list, idx],
+                    });
+                    let op = MirOperand::Local(dest);
+                    // Bool-typed slots hold 0/1 in an i64; recover the bool type.
+                    if matches!(elem, MirType::Bool) {
+                        let bdest = self.new_local(MirType::Bool);
+                        self.current_block
+                            .instructions
+                            .push(MirInstruction::BinaryOp {
+                                dest: bdest,
+                                op: MirBinOp::Ne,
+                                left: op,
+                                right: MirOperand::Constant(MirConstant::Int(0)),
+                            });
+                        return MirOperand::Local(bdest);
+                    }
+                    return op;
+                }
+            }
+        }
+        let dest = self.new_local(xvalue_ty());
+        self.current_block.instructions.push(MirInstruction::Call {
+            dest: Some(dest),
+            func: MirOperand::Global("x_list_get".to_string()),
+            args: vec![list, idx],
+        });
+        MirOperand::Local(dest)
+    }
+
+    /// Coerce an operand for storage into a typed list slot of type `elem`.
+    /// Dynamic XValues are unboxed, ints widen to float where needed.
+    fn coerce_for_list_elem(&mut self, op: MirOperand, elem: &MirType) -> MirOperand {
+        let op_ty = self.operand_mir_type(&op);
+        if is_xvalue_repr(&op_ty) && !is_xvalue_repr(elem) {
+            return self.emit_unbox(op, elem);
+        }
+        match elem {
+            MirType::Float(width)
+                if matches!(op_ty, MirType::Int(_) | MirType::Char | MirType::Bool) =>
+            {
+                let target = MirType::Float(*width);
+                let dest = self.new_local(target.clone());
+                self.current_block.instructions.push(MirInstruction::Cast {
+                    dest,
+                    value: op,
+                    ty: target,
+                });
+                MirOperand::Local(dest)
+            }
+            MirType::Pointer(_) if matches!(op_ty, MirType::Struct(_, _)) => op,
+            _ => op,
+        }
+    }
+
+    /// Emit the runtime unboxing call for a boxed XValue operand.
+    fn emit_unbox(&mut self, op: MirOperand, target: &MirType) -> MirOperand {
+        let (func, ret) = match target {
+            MirType::Float(_) => ("x_as_double", MirType::Float(64)),
+            MirType::String => ("x_as_str", MirType::String),
+            MirType::Pointer(_) => ("x_as_ptr", target.clone()),
+            MirType::Char => ("x_as_int", MirType::Char),
+            MirType::Int(_) => ("x_as_int", MirType::Int(64)),
+            _ => return op,
+        };
+        let dest = self.new_local(ret);
+        self.current_block.instructions.push(MirInstruction::Call {
+            dest: Some(dest),
+            func: MirOperand::Global(func.to_string()),
+            args: vec![op],
+        });
+        MirOperand::Local(dest)
     }
 
     // --- 作用域/局部 --------------------------------------------------
@@ -2680,7 +3237,9 @@ enum NormPat {
     Bind(String),
     /// 通配
     Wildcard,
-    /// 其它（字面量等，暂不支持精确分派）
+    /// 字面量模式（整型/浮点/布尔/字符/字符串/null）
+    Literal(MirConstant),
+    /// 其它（数组/记录/元组/或模式等，暂未实现精确匹配）
     Other,
 }
 
@@ -2708,8 +3267,25 @@ fn norm_from_hir(p: &HirPattern) -> NormPat {
         }
         HirPattern::Wildcard => NormPat::Wildcard,
         HirPattern::Variable(name) => NormPat::Bind(name.clone()),
+        HirPattern::Literal(lit) => NormPat::Literal(lower_literal_to_constant(lit)),
         _ => NormPat::Other,
     }
+}
+
+/// parser 字面量 → MIR 常量；`None` 等 ADT 字面量不在此处处理。
+fn parser_literal_to_constant(lit: &x_parser::ast::Literal) -> Option<MirConstant> {
+    use x_parser::ast::Literal as AstLiteral;
+    Some(match lit {
+        AstLiteral::Integer(v) => MirConstant::Int(*v),
+        AstLiteral::UnsignedInteger(v, _) => MirConstant::Int(*v as i64),
+        AstLiteral::Float(v) => MirConstant::Float(*v),
+        AstLiteral::Boolean(v) => MirConstant::Bool(*v),
+        AstLiteral::String(v) => MirConstant::String(v.clone()),
+        AstLiteral::Char(v) => MirConstant::Char(*v),
+        AstLiteral::Null => MirConstant::Null,
+        AstLiteral::None => return None,
+        AstLiteral::Unit => MirConstant::Unit,
+    })
 }
 
 /// 从 parser Pattern 归一化
@@ -2729,6 +3305,9 @@ fn norm_from_parser(p: &Pattern) -> NormPat {
         }
         Pattern::Wildcard => NormPat::Wildcard,
         Pattern::Variable(name) => NormPat::Bind(name.clone()),
+        Pattern::Literal(lit) => parser_literal_to_constant(lit)
+            .map(NormPat::Literal)
+            .unwrap_or(NormPat::Other),
         _ => NormPat::Other,
     }
 }
@@ -2765,7 +3344,7 @@ fn infer_expr_type(
             .or_else(|| ctx.globals.get(name).cloned())
             .unwrap_or(MirType::Unknown),
         HirExpression::Typed(inner, ty) => {
-            let from_ty = lower_type_opt(ty);
+            let from_ty = lower_user_type_opt(ty, ctx);
             if let Some(t) = from_ty {
                 if !matches!(t, MirType::Unknown) {
                     return t;
@@ -2781,6 +3360,14 @@ fn infer_expr_type(
                 AstType::Float => MirType::Float(64),
                 AstType::Bool => MirType::Bool,
                 AstType::Char | AstType::CChar => MirType::Char,
+                AstType::Array(elem) => {
+                    let inner_ty = if matches!(elem.as_ref(), AstType::Dynamic) {
+                        MirType::Unknown
+                    } else {
+                        lower_ast_type_opt(elem, ctx).unwrap_or(MirType::Unknown)
+                    };
+                    MirType::List(Box::new(wrap_user_type(inner_ty, ctx)))
+                }
                 AstType::Generic(name) if ctx.classes.contains_key(name) => {
                     MirType::Pointer(Box::new(MirType::Struct(name.clone(), Vec::new())))
                 }
@@ -2833,7 +3420,7 @@ fn infer_expr_type(
             HirExpression::Variable(name) => {
                 if name == "__index__" {
                     // `buffer[i]` on a raw C string lowers to ArrayAccess and
-                    // yields a char; other collections stay boxed XValue.
+                    // yields a char; typed lists yield their element type.
                     if let Some(coll) = args.first() {
                         let ct = infer_expr_type(coll, ctx, locals);
                         if matches!(
@@ -2842,8 +3429,27 @@ fn infer_expr_type(
                         ) {
                             return MirType::Char;
                         }
+                        if ctx.typed_lists {
+                            if matches!(ct, MirType::String) {
+                                if let Some(idx) = args.get(1) {
+                                    let it = infer_expr_type(idx, ctx, locals);
+                                    if matches!(it, MirType::Int(_) | MirType::Char | MirType::Bool)
+                                    {
+                                        return MirType::Char;
+                                    }
+                                }
+                            }
+                            if let MirType::List(elem) = &ct {
+                                if list_kind_of(elem).is_some() {
+                                    return (**elem).clone();
+                                }
+                            }
+                        }
                     }
                     xvalue_ty()
+                } else if let Some(MirType::Function(_, ret)) = locals.and_then(|m| m.get(name)) {
+                    // 局部函数指针变量/参数：返回类型来自其函数签名。
+                    ret.as_ref().clone()
                 } else if let Some(rt) = ctx.functions.get(name) {
                     rt.clone()
                 } else if ctx.classes.contains_key(name) {
@@ -2883,9 +3489,10 @@ fn infer_expr_type(
             }
             _ => MirType::Unknown,
         },
-        HirExpression::Array(_) | HirExpression::Dictionary(_) | HirExpression::Tuple(_) => {
-            xvalue_ty()
+        HirExpression::Array(items) => {
+            MirType::List(Box::new(infer_array_elem(items, ctx, locals)))
         }
+        HirExpression::Dictionary(_) | HirExpression::Tuple(_) => xvalue_ty(),
         HirExpression::Record(name, _) => MirType::Struct(name.clone(), Vec::new()),
         HirExpression::If(_, t, e) => {
             let tt = infer_expr_type(t, ctx, locals);
@@ -2975,7 +3582,25 @@ fn lower_user_type(ty: &HirType, ctx: &TypeCtx) -> MirType {
         {
             MirType::Pointer(Box::new(lowered))
         }
+        // List 元素同样遵循用户类型的运行时表示：类/枚举元素是堆指针，
+        // 嵌套列表保持列表句柄。
+        MirType::List(elem) => MirType::List(Box::new(wrap_user_type((**elem).clone(), ctx))),
         _ => lowered,
+    }
+}
+
+/// Repr for a value nested inside a container (list element).
+fn wrap_user_type(ty: MirType, ctx: &TypeCtx) -> MirType {
+    match ty {
+        MirType::Struct(name, payload)
+            if ctx.classes.contains_key(&name)
+                || ctx.enums.contains_key(&name)
+                || name == "XValue" =>
+        {
+            MirType::Pointer(Box::new(MirType::Struct(name, payload)))
+        }
+        MirType::List(elem) => MirType::List(Box::new(wrap_user_type(*elem, ctx))),
+        other => other,
     }
 }
 
@@ -2991,13 +3616,84 @@ fn repr_of(ty: MirType) -> MirType {
     }
 }
 
-fn lower_type_opt(ty: &HirType) -> Option<MirType> {
-    let t = lower_type(ty);
+/// Element type of an array literal. Mirrors the typechecker: all elements
+/// must have exactly the same type, otherwise the list is heterogeneous.
+fn infer_array_elem(
+    items: &[HirExpression],
+    ctx: &TypeCtx,
+    locals: Option<&HashMap<String, MirType>>,
+) -> MirType {
+    let mut first: Option<MirType> = None;
+    for item in items {
+        let t = infer_expr_type(item, ctx, locals);
+        match &first {
+            None => first = Some(t),
+            Some(f) if *f == t => {}
+            Some(_) => return MirType::Unknown,
+        }
+    }
+    first.unwrap_or(MirType::Unknown)
+}
+
+fn lower_user_type_opt(ty: &HirType, ctx: &TypeCtx) -> Option<MirType> {
+    let t = lower_user_type(ty, ctx);
     if matches!(t, MirType::Unknown) {
         None
     } else {
         Some(t)
     }
+}
+
+/// Lower an AST type (used by casts/ascription). Returns `None` for types the
+/// MIR does not model.
+fn lower_ast_type_opt(ty: &x_parser::ast::Type, ctx: &TypeCtx) -> Option<MirType> {
+    use x_parser::ast::Type as AstType;
+    Some(match ty {
+        AstType::String | AstType::CString => MirType::String,
+        AstType::Int
+        | AstType::UnsignedInt(_)
+        | AstType::IntSized(_)
+        | AstType::CInt
+        | AstType::CUInt
+        | AstType::CLong
+        | AstType::CULong
+        | AstType::CLongLong
+        | AstType::CULongLong
+        | AstType::CSize => MirType::Int(64),
+        AstType::Float | AstType::CFloat | AstType::CDouble => MirType::Float(64),
+        AstType::Bool => MirType::Bool,
+        AstType::Char | AstType::CChar => MirType::Char,
+        AstType::Unit | AstType::Void => MirType::Unit,
+        AstType::Dynamic => xvalue_ty(),
+        AstType::Array(elem) => {
+            let inner = match elem.as_ref() {
+                AstType::Dynamic => MirType::Unknown,
+                other => lower_ast_type_opt(other, ctx)?,
+            };
+            MirType::List(Box::new(wrap_user_type(inner, ctx)))
+        }
+        AstType::Generic(name) => {
+            if ctx.classes.contains_key(name) || ctx.enums.contains_key(name) {
+                MirType::Pointer(Box::new(MirType::Struct(name.clone(), Vec::new())))
+            } else {
+                MirType::Struct(name.clone(), Vec::new())
+            }
+        }
+        AstType::TypeConstructor(name, args) => MirType::Struct(
+            name.clone(),
+            args.iter()
+                .filter_map(|a| lower_ast_type_opt(a, ctx))
+                .collect(),
+        ),
+        AstType::Pointer(inner)
+        | AstType::ConstPointer(inner)
+        | AstType::MutPointer(inner)
+        | AstType::Reference(inner)
+        | AstType::MutableReference(inner) => {
+            MirType::Pointer(Box::new(lower_ast_type_opt(inner, ctx)?))
+        }
+        _ => return None,
+    })
 }
 
 fn lower_type(ty: &HirType) -> MirType {
@@ -3011,8 +3707,12 @@ fn lower_type(ty: &HirType) -> MirType {
         HirType::Char | HirType::CChar => MirType::Char,
         HirType::Unit | HirType::Void | HirType::Never => MirType::Unit,
 
-        // 集合在运行时统一表示为装箱的 XValue（x_list_* / x_map_*）
-        HirType::Array(_) => xvalue_ty(),
+        // 集合在运行时统一表示为装箱的 XValue（x_list_* / x_map_*）。
+        // 列表保留元素类型；Dynamic 元素表示异构列表。
+        HirType::Array(elem) => MirType::List(Box::new(match elem.as_ref() {
+            HirType::Dynamic => MirType::Unknown,
+            other => lower_type(other),
+        })),
         HirType::Dictionary(_, _) => xvalue_ty(),
         HirType::Record(name, _) => MirType::Struct(name.clone(), Vec::new()),
         HirType::Union(name, _) => MirType::Struct(name.clone(), Vec::new()),
@@ -3104,7 +3804,7 @@ fn default_return_value(ty: &MirType) -> Option<MirOperand> {
         MirType::Float(_) => Some(MirOperand::Constant(MirConstant::Float(0.0))),
         MirType::String => Some(MirOperand::Constant(MirConstant::String(String::new()))),
         MirType::Char => Some(MirOperand::Constant(MirConstant::Char('\0'))),
-        MirType::Pointer(_) => Some(MirOperand::Constant(MirConstant::Null)),
+        MirType::Pointer(_) | MirType::List(_) => Some(MirOperand::Constant(MirConstant::Null)),
         MirType::Array(_, _)
         | MirType::Struct(_, _)
         | MirType::Function(_, _)
@@ -3229,5 +3929,60 @@ mod tests {
             matches!(&b.terminator, MirTerminator::Branch { target } if header_ids.contains(target))
         });
         assert!(has_back_edge);
+    }
+
+    #[test]
+    fn lower_literal_match_builds_compare_chain() {
+        use x_parser::ast::{Literal as AstLiteral, Pattern};
+
+        let arm = |lit: AstLiteral, value: i64| {
+            (
+                Pattern::Literal(lit),
+                None,
+                HirBlock {
+                    statements: vec![HirStatement::Expression(HirExpression::Literal(
+                        HirLiteral::Integer(value),
+                    ))],
+                },
+            )
+        };
+        let wildcard = (
+            Pattern::Wildcard,
+            None,
+            HirBlock {
+                statements: vec![HirStatement::Expression(HirExpression::Literal(
+                    HirLiteral::Integer(0),
+                ))],
+            },
+        );
+        let match_expr = HirExpression::Match(
+            Box::new(HirExpression::Literal(HirLiteral::Integer(5))),
+            vec![
+                arm(AstLiteral::Integer(1), 10),
+                arm(AstLiteral::Integer(2), 20),
+                wildcard,
+            ],
+        );
+        let hir = function_decl_hir("f", vec![HirStatement::Return(Some(match_expr))]);
+
+        let mir = lower_hir_to_mir(&hir).expect("lowering should succeed");
+        let func = &mir.functions[0];
+        // 两个字面量分支各产生一次比较（CondBranch），通配分支无需比较。
+        let conds = func
+            .blocks
+            .iter()
+            .filter(|b| matches!(b.terminator, MirTerminator::CondBranch { .. }))
+            .count();
+        assert_eq!(conds, 2);
+        assert!(func
+            .blocks
+            .iter()
+            .any(|b| b.instructions.iter().any(|i| matches!(
+                i,
+                MirInstruction::BinaryOp {
+                    op: MirBinOp::Eq,
+                    ..
+                }
+            ))));
     }
 }

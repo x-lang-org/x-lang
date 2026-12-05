@@ -554,7 +554,7 @@ impl Aarch64CodeGen {
         let mut off = 0usize;
         for f in fields {
             let align = self.type_size(&f.type_).max(1);
-            if off % align != 0 {
+            if !off.is_multiple_of(align) {
                 off += align - (off % align);
             }
             self.field_offsets
@@ -1273,9 +1273,9 @@ impl Aarch64CodeGen {
         }
         let mut ngrn = 0usize; // 下一个通用参数寄存器
         let mut nsrn = 0usize; // 下一个浮点参数寄存器
-        for i in 0..n {
+        for &is_float in &floats[..n] {
             self.pop(10); // x10 = arg i 位
-            if floats[i] {
+            if is_float {
                 self.emit_fmov_d_from_x(nsrn as u8, 10);
                 nsrn += 1;
             } else {
@@ -1325,8 +1325,8 @@ impl Aarch64CodeGen {
         // 弹入寄存器：x0 = (fd 或 fmt), ...
         let total = lead + args.len();
         let nreg = total.min(ARG_REGS.len());
-        for i in 0..nreg {
-            self.pop(ARG_REGS[i]);
+        for &reg in ARG_REGS.iter().take(nreg) {
+            self.pop(reg);
         }
         self.emit_bl(callee);
         Ok(())
@@ -1548,7 +1548,7 @@ mod tests {
         program.add(lir::Declaration::Function(func));
         let obj = gen(&program);
         assert!(!obj.text.is_empty());
-        assert!(obj.text.len() % 4 == 0);
+        assert!(obj.text.len().is_multiple_of(4));
         assert!(obj.symbols.iter().any(|s| s.name == "main" && s.is_func));
         // ret = 0xD65F03C0
         let last = u32::from_le_bytes(obj.text[obj.text.len() - 4..].try_into().unwrap());

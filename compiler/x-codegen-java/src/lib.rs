@@ -90,7 +90,10 @@ impl JavaBackend {
         };
         // boolean -> numeric: the LIR may assign a Bool temp to a Long slot
         // (e.g. `let mutable running = true` lowered with a Long-typed var).
-        if matches!(target_ty, "long" | "int" | "short" | "byte" | "double" | "float") {
+        if matches!(
+            target_ty,
+            "long" | "int" | "short" | "byte" | "double" | "float"
+        ) {
             if let Some(vty) = self.var_types.get(value_str) {
                 if vty == "boolean" {
                     return format!("({} ? 1L : 0L)", value_str);
@@ -513,15 +516,50 @@ static String regex_replace_all(String text, String pattern, String replacement)
         // again from their LIR declarations; the prelude versions have the
         // correct Java signatures/return types (e.g. array_push returns XValue).
         const RUNTIME_PROVIDED: &[&str] = &[
-            "x_from_int", "x_from_double", "x_from_bool", "x_from_char", "x_from_str",
-            "x_from_ptr", "malloc", "free", "x_from_value", "x_struct_get",
-            "x_struct_get_long", "x_struct_get_xvalue", "x_struct_set", "x_list_new",
-            "x_list_push", "array_push", "x_list_get", "x_list_set", "x_list_len",
-            "x_map_new", "x_as_int", "x_as_double", "x_as_bool", "x_as_str", "x_as_ptr",
-            "_x_fmt_double", "x_fmt_value", "x_to_str", "x_str_concat", "x_print",
-            "x_print_inline", "x_print_newline", "__index__", "strlen", "sqrt", "floor",
-            "ceil", "fabs", "pow", "getline", "__x_buf_char", "compute_pi_digits",
-            "regex_match_count", "regex_replace_all",
+            "x_from_int",
+            "x_from_double",
+            "x_from_bool",
+            "x_from_char",
+            "x_from_str",
+            "x_from_ptr",
+            "malloc",
+            "free",
+            "x_from_value",
+            "x_struct_get",
+            "x_struct_get_long",
+            "x_struct_get_xvalue",
+            "x_struct_set",
+            "x_list_new",
+            "x_list_push",
+            "array_push",
+            "x_list_get",
+            "x_list_set",
+            "x_list_len",
+            "x_map_new",
+            "x_as_int",
+            "x_as_double",
+            "x_as_bool",
+            "x_as_str",
+            "x_as_ptr",
+            "_x_fmt_double",
+            "x_fmt_value",
+            "x_to_str",
+            "x_str_concat",
+            "x_print",
+            "x_print_inline",
+            "x_print_newline",
+            "__index__",
+            "strlen",
+            "sqrt",
+            "floor",
+            "ceil",
+            "fabs",
+            "pow",
+            "getline",
+            "__x_buf_char",
+            "compute_pi_digits",
+            "regex_match_count",
+            "regex_replace_all",
         ];
         if RUNTIME_PROVIDED.contains(&func.name.as_str()) {
             return Ok(());
@@ -531,7 +569,8 @@ static String regex_replace_all(String text, String pattern, String replacement)
         // Track parameter types so string comparisons/assignments involving
         // parameters (e.g. `if c == "A"` in complement) use equals/compareTo.
         for p in &func.parameters {
-            self.var_types.insert(p.name.clone(), self.lir_type_to_java(&p.type_));
+            self.var_types
+                .insert(p.name.clone(), self.lir_type_to_java(&p.type_));
         }
         let params: Vec<String> = func
             .parameters
@@ -920,20 +959,27 @@ static String regex_replace_all(String text, String pattern, String replacement)
                         let obj_str = self.emit_lir_expr(obj)?;
                         let value_str = self.emit_lir_expr(value)?;
                         // Wrap the value in x_from_value to ensure it's an XValue
-                        self.line(&format!("x_struct_set({}, \"{}\", x_from_value({}));", obj_str, field, value_str))?;
+                        self.line(&format!(
+                            "x_struct_set({}, \"{}\", x_from_value({}));",
+                            obj_str, field, value_str
+                        ))?;
                         return Ok(());
                     }
                     if let x_lir::Expression::Member(obj, field) = target.as_ref() {
                         let obj_str = self.emit_lir_expr(obj)?;
                         let value_str = self.emit_lir_expr(value)?;
                         // Wrap the value in x_from_value to ensure it's an XValue
-                        self.line(&format!("x_struct_set({}, \"{}\", x_from_value({}));", obj_str, field, value_str))?;
+                        self.line(&format!(
+                            "x_struct_set({}, \"{}\", x_from_value({}));",
+                            obj_str, field, value_str
+                        ))?;
                         return Ok(());
                     }
                     let target_str = self.emit_lir_expr(target)?;
                     let value_str = self.emit_lir_expr(value)?;
                     // Check if we need a type conversion based on the target variable's declared type.
-                    let final_value = if let x_lir::Expression::Variable(var_name) = target.as_ref() {
+                    let final_value = if let x_lir::Expression::Variable(var_name) = target.as_ref()
+                    {
                         self.wrap_with_cast(var_name, &value_str)
                     } else {
                         value_str
@@ -1170,19 +1216,29 @@ static String regex_replace_all(String text, String pattern, String replacement)
     fn ends_with_return(&self, stmt: &x_lir::Statement) -> bool {
         match stmt {
             x_lir::Statement::Return(_) => true,
-            x_lir::Statement::Compound(block) => {
-                block.statements.last().map_or(false, |s| self.ends_with_return(s))
-            }
+            x_lir::Statement::Compound(block) => block
+                .statements
+                .last()
+                .is_some_and(|s| self.ends_with_return(s)),
             x_lir::Statement::If(if_stmt) => {
                 // Both branches must end with return for the if to be considered ending with return
                 let then_returns = self.ends_with_return(&if_stmt.then_branch);
-                let else_returns = if_stmt.else_branch.as_ref().map_or(false, |b| self.ends_with_return(b));
+                let else_returns = if_stmt
+                    .else_branch
+                    .as_ref()
+                    .is_some_and(|b| self.ends_with_return(b));
                 then_returns && else_returns
             }
             x_lir::Statement::Switch(switch_stmt) => {
                 // All cases (including default) must end with return
-                let all_cases_return = switch_stmt.cases.iter().all(|c| self.ends_with_return(&c.body));
-                let default_returns = switch_stmt.default.as_ref().map_or(true, |d| self.ends_with_return(d));
+                let all_cases_return = switch_stmt
+                    .cases
+                    .iter()
+                    .all(|c| self.ends_with_return(&c.body));
+                let default_returns = switch_stmt
+                    .default
+                    .as_ref()
+                    .is_none_or(|d| self.ends_with_return(d));
                 all_cases_return && default_returns
             }
             _ => false,
@@ -1292,10 +1348,10 @@ static String regex_replace_all(String text, String pattern, String replacement)
                     let cmp = match op {
                         Equal => format!("java.util.Objects.equals({}, {})", left, right),
                         NotEqual => format!("!java.util.Objects.equals({}, {})", left, right),
-                        Less => format!("({}).compareTo({}) < 0", left, right),
-                        LessEqual => format!("({}).compareTo({}) <= 0", left, right),
-                        Greater => format!("({}).compareTo({}) > 0", left, right),
-                        GreaterEqual => format!("({}).compareTo({}) >= 0", left, right),
+                        LessThan => format!("({}).compareTo({}) < 0", left, right),
+                        LessThanEqual => format!("({}).compareTo({}) <= 0", left, right),
+                        GreaterThan => format!("({}).compareTo({}) > 0", left, right),
+                        GreaterThanEqual => format!("({}).compareTo({}) >= 0", left, right),
                         _ => {
                             let op_str = self.map_lir_binop(op);
                             format!("({} {} {})", left, op_str, right)
@@ -1363,11 +1419,17 @@ static String regex_replace_all(String text, String pattern, String replacement)
                 // Check if target is a member access (x_struct_get)
                 if let x_lir::Expression::Member(obj, field) = target.as_ref() {
                     let obj_str = self.emit_lir_expr(obj)?;
-                    return Ok(format!("x_struct_set({}, \"{}\", {})", obj_str, field, value_str));
+                    return Ok(format!(
+                        "x_struct_set({}, \"{}\", {})",
+                        obj_str, field, value_str
+                    ));
                 }
                 if let x_lir::Expression::PointerMember(obj, field) = target.as_ref() {
                     let obj_str = self.emit_lir_expr(obj)?;
-                    return Ok(format!("x_struct_set({}, \"{}\", {})", obj_str, field, value_str));
+                    return Ok(format!(
+                        "x_struct_set({}, \"{}\", {})",
+                        obj_str, field, value_str
+                    ));
                 }
                 // Check if target is a member access that was already emitted as x_struct_get
                 let target_str = self.emit_lir_expr(target)?;
@@ -1376,9 +1438,12 @@ static String regex_replace_all(String text, String pattern, String replacement)
                     // This is a fallback for when the pattern matching doesn't work
                     if let Some(start) = target_str.find('(') {
                         if let Some(comma) = target_str.find(',') {
-                            let obj = &target_str[start+1..comma];
-                            let field = &target_str[comma+2..target_str.len()-2];
-                            return Ok(format!("x_struct_set({}, \"{}\", {})", obj, field, value_str));
+                            let obj = &target_str[start + 1..comma];
+                            let field = &target_str[comma + 2..target_str.len() - 2];
+                            return Ok(format!(
+                                "x_struct_set({}, \"{}\", {})",
+                                obj, field, value_str
+                            ));
                         }
                     }
                 }
@@ -1421,7 +1486,12 @@ static String regex_replace_all(String text, String pattern, String replacement)
                 // strings index via the __x_buf_char helper, which falls back to
                 // the getline stash when the variable is null (immutable buffer).
                 if let x_lir::Expression::Variable(n) = arr.as_ref() {
-                    if self.var_types.get(n).map(|t| t == "String").unwrap_or(false) {
+                    if self
+                        .var_types
+                        .get(n)
+                        .map(|t| t == "String")
+                        .unwrap_or(false)
+                    {
                         return Ok(format!("__x_buf_char({}, (long) ({}))", arr_str, idx_str));
                     }
                 }

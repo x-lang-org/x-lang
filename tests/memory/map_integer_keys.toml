@@ -1,0 +1,25 @@
+name = "map_integer_keys"
+description = "整数键的 map 读写：解释器与编译后程序语义一致（写入时键被格式化为字符串）"
+category = "memory"
+
+source = """
+function main() -> integer {
+    let mutable m = { "init": 0 }
+    m[1] = 2
+    m[2] = 4
+    println(m[1])
+    println(m[2])
+    println(m["init"])
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "2\n4\n0\n"
+
+[expect.backend.zig.execute]
+output = "2\n4\n0\n"

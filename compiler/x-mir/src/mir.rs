@@ -125,6 +125,9 @@ pub enum MirType {
     Pointer(Box<MirType>),
     /// 数组
     Array(Box<MirType>, usize),
+    /// 动态长度列表（运行时 XList 句柄）。元素类型保留到 MIR；`Unknown`
+    /// 表示异构/动态元素，索引仍走装箱的 `__index__` 路径。
+    List(Box<MirType>),
     /// 结构体
     Struct(String, Vec<MirType>),
     /// 函数指针

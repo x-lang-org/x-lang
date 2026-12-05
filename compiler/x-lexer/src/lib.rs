@@ -1621,10 +1621,18 @@ mod tests {
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
         assert_eq!(tokens.len(), 4);
-        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8"));
-        assert!(matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "65535" && suffix == "u16"));
-        assert!(matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "4294967295" && suffix == "u32"));
-        assert!(matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "18446744073709551615" && suffix == "u64"));
+        assert!(
+            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
+        );
+        assert!(
+            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "65535" && suffix == "u16")
+        );
+        assert!(
+            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "4294967295" && suffix == "u32")
+        );
+        assert!(
+            matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "18446744073709551615" && suffix == "u64")
+        );
     }
 
     #[test]
@@ -1633,10 +1641,18 @@ mod tests {
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
         assert_eq!(tokens.len(), 4);
-        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8"));
-        assert!(matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "32767" && suffix == "i16"));
-        assert!(matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "2147483647" && suffix == "i32"));
-        assert!(matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "9223372036854775807" && suffix == "i64"));
+        assert!(
+            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8")
+        );
+        assert!(
+            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "32767" && suffix == "i16")
+        );
+        assert!(
+            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "2147483647" && suffix == "i32")
+        );
+        assert!(
+            matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "9223372036854775807" && suffix == "i64")
+        );
     }
 
     #[test]
@@ -1645,9 +1661,15 @@ mod tests {
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
         assert_eq!(tokens.len(), 3);
-        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8"));
-        assert!(matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "100" && suffix == "u64"));
-        assert!(matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8"));
+        assert!(
+            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
+        );
+        assert!(
+            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "100" && suffix == "u64")
+        );
+        assert!(
+            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8")
+        );
     }
 
     #[test]
@@ -1669,7 +1691,9 @@ mod tests {
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
         assert_eq!(tokens.len(), 2);
-        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8"));
+        assert!(
+            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
+        );
         assert!(matches!(&tokens[1], Token::Ident(s) if s == "foo"));
     }
 

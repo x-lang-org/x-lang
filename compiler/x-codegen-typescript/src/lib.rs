@@ -486,16 +486,11 @@ function regex_replace_all(text: string, pattern: string, replacement: string): 
     fn emit_lir_enum(&mut self, enum_: &x_lir::Enum) -> TypeScriptResult<()> {
         self.line(&format!("enum {} {{", enum_.name))?;
         self.indent();
-        for (i, variant) in enum_.variants.iter().enumerate() {
-            let comma = if i + 1 < enum_.variants.len() {
-                ","
-            } else {
-                ","
-            };
+        for variant in &enum_.variants {
             if let Some(value) = variant.value {
-                self.line(&format!("{} = {}{}", variant.name, value, comma))?;
+                self.line(&format!("{} = {},", variant.name, value))?;
             } else {
-                self.line(&format!("{}{}", variant.name, comma))?;
+                self.line(&format!("{},", variant.name))?;
             }
         }
         self.dedent();
@@ -645,16 +640,47 @@ function regex_replace_all(text: string, pattern: string, replacement: string): 
     fn emit_lir_extern_function(&mut self, ext: &x_lir::ExternFunction) -> TypeScriptResult<()> {
         // Skip extern declarations for functions implemented in the runtime prelude.
         const RUNTIME_IMPL: &[&str] = &[
-            "x_perceus_retain", "x_perceus_release",
-            "x_from_int", "x_from_double", "x_from_bool", "x_from_char", "x_from_str", "x_from_ptr",
-            "x_list_new", "x_list_push", "x_list_get", "x_list_set", "x_list_len",
-            "x_map_new", "x_map_put", "x_map_get",
-            "x_as_int", "x_as_double", "x_as_bool", "x_as_str", "x_as_ptr",
-            "x_fmt_value", "x_to_str", "x_str_concat",
-            "x_print", "x_print_inline", "x_print_newline",
-            "printf", "puts", "putchar", "malloc", "free",
-            "__index__", "strlen", "sqrt", "floor", "ceil", "fabs", "pow",
-            "getline", "__x_buf_char",
+            "x_perceus_retain",
+            "x_perceus_release",
+            "x_from_int",
+            "x_from_double",
+            "x_from_bool",
+            "x_from_char",
+            "x_from_str",
+            "x_from_ptr",
+            "x_list_new",
+            "x_list_push",
+            "x_list_get",
+            "x_list_set",
+            "x_list_len",
+            "x_map_new",
+            "x_map_put",
+            "x_map_get",
+            "x_as_int",
+            "x_as_double",
+            "x_as_bool",
+            "x_as_str",
+            "x_as_ptr",
+            "x_fmt_value",
+            "x_to_str",
+            "x_str_concat",
+            "x_print",
+            "x_print_inline",
+            "x_print_newline",
+            "printf",
+            "puts",
+            "putchar",
+            "malloc",
+            "free",
+            "__index__",
+            "strlen",
+            "sqrt",
+            "floor",
+            "ceil",
+            "fabs",
+            "pow",
+            "getline",
+            "__x_buf_char",
         ];
         if RUNTIME_IMPL.contains(&ext.name.as_str()) {
             return Ok(());
@@ -715,8 +741,6 @@ function regex_replace_all(text: string, pattern: string, replacement: string): 
                                 // println 返回 void，不赋值
                                 let call_str = if name == "eprintln" || name == "eprintln!" {
                                     format!("console.error({})", args_part)
-                                } else if name == "print" {
-                                    format!("console.log({})", args_part)
                                 } else {
                                     format!("console.log({})", args_part)
                                 };
@@ -1172,7 +1196,12 @@ function regex_replace_all(text: string, pattern: string, replacement: string): 
                 // buffer variable stays null in TypeScript, so index via the
                 // __x_buf_char helper, which falls back to the getline stash.
                 if let x_lir::Expression::Variable(n) = arr.as_ref() {
-                    if self.var_types.get(n).map(|t| t == "string").unwrap_or(false) {
+                    if self
+                        .var_types
+                        .get(n)
+                        .map(|t| t == "string")
+                        .unwrap_or(false)
+                    {
                         return Ok(format!("__x_buf_char({}, ({}))", arr_str, idx_str));
                     }
                 }

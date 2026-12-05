@@ -1,0 +1,82 @@
+# 后端测试 - Native 局部寄存器提升
+name = "backend_native_register_promotion"
+description = "Native 后端：热局部/参数提升到 callee-saved 寄存器后的循环、嵌套循环、浮点、递归调用与布尔写回语义"
+category = "backends/native"
+
+source = """
+function fib(n: integer) -> integer {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+
+function bump(start: integer) -> integer {
+    let mut acc = start
+    let mut j = 0
+    while j < 4 {
+        acc = acc + j
+        j = j + 1
+    }
+    return acc
+}
+
+function float_loop() -> Float {
+    let mut total = 0.0
+    let mut k = 0
+    while k < 5 {
+        total = total + (k as Float) * 0.5
+        k = k + 1
+    }
+    return total
+}
+
+function main() -> integer {
+    let mut i = 0
+    let mut sum = 0
+    while i < 10 {
+        sum = sum + i
+        i = i + 1
+    }
+    println(sum)
+    println(i)
+    let mut x = 0
+    let mut y = 0
+    while x < 3 {
+        y = 0
+        while y < 4 {
+            x = x + 1
+            y = y + 1
+        }
+    }
+    println(x)
+    println(y)
+    println(bump(7))
+    println(float_loop())
+    println(fib(10))
+    let mut flag = true
+    let mut c = 0
+    while c < 3 {
+        flag = not flag
+        c = c + 1
+    }
+    println(flag)
+    let mut d = 10
+    d = d - 1
+    println(d)
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "45\n10\n4\n4\n13\n5.0\n55\nfalse\n9\n"
+
+[expect.backend.native.execute]
+output = "45\n10\n4\n4\n13\n5.0\n55\nfalse\n9\n"
+
+[expect.backend.zig.execute]
+output = "45\n10\n4\n4\n13\n5.0\n55\nfalse\n9\n"

@@ -580,7 +580,10 @@ impl ErlangBackend {
             } else {
                 format!("({})", param_specs.join(", "))
             };
-            self.line(&format!("-spec {}{} -> {}.", fn_name, spec_params, ret_spec))?;
+            self.line(&format!(
+                "-spec {}{} -> {}.",
+                fn_name, spec_params, ret_spec
+            ))?;
         }
         let params: Vec<String> = f
             .parameters
@@ -851,12 +854,12 @@ impl ErlangBackend {
                     };
                     self.line(&format!("{}{} ->", pat, guard))?;
                     self.indent();
-                    let n_body = case.body.statements.len();
-                    if n_body == 0 {
+                    let n_stmts = case.body.statements.len();
+                    if n_stmts == 0 {
                         self.line("ok")?;
                     } else {
                         for (j, s) in case.body.statements.iter().enumerate() {
-                            self.emit_lir_statement_seq(s, j + 1 == n_body)?;
+                            self.emit_lir_statement_seq(s, j + 1 == n_stmts)?;
                         }
                     }
                     self.dedent();
@@ -870,12 +873,12 @@ impl ErlangBackend {
             Try(t) => {
                 self.line("try")?;
                 self.indent();
-                let n_body = t.body.statements.len();
-                if n_body == 0 {
+                let n_stmts = t.body.statements.len();
+                if n_stmts == 0 {
                     self.line("ok")?;
                 } else {
                     for (j, s) in t.body.statements.iter().enumerate() {
-                        self.emit_lir_statement_seq(s, j + 1 == n_body)?;
+                        self.emit_lir_statement_seq(s, j + 1 == n_stmts)?;
                     }
                 }
                 self.dedent();
@@ -1142,7 +1145,9 @@ impl ErlangBackend {
         }
         let callee_str = self.emit_lir_expr(callee)?;
         // Erlang function names must start with a lowercase letter.
-        let callee_str = if callee_str.contains("__") || callee_str.chars().next().map_or(false, |c| c.is_uppercase()) {
+        let callee_str = if callee_str.contains("__")
+            || callee_str.chars().next().is_some_and(|c| c.is_uppercase())
+        {
             self.erlang_atom(&callee_str)
         } else {
             callee_str

@@ -39,6 +39,10 @@ leetcode-mcp-server/
 # Benchmark outputs
 tests/benchmarks_game/zig_output/
 
+# Scratch outputs from local runs
+test_output/
+test_output*.log
+
 erl_crash.dump
 __pycache__/
 target/

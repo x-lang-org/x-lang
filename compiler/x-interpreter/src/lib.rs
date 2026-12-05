@@ -1,8 +1,9 @@
 use num_bigint::BigInt;
 use num_traits::{One, Zero};
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{TcpListener, TcpStream};
+use std::ops::Deref;
 use std::rc::Rc;
 use x_lexer::span::Span;
 use x_parser::ast::{
@@ -26,9 +27,101 @@ pub struct EffectHandler {
     pub operations: HashMap<String, EffectOperationImpl>,
 }
 
+/// 带作用域回滚的变量表。
+///
+/// 旧实现每次函数/闭包/方法调用都 `clone()` 整个变量表，返回时再整体赋回，
+/// 单次调用开销与“当前可见变量总数”成正比。一个包含 N 个全局变量、循环调用
+/// 函数的程序因此退化为 O(N × 调用次数)。这里改为按调用帧记录“该帧首次修改
+/// 每个键时的旧值”，退出时只回滚被修改过的键：单次调用开销降为 O(修改的变量数)，
+/// 与全局变量总数无关，且语义与整表快照完全一致（包括嵌套调用与整表恢复）。
+#[derive(Debug)]
+struct VarTable {
+    map: HashMap<String, Value>,
+    /// 每个活动调用帧：键 -> 进入该帧后首次修改前的值（`None` 表示当时不存在）。
+    frames: Vec<HashMap<String, Option<Value>>>,
+}
+
+impl VarTable {
+    fn new() -> Self {
+        Self {
+            map: HashMap::new(),
+            frames: Vec::new(),
+        }
+    }
+
+    /// 记录本帧对 `key` 的首次修改；后续修改无需重复记录。
+    fn record(&mut self, key: &str) {
+        if let Some(frame) = self.frames.last_mut() {
+            if !frame.contains_key(key) {
+                let old = self.map.get(key).cloned();
+                frame.insert(key.to_string(), old);
+            }
+        }
+    }
+
+    fn insert(&mut self, key: String, value: Value) {
+        self.record(&key);
+        self.map.insert(key, value);
+    }
+
+    fn remove(&mut self, key: &str) -> Option<Value> {
+        self.record(key);
+        self.map.remove(key)
+    }
+
+    /// 进入一个调用帧。
+    fn begin_scope(&mut self) {
+        self.frames.push(HashMap::new());
+    }
+
+    /// 退出当前调用帧，只回滚本帧修改过的键。
+    fn end_scope(&mut self) {
+        if let Some(frame) = self.frames.pop() {
+            for (key, old) in frame {
+                match old {
+                    Some(value) => {
+                        self.map.insert(key, value);
+                    }
+                    None => {
+                        self.map.remove(&key);
+                    }
+                }
+            }
+        }
+    }
+
+    /// 整表快照，用于 match/try 中“丢弃分支内全部修改”的语义。
+    fn snapshot(&self) -> HashMap<String, Value> {
+        self.map.clone()
+    }
+
+    /// 用快照整体替换变量表。整表替换本身也是一次修改，必须登记到当前（最内层）
+    /// 调用帧：外层帧无需登记——更深调用退出时会把变量表完整恢复到其进入时的状态，
+    /// 外层帧看不到更深层内的临时修改，其自身修改则已在发生时登记。
+    fn restore(&mut self, snapshot: HashMap<String, Value>) {
+        if let Some(frame) = self.frames.last_mut() {
+            let keys: HashSet<String> = self.map.keys().chain(snapshot.keys()).cloned().collect();
+            for key in keys {
+                if !frame.contains_key(&key) {
+                    frame.insert(key.clone(), self.map.get(&key).cloned());
+                }
+            }
+        }
+        self.map = snapshot;
+    }
+}
+
+impl Deref for VarTable {
+    type Target = HashMap<String, Value>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.map
+    }
+}
+
 #[derive(Debug)]
 pub struct Interpreter {
-    variables: HashMap<String, Value>,
+    variables: VarTable,
     functions: HashMap<String, FunctionDecl>,
     foreign_functions: HashMap<String, ExternFunctionDecl>,
     classes: HashMap<String, ClassDecl>,
@@ -55,6 +148,62 @@ pub struct Interpreter {
     input: Option<RefCell<std::io::Cursor<Vec<u8>>>>,
 }
 
+/// Insertion-ordered map with O(1) string-key lookup.  The interpreter
+/// previously used a plain `Vec<(String, Value)>`, which made repeated
+/// `map[k] = v` workloads O(n²).
+#[derive(Debug, Clone, Default)]
+pub struct MapData {
+    pub entries: Vec<(String, Value)>,
+    index: HashMap<String, usize>,
+}
+
+impl MapData {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn from_entries(entries: Vec<(String, Value)>) -> Self {
+        let mut data = Self {
+            entries: Vec::with_capacity(entries.len()),
+            index: HashMap::with_capacity(entries.len()),
+        };
+        for (k, v) in entries {
+            data.insert(k, v);
+        }
+        data
+    }
+
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        self.index.get(key).map(|&i| &self.entries[i].1)
+    }
+
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.index.contains_key(key)
+    }
+
+    /// Insert or update.  Returns the previous value when the key existed.
+    pub fn insert(&mut self, key: String, value: Value) -> Option<Value> {
+        if let Some(&i) = self.index.get(&key) {
+            return Some(std::mem::replace(&mut self.entries[i].1, value));
+        }
+        self.index.insert(key.clone(), self.entries.len());
+        self.entries.push((key, value));
+        None
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
+    pub fn iter(&self) -> std::slice::Iter<'_, (String, Value)> {
+        self.entries.iter()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum Value {
     Integer(i64),
@@ -64,7 +213,7 @@ pub enum Value {
     String(String),
     Char(char),
     Array(Rc<RefCell<Vec<Value>>>),
-    Map(Rc<RefCell<Vec<(String, Value)>>>),
+    Map(Rc<RefCell<MapData>>),
     /// 对象实例
     Object {
         class_name: String,
@@ -119,7 +268,7 @@ impl Value {
         Value::Array(Rc::new(RefCell::new(v)))
     }
     fn new_map() -> Value {
-        Value::Map(Rc::new(RefCell::new(Vec::new())))
+        Value::Map(Rc::new(RefCell::new(MapData::new())))
     }
     fn deep_clone(&self) -> Value {
         match self {
@@ -130,10 +279,11 @@ impl Value {
             Value::Map(rc) => {
                 let entries: Vec<(String, Value)> = rc
                     .borrow()
+                    .entries
                     .iter()
                     .map(|(k, v)| (k.clone(), v.deep_clone()))
                     .collect();
-                Value::Map(Rc::new(RefCell::new(entries)))
+                Value::Map(Rc::new(RefCell::new(MapData::from_entries(entries))))
             }
             Value::Object { class_name, fields } => {
                 let cloned_fields: HashMap<String, Value> = fields
@@ -252,8 +402,16 @@ impl Interpreter {
     fn prefer_user_function_over_builtin(name: &str) -> bool {
         !matches!(
             name,
-            "Some" | "None" | "Ok" | "Err" | "print" | "print_inline" | "println"
-            | "regex_match_count" | "regex_replace_all" | "compute_pi_digits"
+            "Some"
+                | "None"
+                | "Ok"
+                | "Err"
+                | "print"
+                | "print_inline"
+                | "println"
+                | "regex_match_count"
+                | "regex_replace_all"
+                | "compute_pi_digits"
         )
     }
 
@@ -305,7 +463,7 @@ impl Interpreter {
     }
 
     pub fn new() -> Self {
-        let mut variables = HashMap::new();
+        let mut variables = VarTable::new();
         // 添加None作为内置变量
         variables.insert("None".to_string(), Value::None);
         Self {
@@ -584,7 +742,7 @@ impl Interpreter {
             self.variables.insert(func_decl.name.clone(), closure);
         }
 
-        let captured_snapshot = self.variables.clone();
+        let captured_snapshot = self.variables.snapshot();
         for func_decl in &local_functions {
             if let Some(Value::Closure { captured, .. }) =
                 self.variables.get(&func_decl.name).cloned()
@@ -775,15 +933,15 @@ impl Interpreter {
     ) -> Result<ControlFlow, InterpreterError> {
         let value = self.eval(&match_stmt.expression)?;
 
-        let base_vars = self.variables.clone();
+        let base_vars = self.variables.snapshot();
         for case in &match_stmt.cases {
-            self.variables = base_vars.clone();
+            self.variables.restore(base_vars.clone());
             if self.match_case(&value, case)? {
                 return self.execute_block_stmt(&case.body);
             }
         }
 
-        self.variables = base_vars;
+        self.variables.restore(base_vars);
         Ok(ControlFlow::None)
     }
 
@@ -793,13 +951,13 @@ impl Interpreter {
     ) -> Result<ControlFlow, InterpreterError> {
         let value = self.eval(&match_stmt.expression)?;
 
-        let base_vars = self.variables.clone();
+        let base_vars = self.variables.snapshot();
         for case in &match_stmt.cases {
-            self.variables = base_vars.clone();
+            self.variables.restore(base_vars.clone());
             if self.match_case(&value, case)? {
                 let result = self.execute_block_expr(&case.body);
-                let current_vars = self.variables.clone();
-                self.variables = base_vars.clone();
+                let current_vars = self.variables.snapshot();
+                self.variables.restore(base_vars.clone());
                 for name in base_vars.keys() {
                     if let Some(value) = current_vars.get(name).cloned() {
                         self.variables.insert(name.clone(), value);
@@ -809,16 +967,16 @@ impl Interpreter {
             }
         }
 
-        self.variables = base_vars;
+        self.variables.restore(base_vars);
         Ok(ControlFlow::None)
     }
 
     fn match_case(&mut self, value: &Value, case: &MatchCase) -> Result<bool, InterpreterError> {
-        let saved = self.variables.clone();
+        let saved = self.variables.snapshot();
 
         if !self.match_pattern(&case.pattern, value)? {
             // Pattern didn't match - restore and return false
-            self.variables = saved;
+            self.variables.restore(saved);
             return Ok(false);
         }
 
@@ -833,13 +991,13 @@ impl Interpreter {
 
         if !guard_ok {
             // Guard check failed - restore and return false
-            self.variables = saved;
+            self.variables.restore(saved);
         }
         Ok(guard_ok)
     }
 
     fn execute_try(&mut self, try_stmt: &TryStatement) -> Result<ControlFlow, InterpreterError> {
-        let base_vars = self.variables.clone();
+        let base_vars = self.variables.snapshot();
         let body_result = self.execute_block_stmt(&try_stmt.body);
 
         let mut result = match body_result {
@@ -848,14 +1006,14 @@ impl Interpreter {
         };
 
         if let Some(finally_block) = &try_stmt.finally_block {
-            self.variables = base_vars.clone();
+            self.variables.restore(base_vars.clone());
             let finally_result = self.execute_block_stmt(finally_block);
             if let Err(e) = finally_result {
                 result = Err(e);
             }
         }
 
-        self.variables = base_vars;
+        self.variables.restore(base_vars);
         result
     }
 
@@ -868,7 +1026,7 @@ impl Interpreter {
         let Some(clause) = catches.first() else {
             return Err(err);
         };
-        self.variables = base_vars.clone();
+        self.variables.restore(base_vars.clone());
         if let Some(var) = &clause.variable_name {
             self.variables
                 .insert(var.clone(), Value::String(err.to_string()));
@@ -1020,7 +1178,7 @@ impl Interpreter {
                     }
 
                     // Save current variable state and captured variables
-                    let saved_vars = self.variables.clone();
+                    self.variables.begin_scope();
                     let saved_handlers = self.effect_handlers.clone();
 
                     // Add captured variables from the closure/operation implementation
@@ -1037,7 +1195,7 @@ impl Interpreter {
                     let result = self.execute_block_expr(&op_impl.body);
 
                     // Restore saved state
-                    self.variables = saved_vars;
+                    self.variables.end_scope();
                     self.effect_handlers = saved_handlers;
 
                     // Handle return value
@@ -1106,7 +1264,7 @@ impl Interpreter {
                         )));
                     }
                     // 保存当前变量状态
-                    let saved = self.variables.clone();
+                    self.variables.begin_scope();
                     // 添加捕获的变量
                     for (k, v) in captured.borrow().iter() {
                         self.variables.insert(k.clone(), v.clone());
@@ -1115,9 +1273,10 @@ impl Interpreter {
                     for (p, v) in params.iter().zip(arg_vals) {
                         self.variables.insert(p.clone(), v);
                     }
-                    let result = self.execute_block_expr(&body)?;
-                    // 恢复变量状态
-                    self.variables = saved;
+                    let result = self.execute_block_expr(&body);
+                    // 恢复变量状态（错误路径也必须退出作用域，避免残留调用帧）
+                    self.variables.end_scope();
+                    let result = result?;
                     match result {
                         ControlFlow::Return(v) => Ok(v),
                         _ => Ok(Value::Unit),
@@ -1154,7 +1313,7 @@ impl Interpreter {
                     };
                     let val = self.eval(val_expr)?;
                     if let Value::Map(rc) = &map {
-                        rc.borrow_mut().push((key_str, val));
+                        rc.borrow_mut().insert(key_str, val);
                     }
                 }
                 Ok(map)
@@ -1200,9 +1359,9 @@ impl Interpreter {
                     },
                     Type::Char | Type::CChar => match val {
                         Value::Char(c) => Ok(Value::Char(c)),
-                        Value::Integer(n) => Ok(Value::Char(
-                            char::from_u32(n as u32).unwrap_or('\0'),
-                        )),
+                        Value::Integer(n) => {
+                            Ok(Value::Char(char::from_u32(n as u32).unwrap_or('\0')))
+                        }
                         Value::String(s) => Ok(Value::Char(s.chars().next().unwrap_or('\0'))),
                         _ => Err(InterpreterError::runtime_no_span(
                             "只能将整数/字符转换为 Char",
@@ -1247,15 +1406,9 @@ impl Interpreter {
                     }
                     Value::Map(entries) => {
                         let entries = entries.borrow();
-                        for (k, v) in entries.iter() {
-                            if k == member {
-                                return Ok(v.clone());
-                            }
-                        }
-                        Err(InterpreterError::runtime_no_span(format!(
-                            "未定义的键: {}",
-                            member
-                        )))
+                        entries.get(member).cloned().ok_or_else(|| {
+                            InterpreterError::runtime_no_span(format!("未定义的键: {}", member))
+                        })
                     }
                     Value::EnumNamespace(enum_name) => {
                         // Enum::Variant - unit variant
@@ -1483,7 +1636,7 @@ impl Interpreter {
                                 let op_impl = EffectOperationImpl {
                                     params,
                                     body: func_decl.body.clone(),
-                                    captured: Rc::new(RefCell::new(self.variables.clone())),
+                                    captured: Rc::new(RefCell::new(self.variables.snapshot())),
                                 };
                                 handler.operations.insert(func_name, op_impl);
                             }
@@ -1563,7 +1716,7 @@ impl Interpreter {
                 // Since all cases are in order, first match wins
                 for case in cases {
                     // Save the current variable environment before trying this pattern
-                    let saved_vars = self.variables.clone();
+                    let saved_vars = self.variables.snapshot();
 
                     if self.match_pattern(&case.pattern, &discrim_val)? {
                         // Now check the guard condition
@@ -1594,10 +1747,10 @@ impl Interpreter {
                             return Ok(Value::Unit);
                         }
                         // Guard failed, restore variables and continue to next case
-                        self.variables = saved_vars;
+                        self.variables.restore(saved_vars);
                     } else {
                         // Pattern did not match, restore variables and continue
-                        self.variables = saved_vars;
+                        self.variables.restore(saved_vars);
                     }
                 }
 
@@ -1633,7 +1786,7 @@ impl Interpreter {
 
                 // 收集当前作用域中的所有变量作为捕获的环境
                 // 注意：实际使用时，只有函数体内引用的外部变量才会被访问
-                let captured = Rc::new(RefCell::new(self.variables.clone()));
+                let captured = Rc::new(RefCell::new(self.variables.snapshot()));
 
                 Ok(Value::Closure {
                     params: param_names,
@@ -1759,17 +1912,17 @@ impl Interpreter {
             }
             Pattern::Or(pat1, pat2) => {
                 // Try first pattern, if matches accept it, otherwise try second
-                let saved = self.variables.clone();
+                let saved = self.variables.snapshot();
                 if self.match_pattern(pat1, value)? {
                     Ok(true)
                 } else {
-                    self.variables = saved;
+                    self.variables.restore(saved);
                     self.match_pattern(pat2, value)
                 }
             }
             Pattern::Guard(pat, guard) => {
                 // First match pattern, then check guard expression is true
-                let saved = self.variables.clone();
+                let saved = self.variables.snapshot();
                 if !self.match_pattern(pat, value)? {
                     return Ok(false);
                 }
@@ -1777,7 +1930,7 @@ impl Interpreter {
                 match guard_val {
                     Value::Boolean(true) => Ok(true),
                     Value::Boolean(false) => {
-                        self.variables = saved;
+                        self.variables.restore(saved);
                         Ok(false)
                     }
                     _ => Err(InterpreterError::runtime_no_span(
@@ -1796,20 +1949,20 @@ impl Interpreter {
                             return Ok(false);
                         }
                         // Save current variables for rollback
-                        let saved = self.variables.clone();
+                        let saved = self.variables.snapshot();
                         // Check all fields match
                         for (field_name, field_pattern) in fields {
                             // Get the field value from the object
                             let field_val = obj_fields.borrow().get(field_name).cloned();
                             let Some(field_val) = field_val else {
                                 // Field not found - match fails
-                                self.variables = saved;
+                                self.variables.restore(saved);
                                 return Ok(false);
                             };
                             // Try to match the field pattern
                             if !self.match_pattern(field_pattern, &field_val)? {
                                 // Pattern mismatch - rollback and return false
-                                self.variables = saved;
+                                self.variables.restore(saved);
                                 return Ok(false);
                             }
                         }
@@ -1822,7 +1975,7 @@ impl Interpreter {
             Pattern::Dictionary(entries) => {
                 match value {
                     Value::Map(map) => {
-                        let saved = self.variables.clone();
+                        let saved = self.variables.snapshot();
                         let map_entries = map.borrow();
                         for (key_pattern, value_pattern) in entries {
                             // For each entry, we need to find a key in the map that matches key_pattern
@@ -1835,16 +1988,16 @@ impl Interpreter {
                                     break 'outer;
                                 }
                                 // If match failed, rollback variables and continue searching
-                                self.variables = saved.clone();
+                                self.variables.restore(saved.clone());
                             }
                             let Some(matched_value) = matched_key else {
                                 // No key matched this pattern - overall match fails
-                                self.variables = saved;
+                                self.variables.restore(saved);
                                 return Ok(false);
                             };
                             // Match the value pattern
                             if !self.match_pattern(value_pattern, &matched_value)? {
-                                self.variables = saved;
+                                self.variables.restore(saved);
                                 return Ok(false);
                             }
                         }
@@ -1872,14 +2025,7 @@ impl Interpreter {
                     }
                     Value::Map(entries) => {
                         // 查找并更新或插入
-                        let mut entries = entries.borrow_mut();
-                        for (k, v) in entries.iter_mut() {
-                            if k == member {
-                                *v = val.clone();
-                                return Ok(val);
-                            }
-                        }
-                        entries.push((member.clone(), val.clone()));
+                        entries.borrow_mut().insert(member.clone(), val.clone());
                         Ok(val)
                     }
                     Value::TraitObject { object, .. } => {
@@ -1920,19 +2066,12 @@ impl Interpreter {
                             )));
                         }
                         if let Value::Map(entries) = &container {
-                            let mut entries = entries.borrow_mut();
                             let idx_str = match &idx {
                                 Value::String(s) => s.clone(),
                                 Value::Integer(i) => format!("{}", i),
                                 other => format!("{:?}", other),
                             };
-                            for (k, v) in entries.iter_mut() {
-                                if k == &idx_str {
-                                    *v = val.clone();
-                                    return Ok(val);
-                                }
-                            }
-                            entries.push((idx_str, val.clone()));
+                            entries.borrow_mut().insert(idx_str, val.clone());
                             return Ok(val);
                         }
                     }
@@ -1970,14 +2109,16 @@ impl Interpreter {
                     .map(Value::Char)
                     .ok_or_else(|| InterpreterError::runtime_no_span("字符串索引越界"))
             }
-            (Value::Map(rc), Value::String(key)) => {
-                let entries = rc.borrow();
-                for (k, v) in entries.iter() {
-                    if k == key {
-                        return Ok(v.clone());
-                    }
-                }
-                Ok(Value::Null)
+            (Value::Map(rc), key) => {
+                // Mirror the assignment path: non-string keys are stored by
+                // their formatted representation, so reads must coerce the
+                // same way (m[1] and m["1"] are the same entry).
+                let key = match key {
+                    Value::String(s) => s.clone(),
+                    Value::Integer(i) => format!("{}", i),
+                    other => format!("{:?}", other),
+                };
+                Ok(rc.borrow().get(&key).cloned().unwrap_or(Value::Null))
             }
             _ => Err(InterpreterError::runtime_no_span(format!(
                 "不支持的索引操作: {:?}[{:?}]",
@@ -2061,40 +2202,39 @@ impl Interpreter {
         args: &[Expression],
     ) -> Result<Value, InterpreterError> {
         if Self::prefer_user_function_over_builtin(name) {
-            if let Some(value) = self.variables.get(name).cloned() {
-                if let Value::Closure {
-                    params,
-                    body,
-                    captured,
-                } = value
-                {
-                    let arg_vals: Vec<Value> = args
-                        .iter()
-                        .map(|a| self.eval(a))
-                        .collect::<Result<_, _>>()?;
-                    if arg_vals.len() != params.len() {
-                        return Err(InterpreterError::runtime_no_span(format!(
-                            "闭包 {} 期望 {} 个参数，得到 {}",
-                            name,
-                            params.len(),
-                            arg_vals.len()
-                        )));
-                    }
-                    let saved = self.variables.clone();
-                    for (k, v) in captured.borrow().iter() {
-                        self.variables.insert(k.clone(), v.clone());
-                    }
-                    for (p, v) in params.iter().zip(arg_vals) {
-                        self.variables.insert(p.clone(), v);
-                    }
-                    let result = self.execute_block_expr(&body)?;
-                    self.variables = saved;
-                    return match result {
-                        ControlFlow::BlockValue(v) => Ok(v),
-                        ControlFlow::Return(v) => Ok(v),
-                        _ => Ok(Value::Unit),
-                    };
+            if let Some(Value::Closure {
+                params,
+                body,
+                captured,
+            }) = self.variables.get(name).cloned()
+            {
+                let arg_vals: Vec<Value> = args
+                    .iter()
+                    .map(|a| self.eval(a))
+                    .collect::<Result<_, _>>()?;
+                if arg_vals.len() != params.len() {
+                    return Err(InterpreterError::runtime_no_span(format!(
+                        "闭包 {} 期望 {} 个参数，得到 {}",
+                        name,
+                        params.len(),
+                        arg_vals.len()
+                    )));
                 }
+                self.variables.begin_scope();
+                for (k, v) in captured.borrow().iter() {
+                    self.variables.insert(k.clone(), v.clone());
+                }
+                for (p, v) in params.iter().zip(arg_vals) {
+                    self.variables.insert(p.clone(), v);
+                }
+                let result = self.execute_block_expr(&body);
+                self.variables.end_scope();
+                let result = result?;
+                return match result {
+                    ControlFlow::BlockValue(v) => Ok(v),
+                    ControlFlow::Return(v) => Ok(v),
+                    _ => Ok(Value::Unit),
+                };
             }
 
             if self.foreign_functions.contains_key(name) || self.functions.contains_key(name) {
@@ -2240,14 +2380,7 @@ impl Interpreter {
                 let val = self.eval(&args[2])?;
                 match &map {
                     Value::Map(rc) => {
-                        let mut entries = rc.borrow_mut();
-                        for entry in entries.iter_mut() {
-                            if entry.0 == key {
-                                entry.1 = val;
-                                return Ok(Value::Unit);
-                            }
-                        }
-                        entries.push((key, val));
+                        rc.borrow_mut().insert(key, val);
                         Ok(Value::Unit)
                     }
                     _ => Err(InterpreterError::runtime_no_span("map_set 需要映射")),
@@ -2260,12 +2393,7 @@ impl Interpreter {
                 match &map {
                     Value::Map(rc) => {
                         let entries = rc.borrow();
-                        for (k, v) in entries.iter() {
-                            if *k == key {
-                                return Ok(v.clone());
-                            }
-                        }
-                        Ok(Value::Integer(0))
+                        Ok(entries.get(&key).cloned().unwrap_or(Value::Integer(0)))
                     }
                     _ => Ok(Value::Integer(0)),
                 }
@@ -2275,15 +2403,7 @@ impl Interpreter {
                 let key_v = self.eval(&args[1])?;
                 let key = self.format_value(&key_v);
                 match &map {
-                    Value::Map(rc) => {
-                        let entries = rc.borrow();
-                        for (k, _) in entries.iter() {
-                            if *k == key {
-                                return Ok(Value::Boolean(true));
-                            }
-                        }
-                        Ok(Value::Boolean(false))
-                    }
+                    Value::Map(rc) => Ok(Value::Boolean(rc.borrow().contains_key(&key))),
                     _ => Ok(Value::Boolean(false)),
                 }
             }
@@ -2728,16 +2848,18 @@ impl Interpreter {
             )));
         }
 
-        let saved_vars = self.variables.clone();
+        self.variables.begin_scope();
 
         // 添加函数参数
         for (p, v) in func.parameters.iter().zip(arg_vals) {
             self.variables.insert(p.name.clone(), v);
         }
 
-        let result = self.execute_block_expr(&func.body)?;
+        let result = self.execute_block_expr(&func.body);
 
-        self.variables = saved_vars;
+        self.variables.end_scope();
+
+        let result = result?;
 
         match result {
             ControlFlow::BlockValue(v) => Ok(v),
@@ -2822,6 +2944,57 @@ impl Interpreter {
                     Ok(Value::Integer(0))
                 }
             }
+            // Runtime substring primitive used by std.prelude's compiled
+            // `string_substring`; mirrors the compiled backends' semantics
+            // (out-of-range or negative indices yield "").
+            "x_substring" => {
+                let s = match arg_vals.first() {
+                    Some(Value::String(s)) => s.clone(),
+                    _ => String::new(),
+                };
+                let start = match arg_vals.get(1) {
+                    Some(v) => self.as_i64(v)?,
+                    None => 0,
+                };
+                let end = match arg_vals.get(2) {
+                    Some(v) => self.as_i64(v)?,
+                    None => 0,
+                };
+                let chars: Vec<char> = s.chars().collect();
+                if start < 0
+                    || end < 0
+                    || start > end
+                    || start as usize > chars.len()
+                    || end as usize > chars.len()
+                {
+                    Ok(Value::String(String::new()))
+                } else {
+                    Ok(Value::String(
+                        chars[start as usize..end as usize].iter().collect(),
+                    ))
+                }
+            }
+            "x_ptr_to_str" => match arg_vals.first() {
+                // The interpreter's getline simulation stores the line text in
+                // the buffer variable (a Value::String), so the compiled
+                // backends' identity pointer cast maps to returning that text.
+                Some(Value::String(s)) => Ok(Value::String(s.clone())),
+                _ => Ok(Value::String(String::new())),
+            },
+            // FNV-1a over UTF-8 bytes, identical to the runtime's
+            // x_string_hash (std.map's open-addressing index).
+            "x_string_hash" => {
+                let s = match arg_vals.first() {
+                    Some(Value::String(s)) => s.as_str(),
+                    _ => "",
+                };
+                let mut h: u64 = 1469598103934665603;
+                for b in s.as_bytes() {
+                    h ^= *b as u64;
+                    h = h.wrapping_mul(1099511628211);
+                }
+                Ok(Value::Integer(h as i64))
+            }
             "x_list_len" => match arg_vals.first() {
                 Some(Value::Array(rc)) => Ok(Value::Integer(rc.borrow().len() as i64)),
                 _ => Ok(Value::Integer(0)),
@@ -2837,22 +3010,20 @@ impl Interpreter {
             "strcpy" | "strcat" => Ok(Value::Pointer(0)),
             // === 标准库 C FFI 绑定 ===
             // prelude: libc functions
-            "puts" => {
-                match arg_vals.first() {
-                    Some(Value::String(s)) => {
-                        println!("{}", s);
-                        Ok(Value::Integer(0))
-                    }
-                    Some(other) => {
-                        println!("{}", self.format_value(other));
-                        Ok(Value::Integer(0))
-                    }
-                    None => {
-                        println!();
-                        Ok(Value::Integer(0))
-                    }
+            "puts" => match arg_vals.first() {
+                Some(Value::String(s)) => {
+                    println!("{}", s);
+                    Ok(Value::Integer(0))
                 }
-            }
+                Some(other) => {
+                    println!("{}", self.format_value(other));
+                    Ok(Value::Integer(0))
+                }
+                None => {
+                    println!();
+                    Ok(Value::Integer(0))
+                }
+            },
             "putchar" => {
                 let c = self.eval(&args[0])?;
                 if let Value::Integer(c) = c {
@@ -3270,8 +3441,7 @@ impl Interpreter {
             if let ClassMember::Constructor(constructor) = member {
                 if constructor.parameters.len() == arg_vals.len() {
                     // 保存当前变量状态
-                    let saved = self.variables.clone();
-                    let saved_this = self.variables.get("self").cloned();
+                    self.variables.begin_scope();
 
                     // 设置 self/this
                     self.variables.insert("self".to_string(), instance.clone());
@@ -3283,14 +3453,11 @@ impl Interpreter {
                     }
 
                     // 执行构造函数体
-                    let _ = self.execute_block_stmt(&constructor.body)?;
+                    let result = self.execute_block_stmt(&constructor.body);
 
-                    // 恢复变量状态
-                    self.variables = saved;
-                    if let Some(this_val) = saved_this {
-                        self.variables.insert("self".to_string(), this_val.clone());
-                        self.variables.insert("this".to_string(), this_val);
-                    }
+                    // 恢复变量状态（错误路径也必须退出作用域，避免残留调用帧）
+                    self.variables.end_scope();
+                    result?;
 
                     // 返回更新后的实例
                     return Ok(instance);
@@ -3410,7 +3577,7 @@ impl Interpreter {
                 }
 
                 // 保存当前变量状态
-                let saved = self.variables.clone();
+                self.variables.begin_scope();
                 let saved_handlers = self.effect_handlers.clone();
 
                 // 添加捕获的变量
@@ -3431,7 +3598,7 @@ impl Interpreter {
                 let result = self.execute_block_expr(&op_impl.body);
 
                 // 恢复变量状态
-                self.variables = saved;
+                self.variables.end_scope();
                 self.effect_handlers = saved_handlers;
 
                 return match result {
@@ -3610,7 +3777,7 @@ impl Interpreter {
                     }
 
                     // 保存当前变量状态
-                    let saved = self.variables.clone();
+                    self.variables.begin_scope();
 
                     // 设置 self/this
                     self.variables.insert("self".to_string(), obj_val.clone());
@@ -3629,10 +3796,11 @@ impl Interpreter {
                     }
 
                     // 执行方法体
-                    let result = self.execute_block_expr(&method.body)?;
+                    let result = self.execute_block_expr(&method.body);
 
-                    // 恢复变量状态
-                    self.variables = saved;
+                    // 恢复变量状态（错误路径也必须退出作用域，避免残留调用帧）
+                    self.variables.end_scope();
+                    let result = result?;
 
                     return match result {
                         ControlFlow::BlockValue(v) => Ok(v),
@@ -3676,6 +3844,12 @@ impl Interpreter {
             },
             Value::Integer(_) => match method_name {
                 "abs" => Some("abs"),
+                // Integer receivers widen to float for libc math, matching the
+                // typechecker's implicit int → float rule (`4.sqrt()`).
+                "sqrt" => Some("sqrt"),
+                "floor" => Some("floor"),
+                "ceil" => Some("ceil"),
+                "pow" => Some("pow"),
                 _ => None,
             },
             _ => None,
@@ -4223,7 +4397,7 @@ impl Interpreter {
             if let Value::Map(ref rc) = result_map {
                 let mut m = rc.borrow_mut();
                 for (k, v) in map {
-                    m.push((k, self.json_to_value(&v)?));
+                    m.insert(k, self.json_to_value(&v)?);
                 }
             }
             Ok(result_map)
@@ -4620,6 +4794,135 @@ mod tests {
 
         let mut interpreter = Interpreter::new();
         interpreter.run(&program).expect("Failed to run");
+    }
+
+    #[test]
+    fn test_nested_calls_restore_modified_globals() {
+        let source = r#"
+            let g = 0
+
+            function inner() {
+                g = 2
+            }
+
+            function outer() -> integer {
+                g = 1
+                inner()
+                g
+            }
+
+            let r = outer()
+        "#;
+
+        let parser = x_parser::parser::XParser::new();
+        let program = parser.parse(source).expect("Failed to parse");
+
+        let mut interpreter = Interpreter::new();
+        interpreter.run(&program).expect("Failed to run");
+
+        // inner()'s assignment to g is discarded when it returns, so outer() sees 1;
+        // outer()'s own assignment is discarded when it returns, restoring g to 0.
+        assert_eq!(interpreter.variables.get("r"), Some(&Value::Integer(1)));
+        assert_eq!(interpreter.variables.get("g"), Some(&Value::Integer(0)));
+    }
+
+    #[test]
+    fn test_call_does_not_leak_locals_or_clobber_globals() {
+        let source = r#"
+            let x = 10
+
+            function f(x: integer) -> integer {
+                let y = x + 1
+                y
+            }
+
+            let a = f(1)
+            let b = x
+        "#;
+
+        let parser = x_parser::parser::XParser::new();
+        let program = parser.parse(source).expect("Failed to parse");
+
+        let mut interpreter = Interpreter::new();
+        interpreter.run(&program).expect("Failed to run");
+
+        assert_eq!(interpreter.variables.get("a"), Some(&Value::Integer(2)));
+        // The parameter shadows the global only inside the call.
+        assert_eq!(interpreter.variables.get("x"), Some(&Value::Integer(10)));
+        assert_eq!(interpreter.variables.get("b"), Some(&Value::Integer(10)));
+        // Locals declared in the function body must not escape.
+        assert!(interpreter.variables.get("y").is_none());
+    }
+
+    #[test]
+    fn test_match_inside_inner_call_does_not_leak_to_outer_frame() {
+        let source = r#"
+            let g = 0
+
+            function inner() -> integer {
+                g = 5
+                match g {
+                    5 { print_inline("") }
+                    _ { print_inline("") }
+                }
+                g
+            }
+
+            function outer() -> integer {
+                let r = inner()
+                r
+            }
+
+            let x = outer()
+        "#;
+
+        let parser = x_parser::parser::XParser::new();
+        let program = parser.parse(source).expect("Failed to parse");
+
+        let mut interpreter = Interpreter::new();
+        interpreter.run(&program).expect("Failed to run");
+
+        // The match inside inner() performs whole-table restores while inner()'s
+        // frame is active; those must never be attributed to outer()'s frame.
+        assert_eq!(interpreter.variables.get("x"), Some(&Value::Integer(5)));
+        assert_eq!(interpreter.variables.get("g"), Some(&Value::Integer(0)));
+    }
+
+    #[test]
+    fn test_caught_error_unwinds_call_frames() {
+        let source = r#"
+            let g = 0
+
+            function fail() -> integer {
+                g = 7
+                missing
+            }
+
+            function caller() -> integer {
+                g = 1
+                try {
+                    fail()
+                } catch (Error e) {
+                    g = 2
+                }
+                g
+            }
+
+            let x = caller()
+        "#;
+
+        let parser = x_parser::parser::XParser::new();
+        let program = parser.parse(source).expect("Failed to parse");
+
+        let mut interpreter = Interpreter::new();
+        interpreter.run(&program).expect("Failed to run");
+
+        // A try statement restores the environment it captured on entry, so the
+        // catch's g = 2 is discarded and caller() returns 1; caller()'s frame is
+        // still balanced and restores g to 0. A stale fail() frame would instead
+        // leave g = 1 (and x = 1 with a leaked frame), which this test detects.
+        assert_eq!(interpreter.variables.get("x"), Some(&Value::Integer(1)));
+        assert_eq!(interpreter.variables.get("g"), Some(&Value::Integer(0)));
     }
 
     #[test]

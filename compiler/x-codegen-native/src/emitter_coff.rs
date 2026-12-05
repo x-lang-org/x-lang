@@ -131,13 +131,36 @@ pub fn write_coff(obj: &MachineObject, arch: TargetArch) -> NativeResult<Vec<u8>
         });
     }
 
+    if text_relocs.len() > u16::MAX as usize {
+        return Err(NativeError::CodegenError(format!(
+            "COFF .text 重定位数量 {} 超过 65535",
+            text_relocs.len()
+        )));
+    }
+    // COFF 要求同一 section 的重定位按 VirtualAddress 升序排列。
+    text_relocs.sort_by_key(|r| r.vaddr);
+
+    // COFF 的 REL32 没有显式 addend：加数存放在被修补的 4 字节字段中，
+    // 链接器计算 S + A - (P + 4)。机器码层沿用 ELF 的 addend 约定
+    // （字符串/全局为 off-4，外部调用为 -4），这里写入 A = addend + 4。
+    let mut text = obj.text.clone();
+    for r in &obj.relocations {
+        if matches!(r.kind, RelKind::Pc32 | RelKind::Plt32) {
+            let at = r.offset as usize;
+            if at + 4 <= text.len() {
+                let a = (r.addend + 4) as i32;
+                text[at..at + 4].copy_from_slice(&a.to_le_bytes());
+            }
+        }
+    }
+
     // ---- 文件布局 ----
     let header_size = 20u32;
     let secthdr_size = 40u32 * nsections as u32;
     let mut off = header_size + secthdr_size;
 
-    let text_ptr = if obj.text.is_empty() { 0 } else { off };
-    off += obj.text.len() as u32;
+    let text_ptr = if text.is_empty() { 0 } else { off };
+    off += text.len() as u32;
     let rdata_ptr = if obj.rodata.is_empty() { 0 } else { off };
     off += obj.rodata.len() as u32;
     let data_ptr = if obj.data.is_empty() { 0 } else { off };
@@ -204,7 +227,7 @@ pub fn write_coff(obj: &MachineObject, arch: TargetArch) -> NativeResult<Vec<u8>
     write_secthdr(
         &mut out,
         ".text",
-        obj.text.len() as u32,
+        text.len() as u32,
         text_ptr,
         reloc_ptr,
         text_relocs.len() as u16,
@@ -245,7 +268,7 @@ pub fn write_coff(obj: &MachineObject, arch: TargetArch) -> NativeResult<Vec<u8>
     );
 
     // section 数据
-    out.extend_from_slice(&obj.text);
+    out.extend_from_slice(&text);
     out.extend_from_slice(&obj.rodata);
     out.extend_from_slice(&obj.data);
 

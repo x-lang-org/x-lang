@@ -215,8 +215,11 @@ fn declaration_identity_key(decl: &x_parser::ast::Declaration) -> Option<(&'stat
 
     match decl {
         Declaration::Variable(var) => var.simple_name().map(|name| ("variable", name.to_string())),
-        Declaration::Function(func) => Some(("function", func.name.clone())),
-        Declaration::ExternFunction(func) => Some(("extern_function", func.name.clone())),
+        // 函数与外部函数共享同一个调用命名空间：用户定义的 `pow` 必须
+        // 覆盖 prelude 里的 `external "c" function pow`，而不是在类型检查
+        // 阶段报「重复声明」。
+        Declaration::Function(func) => Some(("callable", func.name.clone())),
+        Declaration::ExternFunction(func) => Some(("callable", func.name.clone())),
         Declaration::Class(class) => Some(("class", class.name.clone())),
         Declaration::Trait(trait_decl) => Some(("trait", trait_decl.name.clone())),
         Declaration::Enum(enum_decl) => Some(("enum", enum_decl.name.clone())),
@@ -534,9 +537,30 @@ pub fn run_pipeline(source: &str) -> Result<PipelineOutput, String> {
     run_pipeline_with_project_dir(source, &project_dir)
 }
 
+/// Backend capability switches for the shared pipeline.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PipelineOptions {
+    /// Emit typed list primitives (native and Zig understand them).
+    pub typed_lists: bool,
+    /// Rewrite loop string accumulation to runtime string builders
+    /// (native and Zig link the `x_sb_*` runtime).
+    pub string_builder: bool,
+    /// Allocate compiler-generated objects from the runtime bump arena
+    /// instead of libc malloc (native and Zig link `x_alloc_bytes`).
+    pub arena_alloc: bool,
+}
+
 pub fn run_pipeline_with_project_dir(
     source: &str,
     project_dir: &Path,
+) -> Result<PipelineOutput, String> {
+    run_pipeline_with_options(source, project_dir, &PipelineOptions::default())
+}
+
+pub fn run_pipeline_with_options(
+    source: &str,
+    project_dir: &Path,
+    options: &PipelineOptions,
 ) -> Result<PipelineOutput, String> {
     let ast = prepare_program(source, project_dir)?;
 
@@ -547,8 +571,28 @@ pub fn run_pipeline_with_project_dir(
 
     let hir = x_hir::ast_to_hir_with_type_env(&ast, &type_env)
         .map_err(|e| format!("HIR 转换错误: {}", e))?;
-    let mir = x_mir::lower_hir_to_mir(&hir).map_err(|e| format!("MIR 转换错误: {}", e))?;
-    let lir = x_lir::lower_mir_to_lir(&mir).map_err(|e| format!("LIR 转换错误: {}", e))?;
+    let mir = x_mir::lower_hir_to_mir_with_options(
+        &hir,
+        &x_mir::MirLowerOptions {
+            typed_lists: options.typed_lists,
+        },
+    )
+    .map_err(|e| format!("MIR 转换错误: {}", e))?;
+    let mut lir = x_lir::lower_mir_to_lir(&mir).map_err(|e| format!("LIR 转换错误: {}", e))?;
+    if options.string_builder {
+        x_lir::optimize_string_builders(&mut lir);
+    }
+    if options.arena_alloc {
+        x_lir::use_arena_alloc(&mut lir);
+    }
+    // 纯 IR 形状的通用化简：把单写单读的中间临时量代入使用点，恢复嵌套
+    // 表达式，让后端用寄存器而不是栈槽传递中间值。语义保持，始终启用。
+    x_lir::forward_single_use_temporaries(&mut lir);
+
+    // 调试辅助：把后端实际收到的 LIR 落盘（X_DUMP_LIR 指向输出文件）。
+    if let Ok(path) = std::env::var("X_DUMP_LIR") {
+        let _ = std::fs::write(path, format!("{:#?}", lir));
+    }
 
     Ok(PipelineOutput { ast, hir, mir, lir })
 }

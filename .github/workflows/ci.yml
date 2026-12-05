@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            compiler/target
+            tools/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+        working-directory: compiler
+
+      - name: Check formatting (tools)
+        run: cargo fmt --all -- --check
+        working-directory: tools
+
+      - name: Compiler unit tests
+        run: cargo test
+        working-directory: compiler
+
+      - name: Tools unit tests
+        run: cargo test
+        working-directory: tools
+
+      - name: Build CLI (release)
+        run: cargo build --release
+        working-directory: tools/x-cli
+
+      - name: Integration tests
+        run: python3 tests/run_tests.py
+
+      - name: No benchmark-specific optimization
+        run: python3 tests/check_no_benchmark_specific.py
+
+      - name: Benchmark definitions unchanged (PR)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin ${{ github.base_ref }}
+          git diff --exit-code origin/${{ github.base_ref }} -- 'tests/benchmarks_game/*.toml' 'tests/benchmarks_game/rust'
+
+      - name: Benchmark smoke test (compile, run, verify output)
+        run: |
+          python3 tests/benchmarks_game/smoke.py --backend zig --benchmarks spectral-norm n-body binary-trees
+          python3 tests/benchmarks_game/smoke.py --backend native --benchmarks spectral-norm n-body binary-trees

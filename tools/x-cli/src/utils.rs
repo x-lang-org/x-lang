@@ -19,7 +19,6 @@ pub fn init_logging(verbose: bool, quiet: bool) {
     let mut builder = env_logger::Builder::new();
     builder
         .target(env_logger::Target::Stderr)
-        .filter_level(level)
         .format(|buf, record| {
             writeln!(
                 buf,
@@ -29,6 +28,13 @@ pub fn init_logging(verbose: bool, quiet: bool) {
                 record.args()
             )
         });
+    // 显式设置 RUST_LOG 时以它为准（便于按模块开启 compiler 诊断）；
+    // 否则用 -v/-q 的全局级别。
+    if std::env::var_os("RUST_LOG").is_some() {
+        builder.parse_default_env();
+    } else {
+        builder.filter_level(level);
+    }
 
     let _ = builder.try_init();
 

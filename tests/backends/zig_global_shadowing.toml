@@ -1,0 +1,25 @@
+# 后端测试 - Zig 生成代码与用户顶层声明重名
+name = "backend_zig_global_shadowing"
+description = "顶层 let n 等常见名字不得与 Zig 后端模板函数的局部变量冲突"
+category = "backends/zig"
+
+source = """
+let n = 3
+println(n as integer)
+println(65 as char)
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "3\nA\n"
+
+# 之前的模板在 http_accept 里声明了 `const n`，与顶层 `let n` 冲突，
+# Zig 报 "local constant shadows declaration of 'n'"。
+[expect.backend.zig.execute]
+output = "3\nA\n"
+
+[expect.backend.native.execute]
+output = "3\nA\n"

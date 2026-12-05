@@ -537,11 +537,12 @@ class TestRunner:
             return self._run_backend_binary(output_path, backend)
         finally:
             os.unlink(temp_path)
-            # 清理输出文件（可能不存在）
-            try:
-                os.unlink(output_path)
-            except FileNotFoundError:
-                pass
+            # 清理输出文件（可能不存在；Windows 编译会追加 .exe）
+            for candidate in (output_path, output_path + ".exe"):
+                try:
+                    os.unlink(candidate)
+                except FileNotFoundError:
+                    pass
 
     def _run_backend_binary(self, binary_path: str, backend: str) -> tuple[bool, str, str, int]:
         """运行后端生成的可执行文件"""
@@ -549,10 +550,14 @@ class TestRunner:
         import platform
 
         try:
-            if backend == "native":
-                # 直接运行二进制
+            if backend in ("native", "zig"):
+                # Windows appends .exe when the output path has no extension,
+                # and the caller may have pre-created the extensionless path
+                # (NamedTemporaryFile), so prefer the real executable.
+                candidates = [binary_path + ".exe", binary_path]
+                exe = next((p for p in candidates if os.path.exists(p)), binary_path)
                 result = subprocess.run(
-                    [binary_path],
+                    [exe],
                     capture_output=True,
                     text=True,
                     timeout=30,
@@ -609,7 +614,10 @@ class TestRunner:
 
             try:
                 result = subprocess.run(
-                    ["python3", py_path],
+                    # Use the interpreter running the test suite: on Windows
+                    # `python3` is often a Microsoft Store stub that exits 0
+                    # without running the script, yielding empty output.
+                    [sys.executable, py_path],
                     capture_output=True,
                     text=True,
                     timeout=30,

@@ -1,0 +1,37 @@
+# 后端测试 - Native 函数指针 ABI
+name = "backend_native_fp_abi"
+description = "Native 后端：函数指针的浮点返回值、混合实参（含 Win64 栈实参）"
+category = "backends/native"
+
+source = """
+function scale(x: float) -> float = x * 2.0
+
+function pick() -> function (float) -> float {
+    return scale
+}
+
+function mix6(a: integer, b: float, c: integer, d: float, e: integer, f: float) -> float {
+    return b + d + f
+}
+
+function apply6(fn: function (integer, float, integer, float, integer, float) -> float, a: integer, b: float, c: integer, d: float, e: integer, f: float) -> float {
+    return fn(a, b, c, d, e, f)
+}
+
+function main() -> integer {
+    let g = pick()
+    println(g(1.5))
+    println(apply6(mix6, 1, 0.5, 2, 0.25, 3, 0.125))
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "3.0\n0.875\n"
+
+[expect.backend.native.execute]
+output = "3.0\n0.875\n"

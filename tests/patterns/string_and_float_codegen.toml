@@ -1,0 +1,72 @@
+# 通用代码生成优化测试：短字面量字符串比较、单字符字符串构建、
+# 嵌套浮点算术。所有断言都不依赖 benchmark，只验证语义与三条执行路径
+# （解释器 / native / Zig）一致。
+name = "string_and_float_codegen"
+description = "短字面量比较、单字符追加、嵌套浮点表达式的跨后端语义测试"
+category = "patterns/codegen"
+
+source = """
+function classify(c: string) -> integer {
+    if c == "A" { return 1 }
+    if c == "C" { return 2 }
+    if c == "GG" { return 3 }
+    if c == "hello world!" { return 4 }
+    return 0
+}
+
+function main() -> integer {
+    // 短字面量比较：相等、前缀不相等、终止符检查。
+    println(classify("A"))
+    println(classify("C"))
+    println(classify("GG"))
+    println(classify("G"))
+    println(classify("GGA"))
+    println(classify("hello world!"))
+    println(classify("hi"))
+
+    // 逐字符构建字符串：单字符追加 + 每次读取长度/内容。
+    let mut s = ""
+    let mut src = "xyz"
+    let mut i = 0
+    while i < 3 {
+        s = s + src.substring(i, i + 1)
+        i = i + 1
+        println(s.length() == i)
+    }
+    println(s)
+
+    // 嵌套浮点表达式：左结合、混合整数操作数。
+    let mut x = 1.5
+    let mut y = 2.25
+    let mut n = 2
+    let val = (x * y + 3.0) / (x - 0.5) + (n as Float)
+    println(val > 8.37)
+    println(val < 8.38)
+
+    // 整数变量直接参与浮点算术（混合类型操作数）。
+    let val2 = x + n
+    println(val2 == 3.5)
+
+    let mut acc = 0.0
+    let mut j = 0
+    while j < 5 {
+        acc = acc + (j as Float) * 0.5
+        j = j + 1
+    }
+    println(acc == 5.0)
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "1\n2\n3\n0\n0\n4\n0\ntrue\ntrue\ntrue\nxyz\ntrue\ntrue\ntrue\ntrue\n"
+
+[expect.backend.native.execute]
+output = "1\n2\n3\n0\n0\n4\n0\ntrue\ntrue\ntrue\nxyz\ntrue\ntrue\ntrue\ntrue\n"
+
+[expect.backend.zig.execute]
+output = "1\n2\n3\n0\n0\n4\n0\ntrue\ntrue\ntrue\nxyz\ntrue\ntrue\ntrue\ntrue\n"

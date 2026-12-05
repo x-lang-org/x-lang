@@ -542,7 +542,7 @@ impl CSharpBackend {
             Float => "float".to_string(),
             Double | LongDouble => "double".to_string(),
             Size | Ptrdiff | Intptr | Uintptr => "long".to_string(),
-            Pointer(inner) => {
+            Pointer(_inner) => {
                 // In C#, pointer types in DllImport are problematic
                 // Use int for all pointer types to avoid unsafe context issues
                 "int".to_string()

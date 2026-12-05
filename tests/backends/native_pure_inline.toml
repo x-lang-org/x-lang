@@ -1,0 +1,41 @@
+# 后端测试 - Native 单表达式纯函数内联
+name = "backend_native_pure_inline"
+description = "Native 后端：单表达式纯函数在调用点代入实参；非纯实参与自由变量被局部遮蔽时不内联"
+category = "backends/native"
+
+source = """
+let base = 10
+let g = 5
+
+function scale3(x: integer, y: integer) -> integer = x * 3 + y * (x + base)
+
+function half(x: Float) -> Float = x / 2.0
+
+function uses_g() -> integer = g + 1
+
+function main() -> integer {
+    let a = 4
+    let b = 7
+    println(scale3(a, b))
+    println(scale3(a + 1, b))
+    println(half(5.0))
+    println(half(3.0) + half(1.0))
+    println(uses_g())
+    let g = 100
+    println(g)
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "110\n120\n2.5\n2.0\n6\n100\n"
+
+[expect.backend.native.execute]
+output = "110\n120\n2.5\n2.0\n6\n100\n"
+
+[expect.backend.zig.execute]
+output = "110\n120\n2.5\n2.0\n6\n100\n"

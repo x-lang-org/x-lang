@@ -117,6 +117,9 @@ pub fn exec(
 
     // Parse target
     let parsed_target = match target {
+        // Native 后端直出 ELF，仅 Linux x86_64 可靠；其它主机默认走最成熟的
+        // Zig 后端（生成的 Zig 源码由本机 zig 编译）。
+        None if !cfg!(target_os = "linux") => Target::Zig,
         None | Some("native") => Target::Native,
         Some("wasm" | "wasm32-wasi" | "wasm32-freestanding") => Target::Zig,
         Some("ts" | "typescript") => Target::TypeScript,
@@ -147,7 +150,19 @@ pub fn exec(
     let project_dir = std::path::Path::new(file)
         .parent()
         .unwrap_or_else(|| std::path::Path::new("."));
-    let pipeline_output = pipeline::run_pipeline_with_project_dir(&content, project_dir)?;
+    let pipeline_output = pipeline::run_pipeline_with_options(
+        &content,
+        project_dir,
+        &pipeline::PipelineOptions {
+            // Typed list primitives are understood by the native and Zig
+            // backends; other targets keep the boxed `__index__` path.
+            typed_lists: matches!(parsed_target, Target::Native | Target::Zig),
+            // Loop string builders link against x_sb_* in xrt.c.
+            string_builder: matches!(parsed_target, Target::Native | Target::Zig),
+            // Compiler-generated objects come from the runtime bump arena.
+            arena_alloc: matches!(parsed_target, Target::Native | Target::Zig),
+        },
+    )?;
 
     // All backends use the full pipeline via LIR
     match parsed_target {
@@ -160,9 +175,16 @@ pub fn exec(
             let (arch, os) = parse_native_triple(triple_str)
                 .ok_or_else(|| format!("无法解析 Native 目标三元组: {}", triple_str))?;
 
-            // 是否为交叉编译：非主机三元组（或显式给出 triple）。
-            let is_host = matches!(triple_str, "native")
-                || (arch_matches_host(arch) && os == TargetOS::Linux && cfg!(target_os = "linux"));
+            // 是否为交叉编译：目标三元组必须与主机架构和主机 OS 都一致。
+            // （此前把 "native" 无条件视为主机，导致 Windows 上生成的 COFF
+            //   目标文件被交给 Linux 链接路径处理。）
+            let host_os = match std::env::consts::OS {
+                "linux" => TargetOS::Linux,
+                "macos" => TargetOS::MacOS,
+                "windows" => TargetOS::Windows,
+                _ => TargetOS::Linux,
+            };
+            let is_host = arch_matches_host(arch) && os == host_os;
 
             let mut backend = NativeBackend::new(NativeBackendConfig {
                 output_dir: None,
@@ -184,6 +206,10 @@ pub fn exec(
             let temp_dir = std::env::temp_dir();
             let obj_path = temp_dir.join(format!("x_native_output.{}", obj_ext));
             std::fs::write(&obj_path, obj_bytes).map_err(|e| format!("无法写入目标文件: {}", e))?;
+            // 调试辅助：保留本次生成的目标文件（含符号表）。
+            if let Ok(keep) = std::env::var("X_KEEP_OBJ") {
+                let _ = std::fs::write(&keep, obj_bytes);
+            }
 
             // 输出路径：Windows 目标补 .exe
             let mut output_path = std::path::PathBuf::from(out_path);
@@ -199,12 +225,12 @@ pub fn exec(
             std::fs::write(&runtime_path, X_RUNTIME_SRC)
                 .map_err(|e| format!("无法写入运行时源文件: {}", e))?;
 
-            if is_host {
-                // 主机：直接用系统链接器（cc）
-                link_object_linux(&obj_path, &output_path, &runtime_path)?;
+            if is_host && cfg!(target_os = "linux") {
+                // 主机 Linux：直接用系统链接器（cc）
+                link_object_linux(&obj_path, &output_path, &runtime_path, release)?;
             } else {
-                // 交叉：用 zig cc -target <triple>（自带各平台 libc/交叉链接）
-                link_object_zig(&obj_path, &output_path, arch, os, &runtime_path)?;
+                // 交叉或非 Linux 主机：用 zig cc -target <triple>（自带各平台 libc/交叉链接）
+                link_object_zig(&obj_path, &output_path, arch, os, &runtime_path, release)?;
             }
 
             let _ = std::fs::remove_file(&runtime_path);
@@ -243,7 +269,12 @@ pub fn exec(
                 .map_err(|e| format!("Zig代码生成失败: {}", e))?;
 
             let zig_code = String::from_utf8_lossy(&codegen_output.files[0].content);
-            let output_path = std::path::PathBuf::from(out_path);
+            let mut output_path = std::path::PathBuf::from(out_path);
+            // Windows 原生目标需要 .exe 后缀，否则 CreateProcess 无法直接执行。
+            if zig_target == ZigTarget::Native && cfg!(windows) && output_path.extension().is_none()
+            {
+                output_path.set_extension("exe");
+            }
 
             if let Some(t_str) = target {
                 if t_str != "native" {
@@ -376,7 +407,7 @@ pub fn exec(
                 .map_err(|e| format!("运行clang失败: {}", e))?;
 
             if !clang_status.success() {
-                return Err(format!("clang 编译失败"));
+                return Err("clang 编译失败".to_string());
             }
 
             // 编译捆绑的 C 运行时（xrt.c），与 LLVM 目标文件一同链接。
@@ -396,7 +427,7 @@ pub fn exec(
                 .status()
                 .map_err(|e| format!("编译C运行时失败: {}", e))?;
             if !rt_compile.success() {
-                return Err(format!("C 运行时编译失败"));
+                return Err("C 运行时编译失败".to_string());
             }
 
             let linker = which::which("cc")
@@ -414,7 +445,7 @@ pub fn exec(
                 .map_err(|e| format!("链接失败: {}", e))?;
 
             if !link_status.success() {
-                return Err(format!("链接失败"));
+                return Err("链接失败".to_string());
             }
 
             let _ = std::fs::remove_file(&rt_obj_path);
@@ -527,7 +558,7 @@ pub fn exec(
                 .map_err(|e| format!("编译Erlang失败: {}", e))?;
 
             if !compile_status.success() {
-                return Err(format!("erlc 编译失败"));
+                return Err("erlc 编译失败".to_string());
             }
 
             // Run using erl with the compiled .beam file
@@ -624,7 +655,7 @@ pub fn exec(
                 .map_err(|e| format!("Java编译失败: {}", e))?;
 
             if !compile_status.success() {
-                return Err(format!("javac 编译失败"));
+                return Err("javac 编译失败".to_string());
             }
 
             // Run the Java program
@@ -728,7 +759,7 @@ pub fn exec(
                     .map_err(|e| format!("Mono编译失败: {}", e))?;
 
                 if !compile_status.success() {
-                    return Err(format!("mcs 编译失败"));
+                    return Err("mcs 编译失败".to_string());
                 }
 
                 let run_status = std::process::Command::new(&mono)
@@ -788,7 +819,7 @@ pub fn exec(
                 .map_err(|e| format!("Swift编译失败: {}", e))?;
 
             if !compile_status.success() {
-                return Err(format!("swiftc 编译失败"));
+                return Err("swiftc 编译失败".to_string());
             }
 
             // Set executable permissions on Unix
@@ -845,17 +876,26 @@ fn emit_stage(file: &str, content: &str, stage: &str) -> Result<(), String> {
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."));
             let program = pipeline::prepare_program(content, project_dir)
-                .map_err(|e| format!("{}", e))?;
+                .map_err(|e| e.to_string())?;
             println!("{:#?}", program);
             Ok(())
         }
         // ── Backend source-emit options ──────────────────────────────────────
         "zig" => {
-            // 使用完整流水线 LIR → Zig 代码生成
+            // 使用完整流水线 LIR → Zig 代码生成（与真实 Zig 后端相同的
+            // 类型化容器 / 字符串 builder 选项）。
             let project_dir = std::path::Path::new(file)
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."));
-            let output = pipeline::run_pipeline_with_project_dir(content, project_dir)?;
+            let output = pipeline::run_pipeline_with_options(
+                content,
+                project_dir,
+                &pipeline::PipelineOptions {
+                    typed_lists: true,
+                    string_builder: true,
+                    arena_alloc: true,
+                },
+            )?;
             let mut backend = ZigBackend::new(
                 ZigBackendConfig::default(),
             );
@@ -1086,6 +1126,7 @@ fn link_object_zig(
     arch: x_codegen_native::TargetArch,
     os: x_codegen_native::TargetOS,
     runtime_src: &std::path::Path,
+    release: bool,
 ) -> Result<(), String> {
     let zig = which::which("zig")
         .map_err(|_| "交叉链接需要 zig（未找到，请安装 Zig 0.13+）".to_string())?;
@@ -1093,6 +1134,9 @@ fn link_object_zig(
 
     let mut cmd = std::process::Command::new(&zig);
     cmd.arg("cc").arg("-target").arg(&triple);
+    // 运行时 C 源码在这里一并编译；必须与 Zig 后端一样优化，否则所有
+    // x_list_*/x_map_*/字符串/正则 helper 都以 -O0 运行。
+    cmd.arg(if release { "-O2" } else { "-O0" });
     // Linux 交叉用静态链接，便于 qemu-user 直接执行
     if os == x_codegen_native::TargetOS::Linux {
         cmd.arg("-static");
@@ -1122,6 +1166,7 @@ fn link_object_linux(
     obj_path: &std::path::Path,
     output_path: &std::path::Path,
     runtime_src: &std::path::Path,
+    release: bool,
 ) -> Result<(), String> {
     let linker = which::which("cc")
         .or_else(|_| which::which("clang"))
@@ -1129,6 +1174,7 @@ fn link_object_linux(
         .map_err(|_| "未找到 cc/clang/gcc 链接器".to_string())?;
 
     let out = std::process::Command::new(&linker)
+        .arg(if release { "-O2" } else { "-O0" })
         .arg("-o")
         .arg(output_path)
         .arg(obj_path)

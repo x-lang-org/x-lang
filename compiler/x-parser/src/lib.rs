@@ -1647,7 +1647,6 @@ let greeting = "Hello, ${name}!";
                 match &expr.node {
                     ExpressionKind::Binary(BinaryOp::Add, _, _) => {
                         // This is expected - desugared to concatenation
-                        assert!(true);
                     }
                     _ => panic!("expected binary add for interpolated string"),
                 }
@@ -1673,7 +1672,6 @@ let result = "Result: ${x + y}";
                         match &right.node {
                             ExpressionKind::Binary(BinaryOp::Add, _, _) => {
                                 // Inner expression x + y parsed correctly
-                                assert!(true);
                             }
                             _ => panic!("expected inner binary add in interpolation"),
                         }
@@ -1727,11 +1725,9 @@ let value = "${x + y}";
                 match &expr.node {
                     ExpressionKind::Binary(BinaryOp::Add, _, _) => {
                         // This is correct - "${x + y}" is StringContent("") + (x+y), which is one add
-                        assert!(true);
                     }
                     _ => {
                         // If empty string is optimized away, that's fine too
-                        assert!(true);
                     }
                 }
             }
@@ -1751,7 +1747,6 @@ Count: ${count}
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
         // Should succeed with interpolation in multiline
-        assert!(true);
     }
 
     #[test]
@@ -1775,9 +1770,7 @@ let text = "Hello, world!";
             Declaration::Variable(decl) => {
                 let expr = decl.initializer.as_ref().unwrap();
                 match &expr.node {
-                    ExpressionKind::Literal(Literal::String(s)) if s == "Hello, world!" => {
-                        assert!(true);
-                    }
+                    ExpressionKind::Literal(Literal::String(s)) if s == "Hello, world!" => {}
                     _ => panic!("expected simple string literal"),
                 }
             }
@@ -1801,7 +1794,6 @@ let greeting = "Hello, $name!";
                 match &expr.node {
                     ExpressionKind::Binary(BinaryOp::Add, _, _) => {
                         // This is expected - desugared to concatenation
-                        assert!(true);
                     }
                     _ => panic!("expected binary add for interpolated string"),
                 }

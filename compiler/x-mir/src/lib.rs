@@ -16,7 +16,9 @@ pub mod perceus;
 // 重导出主要类型
 pub use const_prop::{constant_propagation, ConstantPropagation};
 pub use dead_code::{dead_code_elimination, DeadCodeElimination};
-pub use lower::{lower_hir_to_mir, MirLowerError, MirLowerResult};
+pub use lower::{
+    lower_hir_to_mir, lower_hir_to_mir_with_options, MirLowerError, MirLowerOptions, MirLowerResult,
+};
 pub use mir::*;
 pub use perceus::{
     analyze_hir, BasicBlock, ControlFlowAnalysis, FunctionAnalysis, FunctionSignature,

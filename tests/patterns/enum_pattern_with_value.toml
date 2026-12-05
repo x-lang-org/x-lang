@@ -49,3 +49,7 @@ compile = true
 
 [expect.runtime]
 output_contains = ["42", "-1", "100", "-2"]
+
+# 两个枚举共享 tag/payload0 字段名：native 必须按类型解析偏移。
+[expect.backend.native.execute]
+output = "42\n-1\n100\n-2\n"

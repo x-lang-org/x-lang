@@ -1,0 +1,60 @@
+# 混合浮点/整数算术的通用代码生成测试（不含 benchmark 特判）：
+# - 类浮点字段与整数参数的混合运算（Zig 侧需按字段类型判定 f64）
+# - [Float] 列表读取参与浮点表达式（typed list helper 返回 f64）
+# - 浮点表达式中的数学函数调用（sqrt 返回 f64）
+# 解释器 / native / Zig 三路输出必须一致。
+name = "mixed_float_arithmetic"
+description = "类字段、类型化列表读取与数学调用参与浮点算术的跨后端测试"
+category = "patterns/codegen"
+
+source = """
+class Point {
+    private let x: float
+    private let y: float
+
+    public new(x: float, y: float) {
+        this.x = x
+        this.y = y
+    }
+
+    public function shiftedX(n: integer) -> float = this.x + n
+    public function scaledX(k: float) -> float = this.x * k
+    public function norm() -> float = sqrt(this.x * this.x + this.y * this.y)
+}
+
+function dot(a: [Float], b: [Float], n: integer) -> Float {
+    let mut s = 0.0
+    let mut i = 0
+    while i < n {
+        s = s + a[i] * b[i] + (i as Float)
+        i = i + 1
+    }
+    return s
+}
+
+function main() -> integer {
+    let p = Point(3.0, 4.0)
+    println(p.shiftedX(2))
+    println(p.scaledX(2.0))
+    println(p.norm())
+
+    let a = [1.0, 2.0, 3.0]
+    let b = [4.0, 5.0, 6.0]
+    // 1*4 + 2*5 + 3*6 = 32, plus (0 + 1 + 2) = 35
+    println(dot(a, b, 3))
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "5.0\n6.0\n5.0\n35.0\n"
+
+[expect.backend.native.execute]
+output = "5.0\n6.0\n5.0\n35.0\n"
+
+[expect.backend.zig.execute]
+output = "5.0\n6.0\n5.0\n35.0\n"

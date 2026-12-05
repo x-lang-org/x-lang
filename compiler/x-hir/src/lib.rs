@@ -11,7 +11,8 @@ pub mod constant_folding;
 pub use constant_folding::{constant_fold, constant_fold_module, try_constant_fold};
 use std::collections::HashMap;
 use x_parser::ast::{
-    self, BinaryOp, ExpressionKind, Literal, StatementKind, Type, UnaryOp, UnsignedWidth, SignedWidth,
+    self, BinaryOp, ExpressionKind, Literal, SignedWidth, StatementKind, Type, UnaryOp,
+    UnsignedWidth,
 };
 
 /// HIR 根结构
@@ -1040,12 +1041,10 @@ impl<'a> HirConverter<'a> {
             (StdlibReceiverKind::String, "contains") => Some("string_contains"),
             (StdlibReceiverKind::String, "trim") => Some("string_trim"),
             (StdlibReceiverKind::String, "split") => Some("string_split"),
-            (StdlibReceiverKind::String, "to_upper") | (StdlibReceiverKind::String, "toUpperCase") => {
-                Some("string_to_upper")
-            }
-            (StdlibReceiverKind::String, "to_lower") | (StdlibReceiverKind::String, "toLowerCase") => {
-                Some("string_to_lower")
-            }
+            (StdlibReceiverKind::String, "to_upper")
+            | (StdlibReceiverKind::String, "toUpperCase") => Some("string_to_upper"),
+            (StdlibReceiverKind::String, "to_lower")
+            | (StdlibReceiverKind::String, "toLowerCase") => Some("string_to_lower"),
             (StdlibReceiverKind::Array, "length") => Some("array_length"),
             (StdlibReceiverKind::Array, "push") => Some("array_push"),
             (StdlibReceiverKind::Float, "sqrt") => Some("sqrt"),
@@ -1068,7 +1067,7 @@ impl<'a> HirConverter<'a> {
                 .or_else(|| {
                     self.variables
                         .get(name)
-                        .and_then(|ty| Self::hir_type_stdlib_kind(ty))
+                        .and_then(Self::hir_type_stdlib_kind)
                 }),
             HirExpression::Literal(HirLiteral::String(_)) => Some(StdlibReceiverKind::String),
             HirExpression::Literal(HirLiteral::Float(_)) => Some(StdlibReceiverKind::Float),
@@ -1108,9 +1107,12 @@ impl<'a> HirConverter<'a> {
             HirType::String | HirType::CString => Some(StdlibReceiverKind::String),
             HirType::Array(_) => Some(StdlibReceiverKind::Array),
             HirType::Float => Some(StdlibReceiverKind::Float),
-            HirType::Int | HirType::UnsignedInt(_) | HirType::IntSized(_) | HirType::CInt | HirType::CLong | HirType::CLongLong => {
-                Some(StdlibReceiverKind::Int)
-            }
+            HirType::Int
+            | HirType::UnsignedInt(_)
+            | HirType::IntSized(_)
+            | HirType::CInt
+            | HirType::CLong
+            | HirType::CLongLong => Some(StdlibReceiverKind::Int),
             _ => None,
         }
     }
@@ -1986,6 +1988,37 @@ impl<'a> HirConverter<'a> {
         }
     }
 
+    /// 名字指向函数时的函数指针类型（作为值使用）。
+    ///
+    /// 优先采用类型检查器给出的完整签名（不受声明顺序影响），否则退回到
+    /// HIR 已收集的函数信息。签名中仍含 `Unknown` 时返回 `None`，避免把
+    /// 参数类型未知的“伪函数类型”写进变量声明。
+    fn function_type(&self, name: &str) -> Option<HirType> {
+        let signature_has_unknown = |params: &[HirType], ret: &HirType| {
+            params.iter().any(|p| matches!(p, HirType::Unknown)) || matches!(ret, HirType::Unknown)
+        };
+
+        if let Some(env) = self.type_env {
+            if let Some(x_typechecker::Type::Function(params, ret)) = env.get_function_type(name) {
+                let params: Vec<HirType> = params.iter().map(|p| HirType::from_x_type(p)).collect();
+                let ret = HirType::from_x_type(ret);
+                if !signature_has_unknown(&params, &ret) {
+                    return Some(HirType::Function(params, Box::new(ret)));
+                }
+            }
+        }
+
+        let info = self.functions.get(name)?;
+        let params: Vec<HirType> = info.parameters.iter().map(|(_, t)| t.clone()).collect();
+        if signature_has_unknown(&params, &info.return_type) {
+            return None;
+        }
+        Some(HirType::Function(
+            params,
+            Box::new(info.return_type.clone()),
+        ))
+    }
+
     /// 推断表达式类型（简化版本）
     fn infer_expression_type(&self, expr: &ast::Expression) -> HirType {
         match &expr.node {
@@ -2002,11 +2035,15 @@ impl<'a> HirConverter<'a> {
                     HirType::TypeConstructor("Option".to_string(), vec![HirType::Unknown])
                 }
             },
-            ExpressionKind::Variable(name) => self
-                .variables
-                .get(name)
-                .cloned()
-                .unwrap_or(HirType::Unknown),
+            ExpressionKind::Variable(name) => {
+                // 局部/全局变量优先（屏蔽同名函数）；否则若名字指向函数，
+                // 其作为值使用时的类型就是函数指针类型。
+                if let Some(ty) = self.variables.get(name) {
+                    ty.clone()
+                } else {
+                    self.function_type(name).unwrap_or(HirType::Unknown)
+                }
+            }
             ExpressionKind::Array(items) => {
                 if items.is_empty() {
                     HirType::Array(Box::new(HirType::Unknown))
@@ -2056,10 +2093,10 @@ impl<'a> HirConverter<'a> {
                         return info.return_type.clone();
                     }
                     if let Some(env) = self.type_env {
-                        if let Some(fty) = env.get_function_type(name) {
-                            if let x_typechecker::Type::Function(_, ret) = fty {
-                                return HirType::from_x_type(ret);
-                            }
+                        if let Some(x_typechecker::Type::Function(_, ret)) =
+                            env.get_function_type(name)
+                        {
+                            return HirType::from_x_type(ret);
                         }
                     }
                 }

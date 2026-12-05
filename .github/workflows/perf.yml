@@ -1,0 +1,46 @@
+name: Performance (scaled, non-blocking)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scaled-benchmarks:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            compiler/target
+            tools/target
+            tests/benchmarks_game/rust/target
+          key: ${{ runner.os }}-perf-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build CLI (release)
+        run: cargo build --release
+        working-directory: tools
+
+      - name: Scaled benchmarks vs C (best of 3)
+        run: |
+          python3 test_output/cross_bench/bench.py --scale scaled --repeat 3 | tee scaled_report.txt
+
+      - name: Upload benchmark output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scaled-benchmark-report
+          path: scaled_report.txt
+          if-no-files-found: ignore

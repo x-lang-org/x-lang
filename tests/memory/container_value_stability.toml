@@ -1,0 +1,43 @@
+name = "container_value_stability"
+description = "从列表/映射读出的值在容器扩容后仍然有效（不指向已 realloc 的内部存储）"
+category = "memory"
+
+source = """
+function main() -> integer {
+    let mutable xs = [] as [integer]
+    let mutable i = 0
+    while i < 3 {
+        xs.push(i)
+        i = i + 1
+    }
+    // Keep the boxed value (no immediate unbox) across many growth reallocs.
+    let first: any = xs[0]
+    i = 0
+    while i < 2000 {
+        xs.push(i)
+        i = i + 1
+    }
+    println(first)
+
+    let mutable m = { "init": 0 }
+    m["a"] = 1
+    let va: any = m["a"]
+    i = 0
+    while i < 2000 {
+        m["k" + i] = i
+        i = i + 1
+    }
+    println(va)
+    return 0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "0\n1\n"
+
+[expect.backend.zig.execute]
+output = "0\n1\n"

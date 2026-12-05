@@ -198,7 +198,7 @@ def ceil(x): return -floor(-x)
 def fabs(x): return abs(x)
 def pow(x, y): return x ** y
 
-# PIDigits computation (Rabinowitz–Wagon algorithm, ported from xrt.c).
+# Pi-digit computation (Rabinowitz–Wagon spigot, ported from xrt.c).
 def compute_pi_digits(n):
     if n <= 0:
         return ""
@@ -1225,6 +1225,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::approx_constant)]
     fn test_lir_literal_emission() {
         let backend = PythonBackend::new(PythonBackendConfig::default());
 
@@ -1262,7 +1263,10 @@ mod tests {
             backend
                 .emit_lir_literal(&x_lir::Literal::NullPointer)
                 .unwrap(),
-            "None"
+            // Python has no pointer type; null is represented as a mutable
+            // empty list so the getline shim can fill C-string buffers in
+            // place (see emit_lir_literal).
+            "[]"
         );
     }
 

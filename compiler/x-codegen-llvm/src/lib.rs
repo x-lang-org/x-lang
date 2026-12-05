@@ -312,27 +312,12 @@ impl LlvmBackend {
         }
     }
 
-    /// Convert a legacy typed-pointer LLVM type (e.g. `%struct.Foo*` or `i8*`)
-    /// to the opaque `ptr` form used by LLVM 15+. Non-pointer types are returned
-    /// unchanged.
-    fn opaque_ptr(llvm_ty: &str) -> &str {
-        if llvm_ty.ends_with('*') {
-            "ptr"
-        } else {
-            llvm_ty
-        }
-    }
-
-    /// Given a legacy typed-pointer LLVM type like `%struct.Foo*` or `i8*`,
-    /// return the corresponding opaque-pointer type `ptr`.
-    /// Used to update legacy `load`/`store`/`alloca` instructions to LLVM 15+.
-    fn ptr_ty(&self, ty: &Type) -> Result<String, LlvmError> {
-        let llvm = self.llvm_type(ty)?;
-        Ok(Self::opaque_ptr(&llvm).to_string())
-    }
-
     /// 查找结构体字段索引和类型。返回 `(struct_name, field_index, field_type)`。
-    fn resolve_struct_field(&self, struct_name: &str, field_name: &str) -> Option<(String, u32, Type)> {
+    fn resolve_struct_field(
+        &self,
+        struct_name: &str,
+        field_name: &str,
+    ) -> Option<(String, u32, Type)> {
         for (name, fields) in &self.struct_defs {
             if name == struct_name {
                 for (i, (fname, fty)) in fields.iter().enumerate() {
@@ -343,15 +328,6 @@ impl LlvmBackend {
             }
         }
         None
-    }
-
-    /// 根据 LLVM 指针类型推断结构体名。
-    /// 对于 `%struct.Foo*` 返回 `Foo`，其他返回 `None`。
-    /// Also matches `ptr` (opaque pointer) — in that case, we cannot determine
-    /// the struct from the pointer type alone, so we return `None`.
-    fn struct_name_from_ptr(&self, llvm_ty: &str) -> Option<String> {
-        let s = llvm_ty.strip_suffix('*')?;
-        s.strip_prefix("%struct.").map(|n| n.to_string())
     }
 
     /// 转义 LLVM 字符串中的特殊字符
@@ -491,10 +467,7 @@ impl LlvmBackend {
             let ptr = self.new_temp();
             self.emit_indent(2, &format!("{} = alloca {}", ptr, param_ty));
             let param_reg = format!("%{}.param", param.name);
-            self.emit_indent(
-                2,
-                &format!("store {} {}, ptr {}", param_ty, param_reg, ptr),
-            );
+            self.emit_indent(2, &format!("store {} {}, ptr {}", param_ty, param_reg, ptr));
             self.local_vars.insert(param.name.clone(), ptr);
             self.local_var_types
                 .insert(param.name.clone(), param.type_.clone());
@@ -550,10 +523,16 @@ impl LlvmBackend {
                 Type::Bool => self.emit_indent(2, "ret i1 0"),
                 Type::Char | Type::Schar | Type::Uchar => self.emit_indent(2, "ret i8 0"),
                 Type::Short | Type::Ushort => self.emit_indent(2, "ret i16 0"),
-                Type::Int | Type::Uint | Type::Long | Type::Ulong | Type::LongLong | Type::UlongLong
-                | Type::Size | Type::Uintptr | Type::Ptrdiff | Type::Intptr => {
-                    self.emit_indent(2, "ret i64 0")
-                }
+                Type::Int
+                | Type::Uint
+                | Type::Long
+                | Type::Ulong
+                | Type::LongLong
+                | Type::UlongLong
+                | Type::Size
+                | Type::Uintptr
+                | Type::Ptrdiff
+                | Type::Intptr => self.emit_indent(2, "ret i64 0"),
                 Type::Float => self.emit_indent(2, "ret float 0.0"),
                 Type::Double | Type::LongDouble => self.emit_indent(2, "ret double 0.0"),
                 Type::Pointer(_) => self.emit_indent(2, "ret ptr null"),
@@ -595,20 +574,36 @@ impl LlvmBackend {
                 let expr_llvm_ty = self.llvm_type(&expr_ty)?;
                 if func_ret_ty == expr_llvm_ty {
                     self.emit_indent(indent, &format!("ret {} {}", func_ret_ty, value));
-                } else if matches!(self.current_func_return_type, Type::Pointer(_)) && !matches!(expr_ty, Type::Pointer(_)) {
+                } else if matches!(self.current_func_return_type, Type::Pointer(_))
+                    && !matches!(expr_ty, Type::Pointer(_))
+                {
                     // integer -> pointer: use inttoptr
                     let cast_temp = self.new_temp();
-                    self.emit_indent(indent, &format!("{} = inttoptr {} {} to ptr", cast_temp, expr_llvm_ty, value));
+                    self.emit_indent(
+                        indent,
+                        &format!("{} = inttoptr {} {} to ptr", cast_temp, expr_llvm_ty, value),
+                    );
                     self.emit_indent(indent, &format!("ret ptr {}", cast_temp));
-                } else if !matches!(self.current_func_return_type, Type::Pointer(_)) && matches!(expr_ty, Type::Pointer(_)) {
+                } else if !matches!(self.current_func_return_type, Type::Pointer(_))
+                    && matches!(expr_ty, Type::Pointer(_))
+                {
                     // pointer -> integer: use ptrtoint
                     let cast_temp = self.new_temp();
-                    self.emit_indent(indent, &format!("{} = ptrtoint ptr {} to {}", cast_temp, value, func_ret_ty));
+                    self.emit_indent(
+                        indent,
+                        &format!("{} = ptrtoint ptr {} to {}", cast_temp, value, func_ret_ty),
+                    );
                     self.emit_indent(indent, &format!("ret {} {}", func_ret_ty, cast_temp));
                 } else {
                     // Same-sized types — bitcast
                     let cast_temp = self.new_temp();
-                    self.emit_indent(indent, &format!("{} = bitcast {} {} to {}", cast_temp, expr_llvm_ty, value, func_ret_ty));
+                    self.emit_indent(
+                        indent,
+                        &format!(
+                            "{} = bitcast {} {} to {}",
+                            cast_temp, expr_llvm_ty, value, func_ret_ty
+                        ),
+                    );
                     self.emit_indent(indent, &format!("ret {} {}", func_ret_ty, cast_temp));
                 }
             }
@@ -639,8 +634,17 @@ impl LlvmBackend {
                         self.emit_indent(indent, &format!("store {} {}, ptr {}", ty, value, ptr));
                     } else {
                         let cast_temp = self.new_temp();
-                        self.emit_indent(indent, &format!("{} = bitcast {} {} to {}", cast_temp, value_llvm_ty, value, ty));
-                        self.emit_indent(indent, &format!("store {} {}, ptr {}", ty, cast_temp, ptr));
+                        self.emit_indent(
+                            indent,
+                            &format!(
+                                "{} = bitcast {} {} to {}",
+                                cast_temp, value_llvm_ty, value, ty
+                            ),
+                        );
+                        self.emit_indent(
+                            indent,
+                            &format!("store {} {}, ptr {}", ty, cast_temp, ptr),
+                        );
                     }
                 }
             }
@@ -655,7 +659,11 @@ impl LlvmBackend {
                 let end_label = self.new_label("endif");
 
                 // 条件跳转
-                let fallthrough_label = if has_else { else_label.clone() } else { end_label.clone() };
+                let fallthrough_label = if has_else {
+                    else_label.clone()
+                } else {
+                    end_label.clone()
+                };
                 self.emit_indent(
                     indent,
                     &format!(
@@ -684,7 +692,8 @@ impl LlvmBackend {
                 let body_label = self.new_label("while.body");
                 let end_label = self.new_label("while.end");
 
-                self.loop_stack.push((cond_label.clone(), end_label.clone()));
+                self.loop_stack
+                    .push((cond_label.clone(), end_label.clone()));
 
                 // 跳转到条件检查
                 self.emit_indent(indent, &format!("br label %{}", cond_label));
@@ -716,7 +725,8 @@ impl LlvmBackend {
                 let incr_label = self.new_label("for.incr");
                 let end_label = self.new_label("for.end");
 
-                self.loop_stack.push((incr_label.clone(), end_label.clone()));
+                self.loop_stack
+                    .push((incr_label.clone(), end_label.clone()));
 
                 // 初始化
                 if let Some(init) = &for_stmt.initializer {
@@ -761,7 +771,8 @@ impl LlvmBackend {
                 let cond_label = self.new_label("do.cond");
                 let end_label = self.new_label("do.end");
 
-                self.loop_stack.push((cond_label.clone(), end_label.clone()));
+                self.loop_stack
+                    .push((cond_label.clone(), end_label.clone()));
 
                 // 跳转到循环体
                 self.emit_indent(indent, &format!("br label %{}", body_label));
@@ -920,6 +931,7 @@ impl LlvmBackend {
     }
 
     /// Emit a pattern test: branch to `match_label` if the pattern matches, else to `next_label`.
+    #[allow(clippy::too_many_arguments)]
     fn emit_pattern_test(
         &mut self,
         indent: usize,
@@ -1364,20 +1376,14 @@ impl LlvmBackend {
                         .unwrap_or(Type::Int);
                     let llvm_ty = self.llvm_type(&ty)?;
                     let result = self.new_temp();
-                    self.emit_indent(
-                        2,
-                        &format!("{} = load {}, ptr {}", result, llvm_ty, ptr),
-                    );
+                    self.emit_indent(2, &format!("{} = load {}, ptr {}", result, llvm_ty, ptr));
                     Ok((result, ty))
                 } else {
                     // 可能是全局变量
                     let ty = Type::Int;
                     let result = self.new_temp();
                     let llvm_ty = self.llvm_type(&ty)?;
-                    self.emit_indent(
-                        2,
-                        &format!("{} = load {}, ptr @{}", result, llvm_ty, name),
-                    );
+                    self.emit_indent(2, &format!("{} = load {}, ptr @{}", result, llvm_ty, name));
                     Ok((result, ty))
                 }
             }
@@ -1392,28 +1398,45 @@ impl LlvmBackend {
                     if let Some(ptr) = self.local_vars.get(name).cloned() {
                         // Use the variable's declared type for the pointer; bitcast
                         // the value if it doesn't match.
-                        let var_ty = self.local_var_types.get(name).cloned().unwrap_or(value_ty.clone());
+                        let var_ty = self
+                            .local_var_types
+                            .get(name)
+                            .cloned()
+                            .unwrap_or(value_ty.clone());
                         let var_llvm_ty = self.llvm_type(&var_ty)?;
                         if value_llvm_ty == var_llvm_ty {
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", var_llvm_ty, value_reg, &ptr),
+                                &format!("store {} {}, ptr {}", var_llvm_ty, value_reg, ptr),
                             );
-                        } else if matches!(var_ty, Type::Pointer(_)) && !matches!(value_ty, Type::Pointer(_)) {
+                        } else if matches!(var_ty, Type::Pointer(_))
+                            && !matches!(value_ty, Type::Pointer(_))
+                        {
                             // integer -> pointer: use inttoptr
                             let cast_temp = self.new_temp();
-                            self.emit_indent(2, &format!("{} = inttoptr {} {} to ptr", cast_temp, value_llvm_ty, value_reg));
                             self.emit_indent(
                                 2,
-                                &format!("store ptr {}, ptr {}", cast_temp, &ptr),
+                                &format!(
+                                    "{} = inttoptr {} {} to ptr",
+                                    cast_temp, value_llvm_ty, value_reg
+                                ),
                             );
-                        } else if matches!(value_ty, Type::Pointer(_)) && !matches!(var_ty, Type::Pointer(_)) {
+                            self.emit_indent(2, &format!("store ptr {}, ptr {}", cast_temp, ptr));
+                        } else if matches!(value_ty, Type::Pointer(_))
+                            && !matches!(var_ty, Type::Pointer(_))
+                        {
                             // pointer -> integer: use ptrtoint
                             let cast_temp = self.new_temp();
-                            self.emit_indent(2, &format!("{} = ptrtoint {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, &ptr),
+                                &format!(
+                                    "{} = ptrtoint {} {} to {}",
+                                    cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                ),
+                            );
+                            self.emit_indent(
+                                2,
+                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, ptr),
                             );
                         } else if Self::is_integer_ty(&var_ty) && Self::is_integer_ty(&value_ty) {
                             // integer -> integer: use zext/sext/trunc
@@ -1422,26 +1445,56 @@ impl LlvmBackend {
                             let cast_temp = self.new_temp();
                             if to_bits > from_bits {
                                 if matches!(value_ty, Type::Bool) {
-                                    self.emit_indent(2, &format!("{} = zext {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
+                                    self.emit_indent(
+                                        2,
+                                        &format!(
+                                            "{} = zext {} {} to {}",
+                                            cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                        ),
+                                    );
                                 } else {
-                                    self.emit_indent(2, &format!("{} = sext {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
+                                    self.emit_indent(
+                                        2,
+                                        &format!(
+                                            "{} = sext {} {} to {}",
+                                            cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                        ),
+                                    );
                                 }
                             } else if to_bits < from_bits {
-                                self.emit_indent(2, &format!("{} = trunc {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
+                                self.emit_indent(
+                                    2,
+                                    &format!(
+                                        "{} = trunc {} {} to {}",
+                                        cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                    ),
+                                );
                             } else {
                                 // Same size - should not happen if types differ, but use bitcast as fallback
-                                self.emit_indent(2, &format!("{} = bitcast {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
+                                self.emit_indent(
+                                    2,
+                                    &format!(
+                                        "{} = bitcast {} {} to {}",
+                                        cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                    ),
+                                );
                             }
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, &ptr),
+                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, ptr),
                             );
                         } else {
                             let cast_temp = self.new_temp();
-                            self.emit_indent(2, &format!("{} = bitcast {} {} to {}", cast_temp, value_llvm_ty, value_reg, var_llvm_ty));
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, &ptr),
+                                &format!(
+                                    "{} = bitcast {} {} to {}",
+                                    cast_temp, value_llvm_ty, value_reg, var_llvm_ty
+                                ),
+                            );
+                            self.emit_indent(
+                                2,
+                                &format!("store {} {}, ptr {}", var_llvm_ty, cast_temp, ptr),
                             );
                         }
                     }
@@ -1473,14 +1526,26 @@ impl LlvmBackend {
                         if value_llvm_ty == field_llvm_ty {
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", field_llvm_ty, value_reg, field_ptr),
+                                &format!(
+                                    "store {} {}, ptr {}",
+                                    field_llvm_ty, value_reg, field_ptr
+                                ),
                             );
                         } else {
                             let cast_temp = self.new_temp();
-                            self.emit_indent(2, &format!("{} = bitcast {} {} to {}", cast_temp, value_llvm_ty, value_reg, field_llvm_ty));
                             self.emit_indent(
                                 2,
-                                &format!("store {} {}, ptr {}", field_llvm_ty, cast_temp, field_ptr),
+                                &format!(
+                                    "{} = bitcast {} {} to {}",
+                                    cast_temp, value_llvm_ty, value_reg, field_llvm_ty
+                                ),
+                            );
+                            self.emit_indent(
+                                2,
+                                &format!(
+                                    "store {} {}, ptr {}",
+                                    field_llvm_ty, cast_temp, field_ptr
+                                ),
                             );
                         }
                     } else {
@@ -1517,7 +1582,10 @@ impl LlvmBackend {
                             let cast_ptr = self.new_temp();
                             self.emit_indent(
                                 2,
-                                &format!("{} = bitcast ptr {} to {}", cast_ptr, field_ptr, val_llvm),
+                                &format!(
+                                    "{} = bitcast ptr {} to {}",
+                                    cast_ptr, field_ptr, val_llvm
+                                ),
                             );
                             self.emit_indent(
                                 2,
@@ -1663,10 +1731,7 @@ impl LlvmBackend {
                         self.emit_indent(2, &instruction);
 
                         // 存储结果
-                        self.emit_indent(
-                            2,
-                            &format!("store {} {}, ptr {}", llvm_ty, result, ptr),
-                        );
+                        self.emit_indent(2, &format!("store {} {}, ptr {}", llvm_ty, result, ptr));
 
                         return Ok((result, value_ty));
                     }
@@ -1693,7 +1758,7 @@ impl LlvmBackend {
                     matches!(expr_ty, Type::Float | Type::Double | Type::LongDouble);
                 let is_to_float = matches!(ty, Type::Float | Type::Double | Type::LongDouble);
                 let is_from_integer = Self::is_integer_ty(&expr_ty);
-                let is_to_integer = Self::is_integer_ty(&ty);
+                let is_to_integer = Self::is_integer_ty(ty);
 
                 // 确定转换类型
                 if is_from_float && is_to_integer {
@@ -1723,12 +1788,18 @@ impl LlvmBackend {
                         if matches!(expr_ty, Type::Bool) {
                             self.emit_indent(
                                 2,
-                                &format!("{} = zext {} {} to {}", result, source_ty, value, target_ty),
+                                &format!(
+                                    "{} = zext {} {} to {}",
+                                    result, source_ty, value, target_ty
+                                ),
                             );
                         } else {
                             self.emit_indent(
                                 2,
-                                &format!("{} = sext {} {} to {}", result, source_ty, value, target_ty),
+                                &format!(
+                                    "{} = sext {} {} to {}",
+                                    result, source_ty, value, target_ty
+                                ),
                             );
                         }
                     } else {
@@ -1744,19 +1815,13 @@ impl LlvmBackend {
                     // pointer -> integer: use ptrtoint
                     self.emit_indent(
                         2,
-                        &format!(
-                            "{} = ptrtoint ptr {} to {}",
-                            result, value, target_ty
-                        ),
+                        &format!("{} = ptrtoint ptr {} to {}", result, value, target_ty),
                     );
                 } else if is_from_integer && matches!(ty, Type::Pointer(_)) {
                     // integer -> pointer: use inttoptr
                     self.emit_indent(
                         2,
-                        &format!(
-                            "{} = inttoptr {} {} to ptr",
-                            result, source_ty, value
-                        ),
+                        &format!("{} = inttoptr {} {} to ptr", result, source_ty, value),
                     );
                 } else if matches!(expr_ty, Type::Pointer(_)) && matches!(ty, Type::Pointer(_)) {
                     // pointer -> pointer: no-op with opaque pointers, both are `ptr`.
@@ -1789,10 +1854,7 @@ impl LlvmBackend {
                 let ty = Type::Int;
                 let llvm_ty = self.llvm_type(&ty)?;
                 let result = self.new_temp();
-                self.emit_indent(
-                    2,
-                    &format!("{} = load {}, ptr {}", result, llvm_ty, ptr),
-                );
+                self.emit_indent(2, &format!("{} = load {}, ptr {}", result, llvm_ty, ptr));
                 Ok((result, ty))
             }
             Expression::Member(obj, name) => {
@@ -1862,10 +1924,7 @@ impl LlvmBackend {
                     &format!("{} = bitcast ptr {} to i64*", cast_ptr, field_ptr),
                 );
                 let result = self.new_temp();
-                self.emit_indent(
-                    2,
-                    &format!("{} = load i64, ptr {}", result, cast_ptr),
-                );
+                self.emit_indent(2, &format!("{} = load i64, ptr {}", result, cast_ptr));
                 Ok((result, Type::Int))
             }
             Expression::Index(arr, idx) => {
@@ -1986,10 +2045,7 @@ impl LlvmBackend {
                 if let Some(init) = inits.first() {
                     if let Initializer::Expression(expr) = init {
                         let (val, _val_ty) = self.emit_expression(expr)?;
-                        self.emit_indent(
-                            2,
-                            &format!("store {} {}, ptr {}", llvm_ty, val, ptr),
-                        );
+                        self.emit_indent(2, &format!("store {} {}, ptr {}", llvm_ty, val, ptr));
                     }
                 }
                 Ok((ptr, Type::Pointer(Box::new(elem_ty))))
@@ -2004,10 +2060,7 @@ impl LlvmBackend {
                 if let Some(init) = inits.first() {
                     if let Initializer::Expression(expr) = init {
                         let (val, _val_ty) = self.emit_expression(expr)?;
-                        self.emit_indent(
-                            2,
-                            &format!("store {} {}, ptr {}", llvm_ty, val, ptr),
-                        );
+                        self.emit_indent(2, &format!("store {} {}, ptr {}", llvm_ty, val, ptr));
                     }
                 }
                 Ok((ptr, Type::Pointer(Box::new(ty.clone()))))
@@ -2097,7 +2150,6 @@ impl LlvmBackend {
         }
     }
 
-
     fn emit_binary_op(
         &mut self,
         op: BinaryOp,
@@ -2109,23 +2161,36 @@ impl LlvmBackend {
 
         // If comparing pointers for equality/inequality, ptrtoint both to i64
         // so the comparison is well-defined in LLVM 22's opaque pointer model.
-        let (left_val, left_ty, right_val, right_ty) = if Self::is_ptr_ty(&left_ty) && Self::is_ptr_ty(&right_ty) {
-            let left_int = self.new_temp();
-            let right_int = self.new_temp();
-            self.emit_indent(2, &format!("{} = ptrtoint ptr {} to i64", left_int, left_val));
-            self.emit_indent(2, &format!("{} = ptrtoint ptr {} to i64", right_int, right_val));
-            (left_int, Type::Int, right_int, Type::Int)
-        } else if Self::is_ptr_ty(&left_ty) {
-            let int_val = self.new_temp();
-            self.emit_indent(2, &format!("{} = ptrtoint ptr {} to i64", int_val, left_val));
-            (int_val, Type::Int, right_val, right_ty)
-        } else if Self::is_ptr_ty(&right_ty) {
-            let int_val = self.new_temp();
-            self.emit_indent(2, &format!("{} = ptrtoint ptr {} to i64", int_val, right_val));
-            (left_val, left_ty, int_val, Type::Int)
-        } else {
-            (left_val, left_ty, right_val, right_ty)
-        };
+        let (left_val, left_ty, right_val, _right_ty) =
+            if Self::is_ptr_ty(&left_ty) && Self::is_ptr_ty(&right_ty) {
+                let left_int = self.new_temp();
+                let right_int = self.new_temp();
+                self.emit_indent(
+                    2,
+                    &format!("{} = ptrtoint ptr {} to i64", left_int, left_val),
+                );
+                self.emit_indent(
+                    2,
+                    &format!("{} = ptrtoint ptr {} to i64", right_int, right_val),
+                );
+                (left_int, Type::Int, right_int, Type::Int)
+            } else if Self::is_ptr_ty(&left_ty) {
+                let int_val = self.new_temp();
+                self.emit_indent(
+                    2,
+                    &format!("{} = ptrtoint ptr {} to i64", int_val, left_val),
+                );
+                (int_val, Type::Int, right_val, right_ty)
+            } else if Self::is_ptr_ty(&right_ty) {
+                let int_val = self.new_temp();
+                self.emit_indent(
+                    2,
+                    &format!("{} = ptrtoint ptr {} to i64", int_val, right_val),
+                );
+                (left_val, left_ty, int_val, Type::Int)
+            } else {
+                (left_val, left_ty, right_val, right_ty)
+            };
 
         let result = self.new_temp();
         let llvm_ty = self.llvm_type(&left_ty)?;
@@ -2492,10 +2557,7 @@ impl LlvmBackend {
 
         if args_str.is_empty() {
             if llvm_ret == "void" {
-                self.emit_indent(
-                    2,
-                    &format!("call {} @{}()", llvm_ret, llvm_func_name),
-                );
+                self.emit_indent(2, &format!("call {} @{}()", llvm_ret, llvm_func_name));
                 return Ok(("".to_string(), ret_type));
             }
             self.emit_indent(
@@ -2506,7 +2568,12 @@ impl LlvmBackend {
             if llvm_ret == "void" {
                 self.emit_indent(
                     2,
-                    &format!("call {} @{}({})", llvm_ret, llvm_func_name, args_str.join(", ")),
+                    &format!(
+                        "call {} @{}({})",
+                        llvm_ret,
+                        llvm_func_name,
+                        args_str.join(", ")
+                    ),
                 );
                 return Ok(("".to_string(), ret_type));
             }
@@ -2687,10 +2754,12 @@ impl LlvmBackend {
         for decl in &lir.declarations {
             match decl {
                 Declaration::Function(f) => {
-                    self.fn_return_types.insert(f.name.clone(), f.return_type.clone());
+                    self.fn_return_types
+                        .insert(f.name.clone(), f.return_type.clone());
                 }
                 Declaration::ExternFunction(ef) => {
-                    self.fn_return_types.insert(ef.name.clone(), ef.return_type.clone());
+                    self.fn_return_types
+                        .insert(ef.name.clone(), ef.return_type.clone());
                 }
                 _ => {}
             }

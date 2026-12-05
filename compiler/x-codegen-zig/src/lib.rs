@@ -76,6 +76,9 @@ pub struct ZigBackend {
     temp_assignment_counts: std::collections::HashMap<String, usize>,
     temp_use_counts: std::collections::HashMap<String, usize>,
     temp_var_types: std::collections::HashMap<String, String>,
+    /// Class/struct field types as emitted Zig type strings. Used to infer the
+    /// static type of `obj.field`/`ptr.field` for float-vs-int arithmetic.
+    field_type_names: std::collections::HashMap<String, std::collections::HashMap<String, String>>,
     used_params: std::collections::HashSet<String>,
     used_type_params: std::collections::HashSet<String>,
 }
@@ -85,6 +88,25 @@ pub type ZigResult<T> = Result<T, x_codegen::CodeGenError>;
 // 保持向后兼容的别名
 pub type ZigCodeGenerator = ZigBackend;
 pub type ZigCodeGenError = x_codegen::CodeGenError;
+
+/// C 标准流在 Windows 上是宏（__acrt_iob_func）而不是可链接的数据符号。
+/// 生成的 Zig 代码改为调用 xrt.c 提供的访问器，从而在所有平台上可链接。
+fn extern_stream_accessor(name: &str) -> Option<&'static str> {
+    match name {
+        "stdin" => Some("xrt_stdin"),
+        "stdout" => Some("xrt_stdout"),
+        "stderr" => Some("xrt_stderr"),
+        _ => None,
+    }
+}
+
+/// 外部 C 函数到 xrt.c 可移植实现的映射（Windows 缺失的 POSIX 函数）。
+fn extern_function_symbol(name: &str) -> &str {
+    match name {
+        "getline" => "x_getline",
+        _ => name,
+    }
+}
 
 impl ZigBackend {
     pub fn new(config: ZigBackendConfig) -> Self {
@@ -97,6 +119,7 @@ impl ZigBackend {
             temp_assignment_counts: std::collections::HashMap::new(),
             temp_use_counts: std::collections::HashMap::new(),
             temp_var_types: std::collections::HashMap::new(),
+            field_type_names: std::collections::HashMap::new(),
             used_params: std::collections::HashSet::new(),
             used_type_params: std::collections::HashSet::new(),
         }
@@ -110,6 +133,7 @@ impl ZigBackend {
         self.temp_assignment_counts.clear();
         self.temp_use_counts.clear();
         self.temp_var_types.clear();
+        self.field_type_names.clear();
         self.used_params.clear();
         self.used_type_params.clear();
 
@@ -153,9 +177,30 @@ impl ZigBackend {
             self.emit_lir_import(imp)?;
         }
 
+        // Record field types before emitting function bodies: mixed
+        // float/int arithmetic needs to classify `obj.field` operands.
+        for s in &structs {
+            let fields = s
+                .fields
+                .iter()
+                .map(|f| (f.name.clone(), self.emit_lir_type(&f.type_)))
+                .collect::<std::collections::HashMap<_, _>>();
+            self.field_type_names.insert(s.name.clone(), fields);
+        }
+        for c in &classes {
+            let fields = c
+                .fields
+                .iter()
+                .map(|f| (f.name.clone(), self.emit_lir_type(&f.type_)))
+                .collect::<std::collections::HashMap<_, _>>();
+            self.field_type_names.insert(c.name.clone(), fields);
+        }
+
         let mut seen_ext: std::collections::HashSet<String> = std::collections::HashSet::new();
         for f in &extern_funcs {
-            if seen_ext.insert(f.name.clone()) { self.emit_lir_extern_function(f)?; }
+            if seen_ext.insert(f.name.clone()) {
+                self.emit_lir_extern_function(f)?;
+            }
         }
 
         for ta in &type_aliases {
@@ -235,71 +280,277 @@ impl ZigBackend {
 
         // Helper function for equality comparison (handles strings and other types)
         self.line("fn xEqual(__lhs: anytype, __rhs: @TypeOf(__lhs)) bool {")?;
-        self.line("    const T = @TypeOf(__lhs);")?;
-        self.line("    if (comptime (T == [*:0]const u8 or T == [*:0]u8 or T == [*c]u8 or T == [*c]const u8)) {")?;
+        self.line("    const __x_T = @TypeOf(__lhs);")?;
+        self.line("    if (comptime (__x_T == [*:0]const u8 or __x_T == [*:0]u8 or __x_T == [*c]u8 or __x_T == [*c]const u8)) {")?;
         self.line("        return std.mem.eql(u8, std.mem.span(__lhs), std.mem.span(__rhs));")?;
         self.line("    }")?;
-        self.line("    return if (@typeInfo(T) == .pointer)")?;
+        self.line("    return if (@typeInfo(__x_T) == .pointer)")?;
         self.line("        std.mem.eql(u8, __lhs, __rhs)")?;
         self.line("    else")?;
         self.line("        __lhs == __rhs;")?;
+        self.line("}")?;
+        self.line("")?;
+        // Compare a NUL-terminated string with a comptime literal: the length
+        // is known, so compare the bytes directly then check the terminator —
+        // no span/strlen pass per comparison.
+        self.line("fn xStrEqLit(__s: anytype, comptime __lit: []const u8) bool {")?;
+        self.line("    const __p: [*:0]const u8 = @ptrCast(__s);")?;
+        self.line("    inline for (__lit, 0..) |__ch, __i| {")?;
+        self.line("        if (__p[__i] != __ch) return false;")?;
+        self.line("    }")?;
+        self.line("    return __p[__lit.len] == 0;")?;
+        self.line("}")?;
+        self.line("")?;
+
+        // Pointer casts that accept both integer bit patterns (typed list
+        // reads return i64) and real pointers.
+        self.line("fn __x_cast_ptr(comptime __x_T: type, __x_v: anytype) __x_T {")?;
+        self.indent();
+        self.line("const __x_P = @TypeOf(__x_v);")?;
+        self.line("return switch (@typeInfo(__x_P)) {")?;
+        self.indent();
+        self.line(".int, .comptime_int => @ptrFromInt(@as(usize, @intCast(__x_v))),")?;
+        self.line("else => @ptrCast(@alignCast(__x_v)),")?;
+        self.dedent();
+        self.line("};")?;
+        self.dedent();
+        self.line("}")?;
+        self.line("")?;
+
+        // Runtime typed-list slots are raw 64-bit words; normalize bool/int
+        // and pointer arguments at the call site. All helper locals carry a
+        // `__x_` prefix: Zig rejects locals that shadow container-level
+        // declarations (e.g. a user global named `v` or `list`).
+        self.line("fn __x_int_arg(__x_v: anytype) i64 {")?;
+        self.indent();
+        self.line("return switch (@typeInfo(@TypeOf(__x_v))) {")?;
+        self.indent();
+        self.line(".bool => @as(i64, @intFromBool(__x_v)),")?;
+        self.line("else => @as(i64, @intCast(__x_v)),")?;
+        self.dedent();
+        self.line("};")?;
+        self.dedent();
+        self.line("}")?;
+        self.line("")?;
+        self.line("fn __x_ptr_arg(__x_v: anytype) i64 {")?;
+        self.indent();
+        self.line("return switch (@typeInfo(@TypeOf(__x_v))) {")?;
+        self.indent();
+        self.line(".int, .comptime_int => @as(i64, @intCast(__x_v)),")?;
+        self.line("else => @as(i64, @bitCast(@intFromPtr(__x_v))),")?;
+        self.dedent();
+        self.line("};")?;
+        self.dedent();
         self.line("}")?;
         self.line("")?;
 
         // XValue wrappers
         // Note: values are already boxed by the LIR lowering (x_from_double, etc.),
         // so we pass them directly to x_list_push without re-boxing.
-        self.line("fn __x_list_push(list: i64, value: i64) void {")?;
+        self.line("fn __x_list_push(__x_list: i64, __x_value: i64) void {")?;
         self.indent();
-        self.line("_ = x_list_push(list, value);")?;
+        self.line("_ = x_list_push(__x_list, __x_value);")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
 
         // Returns the raw XValue handle; callers unbox via x_as_int / x_as_double
         // based on the destination type (see maybe_unbox_list_get).
-        self.line("fn __x_list_get(list: i64, idx: anytype) i64 {")?;
+        self.line("fn __x_list_get(__x_list: i64, __x_idx: anytype) i64 {")?;
         self.indent();
-        self.line("return x_list_get(list, @intCast(idx));")?;
+        self.line("return x_list_get(__x_list, @intCast(__x_idx));")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
 
-        // Indexing: lists are XValue handles (i64); strings are C pointers and
-        // must be boxed before calling the runtime __index__.
-        self.line("fn __x_index(coll: anytype, idx: anytype) i64 {")?;
+        // Indexing: strings are C pointers and must be boxed; every other
+        // collection is an i64 XValue handle. Route handles through
+        // __index__ so maps (integer keys) dispatch correctly at runtime;
+        // list reads in numeric expressions are fused separately.
+        self.line("fn __x_index(__x_coll: anytype, __x_idx: anytype) i64 {")?;
         self.indent();
-        self.line("const T = @TypeOf(coll);")?;
-        self.line("if (comptime (T == [*:0]const u8 or T == [*:0]u8 or T == [*c]u8 or T == [*c]const u8)) {")?;
+        self.line("const __x_T = @TypeOf(__x_coll);")?;
+        self.line("if (comptime (__x_T == [*:0]const u8 or __x_T == [*:0]u8 or __x_T == [*c]u8 or __x_T == [*c]const u8)) {")?;
         self.indent();
-        self.line("return __index__(x_from_str(coll), @intCast(idx));")?;
+        self.line("return __index__(x_from_str(__x_coll), @intCast(__x_idx));")?;
         self.dedent();
         self.line("}")?;
-        self.line("return x_list_get(coll, @intCast(idx));")?;
+        self.line("return __index__(__x_coll, @intCast(__x_idx));")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
 
-        // HTTP Server runtime
+        // Fused list read+unbox used by the `fuse_list_get_unbox` pass are
+        // declared by the shared LIR runtime table (with the same i64/f64
+        // signatures), so no extra preamble declaration is needed here.
+
+        // Typed-list fast paths. Mirror the C helpers in xrt.c: touch a raw
+        // 8-byte slot only when the runtime tag is X_LIST (6) and the list
+        // kind matches; DYN/cross-kind lists and non-list receivers fall back
+        // to the C helper, which owns every conversion rule. Layout constants
+        // match xrt.h (guarded by the comptime checks below).
+        self.raw_block(
+            r#"const __XValueLayout = extern struct {
+    tag: u32,
+    payload: u64,
+};
+
+const __XListLayout = extern struct {
+    data: ?*anyopaque,
+    len: i64,
+    cap: i64,
+    kind: u8,
+};
+
+comptime {
+    if (@sizeOf(__XValueLayout) != 16 or @offsetOf(__XValueLayout, "payload") != 8)
+        @compileError("xrt XValue layout mismatch");
+    if (@offsetOf(__XListLayout, "len") != 8 or @offsetOf(__XListLayout, "kind") != 24)
+        @compileError("xrt XList layout mismatch");
+}
+
+fn __x_list_parts(__x_h: i64, comptime __x_kind: u8) ?*const __XListLayout {
+    if (__x_h == 0) return null;
+    const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+    if (__x_v.tag != 6) return null;
+    const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+    if (__x_l.kind != __x_kind) return null;
+    return __x_l;
+}
+
+fn __x_list_get_int(__x_list: anytype, __x_idx: anytype) i64 {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_l = __x_list_parts(__x_h, 1) orelse return x_list_get_int(__x_h, __x_i);
+    if (__x_i < 0 or __x_i >= __x_l.len) return 0;
+    const __x_p = __x_l.data orelse return 0;
+    const __x_slots: [*]const i64 = @ptrCast(@alignCast(__x_p));
+    return __x_slots[@intCast(__x_i)];
+}
+
+fn __x_list_get_double(__x_list: anytype, __x_idx: anytype) f64 {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_l = __x_list_parts(__x_h, 2) orelse return x_list_get_double(__x_h, __x_i);
+    if (__x_i < 0 or __x_i >= __x_l.len) return 0.0;
+    const __x_p = __x_l.data orelse return 0.0;
+    const __x_slots: [*]const f64 = @ptrCast(@alignCast(__x_p));
+    return __x_slots[@intCast(__x_i)];
+}
+
+fn __x_list_get_str(__x_list: anytype, __x_idx: anytype) [*:0]const u8 {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_l = __x_list_parts(__x_h, 3) orelse return x_list_get_str(__x_h, __x_i);
+    if (__x_i < 0 or __x_i >= __x_l.len) return "";
+    const __x_p = __x_l.data orelse return "";
+    const __x_slots: [*]const ?[*:0]const u8 = @ptrCast(@alignCast(__x_p));
+    return __x_slots[@intCast(__x_i)] orelse "";
+}
+
+fn __x_list_get_ptr(__x_list: anytype, __x_idx: anytype) i64 {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_l = __x_list_parts(__x_h, 4) orelse return x_list_get_ptr(__x_h, __x_i);
+    if (__x_i < 0 or __x_i >= __x_l.len) return 0;
+    const __x_p = __x_l.data orelse return 0;
+    const __x_slots: [*]const i64 = @ptrCast(@alignCast(__x_p));
+    return __x_slots[@intCast(__x_i)];
+}
+
+fn __x_f64_arg(__x_v: anytype) f64 {
+    return switch (@typeInfo(@TypeOf(__x_v))) {
+        .bool => if (__x_v) 1.0 else 0.0,
+        .int, .comptime_int => @floatFromInt(__x_v),
+        else => @floatCast(__x_v),
+    };
+}
+
+fn __x_str_arg(__x_v: anytype) [*:0]const u8 {
+    const __x_T = @TypeOf(__x_v);
+    return switch (@typeInfo(__x_T)) {
+        .pointer => if (@typeInfo(__x_T).pointer.size == .slice) @ptrCast(__x_v.ptr) else @ptrCast(__x_v),
+        .int, .comptime_int => @ptrFromInt(@as(usize, @intCast(__x_v))),
+        else => @ptrCast(__x_v),
+    };
+}
+
+fn __x_list_set_int(__x_list: anytype, __x_idx: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_val: i64 = __x_int_arg(__x_value);
+    const __x_l = __x_list_parts(__x_h, 1) orelse return x_list_set_int(__x_h, __x_i, __x_val);
+    if (__x_i < 0 or __x_i >= __x_l.len) return;
+    const __x_p = __x_l.data orelse return;
+    const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_p));
+    __x_slots[@intCast(__x_i)] = __x_val;
+}
+
+fn __x_list_set_double(__x_list: anytype, __x_idx: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_val: f64 = __x_f64_arg(__x_value);
+    const __x_l = __x_list_parts(__x_h, 2) orelse return x_list_set_double(__x_h, __x_i, __x_val);
+    if (__x_i < 0 or __x_i >= __x_l.len) return;
+    const __x_p = __x_l.data orelse return;
+    const __x_slots: [*]f64 = @ptrCast(@alignCast(__x_p));
+    __x_slots[@intCast(__x_i)] = __x_val;
+}
+
+fn __x_list_set_str(__x_list: anytype, __x_idx: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_val: [*:0]const u8 = __x_str_arg(__x_value);
+    const __x_l = __x_list_parts(__x_h, 3) orelse return x_list_set_str(__x_h, __x_i, __x_val);
+    if (__x_i < 0 or __x_i >= __x_l.len) return;
+    const __x_p = __x_l.data orelse return;
+    const __x_slots: [*][*:0]const u8 = @ptrCast(@alignCast(__x_p));
+    __x_slots[@intCast(__x_i)] = __x_val;
+}
+
+fn __x_list_set_ptr(__x_list: anytype, __x_idx: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_i: i64 = __x_int_arg(__x_idx);
+    const __x_val: i64 = __x_ptr_arg(__x_value);
+    const __x_l = __x_list_parts(__x_h, 4) orelse return x_list_set_ptr(__x_h, __x_i, __x_val);
+    if (__x_i < 0 or __x_i >= __x_l.len) return;
+    const __x_p = __x_l.data orelse return;
+    const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_p));
+    __x_slots[@intCast(__x_i)] = __x_val;
+}
+
+fn __x_list_len(__x_list: anytype) i64 {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    if (__x_h == 0) return 0;
+    const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+    if (__x_v.tag != 6) return 0;
+    const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+    return __x_l.len;
+}
+"#,
+        )?;
+
+        // HTTP Server runtime. 所有局部/参数名加 `_x` 前缀，避免与用户顶层
+        // 声明同名（Zig 禁止局部常量遮蔽容器级声明，如顶层 `let n`）。
         self.line("var http_server_handle: ?std.net.Server = null;")?;
         self.line("")?;
 
-        self.line("fn http_listen(host: []const u8, port: u16) void {")?;
+        self.line("fn http_listen(_x_host: []const u8, _x_port: u16) void {")?;
         self.indent();
-        self.line("const addr = std.net.Address.parseIp(host, port) catch {")?;
+        self.line("const _x_addr = std.net.Address.parseIp(_x_host, _x_port) catch {")?;
         self.indent();
         self.line("std.debug.print(\"Failed to parse address\\\\n\", .{});")?;
         self.line("return;")?;
         self.dedent();
         self.line("};")?;
-        self.line("http_server_handle = addr.listen(.{ .reuse_address = true }) catch {")?;
+        self.line("http_server_handle = _x_addr.listen(.{ .reuse_address = true }) catch {")?;
         self.indent();
         self.line("std.debug.print(\"Failed to start server\\\\n\", .{});")?;
         self.line("return;")?;
         self.dedent();
         self.line("};")?;
         self.line(
-            "std.debug.print(\"HTTP Server listening on http://{s}:{d}\\\\n\", .{ host, port });",
+            "std.debug.print(\"HTTP Server listening on http://{s}:{d}\\\\n\", .{ _x_host, _x_port });",
         )?;
         self.dedent();
         self.line("}")?;
@@ -307,40 +558,40 @@ impl ZigBackend {
 
         self.line("fn http_accept() ?[]const u8 {")?;
         self.indent();
-        self.line("const server = http_server_handle orelse return null;")?;
-        self.line("var conn = server.accept() catch return null;")?;
-        self.line("defer conn.stream.close();")?;
+        self.line("const _x_server = http_server_handle orelse return null;")?;
+        self.line("var _x_conn = _x_server.accept() catch return null;")?;
+        self.line("defer _x_conn.stream.close();")?;
         self.line("")?;
-        self.line("var buf: [4096]u8 = undefined;")?;
-        self.line("const n = conn.stream.read(&buf) catch return null;")?;
-        self.line("if (n == 0) return null;")?;
+        self.line("var _x_buf: [4096]u8 = undefined;")?;
+        self.line("const _x_n = _x_conn.stream.read(&_x_buf) catch return null;")?;
+        self.line("if (_x_n == 0) return null;")?;
         self.line("")?;
-        self.line("const request = allocator.alloc(u8, n) catch return null;")?;
-        self.line("@memcpy(request, buf[0..n]);")?;
-        self.line("return request;")?;
+        self.line("const _x_request = allocator.alloc(u8, _x_n) catch return null;")?;
+        self.line("@memcpy(_x_request, _x_buf[0.._x_n]);")?;
+        self.line("return _x_request;")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
 
         self.line(
-            "fn http_respond(status: u16, content_type: []const u8, body: []const u8) void {",
+            "fn http_respond(_x_status: u16, _x_content_type: []const u8, _x_body: []const u8) void {",
         )?;
         self.indent();
-        self.line("const server = http_server_handle orelse return;")?;
-        self.line("var conn = server.accept() catch return;")?;
-        self.line("defer conn.stream.close();")?;
+        self.line("const _x_server = http_server_handle orelse return;")?;
+        self.line("var _x_conn = _x_server.accept() catch return;")?;
+        self.line("defer _x_conn.stream.close();")?;
         self.line("")?;
-        self.line("var buf: [1024]u8 = undefined;")?;
-        self.line("const response = std.fmt.bufPrint(&buf,")?;
+        self.line("var _x_buf: [1024]u8 = undefined;")?;
+        self.line("const _x_response = std.fmt.bufPrint(&_x_buf,")?;
         self.indent();
         self.line("\\\\\"HTTP/1.1 {d} OK\\\\r\\\\n\\\\\" ++")?;
         self.line("\\\\\"Content-Type: {s}\\\\r\\\\n\\\\\" ++")?;
         self.line("\\\\\"Content-Length: {d}\\\\r\\\\n\\\\r\\\\n\\\\\"")?;
-        self.line(", .{ status, content_type, body.len }) catch return;")?;
+        self.line(", .{ _x_status, _x_content_type, _x_body.len }) catch return;")?;
         self.dedent();
         self.line("")?;
-        self.line("_ = conn.stream.writeAll(response) catch {};")?;
-        self.line("_ = conn.stream.writeAll(body) catch {};")?;
+        self.line("_ = _x_conn.stream.writeAll(_x_response) catch {};")?;
+        self.line("_ = _x_conn.stream.writeAll(_x_body) catch {};")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
@@ -366,6 +617,14 @@ impl ZigBackend {
     /// 减少缩进
     fn dedent(&mut self) {
         self.buffer.dedent();
+    }
+
+    /// 原样输出多行代码块（逐行写入，不自动增减缩进）。
+    fn raw_block(&mut self, text: &str) -> ZigResult<()> {
+        for l in text.lines() {
+            self.line(l)?;
+        }
+        Ok(())
     }
 
     /// 获取当前输出
@@ -395,6 +654,63 @@ impl ZigBackend {
             "x_as_double" | "x_as_int" | "x_as_bool" | "x_as_str" => {
                 let p = args.first().map(|s| s.as_str()).unwrap_or("0");
                 format!("{}(@intCast({}))", name, p)
+            }
+            // x_from_bool 的 C 端参数是 long long，而 X 侧实参是 bool；
+            // Zig 不做隐式布尔→整数转换。实参理论上总是 bool，这里用
+            // comptime 判断兼容已是整数的情形。
+            "x_from_bool" => {
+                let p = args.first().map(|s| s.as_str()).unwrap_or("0");
+                format!(
+                    "x_from_bool(if (comptime @typeInfo(@TypeOf({p})) == .bool) @as(i64, @intFromBool({p})) else @as(i64, @intCast({p})))"
+                )
+            }
+            // Typed list primitives take raw i64 slots. X booleans reach here
+            // as bool; class pointers reach the ptr variants as pointers.
+            // Reads/writes go through the inlined fast paths (kind + bounds
+            // check, raw 8-byte slot) and fall back to the C helper on any
+            // representation mismatch.
+            "x_list_get_int" if args.len() == 2 => {
+                format!("__x_list_get_int({}, {})", args[0], args[1])
+            }
+            "x_list_get_double" if args.len() == 2 => {
+                format!("__x_list_get_double({}, {})", args[0], args[1])
+            }
+            "x_list_get_str" if args.len() == 2 => {
+                format!("__x_list_get_str({}, {})", args[0], args[1])
+            }
+            "x_list_get_ptr" if args.len() == 2 => {
+                format!("__x_list_get_ptr({}, {})", args[0], args[1])
+            }
+            "x_list_set_int" if args.len() == 3 => {
+                format!("__x_list_set_int({}, {}, {})", args[0], args[1], args[2])
+            }
+            "x_list_set_double" if args.len() == 3 => {
+                format!("__x_list_set_double({}, {}, {})", args[0], args[1], args[2])
+            }
+            "x_list_set_str" if args.len() == 3 => {
+                format!("__x_list_set_str({}, {}, {})", args[0], args[1], args[2])
+            }
+            "x_list_set_ptr" if args.len() == 3 => {
+                format!("__x_list_set_ptr({}, {}, {})", args[0], args[1], args[2])
+            }
+            "x_list_len" if args.len() == 1 => {
+                format!("__x_list_len({})", args[0])
+            }
+            "x_list_push_int" => {
+                let mut a = args.to_vec();
+                if let Some(last) = a.last().cloned() {
+                    let last_idx = a.len() - 1;
+                    a[last_idx] = format!("__x_int_arg({})", last);
+                }
+                format!("{}({})", name, a.join(", "))
+            }
+            "x_list_push_ptr" => {
+                let mut a = args.to_vec();
+                if let Some(last) = a.last().cloned() {
+                    let last_idx = a.len() - 1;
+                    a[last_idx] = format!("__x_ptr_arg({})", last);
+                }
+                format!("{}({})", name, a.join(", "))
             }
             "__index__" => {
                 if args.len() == 2 {
@@ -447,10 +763,190 @@ impl ZigBackend {
         }
     }
 
+    /// 与字符串字面量比较时生成 `xStrEqLit`：长度在编译期已知，直接逐字节
+    /// 比较并检查终止符，避免 span（strlen）与通用 eql。仅当另一侧是已知
+    /// 字符串类型的变量/字面量时启用（保守，避免对整数句柄用指针比较）。
+    fn zig_str_eq_literal(
+        &self,
+        lhs: &x_lir::Expression,
+        rhs: &x_lir::Expression,
+        lhs_str: &str,
+        rhs_str: &str,
+    ) -> Option<String> {
+        fn str_lit(e: &x_lir::Expression) -> Option<&str> {
+            match e {
+                x_lir::Expression::Literal(x_lir::Literal::String(s)) => Some(s.as_str()),
+                x_lir::Expression::Parenthesized(inner) => str_lit(inner),
+                _ => None,
+            }
+        }
+        let (lit, other, other_str) = if let Some(lit) = str_lit(lhs) {
+            (lit, rhs, rhs_str)
+        } else if let Some(lit) = str_lit(rhs) {
+            (lit, lhs, lhs_str)
+        } else {
+            return None;
+        };
+        if lit.len() > 8 || !lit.is_ascii() || lit.as_bytes().contains(&0) {
+            return None;
+        }
+        if !self.zig_expr_is_string(other) {
+            return None;
+        }
+        let escaped = lit.replace('\\', "\\\\").replace('"', "\\\"");
+        Some(format!("xStrEqLit({}, \"{}\")", other_str, escaped))
+    }
+
+    /// 表达式是否已知为 X 字符串（C 字符串指针）。
+    fn zig_expr_is_string(&self, expr: &x_lir::Expression) -> bool {
+        match expr {
+            x_lir::Expression::Literal(x_lir::Literal::String(_)) => true,
+            x_lir::Expression::Variable(name) => {
+                let key = name.strip_prefix('_').unwrap_or(name);
+                self.temp_var_types
+                    .get(name)
+                    .or_else(|| self.temp_var_types.get(key))
+                    .map(|t| {
+                        matches!(
+                            t.as_str(),
+                            "[*:0]const u8" | "[*:0]u8" | "[*c]u8" | "[*c]const u8"
+                        )
+                    })
+                    .unwrap_or(false)
+            }
+            x_lir::Expression::Parenthesized(inner) => self.zig_expr_is_string(inner),
+            _ => false,
+        }
+    }
+
+    /// 浮点算术中的操作数：整数表达式需要 `@floatFromInt`。整数字面量在
+    /// Zig 中是 comptime 常量，可直接参与 f64 运算。
+    fn zig_float_operand(&self, expr: &x_lir::Expression, emitted: &str) -> String {
+        if self.expr_is_float(expr) || Self::is_int_literal_expr(expr) {
+            return emitted.to_string();
+        }
+        // The operand's static type may not be visible here (class field
+        // access, helper call returning f64, …). `__x_f64_arg` dispatches on
+        // @TypeOf: floats go through @floatCast, integers through
+        // @floatFromInt. A hard-coded @floatFromInt rejected f64 operands.
+        format!("__x_f64_arg({})", emitted)
+    }
+
+    /// Zig type string of `expr` when it can be derived from tracked variable
+    /// types, field layouts, or casts. Used only for float-vs-int dispatch in
+    /// arithmetic; unknown expressions return None and fall back to
+    /// `__x_f64_arg`, which decides from @TypeOf.
+    fn expr_static_type_name(&self, expr: &x_lir::Expression) -> Option<String> {
+        match expr {
+            x_lir::Expression::Variable(name) => {
+                let key = name.strip_prefix('_').unwrap_or(name);
+                self.temp_var_types
+                    .get(name)
+                    .or_else(|| self.temp_var_types.get(key))
+                    .cloned()
+            }
+            x_lir::Expression::Cast(ty, _) => Some(self.emit_lir_type(ty)),
+            x_lir::Expression::Parenthesized(inner) => self.expr_static_type_name(inner),
+            x_lir::Expression::Dereference(inner) => self
+                .expr_static_type_name(inner)
+                .map(|t| Self::strip_ptr_quals(&t).to_string()),
+            x_lir::Expression::Member(obj, field)
+            | x_lir::Expression::PointerMember(obj, field) => {
+                self.member_static_type_name(obj, field)
+            }
+            x_lir::Expression::Literal(x_lir::Literal::Float(_) | x_lir::Literal::Double(_)) => {
+                Some("f64".to_string())
+            }
+            x_lir::Expression::Call(callee, _) => match callee.as_ref() {
+                x_lir::Expression::Variable(name) if Self::call_returns_f64(name) => {
+                    Some("f64".to_string())
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    fn member_static_type_name(&self, obj: &x_lir::Expression, field: &str) -> Option<String> {
+        let obj_ty = self.expr_static_type_name(obj)?;
+        let base = Self::strip_ptr_quals(&obj_ty);
+        self.field_type_names
+            .get(base)
+            .and_then(|fields| fields.get(field))
+            .cloned()
+    }
+
+    fn strip_ptr_quals(ty: &str) -> &str {
+        let mut t = ty.trim();
+        loop {
+            if let Some(rest) = t.strip_prefix('*') {
+                t = rest.trim();
+            } else if let Some(rest) = t.strip_prefix('?') {
+                t = rest.trim();
+            } else {
+                return t;
+            }
+        }
+    }
+
+    fn call_returns_f64(name: &str) -> bool {
+        matches!(
+            name,
+            "x_as_double"
+                | "x_list_get_double"
+                | "__x_list_get_double"
+                | "sqrt"
+                | "cbrt"
+                | "pow"
+                | "exp"
+                | "exp2"
+                | "log"
+                | "log10"
+                | "log2"
+                | "sin"
+                | "cos"
+                | "tan"
+                | "asin"
+                | "acos"
+                | "atan"
+                | "atan2"
+                | "sinh"
+                | "cosh"
+                | "tanh"
+                | "hypot"
+                | "ceil"
+                | "floor"
+                | "round"
+                | "trunc"
+                | "fabs"
+                | "fmod"
+                | "fmax"
+                | "fmin"
+                | "copysign"
+        )
+    }
+
+    fn is_int_literal_expr(expr: &x_lir::Expression) -> bool {
+        match expr {
+            x_lir::Expression::Literal(
+                x_lir::Literal::Integer(_)
+                | x_lir::Literal::UnsignedInteger(_)
+                | x_lir::Literal::Long(_)
+                | x_lir::Literal::UnsignedLong(_)
+                | x_lir::Literal::LongLong(_)
+                | x_lir::Literal::UnsignedLongLong(_),
+            ) => true,
+            x_lir::Expression::Parenthesized(inner) => Self::is_int_literal_expr(inner),
+            _ => false,
+        }
+    }
+
     /// Whether an expression should use floating-point `/` instead of `@divTrunc`.
     fn expr_is_float(&self, expr: &x_lir::Expression) -> bool {
         match expr {
-            x_lir::Expression::Literal(x_lir::Literal::Float(_) | x_lir::Literal::Double(_)) => true,
+            x_lir::Expression::Literal(x_lir::Literal::Float(_) | x_lir::Literal::Double(_)) => {
+                true
+            }
             x_lir::Expression::Variable(name) => {
                 let key = name.strip_prefix('_').unwrap_or(name);
                 self.temp_var_types
@@ -463,6 +959,15 @@ impl ZigBackend {
                 matches!(self.emit_lir_type(ty).as_str(), "f32" | "f64" | "f128")
             }
             x_lir::Expression::Unary(_, inner) => self.expr_is_float(inner),
+            x_lir::Expression::Member(obj, field)
+            | x_lir::Expression::PointerMember(obj, field) => self
+                .member_static_type_name(obj, field)
+                .map(|t| matches!(t.as_str(), "f32" | "f64" | "f128"))
+                .unwrap_or(false),
+            x_lir::Expression::Call(callee, _) => match callee.as_ref() {
+                x_lir::Expression::Variable(name) => Self::call_returns_f64(name),
+                _ => false,
+            },
             x_lir::Expression::Binary(
                 x_lir::BinaryOp::Add
                 | x_lir::BinaryOp::Subtract
@@ -639,23 +1144,26 @@ impl ZigBackend {
         let full_params = format!("({})", params.join(", "));
 
         let return_type = self.emit_extern_lir_type(&extern_func.return_type);
+        // POSIX getline is unavailable in the Windows C runtime; xrt.c
+        // provides a portable x_getline with the same contract.
+        let symbol = extern_function_symbol(&extern_func.name);
         match &extern_func.abi {
             Some(abi) if abi == "C" => {
                 self.line(&format!(
                     "pub extern \"c\" fn {}{} {};",
-                    extern_func.name, full_params, return_type
+                    symbol, full_params, return_type
                 ))?;
             }
             Some(abi) => {
                 self.line(&format!(
                     "pub extern \"{}\" fn {}{} {};",
-                    abi, extern_func.name, full_params, return_type
+                    abi, symbol, full_params, return_type
                 ))?;
             }
             None => {
                 self.line(&format!(
                     "extern fn {}{} {};",
-                    extern_func.name, full_params, return_type
+                    symbol, full_params, return_type
                 ))?;
             }
         }
@@ -670,6 +1178,16 @@ impl ZigBackend {
             self.emit_lir_type(&global_var.type_)
         };
         if let Some(abi) = &global_var.extern_abi {
+            // `stdin`/`stdout`/`stderr` are macros rather than linkable data
+            // symbols on Windows.  Emit accessor functions provided by xrt.c
+            // and rewrite uses in `emit_lir_expression` accordingly.
+            if let Some(accessor) = extern_stream_accessor(&global_var.name) {
+                self.line(&format!(
+                    "pub extern \"{}\" fn {}() {};",
+                    abi, accessor, type_str
+                ))?;
+                return Ok(());
+            }
             self.line(&format!(
                 "pub extern \"{}\" var {}: {};",
                 abi, global_var.name, type_str
@@ -861,7 +1379,7 @@ impl ZigBackend {
         if import.symbols.is_empty() || import.import_all {
             self.line(&format!(
                 "const {} = @import(\"{}\");",
-                module.replace('/', "_").replace('.', "_"),
+                module.replace(['/', '.'], "_"),
                 module
             ))?;
         } else {
@@ -910,14 +1428,18 @@ impl ZigBackend {
         // 记录当前正在发射的函数名
         self.current_function_name = func.name.clone();
         self.declared_temp_vars.clear();
-        self.temp_assignment_counts = Self::collect_temp_assignment_counts(&func.body);
-        self.temp_use_counts = Self::collect_temp_use_counts(&func.body);
         self.temp_var_types.clear();
         for param in &func.parameters {
             self.temp_var_types
                 .insert(param.name.clone(), self.emit_lir_type(&param.type_));
         }
         self.collect_var_types_from_block(&func.body);
+        // Rewrite the body before counting temp uses so temporaries removed by
+        // the fusion passes are not hoisted as unused declarations.
+        let transformed_body =
+            Self::transform_xvalue_method_calls(func.body.clone(), &self.temp_var_types);
+        self.temp_assignment_counts = Self::collect_temp_assignment_counts(&transformed_body);
+        self.temp_use_counts = Self::collect_temp_use_counts(&transformed_body);
         self.used_params = func
             .parameters
             .iter()
@@ -934,7 +1456,7 @@ impl ZigBackend {
         // Combine type params and regular params into a single Zig parameter list
         let full_params = type_params
             .into_iter()
-            .chain(params.into_iter())
+            .chain(params)
             .collect::<Vec<_>>()
             .join(", ");
         let full_params = format!("({})", full_params);
@@ -993,15 +1515,20 @@ impl ZigBackend {
             hoist.push((var_name, ty.clone(), uses));
         }
         hoist.sort_by(|a, b| a.0.cmp(&b.0));
-        for (var_name, ty, _uses) in hoist {
+        for (var_name, ty, uses) in hoist {
             self.declared_temp_vars.insert(var_name.clone());
             self.line(&format!("var {} : {} = undefined;", var_name, ty))?;
-            // Zig treats write-only locals as unused; keep a use.
-            self.line(&format!("_ = &{};", var_name))?;
+            // Zig rejects never-read locals. Only write-only hoisted temps
+            // need a discard, and it must be an address discard: a value
+            // discard (`_ = t`) is rejected as pointless once the variable is
+            // assigned. Read temps skip this entirely, so they stay in
+            // registers in hot loops.
+            if uses == 0 {
+                self.line(&format!("_ = &{};", var_name))?;
+            }
         }
 
         // Emit function body
-        let transformed_body = Self::transform_xvalue_method_calls(func.body.clone(), &self.temp_var_types);
         self.emit_lir_block(&transformed_body)?;
 
         self.dedent();
@@ -1114,18 +1641,25 @@ impl ZigBackend {
                             let lir_name = var_name.strip_prefix('_').unwrap_or(&var_name);
                             if let Some(type_str) = self.temp_var_types.get(lir_name).cloned() {
                                 let value_part = Self::maybe_unbox_list_get(value_part, &type_str);
-                                self.line(&format!("{} {} : {} = {};", decl_keyword, var_name, type_str, value_part))?;
+                                self.line(&format!(
+                                    "{} {} : {} = {};",
+                                    decl_keyword, var_name, type_str, value_part
+                                ))?;
                             } else {
                                 // Keep XValue handles opaque; only unbox when typed.
-                                self.line(&format!("{} {} = {};", decl_keyword, var_name, value_part))?;
+                                self.line(&format!(
+                                    "{} {} = {};",
+                                    decl_keyword, var_name, value_part
+                                ))?;
                             }
                         } else {
                             let lir_name = var_name.strip_prefix('_').unwrap_or(&var_name);
-                            let value_part = if let Some(type_str) = self.temp_var_types.get(lir_name) {
-                                Self::maybe_unbox_list_get(value_part, type_str)
-                            } else {
-                                value_part.to_string()
-                            };
+                            let value_part =
+                                if let Some(type_str) = self.temp_var_types.get(lir_name) {
+                                    Self::maybe_unbox_list_get(value_part, type_str)
+                                } else {
+                                    value_part.to_string()
+                                };
                             self.line(&format!("{} = {};", var_name, value_part))?;
                         }
                         return Ok(());
@@ -1190,10 +1724,7 @@ impl ZigBackend {
                         keyword, var_name, type_str, init_str
                     ))?;
                 } else {
-                    self.line(&format!(
-                        "var {} : {} = undefined;",
-                        var_name, type_str
-                    ))?;
+                    self.line(&format!("var {} : {} = undefined;", var_name, type_str))?;
                 }
             }
             x_lir::Statement::If(if_stmt) => {
@@ -1380,11 +1911,17 @@ impl ZigBackend {
                         }
                     };
                     Ok(format!("'{}'", escaped))
-                },
+                }
                 x_lir::Literal::Bool(b) => Ok(format!("{}", b)),
                 x_lir::Literal::NullPointer => Ok("null".to_string()),
             },
             x_lir::Expression::Variable(name) => {
+                // C 标准流：调用 xrt.c 的访问器（Windows 上 stdin 等是宏，
+                // 不能作为 extern 变量链接）。
+                if let Some(accessor) = extern_stream_accessor(name) {
+                    return Ok(format!("{}()", accessor));
+                }
+                let name = extern_function_symbol(name);
                 // 对临时变量添加下划线前缀
                 let var_name = if name.starts_with("t")
                     && name.len() > 1
@@ -1392,7 +1929,7 @@ impl ZigBackend {
                 {
                     format!("_{}", name)
                 } else {
-                    name.clone()
+                    name.to_string()
                 };
                 Ok(var_name)
             }
@@ -1417,11 +1954,16 @@ impl ZigBackend {
                 let rhs_str = self.emit_lir_expression(rhs)?;
                 // xEqual handles both pointer/string (std.mem.eql) and ints (==).
                 match op {
-                    x_lir::BinaryOp::Equal => {
-                        return Ok(format!("xEqual({}, {})", lhs_str, rhs_str));
-                    }
-                    x_lir::BinaryOp::NotEqual => {
-                        return Ok(format!("!xEqual({}, {})", lhs_str, rhs_str));
+                    x_lir::BinaryOp::Equal | x_lir::BinaryOp::NotEqual => {
+                        let neg = matches!(op, x_lir::BinaryOp::NotEqual);
+                        if let Some(eq) = self.zig_str_eq_literal(lhs, rhs, &lhs_str, &rhs_str) {
+                            return Ok(if neg { format!("!{}", eq) } else { eq });
+                        }
+                        return Ok(if neg {
+                            format!("!xEqual({}, {})", lhs_str, rhs_str)
+                        } else {
+                            format!("xEqual({}, {})", lhs_str, rhs_str)
+                        });
                     }
                     x_lir::BinaryOp::LessThan
                     | x_lir::BinaryOp::LessThanEqual
@@ -1457,6 +1999,26 @@ impl ZigBackend {
                                 _ => unreachable!(),
                             },
                         ));
+                    }
+                    // 混合浮点/整数算术：整数操作数显式转成 f64。Zig 不允许
+                    // 运行时整数与 f64 直接相加（整数字面量是 comptime 常量，
+                    // 可以隐式转换，不需要包一层）。
+                    x_lir::BinaryOp::Add
+                    | x_lir::BinaryOp::Subtract
+                    | x_lir::BinaryOp::Multiply
+                    | x_lir::BinaryOp::Divide
+                        if self.expr_is_float(lhs) || self.expr_is_float(rhs) =>
+                    {
+                        let l = self.zig_float_operand(lhs, &lhs_str);
+                        let r = self.zig_float_operand(rhs, &rhs_str);
+                        let op_str = match op {
+                            x_lir::BinaryOp::Add => "+",
+                            x_lir::BinaryOp::Subtract => "-",
+                            x_lir::BinaryOp::Multiply => "*",
+                            x_lir::BinaryOp::Divide => "/",
+                            _ => unreachable!(),
+                        };
+                        return Ok(format!("({} {} {})", l, op_str, r));
                     }
                     x_lir::BinaryOp::Divide => {
                         if self.expr_is_float(lhs) || self.expr_is_float(rhs) {
@@ -1540,12 +2102,26 @@ impl ZigBackend {
                         "@as({}, @ptrCast(@alignCast({})))",
                         type_str, expr_str
                     ))
+                } else if type_str.starts_with('*') {
+                    // int -> pointer (typed list pointer reads) and pointer
+                    // -> pointer casts both go through the comptime helper.
+                    Ok(format!("__x_cast_ptr({}, {})", type_str, expr_str))
                 } else if matches!(type_str.as_str(), "f32" | "f64" | "f128") {
-                    Ok(format!("@floatFromInt({})", expr_str))
+                    // 显式标注结果类型：嵌套表达式（如已内联的单次使用临时量）
+                    // 没有可供 Zig 推导的上下文类型。
+                    Ok(format!("@as({}, @floatFromInt({}))", type_str, expr_str))
                 } else if matches!(
                     type_str.as_str(),
-                    "i8" | "i16" | "i32" | "i64" | "i128" | "u8" | "u16" | "u32" | "u64"
-                        | "isize" | "usize"
+                    "i8" | "i16"
+                        | "i32"
+                        | "i64"
+                        | "i128"
+                        | "u8"
+                        | "u16"
+                        | "u32"
+                        | "u64"
+                        | "isize"
+                        | "usize"
                 ) {
                     Ok(format!("@as({}, @intFromFloat({}))", type_str, expr_str))
                 } else {
@@ -1578,8 +2154,11 @@ impl ZigBackend {
                     _ => "=/* unknown op */",
                 };
                 let is_func = matches!(op, x_lir::BinaryOp::Divide | x_lir::BinaryOp::Modulo);
-                if is_func { Ok(format!("{}({}, {})", op_str, lhs_str, rhs_str)) }
-                else { Ok(format!("({} {} {})", lhs_str, op_str, rhs_str)) }
+                if is_func {
+                    Ok(format!("{}({}, {})", op_str, lhs_str, rhs_str))
+                } else {
+                    Ok(format!("({} {} {})", lhs_str, op_str, rhs_str))
+                }
             }
             x_lir::Expression::Ternary(cond, then, else_) => {
                 let cond_str = self.emit_lir_expression(cond)?;
@@ -1680,7 +2259,7 @@ impl ZigBackend {
                         }
                     };
                     Ok(format!("'{}'", escaped))
-                },
+                }
                 x_lir::Literal::Bool(b) => Ok(format!("{}", b)),
                 _ => Ok("_".to_string()),
             },
@@ -1784,11 +2363,7 @@ impl ZigBackend {
                 // (Result, Option, Entry, …) keep their Zig struct names so
                 // `.tag` / field access type-check.
                 if name == "XValue"
-                    || (name.len() == 1
-                        && name
-                            .chars()
-                            .next()
-                            .map_or(false, |ch| ch.is_uppercase()))
+                    || (name.len() == 1 && name.chars().next().is_some_and(|ch| ch.is_uppercase()))
                 {
                     "i64".to_string()
                 } else {
@@ -1900,7 +2475,76 @@ impl ZigBackend {
             .map(|stmt| Self::transform_xvalue_stmt_nested(stmt, var_types))
             .collect();
         block.statements = Self::transform_xvalue_stmts_flat(block.statements, var_types);
+        block.statements = Self::fuse_list_get_unbox(block.statements);
         block
+    }
+
+    /// Rewrite the adjacent pair
+    ///   `t = __index__(list, i); u = x_as_double(t)`
+    /// into `u = x_list_get_double(list, i)` (same for `x_as_int`).
+    /// The intermediate `t` is a compiler-generated temp used exactly once, so
+    /// dropping it is safe; this halves the extern-call count on the hottest
+    /// array-loop path (numeric `xs[i]` reads).
+    fn fuse_list_get_unbox(statements: Vec<x_lir::Statement>) -> Vec<x_lir::Statement> {
+        use x_lir::{Expression, Statement};
+
+        fn is_temp(name: &str) -> bool {
+            name.strip_prefix('t')
+                .is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()))
+        }
+
+        let mut out = Vec::with_capacity(statements.len());
+        let mut i = 0;
+        while i < statements.len() {
+            if i + 1 < statements.len() {
+                let fused = match (&statements[i], &statements[i + 1]) {
+                    (
+                        Statement::Expression(Expression::Assign(tmp, index_call)),
+                        Statement::Expression(Expression::Assign(dst, unbox_call)),
+                    ) => match (tmp.as_ref(), index_call.as_ref(), unbox_call.as_ref()) {
+                        (
+                            Expression::Variable(tmp_name),
+                            Expression::Call(callee, index_args),
+                            Expression::Call(unbox_callee, unbox_args),
+                        ) => match (callee.as_ref(), unbox_callee.as_ref()) {
+                            (Expression::Variable(cname), Expression::Variable(fname))
+                                if cname == "__index__"
+                                    && index_args.len() == 2
+                                    && unbox_args.len() == 1
+                                    && is_temp(tmp_name)
+                                    && matches!(&unbox_args[0], Expression::Variable(v) if v == tmp_name) =>
+                            {
+                                let fused_name = match fname.as_str() {
+                                    "x_as_double" => Some("x_list_get_double"),
+                                    "x_as_int" => Some("x_list_get_int"),
+                                    _ => None,
+                                };
+                                fused_name.map(|name| {
+                                    Expression::Assign(
+                                        dst.clone(),
+                                        Box::new(Expression::Call(
+                                            Box::new(Expression::Variable(name.to_string())),
+                                            index_args.clone(),
+                                        )),
+                                    )
+                                })
+                            }
+                            _ => None,
+                        },
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                if let Some(expr) = fused {
+                    out.push(Statement::Expression(expr));
+                    i += 2;
+                    continue;
+                }
+            }
+            out.push(statements[i].clone());
+            i += 1;
+        }
+        out
     }
 
     fn transform_xvalue_stmt_nested(
@@ -1926,8 +2570,10 @@ impl ZigBackend {
                 Statement::If(if_stmt)
             }
             Statement::While(mut while_stmt) => {
-                while_stmt.body =
-                    Box::new(Self::transform_xvalue_stmt_nested(*while_stmt.body, var_types));
+                while_stmt.body = Box::new(Self::transform_xvalue_stmt_nested(
+                    *while_stmt.body,
+                    var_types,
+                ));
                 Statement::While(while_stmt)
             }
             Statement::DoWhile(mut do_while_stmt) => {
@@ -1939,24 +2585,24 @@ impl ZigBackend {
             }
             Statement::For(mut for_stmt) => {
                 if let Some(init) = for_stmt.initializer.take() {
-                    for_stmt.initializer =
-                        Some(Box::new(Self::transform_xvalue_stmt_nested(*init, var_types)));
+                    for_stmt.initializer = Some(Box::new(Self::transform_xvalue_stmt_nested(
+                        *init, var_types,
+                    )));
                 }
-                for_stmt.body =
-                    Box::new(Self::transform_xvalue_stmt_nested(*for_stmt.body, var_types));
+                for_stmt.body = Box::new(Self::transform_xvalue_stmt_nested(
+                    *for_stmt.body,
+                    var_types,
+                ));
                 Statement::For(for_stmt)
             }
             Statement::Switch(mut switch_stmt) => {
                 for case in &mut switch_stmt.cases {
-                    case.body = Box::new(Self::transform_xvalue_stmt_nested(
-                        (*case.body).clone(),
-                        var_types,
-                    ));
+                    *case.body =
+                        Self::transform_xvalue_stmt_nested((*case.body).clone(), var_types);
                 }
                 if let Some(default) = switch_stmt.default.take() {
                     switch_stmt.default = Some(Box::new(Self::transform_xvalue_stmt_nested(
-                        *default,
-                        var_types,
+                        *default, var_types,
                     )));
                 }
                 Statement::Switch(switch_stmt)
@@ -1973,8 +2619,10 @@ impl ZigBackend {
                     catch.body = Self::transform_xvalue_method_calls(catch.body.clone(), var_types);
                 }
                 if let Some(finally_block) = try_stmt.finally_block.take() {
-                    try_stmt.finally_block =
-                        Some(Self::transform_xvalue_method_calls(finally_block, var_types));
+                    try_stmt.finally_block = Some(Self::transform_xvalue_method_calls(
+                        finally_block,
+                        var_types,
+                    ));
                 }
                 Statement::Try(try_stmt)
             }
@@ -1984,7 +2632,7 @@ impl ZigBackend {
 
     fn transform_xvalue_stmts_flat(
         statements: Vec<x_lir::Statement>,
-        var_types: &std::collections::HashMap<String, String>,
+        _var_types: &std::collections::HashMap<String, String>,
     ) -> Vec<x_lir::Statement> {
         use x_lir::{Expression, Statement};
         let known = ["push", "get", "put"];
@@ -1999,59 +2647,59 @@ impl ZigBackend {
                         _ => None,
                     };
                     if let Some((obj, m)) = member {
-                    if known.contains(&m) {
-                        let mut found = false;
-                        for j in (i + 1)..std::cmp::min(i + 4, statements.len()) {
-                            let call_match: Option<_> = match &statements[j] {
-                                Statement::Expression(Expression::Call(c, a))
-                                    if matches!(c.as_ref(), Expression::Variable(n) if n == tn) =>
-                                {
-                                    Some((None, a.clone()))
-                                }
-                                Statement::Expression(Expression::Assign(r, ce)) => {
-                                    if let Expression::Call(c, a) = ce.as_ref() {
-                                        if matches!(c.as_ref(), Expression::Variable(n) if n == tn)
-                                        {
-                                            Some((Some(r.as_ref().clone()), a.clone()))
+                        if known.contains(&m) {
+                            let mut found = false;
+                            for (offset, statement) in
+                                statements.iter().skip(i + 1).take(3).enumerate()
+                            {
+                                let call_match: Option<_> = match statement {
+                                    Statement::Expression(Expression::Call(c, a)) if matches!(c.as_ref(), Expression::Variable(n) if n == tn) => {
+                                        Some((None, a.clone()))
+                                    }
+                                    Statement::Expression(Expression::Assign(r, ce)) => {
+                                        if let Expression::Call(c, a) = ce.as_ref() {
+                                            if matches!(c.as_ref(), Expression::Variable(n) if n == tn)
+                                            {
+                                                Some((Some(r.as_ref().clone()), a.clone()))
+                                            } else {
+                                                None
+                                            }
                                         } else {
                                             None
                                         }
-                                    } else {
-                                        None
                                     }
-                                }
-                                _ => None,
-                            };
-                            if let Some((res, args)) = call_match {
-                                let rf = match m {
-                                    "push" => "__x_list_push",
-                                    "get" => "__x_list_get",
-                                    "put" => "x_map_put",
-                                    _ => unreachable!(),
+                                    _ => None,
                                 };
-                                let mut na = vec![obj.clone()];
-                                na.extend(args);
-                                let ce = Expression::Call(
-                                    Box::new(Expression::Variable(rf.to_string())),
-                                    na,
-                                );
-                                if let Some(r) = res {
-                                    out.push(Statement::Expression(Expression::Assign(
-                                        Box::new(r),
-                                        Box::new(ce),
-                                    )));
-                                } else {
-                                    out.push(Statement::Expression(ce));
+                                if let Some((res, args)) = call_match {
+                                    let rf = match m {
+                                        "push" => "__x_list_push",
+                                        "get" => "__x_list_get",
+                                        "put" => "x_map_put",
+                                        _ => unreachable!(),
+                                    };
+                                    let mut na = vec![obj.clone()];
+                                    na.extend(args);
+                                    let ce = Expression::Call(
+                                        Box::new(Expression::Variable(rf.to_string())),
+                                        na,
+                                    );
+                                    if let Some(r) = res {
+                                        out.push(Statement::Expression(Expression::Assign(
+                                            Box::new(r),
+                                            Box::new(ce),
+                                        )));
+                                    } else {
+                                        out.push(Statement::Expression(ce));
+                                    }
+                                    i = i + offset + 2;
+                                    found = true;
+                                    break;
                                 }
-                                i = j + 1;
-                                found = true;
-                                break;
+                            }
+                            if found {
+                                continue;
                             }
                         }
-                        if found {
-                            continue;
-                        }
-                    }
                     }
                 }
             }
@@ -2218,10 +2866,8 @@ impl ZigBackend {
                     Self::collect_temp_use_counts_block(finally_block, counts);
                 }
             }
-            x_lir::Statement::Return(expr) => {
-                if let Some(expr) = expr {
-                    Self::collect_temp_use_counts_expr(expr, counts);
-                }
+            x_lir::Statement::Return(Some(expr)) => {
+                Self::collect_temp_use_counts_expr(expr, counts);
             }
             x_lir::Statement::Compound(block) => {
                 Self::collect_temp_use_counts_block(block, counts);
@@ -2702,7 +3348,8 @@ mod tests {
         assert_eq!(backend.emit_lir_type(&x_lir::Type::Float), "f32");
         assert_eq!(backend.emit_lir_type(&x_lir::Type::Double), "f64");
         assert_eq!(backend.emit_lir_type(&x_lir::Type::Size), "usize");
-        assert_eq!(backend.emit_lir_type(&x_lir::Type::Char), "u8");
+        // X characters are Unicode codepoints carried as i64, not raw bytes.
+        assert_eq!(backend.emit_lir_type(&x_lir::Type::Char), "i64");
         assert_eq!(
             backend.emit_lir_type(&x_lir::Type::Pointer(Box::new(x_lir::Type::Int))),
             "*i32"

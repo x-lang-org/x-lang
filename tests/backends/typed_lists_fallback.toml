@@ -1,0 +1,40 @@
+# 后端测试 - 类型化列表的静态/运行时元素类型不一致
+name = "backend_typed_lists_fallback"
+description = "动态列表（DYN 16 字节 XValue）通过 cast 进入 [integer]/[Float]/[string]，以及 [integer] 列表按 [Float] 读取时必须回退到运行时转换，结果与装箱路径一致"
+category = "backends/typed_lists"
+
+# 解释器不转换 cast 后的列表元素（既有行为）；本测试锁定编译后端的
+# typed 快速路径在 kind 不匹配时回退到 C helper 的语义。
+source = """
+function as_float(x: any) -> Float {
+    let ys = x as [Float]
+    return ys[1] as Float
+}
+
+function as_int(x: any) -> integer {
+    let ys = x as [integer]
+    return ys.length() + (ys[0] as integer)
+}
+
+println(as_float([1, 2.5, 3]))
+println(as_int([1, 2.5, 3]))
+let ints = [1, 2, 3]
+let fs = ints as [Float]
+println(fs[0])
+println(fs)
+let mixed = [1, "two", 3.0]
+let ms = mixed as [string]
+println(ms[1])
+println(ms.length())
+"""
+
+[expect]
+compile = true
+
+[expect.backend.native.execute]
+output = "2.5\n4\n1.0\n[1, 2, 3]\ntwo\n3\n"
+exit_code = 0
+
+[expect.backend.zig.execute]
+output = "2.5\n4\n1.0\n[1, 2, 3]\ntwo\n3\n"
+exit_code = 0

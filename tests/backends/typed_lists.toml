@@ -1,0 +1,86 @@
+# 后端测试 - 类型化列表语义
+name = "backend_typed_lists"
+description = "类型化列表（integer/Float/string 原生 8 字节槽；boolean/character 保持装箱）的读写、push、参数传递、类指针元素与打印"
+category = "backends/typed_lists"
+
+source = """
+function sum_ints(xs: [integer]) -> integer {
+    let mut s = 0
+    let mut i = 0
+    while i < xs.length() {
+        s = s + (xs[i] as integer)
+        i = i + 1
+    }
+    return s
+}
+
+function first_float(xs: [Float]) -> Float = xs[0] as Float
+
+class Point {
+    private let x: integer
+    private let y: integer
+
+    public new(x: integer, y: integer) {
+        this.x = x
+        this.y = y
+    }
+
+    public function sum() -> integer = this.x + this.y
+}
+
+function sum_of(p: Point) -> integer = p.sum()
+
+let a = [1, 2, 3, 4]
+a[2] = 10
+println(sum_ints(a))
+println(a[2])
+println(a.length())
+println(a)
+let b = [] as [integer]
+b.push(5)
+b.push(6)
+b[0] = 1
+println(sum_ints(b))
+let f = [] as [Float]
+f.push(1.5)
+f.push(2.25)
+f[1] = 0.5
+println(first_float(f))
+println(f[1])
+println(f)
+let ss = ["ab", "cd"]
+ss.push("ef")
+ss[0] = "xy"
+println(ss[0])
+println(ss[2])
+println(ss)
+let bs = [true, false, true]
+bs[1] = true
+println(bs[1])
+println(bs)
+let cs = ['a', 'b']
+cs[0] = 'z'
+println(cs[0])
+println(cs)
+let pts = [] as [Point]
+pts.push(Point(1, 2))
+pts.push(Point(3, 4))
+println(sum_of(pts[0] as Point))
+println(sum_of(pts[1] as Point))
+pts[0] = Point(10, 20)
+println(sum_of(pts[0] as Point))
+println(pts.length())
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "17\n10\n4\n[1, 2, 10, 4]\n7\n1.5\n0.5\n[1.5, 0.5]\nxy\nef\n[xy, cd, ef]\ntrue\n[true, true, true]\nz\n[z, b]\n3\n7\n30\n2\n"
+
+[expect.backend.native.execute]
+output = "17\n10\n4\n[1, 2, 10, 4]\n7\n1.5\n0.5\n[1.5, 0.5]\nxy\nef\n[xy, cd, ef]\ntrue\n[true, true, true]\nz\n[z, b]\n3\n7\n30\n2\n"
+
+[expect.backend.zig.execute]
+output = "17\n10\n4\n[1, 2, 10, 4]\n7\n1.5\n0.5\n[1.5, 0.5]\nxy\nef\n[xy, cd, ef]\ntrue\n[true, true, true]\nz\n[z, b]\n3\n7\n30\n2\n"

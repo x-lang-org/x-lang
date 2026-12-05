@@ -1,0 +1,20 @@
+# 阶段测试 - integer 实参隐式转换为 float 形参
+name = "stage_int_float_widening"
+description = "整型实参与 float 形参：UFCS（2.pow(3)/4.sqrt()）与直接调用 pow(2, 3)"
+category = "stages/expressions"
+
+source = """
+function main() {
+    println(2.pow(3))
+    println(4.sqrt())
+    println(pow(2, 3))
+    let n = 2
+    println(n.pow(3))
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+[expect.runtime]
+output = "8.0\n2.0\n8.0\n8.0\n"

@@ -1,8 +1,8 @@
-//! x86-64 直出机器码生成器 (System V AMD64 ABI, Linux)
+//! x86-64 直出机器码生成器 (System V AMD64 / Microsoft x64 ABI)
 //!
 //! 把 LIR 直接降级为 `.text` 机器码字节，并收集字符串/全局数据、符号表与
 //! 重定位。函数内跳转/调用以 fixup 记录、布局完成后回填；外部调用与
-//! 字符串/全局引用以 ELF 重定位交给链接器。
+//! 字符串/全局引用以重定位（ELF 或 COFF）交给链接器。
 
 use std::collections::{HashMap, HashSet};
 
@@ -102,6 +102,20 @@ const ARG_REGS_SYSV: [X86Register; 6] = [
     X86Register::R9,
 ];
 
+/// Microsoft x64：前四个参数按位置使用 RCX/RDX/R8/R9（浮点用同位置的 XMM）。
+const ARG_REGS_WIN64: [X86Register; 4] = [
+    X86Register::Rcx,
+    X86Register::Rdx,
+    X86Register::R8,
+    X86Register::R9,
+];
+
+/// Microsoft x64：调用者为被调用者预留的 32 字节 home/shadow space。
+const WIN64_SHADOW_SPACE: usize = 32;
+
+/// 内联 `x_sb_append` 快速路径（调试时可关闭）。
+const TRY_SB_INLINE: bool = true;
+
 /// 函数内跳转修补（rel32 指向某个标签）
 struct JumpFixup {
     field: usize,
@@ -127,6 +141,17 @@ struct FuncSym {
     size: u64,
 }
 
+/// 局部寄存器提升的扫描结果。
+#[derive(Default)]
+struct PromotionScan {
+    /// 变量名 -> 加权使用次数（循环越深权重越高）
+    uses: HashMap<String, u64>,
+    /// 变量名 -> 声明次数（参数也算一次）
+    decls: HashMap<String, u32>,
+    /// 被取地址等无法放进寄存器的变量
+    banned: HashSet<String>,
+}
+
 pub struct MachineCodeGen {
     #[allow(dead_code)]
     os: TargetOS,
@@ -142,6 +167,9 @@ pub struct MachineCodeGen {
     globals: HashMap<String, GlobalSlot>,
     /// `extern "c" var` 等：不分配本地存储，链接期解析
     extern_globals: HashSet<String>,
+    /// Windows：stdin/stdout/stderr 在 CRT 头文件里是宏，没有可链接的
+    /// 全局符号；改为调用运行时访问器。
+    stdio_globals: HashSet<String>,
     /// 全局变量名 -> 静态类型
     global_types: HashMap<String, lir::Type>,
     /// 函数名 -> 返回类型（用于浮点返回值搬运）
@@ -151,6 +179,10 @@ pub struct MachineCodeGen {
 
     /// 本函数局部/参数 -> [rbp - offset]（offset 为正）
     local_offsets: HashMap<String, i32>,
+    /// 本函数被提升到 callee-saved 寄存器的局部/参数 -> 寄存器
+    promoted: HashMap<String, X86Register>,
+    /// 被提升寄存器原值的保存槽：(寄存器, [rbp - offset])
+    promoted_saves: Vec<(X86Register, i32)>,
     /// 当前栈帧已用字节
     stack_size: usize,
     /// 当前临时压栈深度（8 字节槽数），用于在 call 前对齐 rsp 到 16 字节
@@ -171,6 +203,16 @@ pub struct MachineCodeGen {
 
     /// 本程序定义的函数名集合
     defined_functions: HashSet<String>,
+    /// 正在生成/内联展开的函数名（禁止把函数内联进自身）
+    current_function: String,
+    /// 本程序函数体（纯表达式函数内联用）
+    func_defs: HashMap<String, lir::Function>,
+    /// 正在内联展开的函数名（防止递归展开爆炸）
+    active_inlines: Vec<String>,
+    /// 内联展开中的 return 目标：(结束标签, 返回值槽)
+    inline_returns: Vec<(String, i32)>,
+    /// 内联实例计数器（生成唯一前缀）
+    inline_seq: u64,
     func_offsets: HashMap<String, u64>,
     func_syms: Vec<FuncSym>,
 
@@ -189,10 +231,13 @@ impl MachineCodeGen {
             string_offsets: HashMap::new(),
             globals: HashMap::new(),
             extern_globals: HashSet::new(),
+            stdio_globals: HashSet::new(),
             global_types: HashMap::new(),
             func_return_types: HashMap::new(),
             field_types: HashMap::new(),
             local_offsets: HashMap::new(),
+            promoted: HashMap::new(),
+            promoted_saves: Vec::new(),
             stack_size: 0,
             stack_depth: 0,
             current_ret_float: false,
@@ -204,10 +249,40 @@ impl MachineCodeGen {
             call_fixups: Vec::new(),
             loop_labels: Vec::new(),
             defined_functions: HashSet::new(),
+            func_defs: HashMap::new(),
+            current_function: String::new(),
+            active_inlines: Vec::new(),
+            inline_returns: Vec::new(),
+            inline_seq: 0,
             func_offsets: HashMap::new(),
             func_syms: Vec::new(),
             relocations: Vec::new(),
             external_syms: Vec::new(),
+        }
+    }
+
+    /// 目标是否使用 Microsoft x64 调用约定。
+    fn is_windows(&self) -> bool {
+        self.os == TargetOS::Windows
+    }
+
+    /// Windows CRT 把 stdin/stdout/stderr 定义为宏（`__acrt_iob_func`），
+    /// 没有可链接的全局符号；运行时提供等价访问器。
+    fn win64_stdio_accessor(name: &str) -> Option<&'static str> {
+        match name {
+            "stdin" => Some("xrt_stdin"),
+            "stdout" => Some("xrt_stdout"),
+            "stderr" => Some("xrt_stderr"),
+            _ => None,
+        }
+    }
+
+    /// 整型实参寄存器（按 ABI）。
+    fn int_arg_regs(&self) -> &'static [X86Register] {
+        if self.is_windows() {
+            &ARG_REGS_WIN64
+        } else {
+            &ARG_REGS_SYSV
         }
     }
 
@@ -218,6 +293,7 @@ impl MachineCodeGen {
         for decl in &program.declarations {
             if let lir::Declaration::Function(func) = decl {
                 self.defined_functions.insert(func.name.clone());
+                self.func_defs.insert(func.name.clone(), func.clone());
             }
         }
 
@@ -274,6 +350,12 @@ impl MachineCodeGen {
 
                     // libc 等外部变量：只登记未定义符号，禁止本地 .bss 占位（否则 stdin 等为 NULL）
                     if global.extern_abi.is_some() && global.initializer.is_none() {
+                        // Windows 的 stdin/stdout/stderr 是 CRT 宏（__acrt_iob_func），
+                        // 没有可链接的全局符号；登记后由 gen_expr 改为运行时访问器。
+                        if self.is_windows() && Self::win64_stdio_accessor(&global.name).is_some() {
+                            self.stdio_globals.insert(global.name.clone());
+                            continue;
+                        }
                         self.extern_globals.insert(global.name.clone());
                         if !self.external_syms.iter().any(|s| s == &global.name) {
                             self.external_syms.push(global.name.clone());
@@ -339,7 +421,7 @@ impl MachineCodeGen {
         let mut current_offset = 0usize;
         for field in fields {
             let align = self.type_align(&field.type_);
-            if current_offset % align != 0 {
+            if !current_offset.is_multiple_of(align) {
                 current_offset += align - (current_offset % align);
             }
             let size = self.type_size(&field.type_);
@@ -448,6 +530,26 @@ impl MachineCodeGen {
             addend: off as i64 - 4,
         });
         Ok(())
+    }
+
+    /// lea reg, [rip + 函数符号]，登记符号重定位（函数作为值使用）。
+    fn emit_lea_func(&mut self, dest: X86Register, name: &str) {
+        let defined = self.defined_functions.contains(name);
+        if !defined && !self.external_syms.iter().any(|s| s == name) {
+            self.external_syms.push(name.to_string());
+        }
+        emit!(self, lea_reg_rip(dest, 0));
+        let field = self.text.len() - 4;
+        self.relocations.push(ObjReloc {
+            offset: field as u64,
+            target: RelTarget::Symbol(name.to_string()),
+            kind: if defined {
+                RelKind::Pc32
+            } else {
+                RelKind::Plt32
+            },
+            addend: -4,
+        });
     }
 
     fn is_global_var(&self, name: &str) -> bool {
@@ -564,6 +666,8 @@ impl MachineCodeGen {
         self.local_offsets.clear();
         self.stack_size = 0;
         self.stack_depth = 0;
+        self.current_function = func.name.clone();
+        self.inline_returns.clear();
         self.current_ret_float = matches!(
             Self::peel_qualified_ty(&func.return_type),
             lir::Type::Float | lir::Type::Double | lir::Type::LongDouble
@@ -582,17 +686,26 @@ impl MachineCodeGen {
             Self::collect_var_types_stmt(stmt, &mut self.local_and_param_types);
         }
 
+        // 热局部提升：分析使用频次，选最多 5 个 8 字节标量放到 callee-saved
+        // 寄存器；原值保存在独立帧槽中，入口保存、每次 return 前恢复。
+        self.promoted = self.plan_promotion(func);
+        self.promoted_saves.clear();
+
         // 序言
         emit!(self, push_reg(X86Register::Rbp));
         emit!(self, mov_reg_reg(X86Register::Rbp, X86Register::Rsp));
         emit!(self, sub_reg_imm32(X86Register::Rsp, 0));
         let frame_patch = self.text.len() - 4;
 
-        // 参数落栈：整型来自 GPR(rdi..)，浮点来自 XMM(xmm0..)
+        // 参数落栈：System V 按类别使用寄存器，Windows x64 按参数位置使用
+        // 寄存器（第 5 个及之后的参数由调用者放在栈上）。所有寄存器参数先
+        // 复制到本地槽，函数体只通过 [rbp-offset] 访问参数。
         let nparams = func.parameters.len();
         self.stack_size = nparams * 8;
+        let win64 = self.is_windows();
         let mut gi = 0usize;
         let mut si = 0usize;
+        let mut stack_args = 0usize;
         for (i, param) in func.parameters.iter().enumerate() {
             let offset = ((i + 1) * 8) as i32;
             self.local_offsets.insert(param.name.clone(), offset);
@@ -600,17 +713,70 @@ impl MachineCodeGen {
                 Self::peel_qualified_ty(&param.type_),
                 lir::Type::Float | lir::Type::Double | lir::Type::LongDouble
             );
-            if is_float {
-                if si < SSE_ARG_REGS.len() {
-                    emit!(self, movq_gpr_xmm(X86Register::Rax, SSE_ARG_REGS[si]));
+            let in_register = if win64 {
+                i < ARG_REGS_WIN64.len()
+            } else if is_float {
+                si < SSE_ARG_REGS.len()
+            } else {
+                gi < ARG_REGS_SYSV.len()
+            };
+            if in_register {
+                if is_float {
+                    let xmm = if win64 { i as u8 } else { SSE_ARG_REGS[si] };
+                    emit!(self, movq_gpr_xmm(X86Register::Rax, xmm));
                     self.store_local(offset, X86Register::Rax);
+                } else {
+                    let reg = if win64 {
+                        ARG_REGS_WIN64[i]
+                    } else {
+                        ARG_REGS_SYSV[gi]
+                    };
+                    self.store_local(offset, reg);
                 }
+            } else {
+                // 栈参数：SysV 位于返回地址之上；Win64 与返回地址之间还有
+                // 调用者预留的 32 字节 shadow space，因此从 [rbp+48] 起。
+                let src = if win64 {
+                    48 + 8 * stack_args as i32
+                } else {
+                    16 + 8 * stack_args as i32
+                };
+                emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rbp, src));
+                self.store_local(offset, X86Register::Rax);
+                stack_args += 1;
+            }
+            if is_float {
                 si += 1;
             } else {
-                if gi < ARG_REGS_SYSV.len() {
-                    self.store_local(offset, ARG_REGS_SYSV[gi]);
-                }
                 gi += 1;
+            }
+        }
+
+        // 提升寄存器原值保存槽（帧内，不影响调用对齐）。
+        let mut used_regs: Vec<X86Register> = Vec::new();
+        for reg in [
+            X86Register::Rbx,
+            X86Register::R12,
+            X86Register::R13,
+            X86Register::R14,
+            X86Register::R15,
+        ] {
+            if self.promoted.values().any(|r| *r == reg) {
+                used_regs.push(reg);
+            }
+        }
+        for reg in used_regs {
+            self.stack_size += 8;
+            let off = self.stack_size as i32;
+            self.store_local(off, reg);
+            self.promoted_saves.push((reg, off));
+        }
+        // 被提升的参数：从落栈槽装入寄存器。
+        for p in &func.parameters {
+            if let Some(reg) = self.promoted.get(&p.name).copied() {
+                if let Some(&off) = self.local_offsets.get(&p.name) {
+                    self.load_local(reg, off);
+                }
             }
         }
 
@@ -637,6 +803,11 @@ impl MachineCodeGen {
     }
 
     fn gen_epilogue(&mut self) {
+        // 恢复调用者保存的 callee-saved 寄存器。
+        let saves = self.promoted_saves.clone();
+        for (reg, off) in saves {
+            emit!(self, mov_reg_mem(reg, X86Register::Rbp, -off));
+        }
         emit!(self, mov_reg_reg(X86Register::Rsp, X86Register::Rbp));
         emit!(self, pop_reg(X86Register::Rbp));
         emit!(self, ret());
@@ -656,33 +827,58 @@ impl MachineCodeGen {
                 self.gen_expr(expr)?;
             }
             Statement::Variable(var) => {
-                self.stack_size += 8;
-                let offset = self.stack_size as i32;
-                self.local_offsets.insert(var.name.clone(), offset);
-                if let Some(init) = &var.initializer {
-                    self.gen_expr(init)?;
+                if let Some(reg) = self.promoted.get(&var.name).copied() {
+                    if let Some(init) = &var.initializer {
+                        self.gen_expr(init)?;
+                    } else {
+                        emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    }
+                    if reg != X86Register::Rax {
+                        emit!(self, mov_reg_reg(reg, X86Register::Rax));
+                    }
                 } else {
-                    emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.stack_size += 8;
+                    let offset = self.stack_size as i32;
+                    self.local_offsets.insert(var.name.clone(), offset);
+                    if let Some(init) = &var.initializer {
+                        self.gen_expr(init)?;
+                    } else {
+                        emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    }
+                    self.store_local(offset, X86Register::Rax);
                 }
-                self.store_local(offset, X86Register::Rax);
             }
             Statement::Return(Some(expr)) => {
-                self.gen_expr(expr)?;
-                if self.current_ret_float {
-                    emit!(self, movq_xmm_gpr(0, X86Register::Rax));
+                if let Some((label, slot)) = self.inline_returns.last().cloned() {
+                    self.gen_expr(expr)?;
+                    self.store_local(slot, X86Register::Rax);
+                    self.emit_jmp(&label);
+                } else {
+                    self.gen_expr(expr)?;
+                    if self.current_ret_float {
+                        emit!(self, movq_xmm_gpr(0, X86Register::Rax));
+                    }
+                    self.gen_epilogue();
                 }
-                self.gen_epilogue();
             }
             Statement::Return(None) => {
-                emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
-                self.gen_epilogue();
+                if let Some((label, slot)) = self.inline_returns.last().cloned() {
+                    emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.store_local(slot, X86Register::Rax);
+                    self.emit_jmp(&label);
+                } else {
+                    emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.gen_epilogue();
+                }
             }
             Statement::If(if_stmt) => {
                 let else_label = self.new_label("else");
                 let end_label = self.new_label("endif");
-                self.gen_expr(&if_stmt.condition)?;
-                emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
-                self.emit_jcc(Condition::E, &else_label);
+                if !self.gen_cond_jump(&if_stmt.condition, false, &else_label)? {
+                    self.gen_expr(&if_stmt.condition)?;
+                    emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.emit_jcc(Condition::E, &else_label);
+                }
                 self.gen_statement(&if_stmt.then_branch)?;
                 self.emit_jmp(&end_label);
                 self.define_label(&else_label);
@@ -697,9 +893,16 @@ impl MachineCodeGen {
                 self.loop_labels
                     .push((start_label.clone(), end_label.clone()));
                 self.define_label(&start_label);
-                self.gen_expr(&while_stmt.condition)?;
-                emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
-                self.emit_jcc(Condition::E, &end_label);
+                // `while true`（LIR 结构化循环的常见形态）不需要条件测试。
+                let always = matches!(
+                    &while_stmt.condition,
+                    lir::Expression::Literal(lir::Literal::Bool(true))
+                );
+                if !always && !self.gen_cond_jump(&while_stmt.condition, false, &end_label)? {
+                    self.gen_expr(&while_stmt.condition)?;
+                    emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.emit_jcc(Condition::E, &end_label);
+                }
                 self.gen_statement(&while_stmt.body)?;
                 self.emit_jmp(&start_label);
                 self.define_label(&end_label);
@@ -714,9 +917,11 @@ impl MachineCodeGen {
                 self.define_label(&start_label);
                 self.gen_statement(&do_while.body)?;
                 self.define_label(&cond_label);
-                self.gen_expr(&do_while.condition)?;
-                emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
-                self.emit_jcc(Condition::NE, &start_label);
+                if !self.gen_cond_jump(&do_while.condition, true, &start_label)? {
+                    self.gen_expr(&do_while.condition)?;
+                    emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+                    self.emit_jcc(Condition::NE, &start_label);
+                }
                 self.define_label(&end_label);
                 self.loop_labels.pop();
             }
@@ -730,9 +935,11 @@ impl MachineCodeGen {
                     .push((start_label.clone(), end_label.clone()));
                 self.define_label(&start_label);
                 if let Some(cond) = &for_stmt.condition {
-                    self.gen_expr(cond)?;
-                    emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
-                    self.emit_jcc(Condition::E, &end_label);
+                    if !self.gen_cond_jump(cond, false, &end_label)? {
+                        self.gen_expr(cond)?;
+                        emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+                        self.emit_jcc(Condition::E, &end_label);
+                    }
                 }
                 self.gen_statement(&for_stmt.body)?;
                 if let Some(inc) = &for_stmt.increment {
@@ -877,11 +1084,25 @@ impl MachineCodeGen {
         match expr {
             Expression::Literal(lit) => self.gen_literal(lit),
             Expression::Variable(name) => {
-                if let Some(&offset) = self.local_offsets.get(name) {
+                if self.is_windows() && self.stdio_globals.contains(name) {
+                    let accessor = Self::win64_stdio_accessor(name)
+                        .expect("stdio_globals 仅记录已知的 stdio 名称");
+                    return self.emit_named_call_values(accessor, 0, 0, |_, _| Ok(()));
+                }
+                if let Some(reg) = self.promoted.get(name).copied() {
+                    if reg != X86Register::Rax {
+                        emit!(self, mov_reg_reg(X86Register::Rax, reg));
+                    }
+                } else if let Some(&offset) = self.local_offsets.get(name) {
                     self.load_local(X86Register::Rax, offset);
                 } else if self.is_global_var(name) {
                     self.emit_lea_global(X86Register::Rax, name)?;
                     emit!(self, mov_reg_mem0(X86Register::Rax, X86Register::Rax));
+                } else if self.defined_functions.contains(name)
+                    || self.func_return_types.contains_key(name)
+                {
+                    // 函数名作为值使用（函数指针/高阶函数实参）
+                    self.emit_lea_func(X86Register::Rax, name);
                 } else {
                     return Err(NativeError::CodegenError(format!("未定义变量: {}", name)));
                 }
@@ -893,10 +1114,7 @@ impl MachineCodeGen {
                         self.gen_expr(e)?;
                         if self.expr_is_float(e) {
                             // Flip IEEE-754 sign bit (integer `neg` corrupts float bit patterns).
-                            emit!(
-                                self,
-                                mov_reg_imm64(X86Register::Rcx, 0x8000_0000_0000_0000)
-                            );
+                            emit!(self, mov_reg_imm64(X86Register::Rcx, 0x8000_0000_0000_0000));
                             emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rcx));
                         } else {
                             emit!(self, neg_reg(X86Register::Rax));
@@ -1147,40 +1365,286 @@ impl MachineCodeGen {
             return self.gen_cstr_compare(op, left, right);
         }
 
-        self.gen_expr(left)?;
-        self.push(X86Register::Rax);
-        self.gen_expr(right)?;
-        emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
-        self.pop(X86Register::Rax);
+        // 常量右操作数 / 算术强度削弱：避免通用 push/pop 与 64 位 idiv。
+        let imm = Self::int_literal_value(right);
+        let imm_fits = imm.map(|v| v >= i32::MIN as i64 && v <= i32::MAX as i64);
+        let imm_div_pow2 = imm.and_then(pow2_shift);
+        let imm_shift = imm.filter(|v| *v >= 0 && *v < 64);
+        let imm_op = match op {
+            BinaryOp::Add
+            | BinaryOp::Subtract
+            | BinaryOp::Multiply
+            | BinaryOp::BitAnd
+            | BinaryOp::BitOr
+            | BinaryOp::BitXor
+            | BinaryOp::Equal
+            | BinaryOp::NotEqual
+            | BinaryOp::LessThan
+            | BinaryOp::LessThanEqual
+            | BinaryOp::GreaterThan
+            | BinaryOp::GreaterThanEqual => imm_fits == Some(true),
+            BinaryOp::Divide | BinaryOp::Modulo => {
+                imm_div_pow2.is_some()
+                    || imm == Some(1)
+                    || (op == BinaryOp::Modulo && imm == Some(1))
+            }
+            BinaryOp::LeftShift | BinaryOp::RightShift | BinaryOp::RightShiftArithmetic => {
+                imm_shift.is_some()
+            }
+            _ => false,
+        };
 
+        self.gen_expr(left)?;
+        if !imm_op {
+            // 右操作数是叶子时直接装入 rcx，省去 push/pop 往返。
+            if !self.emit_leaf_to_reg(right, X86Register::Rcx)? {
+                self.push(X86Register::Rax);
+                self.gen_expr(right)?;
+                emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                self.pop(X86Register::Rax);
+            }
+        }
+
+        let imm_val = imm.unwrap_or(0);
         match op {
-            BinaryOp::Add => emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx)),
-            BinaryOp::Subtract => emit!(self, sub_reg_reg(X86Register::Rax, X86Register::Rcx)),
-            BinaryOp::Multiply => emit!(self, imul_reg_reg(X86Register::Rax, X86Register::Rcx)),
+            BinaryOp::Add => {
+                if imm_op {
+                    emit!(self, add_reg_imm32(X86Register::Rax, imm_val as i32));
+                } else {
+                    emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
+            BinaryOp::Subtract => {
+                if imm_op {
+                    emit!(self, sub_reg_imm32(X86Register::Rax, imm_val as i32));
+                } else {
+                    emit!(self, sub_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
+            BinaryOp::Multiply => {
+                if imm_op {
+                    if let Some(k) = pow2_shift(imm_val) {
+                        if k > 0 {
+                            emit!(self, shl_reg_imm8(X86Register::Rax, k as u8));
+                        }
+                    } else {
+                        emit!(
+                            self,
+                            imul_reg_imm32(X86Register::Rax, X86Register::Rax, imm_val as i32)
+                        );
+                    }
+                } else {
+                    emit!(self, imul_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
             BinaryOp::Divide => {
-                emit!(self, cqo());
-                emit!(self, idiv_reg(X86Register::Rcx));
+                if imm_op {
+                    self.emit_signed_div_by_const(imm_val);
+                } else {
+                    emit!(self, cqo());
+                    emit!(self, idiv_reg(X86Register::Rcx));
+                }
             }
             BinaryOp::Modulo => {
-                emit!(self, cqo());
-                emit!(self, idiv_reg(X86Register::Rcx));
-                emit!(self, mov_reg_reg(X86Register::Rax, X86Register::Rdx));
+                if imm_op {
+                    self.emit_signed_mod_by_const(imm_val);
+                } else {
+                    emit!(self, cqo());
+                    emit!(self, idiv_reg(X86Register::Rcx));
+                    emit!(self, mov_reg_reg(X86Register::Rax, X86Register::Rdx));
+                }
             }
-            BinaryOp::BitAnd => emit!(self, and_reg_reg(X86Register::Rax, X86Register::Rcx)),
-            BinaryOp::BitOr => emit!(self, or_reg_reg(X86Register::Rax, X86Register::Rcx)),
-            BinaryOp::BitXor => emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rcx)),
-            BinaryOp::LeftShift => emit!(self, shl_reg_cl(X86Register::Rax)),
-            BinaryOp::RightShift => emit!(self, shr_reg_cl(X86Register::Rax)),
-            BinaryOp::RightShiftArithmetic => emit!(self, sar_reg_cl(X86Register::Rax)),
-            BinaryOp::Equal => self.gen_cmp_set(Condition::E),
-            BinaryOp::NotEqual => self.gen_cmp_set(Condition::NE),
-            BinaryOp::LessThan => self.gen_cmp_set(Condition::L),
-            BinaryOp::LessThanEqual => self.gen_cmp_set(Condition::LE),
-            BinaryOp::GreaterThan => self.gen_cmp_set(Condition::G),
-            BinaryOp::GreaterThanEqual => self.gen_cmp_set(Condition::GE),
+            BinaryOp::BitAnd => {
+                if imm_op {
+                    emit!(self, and_reg_imm32(X86Register::Rax, imm_val as i32));
+                } else {
+                    emit!(self, and_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
+            BinaryOp::BitOr => {
+                if imm_op {
+                    emit!(self, or_reg_imm32(X86Register::Rax, imm_val as i32));
+                } else {
+                    emit!(self, or_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
+            BinaryOp::BitXor => {
+                if imm_op {
+                    emit!(self, xor_reg_imm32(X86Register::Rax, imm_val as i32));
+                } else {
+                    emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+            }
+            BinaryOp::LeftShift => {
+                if imm_op {
+                    emit!(self, shl_reg_imm8(X86Register::Rax, imm_val as u8));
+                } else {
+                    emit!(self, shl_reg_cl(X86Register::Rax));
+                }
+            }
+            BinaryOp::RightShift => {
+                if imm_op {
+                    emit!(self, shr_reg_imm8(X86Register::Rax, imm_val as u8));
+                } else {
+                    emit!(self, shr_reg_cl(X86Register::Rax));
+                }
+            }
+            BinaryOp::RightShiftArithmetic => {
+                if imm_op {
+                    emit!(self, sar_reg_imm8(X86Register::Rax, imm_val as u8));
+                } else {
+                    emit!(self, sar_reg_cl(X86Register::Rax));
+                }
+            }
+            BinaryOp::Equal
+            | BinaryOp::NotEqual
+            | BinaryOp::LessThan
+            | BinaryOp::LessThanEqual
+            | BinaryOp::GreaterThan
+            | BinaryOp::GreaterThanEqual => {
+                if imm_op {
+                    emit!(self, cmp_reg_imm32(X86Register::Rax, imm_val));
+                } else {
+                    emit!(self, cmp_reg_reg(X86Register::Rax, X86Register::Rcx));
+                }
+                let cond = match op {
+                    BinaryOp::Equal => Condition::E,
+                    BinaryOp::NotEqual => Condition::NE,
+                    BinaryOp::LessThan => Condition::L,
+                    BinaryOp::LessThanEqual => Condition::LE,
+                    BinaryOp::GreaterThan => Condition::G,
+                    BinaryOp::GreaterThanEqual => Condition::GE,
+                    _ => unreachable!(),
+                };
+                emit!(self, setcc(cond, X86Register::Al));
+                emit!(self, movzx_r64_r8(X86Register::Rax, X86Register::Al));
+            }
             BinaryOp::LogicalAnd | BinaryOp::LogicalOr => unreachable!(),
         }
         Ok(())
+    }
+
+    /// 有符号除以正 2^k 常量：向零截断（与 idiv 一致）。
+    fn emit_signed_div_by_const(&mut self, d: i64) {
+        let Some(k) = pow2_shift(d) else {
+            // 非常量幂：回退到 idiv（除数在 rcx）。
+            emit!(self, cqo());
+            emit!(self, idiv_reg(X86Register::Rcx));
+            return;
+        };
+        if k == 0 {
+            return;
+        }
+        emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax));
+        emit!(self, sar_reg_imm8(X86Register::R10, 63));
+        emit!(self, shr_reg_imm8(X86Register::R10, (64 - k) as u8));
+        emit!(self, add_reg_reg(X86Register::Rax, X86Register::R10));
+        emit!(self, sar_reg_imm8(X86Register::Rax, k as u8));
+    }
+
+    /// 有符号取模正 2^k 常量：r = x - trunc(x / 2^k) * 2^k。
+    fn emit_signed_mod_by_const(&mut self, d: i64) {
+        let Some(k) = pow2_shift(d) else {
+            emit!(self, cqo());
+            emit!(self, idiv_reg(X86Register::Rcx));
+            emit!(self, mov_reg_reg(X86Register::Rax, X86Register::Rdx));
+            return;
+        };
+        if k == 0 {
+            emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+            return;
+        }
+        emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax));
+        emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rax));
+        emit!(self, sar_reg_imm8(X86Register::R11, 63));
+        emit!(self, shr_reg_imm8(X86Register::R11, (64 - k) as u8));
+        emit!(self, add_reg_reg(X86Register::R11, X86Register::Rax));
+        emit!(self, sar_reg_imm8(X86Register::R11, k as u8));
+        emit!(self, shl_reg_imm8(X86Register::R11, k as u8));
+        emit!(self, sub_reg_reg(X86Register::R10, X86Register::R11));
+        emit!(self, mov_reg_reg(X86Register::Rax, X86Register::R10));
+    }
+
+    /// 整型字面量值（用作立即数优化）。
+    fn int_literal_value(e: &lir::Expression) -> Option<i64> {
+        use lir::{Expression, Literal};
+        match e {
+            Expression::Parenthesized(inner) => Self::int_literal_value(inner),
+            Expression::Literal(Literal::Integer(n))
+            | Expression::Literal(Literal::Long(n))
+            | Expression::Literal(Literal::LongLong(n)) => Some(*n),
+            Expression::Literal(Literal::UnsignedInteger(n))
+            | Expression::Literal(Literal::UnsignedLong(n))
+            | Expression::Literal(Literal::UnsignedLongLong(n)) => i64::try_from(*n).ok(),
+            Expression::Literal(Literal::Char(c)) => Some(*c as i64),
+            Expression::Literal(Literal::Bool(b)) => Some(if *b { 1 } else { 0 }),
+            _ => None,
+        }
+    }
+
+    /// 把叶子表达式（变量/字面量/括号）直接装入指定寄存器，不经过 rax。
+    /// 返回 false 表示不是叶子，调用方走通用求值路径。
+    fn emit_leaf_to_reg(&mut self, e: &lir::Expression, dst: X86Register) -> NativeResult<bool> {
+        use lir::{Expression, Literal};
+        match e {
+            Expression::Parenthesized(inner) => self.emit_leaf_to_reg(inner, dst),
+            Expression::Variable(name) => {
+                if self.is_windows() && self.stdio_globals.contains(name) {
+                    return Ok(false);
+                }
+                if let Some(reg) = self.promoted.get(name).copied() {
+                    if reg != dst {
+                        emit!(self, mov_reg_reg(dst, reg));
+                    }
+                } else if let Some(&offset) = self.local_offsets.get(name) {
+                    self.load_local(dst, offset);
+                } else if self.is_global_var(name) {
+                    self.emit_lea_global(dst, name)?;
+                    emit!(self, mov_reg_mem0(dst, dst));
+                } else {
+                    return Ok(false);
+                }
+                Ok(true)
+            }
+            Expression::Literal(Literal::Integer(n))
+            | Expression::Literal(Literal::Long(n))
+            | Expression::Literal(Literal::LongLong(n)) => {
+                emit!(self, mov_reg_imm(dst, *n));
+                Ok(true)
+            }
+            Expression::Literal(Literal::UnsignedInteger(n))
+            | Expression::Literal(Literal::UnsignedLong(n))
+            | Expression::Literal(Literal::UnsignedLongLong(n)) => {
+                emit!(self, mov_reg_imm64(dst, *n));
+                Ok(true)
+            }
+            Expression::Literal(Literal::Bool(b)) => {
+                emit!(self, mov_reg_imm(dst, if *b { 1 } else { 0 }));
+                Ok(true)
+            }
+            Expression::Literal(Literal::Char(c)) => {
+                emit!(self, mov_reg_imm(dst, *c as i64));
+                Ok(true)
+            }
+            Expression::Literal(Literal::Float(f)) => {
+                emit!(self, mov_reg_imm64(dst, (*f as f64).to_bits()));
+                Ok(true)
+            }
+            Expression::Literal(Literal::Double(f)) => {
+                emit!(self, mov_reg_imm64(dst, f.to_bits()));
+                Ok(true)
+            }
+            Expression::Literal(Literal::String(s)) => {
+                let s = s.clone();
+                self.emit_lea_string(dst, &s);
+                Ok(true)
+            }
+            Expression::Literal(Literal::NullPointer) => {
+                emit!(self, xor_reg_reg(dst, dst));
+                Ok(true)
+            }
+            _ => Ok(false),
+        }
     }
 
     /// Compare two C strings via `strcmp` (0 → equal).
@@ -1191,6 +1655,41 @@ impl MachineCodeGen {
         right: &lir::Expression,
     ) -> NativeResult<()> {
         use lir::BinaryOp;
+        // 与短字符串字面量比较：长度已知，直接逐字节比较并检查终止符，
+        // 省去 strcmp 调用（逐字符分类的热路径上每个字符都要比较多次）。
+        if matches!(op, BinaryOp::Equal | BinaryOp::NotEqual) {
+            if let Some((lit, other)) = Self::cstr_literal_operand(left, right) {
+                if let Some(bytes) = lit.as_bytes().get(..) {
+                    let n = bytes.len();
+                    if n <= 8 && !bytes.contains(&0) {
+                        self.gen_expr(other)?;
+                        let fail = self.new_label("streq_lit_fail");
+                        let end = self.new_label("streq_lit_end");
+                        for (i, b) in bytes.iter().enumerate() {
+                            emit!(
+                                self,
+                                movzx_r64_m8_disp(X86Register::Rcx, X86Register::Rax, i as i32)
+                            );
+                            emit!(self, cmp_reg_imm32(X86Register::Rcx, *b as i64));
+                            self.emit_jcc(Condition::NE, &fail);
+                        }
+                        emit!(
+                            self,
+                            movzx_r64_m8_disp(X86Register::Rcx, X86Register::Rax, n as i32)
+                        );
+                        emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
+                        self.emit_jcc(Condition::NE, &fail);
+                        let eq_value: i64 = if matches!(op, BinaryOp::Equal) { 1 } else { 0 };
+                        emit!(self, mov_reg_imm(X86Register::Rax, eq_value));
+                        self.emit_jmp(&end);
+                        self.define_label(&fail);
+                        emit!(self, mov_reg_imm(X86Register::Rax, 1 - eq_value));
+                        self.define_label(&end);
+                        return Ok(());
+                    }
+                }
+            }
+        }
         self.emit_named_call_values("strcmp", 2, 0, |s, i| {
             if i == 0 {
                 s.gen_expr(left)
@@ -1209,10 +1708,134 @@ impl MachineCodeGen {
         Ok(())
     }
 
+    /// 若比较的一侧是字符串字面量，返回 (字面量, 另一侧)。
+    fn cstr_literal_operand<'a>(
+        left: &'a lir::Expression,
+        right: &'a lir::Expression,
+    ) -> Option<(&'a str, &'a lir::Expression)> {
+        use lir::Expression;
+        fn as_str_lit(e: &Expression) -> Option<&str> {
+            match e {
+                Expression::Literal(lir::Literal::String(s)) => Some(s.as_str()),
+                Expression::Parenthesized(inner) => as_str_lit(inner),
+                _ => None,
+            }
+        }
+        if let Some(lit) = as_str_lit(left) {
+            return Some((lit, right));
+        }
+        as_str_lit(right).map(|lit| (lit, left))
+    }
+
     fn gen_cmp_set(&mut self, cond: Condition) {
         emit!(self, cmp_reg_reg(X86Register::Rax, X86Register::Rcx));
         emit!(self, setcc(cond, X86Register::Al));
         emit!(self, movzx_r64_r8(X86Register::Rax, X86Register::Al));
+    }
+
+    /// 条件跳转：比较表达式直接 `cmp` + `jcc`，省去 setcc/movzx/test。
+    /// 只处理比较/取反比较；返回 false 时不发射任何指令，调用方回退。
+    fn gen_cond_jump(
+        &mut self,
+        expr: &lir::Expression,
+        jump_if_true: bool,
+        label: &str,
+    ) -> NativeResult<bool> {
+        use lir::{BinaryOp, Expression, UnaryOp};
+        let mut e = expr;
+        while let Expression::Parenthesized(inner) = e {
+            e = inner;
+        }
+        if let Expression::Unary(UnaryOp::Not, inner) = e {
+            return self.gen_cond_jump(inner, !jump_if_true, label);
+        }
+        let Expression::Binary(op, left, right) = e else {
+            return Ok(false);
+        };
+        let is_cmp = matches!(
+            op,
+            BinaryOp::Equal
+                | BinaryOp::NotEqual
+                | BinaryOp::LessThan
+                | BinaryOp::LessThanEqual
+                | BinaryOp::GreaterThan
+                | BinaryOp::GreaterThanEqual
+        );
+        if !is_cmp {
+            return Ok(false);
+        }
+        let lf = self.expr_is_float(left);
+        let rf = self.expr_is_float(right);
+        if !lf && !rf {
+            if matches!(op, BinaryOp::Equal | BinaryOp::NotEqual)
+                && (self.expr_is_cstr(left) || self.expr_is_cstr(right))
+            {
+                return Ok(false);
+            }
+            self.gen_expr(left)?;
+            let imm = Self::int_literal_value(right)
+                .filter(|v| *v >= i32::MIN as i64 && *v <= i32::MAX as i64);
+            if let Some(v) = imm {
+                emit!(self, cmp_reg_imm32(X86Register::Rax, v));
+            } else if self.emit_leaf_to_reg(right, X86Register::Rcx)? {
+                emit!(self, cmp_reg_reg(X86Register::Rax, X86Register::Rcx));
+            } else {
+                self.push(X86Register::Rax);
+                self.gen_expr(right)?;
+                emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                self.pop(X86Register::Rax);
+                emit!(self, cmp_reg_reg(X86Register::Rax, X86Register::Rcx));
+            }
+            self.emit_jcc(Self::branch_cond_int(*op, jump_if_true), label);
+            return Ok(true);
+        }
+        // 浮点比较：ucomisd 的标志位按无符号比较语义解释（与 gen_binary_float 一致）。
+        self.gen_expr(left)?;
+        if !self.emit_leaf_to_reg(right, X86Register::Rcx)? {
+            self.push(X86Register::Rax);
+            self.gen_expr(right)?;
+            emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+            self.pop(X86Register::Rax);
+        }
+        if lf {
+            emit!(self, movq_xmm_gpr(0, X86Register::Rax));
+        } else {
+            emit!(self, cvtsi2sd(0, X86Register::Rax));
+        }
+        if rf {
+            emit!(self, movq_xmm_gpr(1, X86Register::Rcx));
+        } else {
+            emit!(self, cvtsi2sd(1, X86Register::Rcx));
+        }
+        emit!(self, ucomisd(0, 1));
+        self.emit_jcc(Self::branch_cond_float(*op, jump_if_true), label);
+        Ok(true)
+    }
+
+    fn branch_cond_int(op: lir::BinaryOp, take_on_true: bool) -> Condition {
+        use lir::BinaryOp::*;
+        match (op, take_on_true) {
+            (Equal, true) | (NotEqual, false) => Condition::E,
+            (Equal, false) | (NotEqual, true) => Condition::NE,
+            (LessThan, true) | (GreaterThanEqual, false) => Condition::L,
+            (LessThan, false) | (GreaterThanEqual, true) => Condition::GE,
+            (LessThanEqual, true) | (GreaterThan, false) => Condition::LE,
+            (LessThanEqual, false) | (GreaterThan, true) => Condition::G,
+            _ => Condition::E,
+        }
+    }
+
+    fn branch_cond_float(op: lir::BinaryOp, take_on_true: bool) -> Condition {
+        use lir::BinaryOp::*;
+        match (op, take_on_true) {
+            (Equal, true) | (NotEqual, false) => Condition::E,
+            (Equal, false) | (NotEqual, true) => Condition::NE,
+            (LessThan, true) | (GreaterThanEqual, false) => Condition::B,
+            (LessThan, false) | (GreaterThanEqual, true) => Condition::AE,
+            (LessThanEqual, true) | (GreaterThan, false) => Condition::BE,
+            (LessThanEqual, false) | (GreaterThan, true) => Condition::A,
+            _ => Condition::E,
+        }
     }
 
     /// 表达式静态类型是否为浮点
@@ -1229,6 +1852,189 @@ impl MachineCodeGen {
         )
     }
 
+    /// 求值浮点表达式树，结果放入 `xmm[dest]`。
+    ///
+    /// 与累加器约定（结果在 rax 的 f64 位模式）不同，中间结果留在 XMM
+    /// 寄存器，避免每个二元运算的 rax↔xmm `movq` 往返与 push/pop。
+    /// 整数子表达式就地 `cvtsi2sd`。仅依据 IR 形状与类型选择路径。
+    ///
+    /// 调用者保证：`xmm[0..dest)` 中的活跃值已由调用方按需溢出。
+    fn gen_float_to_xmm(&mut self, e: &lir::Expression, dest: u8) -> NativeResult<()> {
+        use lir::Expression;
+        let is_float = self.expr_is_float(e);
+        match e {
+            Expression::Literal(lit) if is_float => {
+                let bits = match lit {
+                    lir::Literal::Float(f) => (*f as f64).to_bits(),
+                    lir::Literal::Double(f) => f.to_bits(),
+                    _ => 0,
+                };
+                emit!(self, mov_reg_imm64(X86Register::Rcx, bits));
+                emit!(self, movq_xmm_gpr(dest, X86Register::Rcx));
+            }
+            Expression::Literal(_) => {
+                self.gen_expr(e)?;
+                emit!(self, cvtsi2sd(dest, X86Register::Rax));
+            }
+            Expression::Parenthesized(inner) => self.gen_float_to_xmm(inner, dest)?,
+            Expression::Variable(name) if is_float => {
+                if let Some(reg) = self.promoted.get(name).copied() {
+                    emit!(self, movq_xmm_gpr(dest, reg));
+                } else if let Some(&offset) = self.local_offsets.get(name) {
+                    emit!(self, movsd_xmm_mem(dest, X86Register::Rbp, -offset));
+                } else {
+                    self.gen_expr(e)?;
+                    emit!(self, movq_xmm_gpr(dest, X86Register::Rax));
+                }
+            }
+            Expression::Member(obj, field) | Expression::PointerMember(obj, field) if is_float => {
+                self.gen_expr(obj)?;
+                let via_pointer = matches!(e, Expression::PointerMember(..));
+                let offset = self
+                    .resolve_field_offset(obj, field, via_pointer)
+                    .unwrap_or(0);
+                if offset > 0 {
+                    emit!(self, add_reg_imm32(X86Register::Rax, offset as i32));
+                }
+                emit!(self, movsd_xmm_mem(dest, X86Register::Rax, 0));
+            }
+            Expression::Dereference(ptr) if is_float => {
+                self.gen_expr(ptr)?;
+                emit!(self, movsd_xmm_mem(dest, X86Register::Rax, 0));
+            }
+            Expression::Binary(op, left, right)
+                if is_float
+                    && matches!(
+                        op,
+                        lir::BinaryOp::Add
+                            | lir::BinaryOp::Subtract
+                            | lir::BinaryOp::Multiply
+                            | lir::BinaryOp::Divide
+                    ) =>
+            {
+                self.gen_float_binary_xmm(*op, left, right, dest)?;
+            }
+            Expression::Unary(lir::UnaryOp::Plus, inner) if is_float => {
+                self.gen_float_to_xmm(inner, dest)?;
+            }
+            Expression::Cast(_, inner) if is_float => {
+                if self.expr_is_float(inner) {
+                    self.gen_float_to_xmm(inner, dest)?;
+                } else {
+                    self.gen_expr(inner)?;
+                    emit!(self, cvtsi2sd(dest, X86Register::Rax));
+                }
+            }
+            _ => {
+                // 通用回退：gen_expr 把值留在 rax 的 f64 位模式里。
+                // 整数子表达式（混合算术）需要转换为 double。
+                self.gen_expr(e)?;
+                if is_float {
+                    emit!(self, movq_xmm_gpr(dest, X86Register::Rax));
+                } else {
+                    emit!(self, cvtsi2sd(dest, X86Register::Rax));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// 二元浮点算术：left → xmm[dest]，right → xmm[dest+1]，再应用 op。
+    ///
+    /// 右子树若可能调用（函数调用、列表索引慢路径等会破坏调用者保存的
+    /// XMM）或寄存器预算用尽，先把左值溢出到帧槽。求值顺序保持左到右。
+    fn gen_float_binary_xmm(
+        &mut self,
+        op: lir::BinaryOp,
+        left: &lir::Expression,
+        right: &lir::Expression,
+        dest: u8,
+    ) -> NativeResult<()> {
+        let spill = self.float_expr_may_clobber(right) || dest + 1 >= 15;
+        if spill {
+            self.stack_size += 8;
+            let slot = self.stack_size as i32;
+            self.gen_float_to_xmm(left, dest)?;
+            emit!(self, movsd_mem_xmm(X86Register::Rbp, -slot, dest));
+            if dest + 1 < 15 && self.expr_is_float(right) {
+                self.gen_float_to_xmm(right, dest + 1)?;
+            } else {
+                self.gen_expr(right)?;
+                if self.expr_is_float(right) {
+                    emit!(self, movq_xmm_gpr(dest + 1, X86Register::Rax));
+                } else {
+                    emit!(self, cvtsi2sd(dest + 1, X86Register::Rax));
+                }
+            }
+            emit!(self, movsd_xmm_mem(dest, X86Register::Rbp, -slot));
+        } else {
+            self.gen_float_to_xmm(left, dest)?;
+            self.gen_float_to_xmm(right, dest + 1)?;
+        }
+        match op {
+            lir::BinaryOp::Add => emit!(self, addsd(dest, dest + 1)),
+            lir::BinaryOp::Subtract => emit!(self, subsd(dest, dest + 1)),
+            lir::BinaryOp::Multiply => emit!(self, mulsd(dest, dest + 1)),
+            lir::BinaryOp::Divide => emit!(self, divsd(dest, dest + 1)),
+            _ => unreachable!(),
+        }
+        Ok(())
+    }
+
+    /// 该浮点表达式求值是否会破坏调用者保存的 XMM 寄存器。
+    /// 调用、索引（内联原语的慢路径会调用 C helper）、三元等都视为可能。
+    fn float_expr_may_clobber(&self, e: &lir::Expression) -> bool {
+        use lir::Expression;
+        match e {
+            Expression::Literal(_) | Expression::Variable(_) => false,
+            Expression::Parenthesized(inner) => self.float_expr_may_clobber(inner),
+            Expression::Member(obj, _) | Expression::PointerMember(obj, _) => {
+                self.float_base_may_clobber(obj)
+            }
+            Expression::Dereference(inner) => self.float_base_may_clobber(inner),
+            Expression::Binary(op, l, r)
+                if matches!(
+                    op,
+                    lir::BinaryOp::Add
+                        | lir::BinaryOp::Subtract
+                        | lir::BinaryOp::Multiply
+                        | lir::BinaryOp::Divide
+                ) =>
+            {
+                self.float_expr_may_clobber(l) || self.float_expr_may_clobber(r)
+            }
+            Expression::Cast(_, inner) if self.expr_is_float(e) && self.expr_is_float(inner) => {
+                self.float_expr_may_clobber(inner)
+            }
+            Expression::Unary(lir::UnaryOp::Plus, inner) if self.expr_is_float(e) => {
+                self.float_expr_may_clobber(inner)
+            }
+            _ => true,
+        }
+    }
+
+    /// 字段基址/指针表达式的求值是否可能破坏 XMM。
+    fn float_base_may_clobber(&self, e: &lir::Expression) -> bool {
+        use lir::Expression;
+        match e {
+            Expression::Literal(_) | Expression::Variable(_) => false,
+            Expression::Parenthesized(inner) => self.float_base_may_clobber(inner),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                self.float_base_may_clobber(o)
+            }
+            Expression::Dereference(inner) => self.float_base_may_clobber(inner),
+            Expression::Binary(op, l, r)
+                if matches!(
+                    op,
+                    lir::BinaryOp::Add | lir::BinaryOp::Subtract | lir::BinaryOp::Multiply
+                ) =>
+            {
+                self.float_base_may_clobber(l) || self.float_base_may_clobber(r)
+            }
+            _ => true,
+        }
+    }
+
     /// 浮点二元运算。值模型：操作数为 rax/rcx 中的 8 字节位（浮点为 f64 位，
     /// 整数为普通整数，需要时用 cvtsi2sd 提升）。结果（算术）放回 rax 的 f64 位；
     /// 比较结果为 rax 中的 0/1。
@@ -1241,11 +2047,23 @@ impl MachineCodeGen {
         rf: bool,
     ) -> NativeResult<()> {
         use lir::BinaryOp;
+        // 算术运算：整棵树在 XMM 寄存器中求值，避免每层二元运算的位模式
+        // 往返与栈中转。比较/取模仍走下面的通用路径。
+        if matches!(
+            op,
+            BinaryOp::Add | BinaryOp::Subtract | BinaryOp::Multiply | BinaryOp::Divide
+        ) {
+            self.gen_float_binary_xmm(op, left, right, 0)?;
+            emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
+            return Ok(());
+        }
         self.gen_expr(left)?;
-        self.push(X86Register::Rax);
-        self.gen_expr(right)?;
-        emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax)); // rcx = right bits/int
-        self.pop(X86Register::Rax); // rax = left bits/int
+        if !self.emit_leaf_to_reg(right, X86Register::Rcx)? {
+            self.push(X86Register::Rax);
+            self.gen_expr(right)?;
+            emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax)); // rcx = right bits/int
+            self.pop(X86Register::Rax); // rax = left bits/int
+        }
 
         // 装入 xmm0=left, xmm1=right（必要时 int->double）
         if lf {
@@ -1304,17 +2122,22 @@ impl MachineCodeGen {
         match target {
             Expression::Variable(name) => {
                 self.gen_expr(value)?;
-                if let Some(&offset) = self.local_offsets.get(name) {
+                if let Some(reg) = self.promoted.get(name).copied() {
+                    if reg != X86Register::Rax {
+                        emit!(self, mov_reg_reg(reg, X86Register::Rax));
+                    }
+                } else if let Some(&offset) = self.local_offsets.get(name) {
                     self.store_local(offset, X86Register::Rax);
                 } else if self.is_global_var(name) {
                     emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
                     self.emit_lea_global(X86Register::Rax, name)?;
                     emit!(self, mov_mem0_reg(X86Register::Rax, X86Register::Rcx));
                 } else {
-                    return Err(NativeError::CodegenError(format!(
-                        "未定义赋值目标: {}",
-                        name
-                    )));
+                    // 声明被裁剪（无初值且从未读取）后首次写入：按需分配帧槽。
+                    self.stack_size += 8;
+                    let offset = self.stack_size as i32;
+                    self.local_offsets.insert(name.clone(), offset);
+                    self.store_local(offset, X86Register::Rax);
                 }
             }
             Expression::Dereference(ptr) => {
@@ -1382,12 +2205,1160 @@ impl MachineCodeGen {
         self.gen_assign(target, &binexpr)
     }
 
+    /// 类型化列表原语（`x_list_get_*` / `x_list_set_*` / `x_list_len`）的
+    /// 内联快速路径。这些是运行时导出的通用原语，按运行时列表的 `kind`
+    /// 字节直接访问 8 字节元素槽；任何非列表、动态列表（kind=DYN）或
+    /// 跨 kind 的情形都回退到同名 C helper，语义由运行时保证。
+    ///
+    /// 布局常量与 `library/runtime/xrt.h` 保持一致（有 `_Static_assert`）。
+    fn try_emit_list_primitive(
+        &mut self,
+        name: &str,
+        args: &[lir::Expression],
+    ) -> NativeResult<bool> {
+        const X_TAG_LIST: i64 = 6;
+        const XK_INT: i64 = 1;
+        const XK_FLOAT: i64 = 2;
+        const XK_STR: i64 = 3;
+        const XK_PTR: i64 = 4;
+        const XRT_VALUE_PAYLOAD: i32 = 8;
+        const XRT_LIST_DATA: i32 = 0;
+        const XRT_LIST_LEN: i32 = 8;
+        const XRT_LIST_KIND: i32 = 24;
+
+        // 只有运行时 extern 才能内联；用户同名定义优先。
+        if self.defined_functions.contains(name) {
+            return Ok(false);
+        }
+
+        let get_kind = match name {
+            "x_list_get_int" => Some(XK_INT),
+            "x_list_get_double" => Some(XK_FLOAT),
+            "x_list_get_str" => Some(XK_STR),
+            "x_list_get_ptr" => Some(XK_PTR),
+            _ => None,
+        };
+        let set_kind = match name {
+            "x_list_set_int" => Some(XK_INT),
+            "x_list_set_double" => Some(XK_FLOAT),
+            "x_list_set_str" => Some(XK_STR),
+            "x_list_set_ptr" => Some(XK_PTR),
+            _ => None,
+        };
+
+        if let Some(kind) = get_kind {
+            if args.len() != 2 {
+                return Ok(false);
+            }
+            // list -> rax，暂存；index -> rax。
+            self.gen_expr(&args[0])?;
+            self.push(X86Register::Rax);
+            self.gen_expr(&args[1])?;
+            emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax));
+            self.pop(X86Register::Rcx);
+            emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rcx));
+
+            let slow = self.new_label("xlist_get_slow");
+            let done = self.new_label("xlist_get_done");
+            emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
+            self.emit_jcc(Condition::E, &slow);
+            emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::Rcx));
+            emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
+            self.emit_jcc(Condition::NE, &slow);
+            // rcx = XList*
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_VALUE_PAYLOAD)
+            );
+            emit!(
+                self,
+                movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+            );
+            emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
+            self.emit_jcc(Condition::NE, &slow);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
+            );
+            emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
+            // 无符号比较同时覆盖负索引与越界。
+            self.emit_jcc(Condition::AE, &slow);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_LIST_DATA)
+            );
+            emit!(
+                self,
+                mov_reg_mem_idx8(X86Register::Rax, X86Register::Rcx, X86Register::R10)
+            );
+            self.emit_jmp(&done);
+
+            self.define_label(&slow);
+            self.emit_named_call_classified(
+                name,
+                &[ArgClass::Int, ArgClass::Int],
+                false,
+                |s, i| {
+                    let src = if i == 0 {
+                        X86Register::R11
+                    } else {
+                        X86Register::R10
+                    };
+                    emit!(s, mov_reg_reg(X86Register::Rax, src));
+                    Ok(())
+                },
+            )?;
+            if kind == XK_FLOAT {
+                // C helper 的 double 返回值在 xmm0，本后端约定放回 rax 位模式。
+                emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
+            }
+            self.define_label(&done);
+            return Ok(true);
+        }
+
+        if let Some(kind) = set_kind {
+            if args.len() != 3 {
+                return Ok(false);
+            }
+            self.gen_expr(&args[0])?;
+            self.push(X86Register::Rax);
+            self.gen_expr(&args[1])?;
+            self.push(X86Register::Rax);
+            self.gen_expr(&args[2])?;
+            self.push(X86Register::Rax);
+            self.pop(X86Register::R9);
+            self.pop(X86Register::R10);
+            self.pop(X86Register::R11);
+
+            let slow = self.new_label("xlist_set_slow");
+            let done = self.new_label("xlist_set_done");
+            emit!(self, test_reg_reg(X86Register::R11, X86Register::R11));
+            self.emit_jcc(Condition::E, &slow);
+            emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::R11));
+            emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
+            self.emit_jcc(Condition::NE, &slow);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rcx, X86Register::R11, XRT_VALUE_PAYLOAD)
+            );
+            emit!(
+                self,
+                movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+            );
+            emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
+            self.emit_jcc(Condition::NE, &slow);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
+            );
+            emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
+            // 越界写入在运行时是静默 no-op，直接跳过（含负索引）。
+            self.emit_jcc(Condition::AE, &done);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_LIST_DATA)
+            );
+            emit!(
+                self,
+                mov_mem_idx8_reg(X86Register::Rcx, X86Register::R10, X86Register::R9)
+            );
+            self.emit_jmp(&done);
+
+            self.define_label(&slow);
+            let value_class = if kind == XK_FLOAT {
+                ArgClass::Sse
+            } else {
+                ArgClass::Int
+            };
+            self.emit_named_call_classified(
+                name,
+                &[ArgClass::Int, ArgClass::Int, value_class],
+                false,
+                |s, i| {
+                    let src = match i {
+                        0 => X86Register::R11,
+                        1 => X86Register::R10,
+                        _ => X86Register::R9,
+                    };
+                    emit!(s, mov_reg_reg(X86Register::Rax, src));
+                    Ok(())
+                },
+            )?;
+            self.define_label(&done);
+            return Ok(true);
+        }
+
+        if name == "x_list_len" && args.len() == 1 {
+            self.gen_expr(&args[0])?;
+            let zero = self.new_label("xlist_len_zero");
+            let done = self.new_label("xlist_len_done");
+            emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+            self.emit_jcc(Condition::E, &zero);
+            emit!(self, mov_r32_m32(X86Register::Rcx, X86Register::Rax));
+            emit!(self, cmp_reg_imm32(X86Register::Rcx, X_TAG_LIST));
+            self.emit_jcc(Condition::NE, &zero);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rax, X86Register::Rax, XRT_VALUE_PAYLOAD)
+            );
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rax, X86Register::Rax, XRT_LIST_LEN)
+            );
+            self.emit_jmp(&done);
+            self.define_label(&zero);
+            emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+            self.define_label(&done);
+            return Ok(true);
+        }
+
+        Ok(false)
+    }
+
+    /// 表达式是否无副作用（无赋值、无自增自减、无调用）。
+    fn expr_is_pure(expr: &lir::Expression) -> bool {
+        use lir::{Expression, UnaryOp};
+        match expr {
+            Expression::Literal(_)
+            | Expression::Variable(_)
+            | Expression::SizeOf(_)
+            | Expression::AlignOf(_) => true,
+            Expression::SizeOfExpr(e) => Self::expr_is_pure(e),
+            Expression::Unary(op, e) => {
+                !matches!(
+                    op,
+                    UnaryOp::PreIncrement
+                        | UnaryOp::PreDecrement
+                        | UnaryOp::PostIncrement
+                        | UnaryOp::PostDecrement
+                ) && Self::expr_is_pure(e)
+            }
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+                Self::expr_is_pure(a) && Self::expr_is_pure(b)
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::expr_is_pure(a) && Self::expr_is_pure(b) && Self::expr_is_pure(c)
+            }
+            Expression::Member(o, _)
+            | Expression::PointerMember(o, _)
+            | Expression::AddressOf(o)
+            | Expression::Dereference(o)
+            | Expression::Cast(_, o)
+            | Expression::Parenthesized(o) => Self::expr_is_pure(o),
+            Expression::Comma(items) => items.iter().all(Self::expr_is_pure),
+            Expression::InitializerList(items) => items.iter().all(Self::init_is_pure),
+            Expression::CompoundLiteral(_, items) => items.iter().all(Self::init_is_pure),
+            Expression::Assign(..) | Expression::AssignOp(..) | Expression::Call(..) => false,
+        }
+    }
+
+    fn init_is_pure(init: &lir::Initializer) -> bool {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::expr_is_pure(e),
+            Initializer::List(items) => items.iter().all(Self::init_is_pure),
+            Initializer::Named(_, inner) => Self::init_is_pure(inner),
+            Initializer::Indexed(idx, inner) => {
+                Self::expr_is_pure(idx) && Self::init_is_pure(inner)
+            }
+        }
+    }
+
+    fn expr_node_count(expr: &lir::Expression) -> usize {
+        use lir::Expression;
+        match expr {
+            Expression::Literal(_)
+            | Expression::Variable(_)
+            | Expression::SizeOf(_)
+            | Expression::AlignOf(_) => 1,
+            Expression::Unary(_, e)
+            | Expression::Cast(_, e)
+            | Expression::Parenthesized(e)
+            | Expression::Dereference(e)
+            | Expression::AddressOf(e)
+            | Expression::SizeOfExpr(e) => 1 + Self::expr_node_count(e),
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+                1 + Self::expr_node_count(a) + Self::expr_node_count(b)
+            }
+            Expression::Ternary(a, b, c) => {
+                1 + Self::expr_node_count(a) + Self::expr_node_count(b) + Self::expr_node_count(c)
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                1 + Self::expr_node_count(o)
+            }
+            Expression::Comma(items) => 1 + items.iter().map(Self::expr_node_count).sum::<usize>(),
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                1 + items.iter().map(Self::init_node_count).sum::<usize>()
+            }
+            Expression::Assign(a, b) | Expression::AssignOp(_, a, b) => {
+                1 + Self::expr_node_count(a) + Self::expr_node_count(b)
+            }
+            Expression::Call(f, args) => {
+                1 + Self::expr_node_count(f) + args.iter().map(Self::expr_node_count).sum::<usize>()
+            }
+        }
+    }
+
+    fn init_node_count(init: &lir::Initializer) -> usize {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => 1 + Self::expr_node_count(e),
+            Initializer::List(items) => 1 + items.iter().map(Self::init_node_count).sum::<usize>(),
+            Initializer::Named(_, inner) => 1 + Self::init_node_count(inner),
+            Initializer::Indexed(idx, inner) => {
+                1 + Self::expr_node_count(idx) + Self::init_node_count(inner)
+            }
+        }
+    }
+
+    /// 把表达式中的形参引用替换为实参表达式（只替换具名 Variable，不递归进入
+    /// 代入后的表达式——实参属于调用者的作用域）。
+    fn substitute_params(
+        expr: &mut lir::Expression,
+        params: &[lir::Parameter],
+        args: &[lir::Expression],
+    ) {
+        use lir::Expression;
+        match expr {
+            Expression::Variable(name) => {
+                if let Some(i) = params.iter().position(|p| &p.name == name) {
+                    *expr = args[i].clone();
+                }
+            }
+            Expression::Unary(_, e)
+            | Expression::Cast(_, e)
+            | Expression::Parenthesized(e)
+            | Expression::Dereference(e)
+            | Expression::AddressOf(e)
+            | Expression::SizeOfExpr(e) => Self::substitute_params(e, params, args),
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+                Self::substitute_params(a, params, args);
+                Self::substitute_params(b, params, args);
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::substitute_params(a, params, args);
+                Self::substitute_params(b, params, args);
+                Self::substitute_params(c, params, args);
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::substitute_params(o, params, args)
+            }
+            Expression::Comma(items) => {
+                for e in items {
+                    Self::substitute_params(e, params, args);
+                }
+            }
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                for init in items {
+                    Self::substitute_params_init(init, params, args);
+                }
+            }
+            Expression::Assign(a, b) | Expression::AssignOp(_, a, b) => {
+                Self::substitute_params(a, params, args);
+                Self::substitute_params(b, params, args);
+            }
+            Expression::Call(f, args2) => {
+                Self::substitute_params(f, params, args);
+                for a in args2 {
+                    Self::substitute_params(a, params, args);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn substitute_params_init(
+        init: &mut lir::Initializer,
+        params: &[lir::Parameter],
+        args: &[lir::Expression],
+    ) {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::substitute_params(e, params, args),
+            Initializer::List(items) => {
+                for i in items {
+                    Self::substitute_params_init(i, params, args);
+                }
+            }
+            Initializer::Named(_, inner) => Self::substitute_params_init(inner, params, args),
+            Initializer::Indexed(idx, inner) => {
+                Self::substitute_params(idx, params, args);
+                Self::substitute_params_init(inner, params, args);
+            }
+        }
+    }
+
+    /// 单表达式纯函数内联：函数体恰好是 `return <纯表达式>` 时，在调用点把
+    /// 实参代入表达式直接求值。只依据 LIR 形状判断，与具体函数名/benchmark
+    /// 无关；实参必须是字面量或本函数局部（无副作用、可安全重复读取），且
+    /// 表达式中的自由变量不得与调用者局部同名（避免内联后捕获错误绑定）。
+    fn try_inline_pure_call(&mut self, name: &str, args: &[lir::Expression]) -> NativeResult<bool> {
+        use lir::Expression;
+        if self.active_inlines.iter().any(|n| n == name) {
+            return Ok(false);
+        }
+        let (params, body_expr) = {
+            let Some(f) = self.func_defs.get(name) else {
+                return Ok(false);
+            };
+            if f.parameters.len() != args.len() {
+                return Ok(false);
+            }
+            let body_expr = match f.body.statements.as_slice() {
+                [lir::Statement::Return(Some(e))] => e.clone(),
+                _ => return Ok(false),
+            };
+            (f.parameters.clone(), body_expr)
+        };
+        if !Self::expr_is_pure(&body_expr) || Self::expr_node_count(&body_expr) > 96 {
+            return Ok(false);
+        }
+        for a in args {
+            match a {
+                Expression::Literal(_) => {}
+                Expression::Variable(n)
+                    if self.local_offsets.contains_key(n) || self.promoted.contains_key(n) => {}
+                _ => return Ok(false),
+            }
+        }
+        // 自由变量捕获检查：表达式里引用的非形参名字若在调用者中是局部名，
+        // 内联后会解析到调用者局部而不是原来的全局/函数。
+        let param_names: HashSet<&str> = params.iter().map(|p| p.name.as_str()).collect();
+        let mut conflict = false;
+        Self::walk_free_vars(&body_expr, &param_names, &mut |n| {
+            if self.local_and_param_types.contains_key(n)
+                || self.local_offsets.contains_key(n)
+                || self.promoted.contains_key(n)
+            {
+                conflict = true;
+            }
+        });
+        if conflict {
+            return Ok(false);
+        }
+        let mut expr = body_expr;
+        Self::substitute_params(&mut expr, &params, args);
+        self.active_inlines.push(name.to_string());
+        let result = self.gen_expr(&expr);
+        self.active_inlines.pop();
+        result?;
+        Ok(true)
+    }
+
+    fn walk_free_vars(expr: &lir::Expression, params: &HashSet<&str>, f: &mut dyn FnMut(&str)) {
+        use lir::Expression;
+        match expr {
+            Expression::Variable(n) => {
+                if !params.contains(n.as_str()) {
+                    f(n);
+                }
+            }
+            Expression::Unary(_, e)
+            | Expression::Cast(_, e)
+            | Expression::Parenthesized(e)
+            | Expression::Dereference(e)
+            | Expression::AddressOf(e)
+            | Expression::SizeOfExpr(e) => Self::walk_free_vars(e, params, f),
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+                Self::walk_free_vars(a, params, f);
+                Self::walk_free_vars(b, params, f);
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::walk_free_vars(a, params, f);
+                Self::walk_free_vars(b, params, f);
+                Self::walk_free_vars(c, params, f);
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::walk_free_vars(o, params, f)
+            }
+            Expression::Comma(items) => {
+                for e in items {
+                    Self::walk_free_vars(e, params, f);
+                }
+            }
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                for i in items {
+                    Self::walk_free_vars_init(i, params, f);
+                }
+            }
+            Expression::Assign(a, b) | Expression::AssignOp(_, a, b) => {
+                Self::walk_free_vars(a, params, f);
+                Self::walk_free_vars(b, params, f);
+            }
+            Expression::Call(fn_, args) => {
+                Self::walk_free_vars(fn_, params, f);
+                for a in args {
+                    Self::walk_free_vars(a, params, f);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn walk_free_vars_init(
+        init: &lir::Initializer,
+        params: &HashSet<&str>,
+        f: &mut dyn FnMut(&str),
+    ) {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::walk_free_vars(e, params, f),
+            Initializer::List(items) => {
+                for i in items {
+                    Self::walk_free_vars_init(i, params, f);
+                }
+            }
+            Initializer::Named(_, inner) => Self::walk_free_vars_init(inner, params, f),
+            Initializer::Indexed(idx, inner) => {
+                Self::walk_free_vars(idx, params, f);
+                Self::walk_free_vars_init(inner, params, f);
+            }
+        }
+    }
+
+    // ========================================================================
+    // 语句级小函数内联
+    // ========================================================================
+
+    fn block_stmt_count(block: &lir::Block) -> usize {
+        block.statements.iter().map(Self::stmt_count).sum()
+    }
+
+    fn stmt_count(stmt: &lir::Statement) -> usize {
+        use lir::Statement;
+        match stmt {
+            Statement::If(i) => {
+                1 + Self::stmt_count(&i.then_branch)
+                    + i.else_branch
+                        .as_ref()
+                        .map(|e| Self::stmt_count(e))
+                        .unwrap_or(0)
+            }
+            Statement::While(w) => 1 + Self::stmt_count(&w.body),
+            Statement::DoWhile(d) => 1 + Self::stmt_count(&d.body),
+            Statement::For(f) => {
+                1 + Self::stmt_count(&f.body)
+                    + f.initializer
+                        .as_ref()
+                        .map(|s| Self::stmt_count(s))
+                        .unwrap_or(0)
+            }
+            Statement::Switch(sw) => {
+                1 + sw
+                    .cases
+                    .iter()
+                    .map(|c| Self::stmt_count(&c.body))
+                    .sum::<usize>()
+                    + sw.default
+                        .as_ref()
+                        .map(|d| Self::stmt_count(d))
+                        .unwrap_or(0)
+            }
+            Statement::Compound(b) => Self::block_stmt_count(b),
+            _ => 1,
+        }
+    }
+
+    /// 内联禁用的语句：模式匹配与异常处理的代码生成受限，保守跳过。
+    fn stmt_inline_forbidden(stmt: &lir::Statement) -> bool {
+        use lir::Statement;
+        match stmt {
+            Statement::Match(_) | Statement::Try(_) => true,
+            Statement::If(i) => {
+                Self::stmt_inline_forbidden(&i.then_branch)
+                    || i.else_branch
+                        .as_ref()
+                        .map(|e| Self::stmt_inline_forbidden(e))
+                        .unwrap_or(false)
+            }
+            Statement::While(w) => Self::stmt_inline_forbidden(&w.body),
+            Statement::DoWhile(d) => Self::stmt_inline_forbidden(&d.body),
+            Statement::For(f) => {
+                Self::stmt_inline_forbidden(&f.body)
+                    || f.initializer
+                        .as_ref()
+                        .map(|s| Self::stmt_inline_forbidden(s))
+                        .unwrap_or(false)
+            }
+            Statement::Switch(sw) => {
+                sw.cases
+                    .iter()
+                    .any(|c| Self::stmt_inline_forbidden(&c.body))
+                    || sw
+                        .default
+                        .as_ref()
+                        .map(|d| Self::stmt_inline_forbidden(d))
+                        .unwrap_or(false)
+            }
+            Statement::Compound(b) => b.statements.iter().any(Self::stmt_inline_forbidden),
+            _ => false,
+        }
+    }
+
+    fn collect_decl_types_block(block: &lir::Block, out: &mut HashMap<String, lir::Type>) {
+        for s in &block.statements {
+            Self::collect_decl_types_stmt(s, out);
+        }
+    }
+
+    fn collect_decl_types_stmt(stmt: &lir::Statement, out: &mut HashMap<String, lir::Type>) {
+        use lir::Statement;
+        match stmt {
+            Statement::Variable(v) => {
+                out.insert(v.name.clone(), v.type_.clone());
+            }
+            Statement::If(i) => {
+                Self::collect_decl_types_stmt(&i.then_branch, out);
+                if let Some(e) = &i.else_branch {
+                    Self::collect_decl_types_stmt(e, out);
+                }
+            }
+            Statement::While(w) => Self::collect_decl_types_stmt(&w.body, out),
+            Statement::DoWhile(d) => Self::collect_decl_types_stmt(&d.body, out),
+            Statement::For(f) => {
+                if let Some(i) = &f.initializer {
+                    Self::collect_decl_types_stmt(i, out);
+                }
+                Self::collect_decl_types_stmt(&f.body, out);
+            }
+            Statement::Switch(sw) => {
+                for c in &sw.cases {
+                    Self::collect_decl_types_stmt(&c.body, out);
+                }
+                if let Some(d) = &sw.default {
+                    Self::collect_decl_types_stmt(d, out);
+                }
+            }
+            Statement::Compound(b) => Self::collect_decl_types_block(b, out),
+            _ => {}
+        }
+    }
+
+    fn rename_block(
+        block: &mut lir::Block,
+        prefix: &str,
+        decls: &HashMap<String, lir::Type>,
+        free: &mut dyn FnMut(&str),
+        bad: &mut bool,
+    ) {
+        for s in &mut block.statements {
+            Self::rename_stmt(s, prefix, decls, free, bad);
+        }
+    }
+
+    fn rename_stmt(
+        stmt: &mut lir::Statement,
+        prefix: &str,
+        decls: &HashMap<String, lir::Type>,
+        free: &mut dyn FnMut(&str),
+        bad: &mut bool,
+    ) {
+        use lir::Statement;
+        match stmt {
+            Statement::Variable(v) => {
+                if decls.contains_key(v.name.as_str()) {
+                    v.name = format!("{}{}", prefix, v.name);
+                }
+                if let Some(init) = &mut v.initializer {
+                    Self::rename_expr(init, prefix, decls, free, bad);
+                }
+            }
+            Statement::Expression(e) => Self::rename_expr(e, prefix, decls, free, bad),
+            Statement::Return(Some(e)) => Self::rename_expr(e, prefix, decls, free, bad),
+            Statement::If(i) => {
+                Self::rename_expr(&mut i.condition, prefix, decls, free, bad);
+                Self::rename_stmt(&mut i.then_branch, prefix, decls, free, bad);
+                if let Some(e) = &mut i.else_branch {
+                    Self::rename_stmt(e, prefix, decls, free, bad);
+                }
+            }
+            Statement::While(w) => {
+                Self::rename_expr(&mut w.condition, prefix, decls, free, bad);
+                Self::rename_stmt(&mut w.body, prefix, decls, free, bad);
+            }
+            Statement::DoWhile(d) => {
+                Self::rename_stmt(&mut d.body, prefix, decls, free, bad);
+                Self::rename_expr(&mut d.condition, prefix, decls, free, bad);
+            }
+            Statement::For(f) => {
+                if let Some(i) = &mut f.initializer {
+                    Self::rename_stmt(i, prefix, decls, free, bad);
+                }
+                if let Some(c) = &mut f.condition {
+                    Self::rename_expr(c, prefix, decls, free, bad);
+                }
+                if let Some(inc) = &mut f.increment {
+                    Self::rename_expr(inc, prefix, decls, free, bad);
+                }
+                Self::rename_stmt(&mut f.body, prefix, decls, free, bad);
+            }
+            Statement::Switch(sw) => {
+                Self::rename_expr(&mut sw.expression, prefix, decls, free, bad);
+                for c in &mut sw.cases {
+                    Self::rename_expr(&mut c.value, prefix, decls, free, bad);
+                    Self::rename_stmt(&mut c.body, prefix, decls, free, bad);
+                }
+                if let Some(d) = &mut sw.default {
+                    Self::rename_stmt(d, prefix, decls, free, bad);
+                }
+            }
+            Statement::Compound(b) => Self::rename_block(b, prefix, decls, free, bad),
+            Statement::Label(n) | Statement::Goto(n) => {
+                *n = format!("{}{}", prefix, n);
+            }
+            _ => {}
+        }
+    }
+
+    fn rename_expr(
+        expr: &mut lir::Expression,
+        prefix: &str,
+        decls: &HashMap<String, lir::Type>,
+        free: &mut dyn FnMut(&str),
+        bad: &mut bool,
+    ) {
+        use lir::Expression;
+        match expr {
+            Expression::Variable(n) => {
+                if decls.contains_key(n.as_str()) {
+                    *n = format!("{}{}", prefix, n);
+                } else {
+                    free(n);
+                }
+            }
+            Expression::Unary(_, e)
+            | Expression::Cast(_, e)
+            | Expression::Parenthesized(e)
+            | Expression::Dereference(e)
+            | Expression::AddressOf(e)
+            | Expression::SizeOfExpr(e)
+            | Expression::Member(e, _)
+            | Expression::PointerMember(e, _) => Self::rename_expr(e, prefix, decls, free, bad),
+            Expression::Binary(_, a, b)
+            | Expression::Index(a, b)
+            | Expression::Assign(a, b)
+            | Expression::AssignOp(_, a, b) => {
+                Self::rename_expr(a, prefix, decls, free, bad);
+                Self::rename_expr(b, prefix, decls, free, bad);
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::rename_expr(a, prefix, decls, free, bad);
+                Self::rename_expr(b, prefix, decls, free, bad);
+                Self::rename_expr(c, prefix, decls, free, bad);
+            }
+            Expression::Comma(items) => {
+                for e in items {
+                    Self::rename_expr(e, prefix, decls, free, bad);
+                }
+            }
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                for i in items {
+                    Self::rename_init(i, prefix, decls, free, bad);
+                }
+            }
+            Expression::Call(func, args) => {
+                let local_callee = match func.as_ref() {
+                    Expression::Variable(fname) => {
+                        if decls.contains_key(fname.as_str()) {
+                            *bad = true;
+                        } else {
+                            free(fname);
+                        }
+                        true
+                    }
+                    _ => false,
+                };
+                if !local_callee {
+                    Self::rename_expr(func, prefix, decls, free, bad);
+                }
+                for a in args {
+                    Self::rename_expr(a, prefix, decls, free, bad);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn rename_init(
+        init: &mut lir::Initializer,
+        prefix: &str,
+        decls: &HashMap<String, lir::Type>,
+        free: &mut dyn FnMut(&str),
+        bad: &mut bool,
+    ) {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::rename_expr(e, prefix, decls, free, bad),
+            Initializer::List(items) => {
+                for i in items {
+                    Self::rename_init(i, prefix, decls, free, bad);
+                }
+            }
+            Initializer::Named(_, inner) => Self::rename_init(inner, prefix, decls, free, bad),
+            Initializer::Indexed(idx, inner) => {
+                Self::rename_expr(idx, prefix, decls, free, bad);
+                Self::rename_init(inner, prefix, decls, free, bad);
+            }
+        }
+    }
+
+    /// 语句级小函数内联（通用优化，按 IR 形状判断）：函数体 ≤40 条语句、
+    /// 不含模式匹配/异常、无自递归/相互递归展开。实参依次求值到帧槽；函数
+    /// 局部与形参以唯一前缀重命名；`return` 写入结果槽并跳到内联结束标签。
+    /// 表达式是否读取局部 `name`：赋值的目标变量本身是写，不算读取；
+    /// 下标/成员等复合目标内的基址表达式仍算读取。
+    fn expr_reads_var(expr: &lir::Expression, name: &str) -> bool {
+        use lir::Expression;
+        match expr {
+            Expression::Variable(n) => n == name,
+            Expression::Assign(target, value) => {
+                let target_reads = match target.as_ref() {
+                    Expression::Variable(_) => false,
+                    other => Self::expr_reads_var(other, name),
+                };
+                target_reads || Self::expr_reads_var(value, name)
+            }
+            Expression::AssignOp(_, target, value) => {
+                Self::expr_reads_var(target, name) || Self::expr_reads_var(value, name)
+            }
+            Expression::Unary(_, inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner)
+            | Expression::Dereference(inner)
+            | Expression::AddressOf(inner)
+            | Expression::SizeOfExpr(inner) => Self::expr_reads_var(inner, name),
+            Expression::Binary(_, a, b) => {
+                Self::expr_reads_var(a, name) || Self::expr_reads_var(b, name)
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::expr_reads_var(a, name)
+                    || Self::expr_reads_var(b, name)
+                    || Self::expr_reads_var(c, name)
+            }
+            Expression::Call(func, args) => {
+                Self::expr_reads_var(func, name)
+                    || args.iter().any(|a| Self::expr_reads_var(a, name))
+            }
+            Expression::Index(a, b) => {
+                Self::expr_reads_var(a, name) || Self::expr_reads_var(b, name)
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::expr_reads_var(o, name)
+            }
+            Expression::Comma(items) => items.iter().any(|e| Self::expr_reads_var(e, name)),
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                items.iter().any(|i| Self::initializer_reads_var(i, name))
+            }
+            _ => false,
+        }
+    }
+
+    fn initializer_reads_var(init: &lir::Initializer, name: &str) -> bool {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::expr_reads_var(e, name),
+            Initializer::List(items) => items.iter().any(|i| Self::initializer_reads_var(i, name)),
+            Initializer::Named(_, inner) => Self::initializer_reads_var(inner, name),
+            Initializer::Indexed(idx, inner) => {
+                Self::expr_reads_var(idx, name) || Self::initializer_reads_var(inner, name)
+            }
+        }
+    }
+
+    fn stmt_reads_var(stmt: &lir::Statement, name: &str) -> bool {
+        use lir::Statement;
+        match stmt {
+            Statement::Expression(e) => Self::expr_reads_var(e, name),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|e| Self::expr_reads_var(e, name)),
+            Statement::If(i) => {
+                Self::expr_reads_var(&i.condition, name)
+                    || Self::stmt_reads_var(&i.then_branch, name)
+                    || i.else_branch
+                        .as_ref()
+                        .is_some_and(|e| Self::stmt_reads_var(e, name))
+            }
+            Statement::While(w) => {
+                Self::expr_reads_var(&w.condition, name) || Self::stmt_reads_var(&w.body, name)
+            }
+            Statement::DoWhile(d) => {
+                Self::stmt_reads_var(&d.body, name) || Self::expr_reads_var(&d.condition, name)
+            }
+            Statement::For(f) => {
+                f.initializer
+                    .as_ref()
+                    .is_some_and(|s| Self::stmt_reads_var(s, name))
+                    || f.condition
+                        .as_ref()
+                        .is_some_and(|e| Self::expr_reads_var(e, name))
+                    || f.increment
+                        .as_ref()
+                        .is_some_and(|e| Self::expr_reads_var(e, name))
+                    || Self::stmt_reads_var(&f.body, name)
+            }
+            Statement::Switch(sw) => {
+                Self::expr_reads_var(&sw.expression, name)
+                    || sw.cases.iter().any(|c| {
+                        Self::expr_reads_var(&c.value, name) || Self::stmt_reads_var(&c.body, name)
+                    })
+                    || sw
+                        .default
+                        .as_ref()
+                        .is_some_and(|d| Self::stmt_reads_var(d, name))
+            }
+            Statement::Match(m) => {
+                Self::expr_reads_var(&m.scrutinee, name)
+                    || m.cases.iter().any(|c| {
+                        c.guard
+                            .as_ref()
+                            .is_some_and(|g| Self::expr_reads_var(g, name))
+                            || Self::block_reads_var(&c.body, name)
+                    })
+            }
+            Statement::Try(t) => {
+                Self::block_reads_var(&t.body, name)
+                    || t.catch_clauses
+                        .iter()
+                        .any(|c| Self::block_reads_var(&c.body, name))
+                    || t.finally_block
+                        .as_ref()
+                        .is_some_and(|f| Self::block_reads_var(f, name))
+            }
+            Statement::Return(Some(e)) => Self::expr_reads_var(e, name),
+            Statement::Compound(b) => Self::block_reads_var(b, name),
+            _ => false,
+        }
+    }
+
+    fn block_reads_var(block: &lir::Block, name: &str) -> bool {
+        block
+            .statements
+            .iter()
+            .any(|s| Self::stmt_reads_var(s, name))
+    }
+
+    /// 删除“无初值且从未被读取”的局部声明。这类声明只起占位作用，其写入
+    /// 点会在需要时按需分配帧槽，因此删除不改变语义，只去掉冗余的置零。
+    fn prune_unread_declarations(body: &mut lir::Block) {
+        let snapshot = body.clone();
+        body.statements.retain(|s| match s {
+            lir::Statement::Variable(v) if v.initializer.is_none() => snapshot
+                .statements
+                .iter()
+                .any(|other| Self::stmt_reads_var(other, &v.name)),
+            _ => true,
+        });
+    }
+
+    fn try_inline_user_call(&mut self, name: &str, args: &[lir::Expression]) -> NativeResult<bool> {
+        if name == self.current_function || self.active_inlines.len() >= 3 {
+            return Ok(false);
+        }
+        if self.active_inlines.iter().any(|n| n == name) {
+            return Ok(false);
+        }
+        let (params, mut body) = {
+            let Some(f) = self.func_defs.get(name) else {
+                return Ok(false);
+            };
+            if f.parameters.len() != args.len() {
+                return Ok(false);
+            }
+            let mut body = f.body.clone();
+            // 被内联的函数体常常带着前端的临时量声明（`Variable` 无初值、
+            // 之后被其赋值覆盖）。这些声明会在每个内联点展开成一串无意义
+            // 的置零存储；按“从未被读取”删除（写入点会按需分配帧槽）。
+            // 先裁剪再衡量规模：否则仅凭声明就把小函数挡在阈值之外。
+            Self::prune_unread_declarations(&mut body);
+            if Self::block_stmt_count(&body) > 40 {
+                return Ok(false);
+            }
+            if body.statements.iter().any(Self::stmt_inline_forbidden) {
+                return Ok(false);
+            }
+            (f.parameters.clone(), body)
+        };
+        let mut decls: HashMap<String, lir::Type> = HashMap::new();
+        for p in &params {
+            decls.insert(p.name.clone(), p.type_.clone());
+        }
+        Self::collect_decl_types_block(&body, &mut decls);
+        self.inline_seq += 1;
+        let prefix = format!("__inl{}_{}_", self.inline_seq, name);
+        let mut bad = false;
+        let mut conflict = false;
+        {
+            let caller_names = &self.local_and_param_types;
+            let caller_locals = &self.local_offsets;
+            let promoted = &self.promoted;
+            let mut free_cb = |n: &str| {
+                if caller_names.contains_key(n)
+                    || caller_locals.contains_key(n)
+                    || promoted.contains_key(n)
+                {
+                    conflict = true;
+                }
+            };
+            Self::rename_block(&mut body, &prefix, &decls, &mut free_cb, &mut bad);
+        }
+        if bad || conflict {
+            return Ok(false);
+        }
+        for (n, ty) in &decls {
+            self.local_and_param_types
+                .insert(format!("{}{}", prefix, n), ty.clone());
+        }
+        // 实参左到右求值，暂存到帧槽。
+        self.active_inlines.push(name.to_string());
+        let mut arg_slots = Vec::with_capacity(args.len());
+        for a in args {
+            self.stack_size += 8;
+            let off = self.stack_size as i32;
+            if let Err(e) = self.gen_expr(a) {
+                self.active_inlines.pop();
+                return Err(e);
+            }
+            self.store_local(off, X86Register::Rax);
+            arg_slots.push(off);
+        }
+        for (p, off) in params.iter().zip(arg_slots) {
+            self.local_offsets
+                .insert(format!("{}{}", prefix, p.name), off);
+        }
+        self.stack_size += 8;
+        let ret_slot = self.stack_size as i32;
+        let end_label = self.new_label("inline_end");
+        self.inline_returns.push((end_label.clone(), ret_slot));
+        let mut result = Ok(());
+        for s in &body.statements {
+            if let Err(e) = self.gen_statement(s) {
+                result = Err(e);
+                break;
+            }
+        }
+        self.inline_returns.pop();
+        self.active_inlines.pop();
+        result?;
+        // 未显式 return 的落空路径：结果槽置 0。
+        emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+        self.store_local(ret_slot, X86Register::Rax);
+        self.define_label(&end_label);
+        self.load_local(X86Register::Rax, ret_slot);
+        Ok(true)
+    }
+
+    /// `x_sb_append(builder, s)` 内联快速路径：builder 非空、字符串非空且
+    /// 容量足够时，在机器码里扫描长度并逐字节复制（不做函数调用）；否则
+    /// 调用运行时 helper（负责 null 与扩容）。XStrBuilder 布局：
+    /// data@0、len@8、cap@16（与 xrt.c 一致）。
+    fn try_emit_sb_append(&mut self, name: &str, args: &[lir::Expression]) -> NativeResult<bool> {
+        if name != "x_sb_append" || args.len() != 2 || self.defined_functions.contains(name) {
+            return Ok(false);
+        }
+        self.stack_size += 8;
+        let b_slot = self.stack_size as i32;
+        self.stack_size += 8;
+        let s_slot = self.stack_size as i32;
+        self.gen_expr(&args[0])?;
+        self.store_local(b_slot, X86Register::Rax);
+        self.gen_expr(&args[1])?;
+        self.store_local(s_slot, X86Register::Rax);
+        self.load_local(X86Register::Rdx, b_slot);
+        self.load_local(X86Register::Rcx, s_slot);
+
+        let slow = self.new_label("sb_append_slow");
+        let done = self.new_label("sb_append_done");
+        emit!(self, test_reg_reg(X86Register::Rdx, X86Register::Rdx));
+        self.emit_jcc(Condition::E, &done); // 空 builder：运行时也是 no-op
+        emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
+        self.emit_jcc(Condition::E, &slow); // 空指针字符串交给 helper
+                                            // 单字符追加是逐字符构建的热路径：不扫描长度、不进入复制循环。
+                                            // 读取 s[1] 是安全的（字符串至少含其 NUL 终止符）。
+        let general = self.new_label("sb_append_general");
+        emit!(self, movzx_r64_m8(X86Register::Rax, X86Register::Rcx));
+        emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+        self.emit_jcc(Condition::E, &done); // 空串：追加是 no-op
+        emit!(
+            self,
+            movzx_r64_m8_disp(X86Register::R10, X86Register::Rcx, 1)
+        );
+        emit!(self, test_reg_reg(X86Register::R10, X86Register::R10));
+        self.emit_jcc(Condition::NE, &general);
+        emit!(self, mov_reg_mem(X86Register::R9, X86Register::Rdx, 8)); // len
+        emit!(self, mov_reg_mem(X86Register::R10, X86Register::Rdx, 16)); // cap
+        emit!(self, mov_reg_reg(X86Register::R11, X86Register::R9));
+        emit!(self, add_reg_imm32(X86Register::R11, 2));
+        emit!(self, cmp_reg_reg(X86Register::R11, X86Register::R10));
+        self.emit_jcc(Condition::A, &slow);
+        emit!(self, mov_reg_mem(X86Register::R8, X86Register::Rdx, 0)); // data
+        emit!(self, add_reg_reg(X86Register::R8, X86Register::R9));
+        // ax 低字节 = s[0]，高字节 = 0：一条 16 位存储写入字符与 NUL。
+        emit!(self, mov_mem0_reg16(X86Register::R8, X86Register::Rax));
+        emit!(self, inc_reg(X86Register::R9));
+        emit!(self, mov_mem_reg(X86Register::Rdx, 8, X86Register::R9));
+        self.emit_jmp(&done);
+        self.define_label(&general);
+        // 扫描长度：r11 扫指针，r8 计数（只用调用者保存寄存器：
+        // Windows x64 的 rsi/rdi 是非易失的，不能在此破坏）。
+        emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rcx));
+        emit!(self, xor_reg_reg(X86Register::R8, X86Register::R8));
+        let scan = self.new_label("sb_scan");
+        let scanned = self.new_label("sb_scanned");
+        self.define_label(&scan);
+        emit!(self, movzx_r64_m8(X86Register::Rax, X86Register::R11));
+        emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+        self.emit_jcc(Condition::E, &scanned);
+        emit!(self, inc_reg(X86Register::R11));
+        emit!(self, inc_reg(X86Register::R8));
+        self.emit_jmp(&scan);
+        self.define_label(&scanned);
+        // 容量检查：len + n + 1 <= cap
+        emit!(self, mov_reg_mem(X86Register::R9, X86Register::Rdx, 8));
+        emit!(self, mov_reg_mem(X86Register::R10, X86Register::Rdx, 16));
+        emit!(self, mov_reg_reg(X86Register::Rax, X86Register::R9));
+        emit!(self, add_reg_reg(X86Register::Rax, X86Register::R8));
+        emit!(self, inc_reg(X86Register::Rax));
+        emit!(self, cmp_reg_reg(X86Register::Rax, X86Register::R10));
+        self.emit_jcc(Condition::A, &slow);
+        emit!(self, dec_reg(X86Register::Rax));
+        emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax)); // new_len
+                                                                      // 复制：r11 = data + len
+        emit!(self, mov_reg_mem(X86Register::R11, X86Register::Rdx, 0));
+        emit!(self, add_reg_reg(X86Register::R11, X86Register::R9));
+        let copy = self.new_label("sb_copy");
+        let copied = self.new_label("sb_copied");
+        self.define_label(&copy);
+        emit!(self, test_reg_reg(X86Register::R8, X86Register::R8));
+        self.emit_jcc(Condition::E, &copied);
+        emit!(self, movzx_r64_m8(X86Register::Rax, X86Register::Rcx));
+        emit!(self, mov_mem0_reg8(X86Register::R11, X86Register::Rax));
+        emit!(self, inc_reg(X86Register::Rcx));
+        emit!(self, inc_reg(X86Register::R11));
+        emit!(self, dec_reg(X86Register::R8));
+        self.emit_jmp(&copy);
+        self.define_label(&copied);
+        emit!(self, mov_reg_imm(X86Register::Rax, 0));
+        emit!(self, mov_mem0_reg8(X86Register::R11, X86Register::Rax));
+        emit!(self, mov_mem_reg(X86Register::Rdx, 8, X86Register::R10));
+        self.emit_jmp(&done);
+
+        self.define_label(&slow);
+        self.emit_named_call_values(name, 2, 0, |s, i| {
+            s.load_local(X86Register::Rax, if i == 0 { b_slot } else { s_slot });
+            Ok(())
+        })?;
+        self.define_label(&done);
+        Ok(true)
+    }
+
     fn gen_call(&mut self, func: &lir::Expression, args: &[lir::Expression]) -> NativeResult<()> {
         use lir::Expression;
 
         // 仅当被调用者是“具名函数符号”（内部定义或外部 libc）时走直接调用；
         // 若被调用者是局部/全局变量（函数指针值），则走间接调用。
-        let direct_name = match func {
+        let mut direct_name = match func {
             Expression::Variable(name)
                 if !self.local_offsets.contains_key(name) && !self.is_global_var(name) =>
             {
@@ -1410,7 +3381,38 @@ impl MachineCodeGen {
             if name == "__index__" && args.len() == 2 {
                 return self.gen_index_call(&args[0], &args[1]);
             }
+            // 类型化容器原语内联（通用表，与 benchmark 无关）。
+            let typed_hit = self.try_emit_list_primitive(name, args)?;
+            log::debug!(
+                "native: call {} -> list primitive inlined={}",
+                name,
+                typed_hit
+            );
+            if typed_hit {
+                return Ok(());
+            }
+            // 字符串构造器追加的内联快速路径（通用原语）。
+            if TRY_SB_INLINE && self.try_emit_sb_append(name, args)? {
+                return Ok(());
+            }
+            // 单表达式纯函数内联：按 IR 形状（不是函数名）决定。
+            if self.try_inline_pure_call(name, args)? {
+                return Ok(());
+            }
+            // 语句级小函数内联（通用；函数体过大/含匹配与异常时跳过）。
+            if self.try_inline_user_call(name, args)? {
+                return Ok(());
+            }
         }
+
+        // Windows CRT 没有 getline；运行时提供同契约的 x_getline。
+        if self.is_windows() && direct_name.as_deref() == Some("getline") {
+            direct_name = Some("x_getline".to_string());
+        }
+        let variadic = matches!(
+            direct_name.as_deref(),
+            Some("printf" | "dprintf" | "fprintf" | "sprintf" | "snprintf")
+        );
 
         match direct_name {
             Some(name) => {
@@ -1430,10 +3432,12 @@ impl MachineCodeGen {
                     Some(lir::Type::Float) | Some(lir::Type::Double) | Some(lir::Type::LongDouble)
                 );
                 if classes.iter().all(|c| *c == ArgClass::Int) {
-                    // 纯整型：支持 >6 栈实参
+                    // 纯整型：支持寄存器之外的栈实参
                     self.emit_named_call_values(&name, nargs, 0, |s, i| s.gen_expr(&args[i]))?;
                 } else {
-                    self.emit_named_call_classified(&name, &classes, |s, i| s.gen_expr(&args[i]))?;
+                    self.emit_named_call_classified(&name, &classes, variadic, |s, i| {
+                        s.gen_expr(&args[i])
+                    })?;
                 }
                 if ret_float {
                     // 浮点返回值在 xmm0，搬到 rax 的 f64 位
@@ -1441,34 +3445,156 @@ impl MachineCodeGen {
                 }
             }
             None => {
-                // 间接调用（函数指针），限定 ≤6 个参数
-                let n = args.len().min(ARG_REGS_SYSV.len());
-                let pad = if self.stack_depth % 2 == 1 { 8 } else { 0 };
+                // 间接调用（函数指针）。静态类型已知时按参数类型区分 GPR/XMM；
+                // Win64 用 4 个寄存器实参 + 32 字节 shadow space，两种 ABI 都
+                // 支持寄存器之外的栈实参。
+                let win64 = self.is_windows();
+                let regs = self.int_arg_regs();
+                let nargs = args.len();
+                let (classes, ret_float) = match self.infer_expr_type(func) {
+                    Some(lir::Type::FunctionPointer(ret, params)) => {
+                        let mut classes: Vec<ArgClass> = params
+                            .iter()
+                            .map(|p| {
+                                if matches!(
+                                    Self::peel_qualified_ty(p),
+                                    lir::Type::Float | lir::Type::Double | lir::Type::LongDouble
+                                ) {
+                                    ArgClass::Sse
+                                } else {
+                                    ArgClass::Int
+                                }
+                            })
+                            .collect();
+                        classes.resize(nargs, ArgClass::Int);
+                        classes.truncate(nargs);
+                        let ret_float = matches!(
+                            Self::peel_qualified_ty(&ret),
+                            lir::Type::Float | lir::Type::Double | lir::Type::LongDouble
+                        );
+                        (classes, ret_float)
+                    }
+                    _ => (vec![ArgClass::Int; nargs], false),
+                };
+                let all_int = classes.iter().all(|c| *c == ArgClass::Int);
+                let int_count = classes.iter().filter(|c| **c == ArgClass::Int).count();
+                let sse_count = nargs - int_count;
+                // System V 的浮点/混合实参按类别计数使用寄存器；本实现只支持
+                // 全部实参都能进寄存器的情形，超出时显式报错而不是错传。
+                if !win64
+                    && !all_int
+                    && (int_count > ARG_REGS_SYSV.len() || sse_count > SSE_ARG_REGS.len())
+                {
+                    return Err(NativeError::Unimplemented(
+                        "Native 后端暂不支持经函数指针传递超出寄存器数量的混合实参".to_string(),
+                    ));
+                }
+                let nreg = if win64 {
+                    nargs.min(ARG_REGS_WIN64.len())
+                } else if all_int {
+                    nargs.min(ARG_REGS_SYSV.len())
+                } else {
+                    nargs
+                };
+                let residual = nargs - nreg;
+                let shadow_slots = if win64 { WIN64_SHADOW_SPACE / 8 } else { 0 };
+                // 目标指针先压栈；寄存器实参弹出后，它位于剩余栈实参之上。
+                let target_on_stack = residual > 0;
+                let pad = if (self.stack_depth as usize
+                    + residual
+                    + usize::from(target_on_stack)
+                    + shadow_slots)
+                    % 2
+                    == 1
+                {
+                    8
+                } else {
+                    0
+                };
                 if pad != 0 {
                     emit!(self, sub_reg_imm32(X86Register::Rsp, 8));
                 }
                 self.gen_expr(func)?;
                 self.push(X86Register::Rax);
-                for arg in args.iter().take(n).rev() {
+                for arg in args.iter().rev() {
                     self.gen_expr(arg)?;
                     self.push(X86Register::Rax);
                 }
-                for i in 0..n {
-                    self.pop(ARG_REGS_SYSV[i]);
+                if win64 {
+                    // 位置 0..3 分别对应 RCX/RDX/R8/R9 或 XMM0..3
+                    for (i, &class) in classes.iter().take(nreg).enumerate() {
+                        self.pop(X86Register::Rax);
+                        match class {
+                            ArgClass::Int => {
+                                emit!(self, mov_reg_reg(ARG_REGS_WIN64[i], X86Register::Rax));
+                            }
+                            ArgClass::Sse => {
+                                emit!(self, movq_xmm_gpr(i as u8, X86Register::Rax));
+                            }
+                        }
+                    }
+                } else if all_int {
+                    for &reg in regs.iter().take(nreg) {
+                        self.pop(reg);
+                    }
+                } else {
+                    // System V：按类别计数器分配 GPR/XMM
+                    let mut gi = 0usize;
+                    let mut si = 0usize;
+                    for &class in classes.iter().take(nreg) {
+                        self.pop(X86Register::Rax);
+                        match class {
+                            ArgClass::Int => {
+                                emit!(self, mov_reg_reg(ARG_REGS_SYSV[gi], X86Register::Rax));
+                                gi += 1;
+                            }
+                            ArgClass::Sse => {
+                                emit!(self, movq_xmm_gpr(SSE_ARG_REGS[si], X86Register::Rax));
+                                si += 1;
+                            }
+                        }
+                    }
                 }
-                self.pop(X86Register::R11);
-                emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                if target_on_stack {
+                    // rsp 指向第 nreg 个实参，目标指针在 residual 个槽之后
+                    emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rsp));
+                    emit!(self, add_reg_imm32(X86Register::R11, (residual * 8) as i32));
+                    emit!(self, mov_reg_mem0(X86Register::R11, X86Register::R11));
+                } else {
+                    self.pop(X86Register::R11);
+                }
+                if win64 {
+                    emit!(
+                        self,
+                        sub_reg_imm32(X86Register::Rsp, WIN64_SHADOW_SPACE as i32)
+                    );
+                }
+                // System V 以 al 传递向量寄存器数，可变参数函数（如函数指针
+                // 指向 printf）依赖它保存 XMM 实参；非可变函数忽略该值。
+                if !win64 && sse_count > 0 {
+                    emit!(self, mov_reg_imm(X86Register::Rax, sse_count as i64));
+                } else {
+                    emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                }
                 emit!(self, call_reg(X86Register::R11));
-                if pad != 0 {
-                    emit!(self, add_reg_imm32(X86Register::Rsp, 8));
+                if ret_float {
+                    // 浮点返回值在 xmm0，搬到 rax 的 f64 位
+                    emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
                 }
+                let cleanup_slots = if target_on_stack { residual + 1 } else { 0 };
+                let cleanup = cleanup_slots * 8 + pad + shadow_slots * 8;
+                if cleanup != 0 {
+                    emit!(self, add_reg_imm32(X86Register::Rsp, cleanup as i32));
+                }
+                self.stack_depth -= cleanup_slots as i32;
             }
         }
         Ok(())
     }
 
     /// 发射对具名函数的调用：参数值由 `emit_arg(self, i)` 依次产生于 rax。
-    /// 负责寄存器/栈分配、16 字节栈对齐、可变参数的 al(向量寄存器数)。
+    /// 负责寄存器/栈分配、16 字节栈对齐、Win64 shadow space，以及 System V
+    /// 可变参数的 al(向量寄存器数)。
     fn emit_named_call_values<F>(
         &mut self,
         name: &str,
@@ -1479,8 +3605,11 @@ impl MachineCodeGen {
     where
         F: FnMut(&mut Self, usize) -> NativeResult<()>,
     {
-        let residual = nargs.saturating_sub(ARG_REGS_SYSV.len());
-        let pad = if (self.stack_depth as usize + residual) % 2 == 1 {
+        let win64 = self.is_windows();
+        let regs = self.int_arg_regs();
+        let residual = nargs.saturating_sub(regs.len());
+        let shadow_slots = if win64 { WIN64_SHADOW_SPACE / 8 } else { 0 };
+        let pad = if (self.stack_depth as usize + residual + shadow_slots) % 2 == 1 {
             8
         } else {
             0
@@ -1493,10 +3622,18 @@ impl MachineCodeGen {
             emit_arg(self, i)?;
             self.push(X86Register::Rax);
         }
-        // 前 6 个弹入寄存器，其余留在栈上（顺序已正确）
-        let nreg = nargs.min(ARG_REGS_SYSV.len());
-        for i in 0..nreg {
-            self.pop(ARG_REGS_SYSV[i]);
+        // 前 N 个弹入寄存器，其余留在栈上（顺序已正确）
+        let nreg = nargs.min(regs.len());
+        for &reg in regs.iter().take(nreg) {
+            self.pop(reg);
+        }
+        // Win64：shadow space 位于寄存器实参弹出后、栈实参之下。调用指令
+        // 执行时 [rsp] 起为 32 字节 shadow，[rsp+32] 起为第 5 个实参。
+        if win64 {
+            emit!(
+                self,
+                sub_reg_imm32(X86Register::Rsp, WIN64_SHADOW_SPACE as i32)
+            );
         }
         if vec_count == 0 {
             emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
@@ -1504,7 +3641,7 @@ impl MachineCodeGen {
             emit!(self, mov_reg_imm(X86Register::Rax, vec_count as i64));
         }
         self.emit_call_named(name);
-        let cleanup = (residual * 8 + pad) as i32;
+        let cleanup = (residual * 8 + pad + shadow_slots * 8) as i32;
         if cleanup != 0 {
             emit!(self, add_reg_imm32(X86Register::Rsp, cleanup));
         }
@@ -1512,51 +3649,148 @@ impl MachineCodeGen {
         Ok(())
     }
 
-    /// 带寄存器类别（Int/Sse）的具名调用，支持浮点实参（限定寄存器内：≤6 整型、≤8 浮点）。
-    /// `vec_count`(al) 自动按 Sse 实参数设置（可变参数 ABI 需要）。
+    /// 带寄存器类别（Int/Sse）的具名调用。
+    ///
+    /// System V：按类别计数器分配 GPR/XMM，al = 使用的向量寄存器数。
+    /// Win64：按参数位置分配（位置 i<4 → RCX/RDX/R8/R9 或 XMM0..3，
+    /// i≥4 → 栈）；可变参数中的浮点值还要复制到同位置的整型寄存器。
     fn emit_named_call_classified<F>(
         &mut self,
         name: &str,
         classes: &[ArgClass],
+        variadic: bool,
         mut emit_arg: F,
     ) -> NativeResult<()>
     where
         F: FnMut(&mut Self, usize) -> NativeResult<()>,
     {
+        let win64 = self.is_windows();
         let nargs = classes.len();
-        let pad = if self.stack_depth % 2 == 1 { 8 } else { 0 };
+
+        // 每个实参的落点：System V 按类别计数器分配（某个类别的寄存器用尽
+        // 后，该类别后续实参进栈，另一类别仍可继续用寄存器）；Win64 按位置
+        // 分配，位置 0..3 进寄存器，其余进栈。
+        #[derive(Clone, Copy)]
+        enum ArgHome {
+            Gpr(usize),
+            Xmm(usize),
+            Stack(usize),
+        }
+        let mut homes: Vec<ArgHome> = Vec::with_capacity(nargs);
+        let mut stack_args = 0usize;
+        if win64 {
+            for (i, &class) in classes.iter().enumerate() {
+                if i < ARG_REGS_WIN64.len() {
+                    homes.push(match class {
+                        ArgClass::Int => ArgHome::Gpr(i),
+                        ArgClass::Sse => ArgHome::Xmm(i),
+                    });
+                } else {
+                    homes.push(ArgHome::Stack(stack_args));
+                    stack_args += 1;
+                }
+            }
+        } else {
+            let mut gi = 0usize;
+            let mut si = 0usize;
+            for &class in classes {
+                match class {
+                    ArgClass::Int if gi < ARG_REGS_SYSV.len() => {
+                        homes.push(ArgHome::Gpr(gi));
+                        gi += 1;
+                    }
+                    ArgClass::Sse if si < SSE_ARG_REGS.len() => {
+                        homes.push(ArgHome::Xmm(si));
+                        si += 1;
+                    }
+                    ArgClass::Int => {
+                        homes.push(ArgHome::Stack(stack_args));
+                        stack_args += 1;
+                        gi += 1;
+                    }
+                    ArgClass::Sse => {
+                        homes.push(ArgHome::Stack(stack_args));
+                        stack_args += 1;
+                        si += 1;
+                    }
+                }
+            }
+        }
+        let residual = stack_args;
+        let shadow_slots = if win64 { WIN64_SHADOW_SPACE / 8 } else { 0 };
+        let pad = if (self.stack_depth as usize + residual + shadow_slots) % 2 == 1 {
+            8
+        } else {
+            0
+        };
         if pad != 0 {
             emit!(self, sub_reg_imm32(X86Register::Rsp, 8));
+        }
+        // System V：先为栈实参预留最终位置（[rsp] 起依次为第 1、2…个栈实参），
+        // 寄存器实参先压栈暂存，最后统一分配，避免跨实参求值破坏寄存器。
+        if !win64 && residual > 0 {
+            emit!(self, sub_reg_imm32(X86Register::Rsp, (residual * 8) as i32));
         }
         // 逆序压栈全部实参
         for i in (0..nargs).rev() {
             emit_arg(self, i)?;
             self.push(X86Register::Rax);
         }
-        // 顺序弹出并按类别分配到 GPR / XMM
-        let mut gi = 0usize;
-        let mut si = 0usize;
-        for &class in classes.iter() {
-            self.pop(X86Register::Rax);
-            match class {
-                ArgClass::Int => {
-                    if gi < ARG_REGS_SYSV.len() {
-                        emit!(self, mov_reg_reg(ARG_REGS_SYSV[gi], X86Register::Rax));
+        if win64 {
+            // 顺序弹出块寄存器实参，按位置放入对应寄存器
+            let nreg = nargs.min(ARG_REGS_WIN64.len());
+            for (i, &class) in classes.iter().take(nreg).enumerate() {
+                self.pop(X86Register::Rax);
+                match class {
+                    ArgClass::Int => {
+                        emit!(self, mov_reg_reg(ARG_REGS_WIN64[i], X86Register::Rax));
                     }
-                    gi += 1;
-                }
-                ArgClass::Sse => {
-                    if si < SSE_ARG_REGS.len() {
-                        emit!(self, movq_xmm_gpr(SSE_ARG_REGS[si], X86Register::Rax));
+                    ArgClass::Sse => {
+                        emit!(self, movq_xmm_gpr(i as u8, X86Register::Rax));
+                        if variadic {
+                            // MS x64：可变参数浮点值同时复制到整型寄存器
+                            emit!(self, mov_reg_reg(ARG_REGS_WIN64[i], X86Register::Rax));
+                        }
                     }
-                    si += 1;
                 }
             }
+            emit!(
+                self,
+                sub_reg_imm32(X86Register::Rsp, WIN64_SHADOW_SPACE as i32)
+            );
+        } else {
+            // 顺序弹出：寄存器实参直接落位，栈实参写回预留区。
+            // 弹出第 i 个实参后，暂存区还剩 nargs-i-1 个槽位，
+            // 预留区起点相对 rsp 的偏移即其大小。
+            let mut xmm_used = 0u8;
+            for (i, &home) in homes.iter().enumerate() {
+                self.pop(X86Register::Rax);
+                match home {
+                    ArgHome::Gpr(r) => {
+                        emit!(self, mov_reg_reg(ARG_REGS_SYSV[r], X86Register::Rax));
+                    }
+                    ArgHome::Xmm(r) => {
+                        emit!(self, movq_xmm_gpr(SSE_ARG_REGS[r], X86Register::Rax));
+                        xmm_used += 1;
+                    }
+                    ArgHome::Stack(j) => {
+                        let disp = ((nargs - i - 1 + j) * 8) as i32;
+                        emit!(self, mov_mem_reg(X86Register::Rsp, disp, X86Register::Rax));
+                    }
+                }
+            }
+            emit!(self, mov_reg_imm(X86Register::Rax, xmm_used as i64)); // al = 向量寄存器数
         }
-        emit!(self, mov_reg_imm(X86Register::Rax, si as i64)); // al = 向量寄存器数
         self.emit_call_named(name);
-        if pad != 0 {
-            emit!(self, add_reg_imm32(X86Register::Rsp, 8));
+        let cleanup = (residual * 8 + pad + shadow_slots * 8) as i32;
+        if cleanup != 0 {
+            emit!(self, add_reg_imm32(X86Register::Rsp, cleanup));
+        }
+        // Win64 的栈实参是 push 进去的（计入 depth），cleanup 已连同 shadow
+        // 一起移除，因此这里要回退 residual；System V 的栈实参写入从未计入
+        // depth 的预留区，暂存值全部弹出后 depth 已回到进入时的值。
+        if win64 {
+            self.stack_depth -= residual as i32;
         }
         Ok(())
     }
@@ -1630,9 +3864,18 @@ impl MachineCodeGen {
             fmt.push('\n');
         }
 
-        // 组织 printf 实参： [fmt] + args  （eprintln 用 dprintf： [2, fmt] + args）
-        let callee = if to_stderr { "dprintf" } else { "printf" };
-        let lead = if to_stderr { 2 } else { 1 }; // 引导实参数（fd?+fmt）
+        // 组织 printf 实参： [fmt] + args。eprintln 在 POSIX 上用
+        // dprintf([2, fmt] + args)；Windows CRT 没有 dprintf，改用
+        // fprintf(stderr, fmt, ...)。
+        let win64 = self.is_windows();
+        let callee = if !to_stderr {
+            "printf"
+        } else if win64 {
+            "fprintf"
+        } else {
+            "dprintf"
+        };
+        let lead = if to_stderr { 2 } else { 1 }; // 引导实参数（stream/fd + fmt）
 
         // 实参类别：fd/fmt 为 Int，浮点实参为 Sse，其余 Int
         let mut classes: Vec<ArgClass> = Vec::with_capacity(lead + args.len());
@@ -1649,10 +3892,15 @@ impl MachineCodeGen {
 
         let fmt_clone = fmt.clone();
         let kinds_ref = &kinds;
-        self.emit_named_call_classified(callee, &classes, |s, i| {
+        self.emit_named_call_classified(callee, &classes, true, |s, i| {
             if to_stderr && i == 0 {
-                emit!(s, mov_reg_imm(X86Register::Rax, 2));
-                Ok(())
+                if win64 {
+                    // stderr 在 Windows 是 CRT 宏，由运行时访问器返回 FILE*
+                    s.emit_named_call_values("xrt_stderr", 0, 0, |_, _| Ok(()))
+                } else {
+                    emit!(s, mov_reg_imm(X86Register::Rax, 2));
+                    Ok(())
+                }
             } else if i == lead - 1 {
                 s.emit_lea_string(X86Register::Rax, &fmt_clone);
                 Ok(())
@@ -1757,6 +4005,12 @@ impl MachineCodeGen {
             Expression::Assign(t, _) => self.infer_expr_type(t),
             Expression::Member(o, f) => self.member_field_type(o, f, false),
             Expression::PointerMember(o, f) => self.member_field_type(o, f, true),
+            // 直接调用的返回类型来自函数签名（extern 的 Double 必须被识别，
+            // 否则 `float_fn() as Float` 会对裸位模式再做一次 int→double）。
+            Expression::Call(func, _) => match func.as_ref() {
+                Expression::Variable(name) => self.func_return_types.get(name).cloned(),
+                _ => None,
+            },
             _ => None,
         }
     }
@@ -1850,6 +4104,27 @@ impl MachineCodeGen {
     fn gen_inc_dec(&mut self, target: &lir::Expression, delta: i64, pre: bool) -> NativeResult<()> {
         use lir::Expression;
         match target {
+            Expression::Variable(name) if self.promoted.contains_key(name) => {
+                let reg = self.promoted[name];
+                if reg != X86Register::Rax {
+                    emit!(self, mov_reg_reg(X86Register::Rax, reg));
+                }
+                if !pre {
+                    self.push(X86Register::Rax); // 保存旧值
+                }
+                if delta >= 0 {
+                    emit!(self, add_reg_imm32(X86Register::Rax, delta as i32));
+                } else {
+                    emit!(self, sub_reg_imm32(X86Register::Rax, (-delta) as i32));
+                }
+                if reg != X86Register::Rax {
+                    emit!(self, mov_reg_reg(reg, X86Register::Rax));
+                }
+                if !pre {
+                    self.pop(X86Register::Rax); // 恢复旧值作为结果
+                }
+                Ok(())
+            }
             Expression::Variable(name) if self.local_offsets.contains_key(name) => {
                 let offset = self.local_offsets[name];
                 self.load_local(X86Register::Rax, offset);
@@ -1894,7 +4169,9 @@ impl MachineCodeGen {
             Type::Int | Type::Uint => 4,
             // 原生后端内部统一以 8 字节双精度处理浮点
             Type::Float | Type::Long | Type::Ulong | Type::Double | Type::Pointer(_) => 8,
-            Type::LongLong | Type::UlongLong | Type::LongDouble => 16,
+            // 64 位整数与指针同宽；只有 x87 long double 才是 16 字节。
+            Type::LongLong | Type::UlongLong => 8,
+            Type::LongDouble => 16,
             Type::Tuple(items) => items.iter().map(Type::size_of).sum(),
             _ => 8,
         }
@@ -1943,6 +4220,261 @@ impl MachineCodeGen {
         }
     }
 
+    // ========================================================================
+    // 局部寄存器提升
+    // ========================================================================
+
+    /// 8 字节标量类型可以整体放进一个 GPR（浮点以 f64 位模式存放）。
+    fn promotable_type(ty: &lir::Type) -> bool {
+        matches!(
+            Self::peel_qualified_ty(ty),
+            lir::Type::Bool
+                | lir::Type::Char
+                | lir::Type::Schar
+                | lir::Type::Uchar
+                | lir::Type::Short
+                | lir::Type::Ushort
+                | lir::Type::Int
+                | lir::Type::Uint
+                | lir::Type::Long
+                | lir::Type::Ulong
+                | lir::Type::LongLong
+                | lir::Type::UlongLong
+                | lir::Type::Float
+                | lir::Type::Double
+                | lir::Type::Pointer(_)
+        )
+    }
+
+    fn scan_expr_uses(expr: &lir::Expression, depth: u32, scan: &mut PromotionScan) {
+        use lir::Expression;
+        let w = 1u64 << (2 * depth.min(7));
+        match expr {
+            Expression::Variable(name) => {
+                *scan.uses.entry(name.clone()).or_insert(0) += w;
+            }
+            Expression::AddressOf(inner) => {
+                if let Expression::Variable(name) = &**inner {
+                    scan.banned.insert(name.clone());
+                }
+                Self::scan_expr_uses(inner, depth, scan);
+            }
+            Expression::Unary(lir::UnaryOp::Reference | lir::UnaryOp::MutableReference, inner) => {
+                // `&x`（MIR 用 Unary Reference 表示）：被取地址的局部必须留在
+                // 栈上，否则 AddressOf 找不到帧槽（提升后寄存器里只有值）。
+                if let Expression::Variable(name) = &**inner {
+                    scan.banned.insert(name.clone());
+                }
+                Self::scan_expr_uses(inner, depth, scan);
+            }
+            Expression::Unary(_, inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner)
+            | Expression::Dereference(inner)
+            | Expression::SizeOfExpr(inner) => Self::scan_expr_uses(inner, depth, scan),
+            Expression::Binary(_, a, b) | Expression::Assign(a, b) => {
+                // Assign 的目标若为变量只算一次写；递归仍会统计读目标里的
+                // 其它变量（如下标），但 Variable 目标本身不再重复计数。
+                if let Expression::Assign(t, _) = expr {
+                    if let Expression::Variable(name) = &**t {
+                        *scan.uses.entry(name.clone()).or_insert(0) += w;
+                    } else {
+                        Self::scan_expr_uses(t, depth, scan);
+                    }
+                    return Self::scan_expr_uses(b, depth, scan);
+                }
+                Self::scan_expr_uses(a, depth, scan);
+                Self::scan_expr_uses(b, depth, scan);
+            }
+            Expression::AssignOp(_, target, value) => {
+                if let Expression::Variable(name) = &**target {
+                    *scan.uses.entry(name.clone()).or_insert(0) += 2 * w;
+                } else {
+                    Self::scan_expr_uses(target, depth, scan);
+                }
+                Self::scan_expr_uses(value, depth, scan);
+            }
+            Expression::Ternary(a, b, c) => {
+                Self::scan_expr_uses(a, depth, scan);
+                Self::scan_expr_uses(b, depth, scan);
+                Self::scan_expr_uses(c, depth, scan);
+            }
+            Expression::Call(func, args) => {
+                Self::scan_expr_uses(func, depth, scan);
+                for a in args {
+                    Self::scan_expr_uses(a, depth, scan);
+                }
+            }
+            Expression::Index(a, b) => {
+                Self::scan_expr_uses(a, depth, scan);
+                Self::scan_expr_uses(b, depth, scan);
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::scan_expr_uses(o, depth, scan)
+            }
+            Expression::Comma(items) => {
+                for e in items {
+                    Self::scan_expr_uses(e, depth, scan);
+                }
+            }
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                for init in items {
+                    Self::scan_initializer_uses(init, depth, scan);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn scan_initializer_uses(init: &lir::Initializer, depth: u32, scan: &mut PromotionScan) {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::scan_expr_uses(e, depth, scan),
+            Initializer::List(items) => {
+                for i in items {
+                    Self::scan_initializer_uses(i, depth, scan);
+                }
+            }
+            Initializer::Named(_, inner) => Self::scan_initializer_uses(inner, depth, scan),
+            Initializer::Indexed(idx, inner) => {
+                Self::scan_expr_uses(idx, depth, scan);
+                Self::scan_initializer_uses(inner, depth, scan);
+            }
+        }
+    }
+
+    fn scan_stmt_uses(stmt: &lir::Statement, depth: u32, scan: &mut PromotionScan) {
+        use lir::Statement;
+        let w = 1u64 << (2 * depth.min(7));
+        match stmt {
+            Statement::Variable(var) => {
+                *scan.decls.entry(var.name.clone()).or_insert(0) += 1;
+                *scan.uses.entry(var.name.clone()).or_insert(0) += w;
+                if let Some(init) = &var.initializer {
+                    Self::scan_expr_uses(init, depth, scan);
+                }
+            }
+            Statement::Expression(e) => Self::scan_expr_uses(e, depth, scan),
+            Statement::If(i) => {
+                Self::scan_expr_uses(&i.condition, depth, scan);
+                Self::scan_stmt_uses(&i.then_branch, depth, scan);
+                if let Some(e) = &i.else_branch {
+                    Self::scan_stmt_uses(e, depth, scan);
+                }
+            }
+            Statement::While(wstmt) => {
+                Self::scan_expr_uses(&wstmt.condition, depth, scan);
+                Self::scan_stmt_uses(&wstmt.body, depth + 1, scan);
+            }
+            Statement::DoWhile(d) => {
+                Self::scan_stmt_uses(&d.body, depth + 1, scan);
+                Self::scan_expr_uses(&d.condition, depth, scan);
+            }
+            Statement::For(f) => {
+                if let Some(init) = &f.initializer {
+                    Self::scan_stmt_uses(init, depth, scan);
+                }
+                if let Some(cond) = &f.condition {
+                    Self::scan_expr_uses(cond, depth, scan);
+                }
+                if let Some(inc) = &f.increment {
+                    Self::scan_expr_uses(inc, depth, scan);
+                }
+                Self::scan_stmt_uses(&f.body, depth + 1, scan);
+            }
+            Statement::Switch(sw) => {
+                Self::scan_expr_uses(&sw.expression, depth, scan);
+                for c in &sw.cases {
+                    Self::scan_expr_uses(&c.value, depth, scan);
+                    Self::scan_stmt_uses(&c.body, depth + 1, scan);
+                }
+                if let Some(d) = &sw.default {
+                    Self::scan_stmt_uses(d, depth + 1, scan);
+                }
+            }
+            Statement::Match(m) => {
+                Self::scan_expr_uses(&m.scrutinee, depth, scan);
+                for c in &m.cases {
+                    // 模式绑定由 gen_match 直接写栈槽；被同名局部提升后无法
+                    // 正确绑定，保守地禁止该名字进入提升。
+                    if let lir::Pattern::Variable(name) = &c.pattern {
+                        scan.banned.insert(name.clone());
+                    }
+                    if let Some(g) = &c.guard {
+                        Self::scan_expr_uses(g, depth, scan);
+                    }
+                    for s in &c.body.statements {
+                        Self::scan_stmt_uses(s, depth + 1, scan);
+                    }
+                }
+            }
+            Statement::Compound(b) => {
+                for s in &b.statements {
+                    Self::scan_stmt_uses(s, depth, scan);
+                }
+            }
+            Statement::Try(t) => {
+                for s in &t.body.statements {
+                    Self::scan_stmt_uses(s, depth + 1, scan);
+                }
+                for c in &t.catch_clauses {
+                    for s in &c.body.statements {
+                        Self::scan_stmt_uses(s, depth + 1, scan);
+                    }
+                }
+                if let Some(f) = &t.finally_block {
+                    for s in &f.statements {
+                        Self::scan_stmt_uses(s, depth + 1, scan);
+                    }
+                }
+            }
+            Statement::Return(Some(e)) => Self::scan_expr_uses(e, depth, scan),
+            _ => {}
+        }
+    }
+
+    /// 选取最多 5 个最热的 8 字节标量局部/参数，提升到 callee-saved 寄存器。
+    /// 只依据使用频次与类型，与具体程序无关。
+    fn plan_promotion(&self, func: &lir::Function) -> HashMap<String, X86Register> {
+        const REGS: [X86Register; 5] = [
+            X86Register::Rbx,
+            X86Register::R12,
+            X86Register::R13,
+            X86Register::R14,
+            X86Register::R15,
+        ];
+        let mut scan = PromotionScan::default();
+        for p in &func.parameters {
+            *scan.decls.entry(p.name.clone()).or_insert(0) += 1;
+        }
+        for stmt in &func.body.statements {
+            Self::scan_stmt_uses(stmt, 0, &mut scan);
+        }
+        let mut candidates: Vec<(u64, String)> = scan
+            .uses
+            .iter()
+            .filter_map(|(name, &score)| {
+                if score < 4
+                    || scan.banned.contains(name)
+                    || scan.decls.get(name).copied() != Some(1)
+                {
+                    return None;
+                }
+                let ty = self.local_and_param_types.get(name)?;
+                if !Self::promotable_type(ty) {
+                    return None;
+                }
+                Some((score, name.clone()))
+            })
+            .collect();
+        candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut promoted = HashMap::new();
+        for (i, (_, name)) in candidates.into_iter().take(REGS.len()).enumerate() {
+            promoted.insert(name, REGS[i]);
+        }
+        promoted
+    }
+
     fn struct_name_from_pointer_type(ty: &lir::Type) -> Option<String> {
         let ty = Self::peel_qualified_ty(ty);
         match ty {
@@ -1968,10 +4500,13 @@ impl MachineCodeGen {
 
     fn infer_pointee_struct_for_expr(&self, expr: &lir::Expression) -> Option<String> {
         match expr {
-            lir::Expression::Variable(n) => self
-                .local_and_param_types
-                .get(n)
-                .and_then(Self::struct_name_from_pointer_type),
+            // 枚举在 LIR 中类型为 Named(...)，运行时却是堆指针；两者都按
+            // 被指向的结构体解析，否则同名字段（tag/payload0）会因跨类型
+            // 歧义退化到偏移 0。
+            lir::Expression::Variable(n) => self.local_and_param_types.get(n).and_then(|ty| {
+                Self::struct_name_from_pointer_type(ty)
+                    .or_else(|| Self::struct_name_from_aggregate_type(ty))
+            }),
             lir::Expression::Cast(ty, e) => Self::struct_name_from_pointer_type(ty)
                 .or_else(|| self.infer_pointee_struct_for_expr(e)),
             lir::Expression::Parenthesized(e) => self.infer_pointee_struct_for_expr(e),
@@ -2035,13 +4570,30 @@ fn round_up(n: usize, align: usize) -> usize {
     n.div_ceil(align) * align
 }
 
+/// 正 2 的幂常量 → 移位位数；不是正幂返回 None。
+fn pow2_shift(d: i64) -> Option<u32> {
+    if d <= 0 {
+        return None;
+    }
+    let d = d as u64;
+    if d & (d - 1) == 0 {
+        Some(d.trailing_zeros())
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use x_lir::{self as lir, Expression, Statement, Type};
 
     fn gen(program: &lir::Program) -> MachineObject {
-        let mut g = MachineCodeGen::new(TargetOS::Linux);
+        gen_with_os(program, TargetOS::Linux)
+    }
+
+    fn gen_with_os(program: &lir::Program, os: TargetOS) -> MachineObject {
+        let mut g = MachineCodeGen::new(os);
         g.generate(program).unwrap()
     }
 
@@ -2185,5 +4737,318 @@ mod tests {
             .iter()
             .any(|s| s.name == "helper" && s.section.is_none()));
         assert!(obj.relocations.is_empty());
+    }
+
+    /// 构造不会被内联的函数体（含 match 语句使内联器保守跳过），从而保留
+    /// 调用序列断言。
+    fn opaque_body(func: &mut lir::Function, value: Expression, ty: Type) {
+        func.body
+            .statements
+            .push(Statement::Variable(lir::Variable {
+                name: "__callee_tmp".into(),
+                type_: ty,
+                initializer: Some(value),
+                is_static: false,
+                is_extern: false,
+            }));
+        func.body
+            .statements
+            .push(Statement::Match(lir::MatchStatement {
+                scrutinee: Expression::int(0),
+                cases: Vec::new(),
+            }));
+        func.body
+            .statements
+            .push(Statement::Return(Some(Expression::var("__callee_tmp"))));
+    }
+
+    #[test]
+    fn test_win64_two_arg_call_uses_ms_abi() {
+        let mut program = lir::Program::new();
+        let mut add2 = lir::Function::new("add2", Type::Int);
+        for name in ["a", "b"] {
+            add2.parameters.push(lir::Parameter {
+                name: name.into(),
+                type_: Type::Int,
+            });
+        }
+        opaque_body(
+            &mut add2,
+            Expression::Binary(
+                lir::BinaryOp::Add,
+                Box::new(Expression::var("a")),
+                Box::new(Expression::var("b")),
+            ),
+            Type::Int,
+        );
+        program.add(lir::Declaration::Function(add2));
+
+        let mut main = lir::Function::new("main", Type::Int);
+        main.body.statements.push(Statement::Return(Some(
+            Expression::var("add2").call(vec![Expression::int(1), Expression::int(2)]),
+        )));
+        program.add(lir::Declaration::Function(main));
+
+        let obj = gen_with_os(&program, TargetOS::Windows);
+        // 两个实参：pop rcx; pop rdx; sub rsp, 32（shadow space）
+        let call_setup = [0x59u8, 0x5a, 0x48, 0x81, 0xec, 0x20, 0x00, 0x00, 0x00];
+        assert!(obj.text.windows(call_setup.len()).any(|w| w == call_setup));
+        // 被调者把 RCX/RDX 复制到参数槽
+        let rcx_home = [0x48u8, 0x89, 0x8d, 0xf8, 0xff, 0xff, 0xff];
+        let rdx_home = [0x48u8, 0x89, 0x95, 0xf0, 0xff, 0xff, 0xff];
+        assert!(obj.text.windows(rcx_home.len()).any(|w| w == rcx_home));
+        assert!(obj.text.windows(rdx_home.len()).any(|w| w == rdx_home));
+    }
+
+    #[test]
+    fn test_win64_fifth_argument_is_read_from_stack() {
+        let mut program = lir::Program::new();
+        let mut sum5 = lir::Function::new("sum5", Type::Int);
+        for name in ["a", "b", "c", "d", "e"] {
+            sum5.parameters.push(lir::Parameter {
+                name: name.into(),
+                type_: Type::Int,
+            });
+        }
+        sum5.body
+            .statements
+            .push(Statement::Return(Some(Expression::var("e"))));
+        program.add(lir::Declaration::Function(sum5));
+
+        let obj = gen_with_os(&program, TargetOS::Windows);
+        // 第 5 个参数位于 [rbp+48]：返回地址 + 32 字节 shadow space 之后
+        let load_fifth = [0x48u8, 0x8b, 0x85, 0x30, 0x00, 0x00, 0x00];
+        assert!(obj.text.windows(load_fifth.len()).any(|w| w == load_fifth));
+    }
+
+    /// 构造“局部函数指针变量 + 间接调用”的程序。
+    /// 被调函数返回 Double；调用结果作为表达式语句丢弃。
+    fn indirect_call_program(params: &[Type], args: Vec<Expression>) -> lir::Program {
+        let mut program = lir::Program::new();
+        let mut callee = lir::Function::new("callee", Type::Double);
+        for (i, ty) in params.iter().enumerate() {
+            callee.parameters.push(lir::Parameter {
+                name: format!("p{}", i),
+                type_: ty.clone(),
+            });
+        }
+        callee
+            .body
+            .statements
+            .push(Statement::Return(Some(Expression::Literal(
+                lir::Literal::Double(0.0),
+            ))));
+        program.add(lir::Declaration::Function(callee));
+
+        let mut main = lir::Function::new("main", Type::Int);
+        main.body
+            .statements
+            .push(Statement::Variable(lir::Variable {
+                name: "fp".into(),
+                type_: Type::FunctionPointer(Box::new(Type::Double), params.to_vec()),
+                initializer: Some(Expression::var("callee")),
+                is_static: false,
+                is_extern: false,
+            }));
+        main.body
+            .statements
+            .push(Statement::Expression(Expression::var("fp").call(args)));
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(lir::Declaration::Function(main));
+        program
+    }
+
+    #[test]
+    fn test_indirect_call_float_arg_uses_xmm() {
+        let program = indirect_call_program(
+            &[Type::Double],
+            vec![Expression::Literal(lir::Literal::Double(1.5))],
+        );
+        let obj = gen(&program);
+        // 浮点实参经 XMM0 传入（movq xmm0, rax）
+        assert!(obj
+            .text
+            .windows(5)
+            .any(|w| w == [0x66u8, 0x48, 0x0f, 0x6e, 0xc0]));
+        // pop r11; mov rax,1（al = 使用的向量寄存器数）; call r11; movq rax,xmm0
+        let tail = [
+            0x41u8, 0x5b, 0x48, 0xc7, 0xc0, 0x01, 0x00, 0x00, 0x00, 0x41, 0xff, 0xd3, 0x66, 0x48,
+            0x0f, 0x7e, 0xc0,
+        ];
+        assert!(obj.text.windows(tail.len()).any(|w| w == tail));
+    }
+
+    #[test]
+    fn test_win64_indirect_call_float_arg_uses_xmm1() {
+        let program = indirect_call_program(
+            &[Type::Int, Type::Double],
+            vec![
+                Expression::int(3),
+                Expression::Literal(lir::Literal::Double(1.5)),
+            ],
+        );
+        let obj = gen_with_os(&program, TargetOS::Windows);
+        // 位置 0 整型 → RCX，位置 1 浮点 → XMM1（movq xmm1, rax）
+        assert!(obj
+            .text
+            .windows(5)
+            .any(|w| w == [0x66u8, 0x48, 0x0f, 0x6e, 0xc8]));
+        // pop r11; sub rsp,32; xor rax,rax; call r11; movq rax,xmm0
+        let tail = [
+            0x41u8, 0x5b, 0x48, 0x81, 0xec, 0x20, 0x00, 0x00, 0x00, 0x48, 0x31, 0xc0, 0x41, 0xff,
+            0xd3, 0x66, 0x48, 0x0f, 0x7e, 0xc0,
+        ];
+        assert!(obj.text.windows(tail.len()).any(|w| w == tail));
+    }
+
+    #[test]
+    fn test_sysv_call_places_overflow_args_on_stack() {
+        let mut program = lir::Program::new();
+        let mut callee = lir::Function::new("callee", Type::Int);
+        for i in 0..8 {
+            callee.parameters.push(lir::Parameter {
+                name: format!("a{i}"),
+                type_: Type::Int,
+            });
+        }
+        callee.parameters.push(lir::Parameter {
+            name: "x".into(),
+            type_: Type::Double,
+        });
+        opaque_body(&mut callee, Expression::var("a0"), Type::Int);
+        program.add(lir::Declaration::Function(callee));
+
+        let mut args: Vec<Expression> = (0..8i64).map(Expression::int).collect();
+        args.push(Expression::Literal(lir::Literal::Double(1.5)));
+        let mut main = lir::Function::new("main", Type::Int);
+        main.body
+            .statements
+            .push(Statement::Expression(Expression::var("callee").call(args)));
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(lir::Declaration::Function(main));
+
+        let obj = gen(&program);
+        // 8 个整型实参：6 个进 GPR，2 个进栈；浮点仍用 XMM0。
+        // 先预留 16 字节栈实参区：sub rsp, 0x10
+        let reserve = [0x48u8, 0x81, 0xec, 0x10, 0x00, 0x00, 0x00];
+        assert!(obj.text.windows(reserve.len()).any(|w| w == reserve));
+        // 两个栈实参都写回预留区：[rsp+0x10]（rsp 随弹出移动，
+        // 故两次编码的 disp 相同）。
+        let store = [0x48u8, 0x89, 0x84, 0x24, 0x10, 0x00, 0x00, 0x00];
+        let stores = obj
+            .text
+            .windows(store.len())
+            .filter(|w| *w == store)
+            .count();
+        assert_eq!(stores, 2, "两个栈实参都应写回预留区");
+        // 浮点实参进入 XMM0
+        assert!(obj
+            .text
+            .windows(5)
+            .any(|w| w == [0x66u8, 0x48, 0x0f, 0x6e, 0xc0]));
+    }
+
+    #[test]
+    fn test_sysv_stack_call_keeps_depth_across_calls() {
+        // 带浮点实参的调用走按类别分配的路径。7 个整型 + 1 个浮点在
+        // System V 下有 1 个整型栈实参；栈实参区（sub rsp, 8）与对齐填充
+        // （再 sub rsp, 8）都会在 call 前被撤销；若 stack_depth 记账把已
+        // 撤销的预留区也算进去，第二次调用的对齐填充就会丢失，call 时
+        // rsp 变成 8 mod 16。
+        let mut program = lir::Program::new();
+        let mut callee = lir::Function::new("callee", Type::Int);
+        for i in 0..7 {
+            callee.parameters.push(lir::Parameter {
+                name: format!("a{i}"),
+                type_: Type::Int,
+            });
+        }
+        callee.parameters.push(lir::Parameter {
+            name: "x".into(),
+            type_: Type::Double,
+        });
+        opaque_body(&mut callee, Expression::var("a0"), Type::Int);
+        program.add(lir::Declaration::Function(callee));
+
+        let mut main = lir::Function::new("main", Type::Int);
+        for _ in 0..2 {
+            let mut args: Vec<Expression> = (0..7i64).map(Expression::int).collect();
+            args.push(Expression::Literal(lir::Literal::Double(1.5)));
+            main.body
+                .statements
+                .push(Statement::Expression(Expression::var("callee").call(args)));
+        }
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(lir::Declaration::Function(main));
+
+        let obj = gen(&program);
+        // 每次调用各有两条 sub rsp, 8：一条对齐填充，一条 8 字节栈实参预留区。
+        let pad = [0x48u8, 0x81, 0xec, 0x08, 0x00, 0x00, 0x00];
+        let pads = obj.text.windows(pad.len()).filter(|w| *w == pad).count();
+        assert_eq!(pads, 4, "两次调用各需 8 字节对齐填充与 8 字节栈实参预留区");
+    }
+
+    #[test]
+    fn test_named_enum_type_resolves_field_offset() {
+        // 枚举在 LIR 中类型为 Named，与同名布局字段的另一个结构体共存时，
+        // 必须按类型（而非字段名后缀）解析偏移。
+        let xvalue_ptr = Type::Pointer(Box::new(Type::Named("XValue".into())));
+        let mut program = lir::Program::new();
+        for name in ["Option", "Result"] {
+            program.add(lir::Declaration::Struct(lir::Struct {
+                name: name.into(),
+                fields: vec![
+                    lir::Field {
+                        name: "tag".into(),
+                        type_: Type::Long,
+                    },
+                    lir::Field {
+                        name: "payload0".into(),
+                        type_: xvalue_ptr.clone(),
+                    },
+                ],
+            }));
+        }
+
+        let mut main = lir::Function::new("main", Type::Int);
+        main.body
+            .statements
+            .push(Statement::Variable(lir::Variable {
+                name: "t2".into(),
+                type_: Type::Named("Option".into()),
+                initializer: None,
+                is_static: false,
+                is_extern: false,
+            }));
+        main.body
+            .statements
+            .push(Statement::Variable(lir::Variable {
+                name: "t5".into(),
+                type_: xvalue_ptr,
+                initializer: Some(Expression::PointerMember(
+                    Box::new(Expression::var("t2")),
+                    "payload0".into(),
+                )),
+                is_static: false,
+                is_extern: false,
+            }));
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(lir::Declaration::Function(main));
+
+        let obj = gen(&program);
+        // Option::payload0 位于偏移 8：先 add rax,8，再 mov rax,[rax]
+        let load_with_offset = [0x48u8, 0x81, 0xc0, 0x08, 0x00, 0x00, 0x00, 0x48, 0x8b, 0x00];
+        assert!(obj
+            .text
+            .windows(load_with_offset.len())
+            .any(|w| w == load_with_offset));
     }
 }

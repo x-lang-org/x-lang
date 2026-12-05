@@ -15,23 +15,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-struct XList {
-    XValue **items;
-    long long len;
-    long long cap;
-};
-
-struct XMapEntry {
-    XValue *key;
-    XValue *val;
-};
-
-struct XMap {
-    struct XMapEntry *entries;
-    long long len;
-    long long cap;
-};
-
 struct XValue {
     XTag tag;
     union {
@@ -44,18 +27,95 @@ struct XValue {
     } u;
 };
 
+struct XList {
+    /* DYN lists store contiguous 16-byte XValues; typed lists store raw
+     * 8-byte slots selected by `kind` (long long, double, char ptr, void ptr). */
+    void *data;
+    long long len;
+    long long cap;
+    unsigned char kind;
+};
+
+_Static_assert(sizeof(XValue) == XRT_VALUE_SIZE, "XValue layout");
+_Static_assert(offsetof(XValue, u) == XRT_VALUE_PAYLOAD, "XValue payload offset");
+_Static_assert(offsetof(struct XList, data) == XRT_LIST_DATA, "XList data offset");
+_Static_assert(offsetof(struct XList, len) == XRT_LIST_LEN, "XList len offset");
+_Static_assert(offsetof(struct XList, cap) == XRT_LIST_CAP, "XList cap offset");
+_Static_assert(offsetof(struct XList, kind) == XRT_LIST_KIND, "XList kind offset");
+
+struct XMapEntry {
+    XValue key;
+    XValue val;
+    unsigned long long hash;
+};
+
+struct XMap {
+    struct XMapEntry *entries;
+    long long len;
+    long long cap;
+    /* Open-addressed index into `entries`; slot value 0 means empty,
+     * otherwise it is (entry index + 1).  Keeping the entries array in
+     * insertion order preserves the interpreter's map printing order. */
+    long long *slots;
+    long long slot_cap;
+};
+
+/* Values are never freed (Perceus-style ownership is not yet wired into the
+ * C runtime), so all runtime-owned allocations come from a bump arena.  A
+ * single bump costs a few instructions instead of a full malloc, which
+ * matters for allocation-heavy string/list code.  Objects that need to grow
+ * (list element storage, map entry arrays, formatting buffers) keep using
+ * malloc/realloc because realloc cannot move arena memory. */
+#define X_ARENA_CHUNK ((size_t)1 << 20)
+static char *x_arena_cur = NULL;
+static size_t x_arena_left = 0;
+
 static void *x_xalloc(size_t n) {
-    void *p = malloc(n);
-    if (!p) {
-        fprintf(stderr, "xrt: out of memory\n");
-        abort();
+    n = (n + 15u) & ~(size_t)15u;
+    if (n == 0)
+        n = 16;
+    if (n > x_arena_left) {
+        size_t chunk = n > X_ARENA_CHUNK ? n : X_ARENA_CHUNK;
+        x_arena_cur = (char *)malloc(chunk);
+        if (!x_arena_cur) {
+            fprintf(stderr, "xrt: out of memory\n");
+            abort();
+        }
+        x_arena_left = chunk;
     }
+    void *p = x_arena_cur;
+    x_arena_cur += n;
+    x_arena_left -= n;
     return p;
 }
 
+/* Compiler-generated object allocation (LIR `Alloc`).  The arena never
+ * hands memory back, matching the current no-op Perceus release. */
+void *x_alloc_bytes(size_t n) { return x_xalloc(n); }
+
+#define X_VALUE_CHUNK 4096
+static XValue *x_value_chunk = NULL;
+static size_t x_value_chunk_used = 0;
+static size_t x_value_chunk_cap = 0;
+
 static XValue *x_alloc(XTag tag) {
-    XValue *v = (XValue *)x_xalloc(sizeof(XValue));
+    if (x_value_chunk_used == x_value_chunk_cap) {
+        x_value_chunk =
+            (XValue *)x_xalloc(sizeof(XValue) * X_VALUE_CHUNK);
+        x_value_chunk_used = 0;
+        x_value_chunk_cap = X_VALUE_CHUNK;
+    }
+    XValue *v = &x_value_chunk[x_value_chunk_used++];
     v->tag = tag;
+    return v;
+}
+
+/* Return a stable copy of an interior value.  List/map storage is contiguous
+ * and reallocates as it grows, so handing out a pointer into it would dangle
+ * after the next push/insert (`let a = xs[0]; xs.push(x); use(a)`). */
+static XValue *x_copy(const XValue *src) {
+    XValue *v = x_alloc(src->tag);
+    v->u = src->u;
     return v;
 }
 
@@ -97,29 +157,149 @@ XValue *x_from_ptr(void *p) {
 
 /* ----------------------------------------------------------------- lists */
 
-XValue *x_list_new(void) {
+static XValue *x_map_int_key(long long index);
+
+/* --------------------------------------------------------- list slot ops */
+
+static size_t x_kind_slot(unsigned char kind) {
+    return kind == XK_DYN ? sizeof(XValue) : XRT_TYPED_SLOT;
+}
+
+static void x_list_reserve(struct XList *l, long long extra) {
+    if (l->len + extra <= l->cap)
+        return;
+    long long cap = l->cap ? l->cap : 4;
+    while (cap < l->len + extra)
+        cap *= 2;
+    void *data = realloc(l->data, (size_t)cap * x_kind_slot(l->kind));
+    if (!data) {
+        fprintf(stderr, "xrt: out of memory\n");
+        abort();
+    }
+    l->data = data;
+    l->cap = cap;
+}
+
+static XValue x_make_int(long long i) {
+    XValue v;
+    v.tag = X_INT;
+    v.u.i = i;
+    return v;
+}
+
+static XValue x_make_double(double d) {
+    XValue v;
+    v.tag = X_DOUBLE;
+    v.u.d = d;
+    return v;
+}
+
+static XValue x_make_str(const char *s) {
+    XValue v;
+    v.tag = X_STR;
+    v.u.s = (char *)(s ? s : "");
+    return v;
+}
+
+static XValue x_make_ptr(void *p) {
+    XValue v;
+    v.tag = X_PTR;
+    v.u.p = p;
+    return v;
+}
+
+/* Box one stored slot into a value (no allocation; strings stay borrowed). */
+static XValue x_slot_value(const struct XList *l, long long i) {
+    switch (l->kind) {
+    case XK_INT:
+        return x_make_int(((long long *)l->data)[i]);
+    case XK_FLOAT:
+        return x_make_double(((double *)l->data)[i]);
+    case XK_STR:
+        return x_make_str(((char **)l->data)[i]);
+    case XK_PTR:
+        return x_make_ptr(((void **)l->data)[i]);
+    default:
+        return ((XValue *)l->data)[i];
+    }
+}
+
+/* Convert `v` into this list's storage kind. */
+static void x_store_value(struct XList *l, long long i, const XValue *v) {
+    switch (l->kind) {
+    case XK_INT:
+        ((long long *)l->data)[i] = x_as_int((XValue *)v);
+        break;
+    case XK_FLOAT:
+        ((double *)l->data)[i] = x_as_double((XValue *)v);
+        break;
+    case XK_STR:
+        ((char **)l->data)[i] = x_as_str((XValue *)v);
+        break;
+    case XK_PTR:
+        ((void **)l->data)[i] = x_as_ptr((XValue *)v);
+        break;
+    default:
+        ((XValue *)l->data)[i] = *v;
+        break;
+    }
+}
+
+static void x_list_append_value(struct XList *l, XValue v) {
+    x_list_reserve(l, 1);
+    if (l->kind == XK_DYN)
+        ((XValue *)l->data)[l->len] = v;
+    else
+        x_store_value(l, l->len, &v);
+    l->len++;
+}
+
+XValue *x_list_new_kind(long long kind) {
     XValue *x = x_alloc(X_LIST);
     struct XList *l = (struct XList *)x_xalloc(sizeof(struct XList));
+    l->data = NULL;
     l->len = 0;
     l->cap = 0;
-    l->items = NULL;
+    l->kind =
+        (kind >= XK_DYN && kind <= XK_PTR) ? (unsigned char)kind : XK_DYN;
     x->u.list = l;
     return x;
 }
 
+XValue *x_list_new(void) { return x_list_new_kind(XK_DYN); }
+
 void x_list_push(XValue *list, XValue *item) {
-    if (!list || list->tag != X_LIST)
+    if (!list || list->tag != X_LIST || !item)
         return;
     struct XList *l = list->u.list;
-    if (l->len == l->cap) {
-        l->cap = l->cap ? l->cap * 2 : 4;
-        l->items = (XValue **)realloc(l->items, (size_t)l->cap * sizeof(XValue *));
-        if (!l->items) {
-            fprintf(stderr, "xrt: out of memory\n");
-            abort();
-        }
-    }
-    l->items[l->len++] = item;
+    /* Copy before growing: `item` may point into this same list. */
+    XValue value = *item;
+    x_list_append_value(l, value);
+}
+
+void x_list_push_int(XValue *list, long long value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    x_list_append_value(list->u.list, x_make_int(value));
+}
+
+void x_list_push_double(XValue *list, double value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    x_list_append_value(list->u.list, x_make_double(value));
+}
+
+void x_list_push_str(XValue *list, const char *value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    x_list_append_value(list->u.list, x_make_str(value));
+}
+
+void x_list_push_ptr(XValue *list, long long value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    x_list_append_value(list->u.list,
+                        x_make_ptr((void *)(intptr_t)value));
 }
 
 XValue *x_list_get(XValue *list, long long index) {
@@ -128,16 +308,207 @@ XValue *x_list_get(XValue *list, long long index) {
     struct XList *l = list->u.list;
     if (index < 0 || index >= l->len)
         return x_from_int(0);
-    return l->items[index];
+    XValue v = x_slot_value(l, index);
+    if (l->kind == XK_DYN) {
+        XValue *copy = x_alloc(v.tag);
+        copy->u = v.u;
+        return copy;
+    }
+    XValue *out = x_alloc(v.tag);
+    out->u = v.u;
+    return out;
+}
+
+/* Fused read + unbox for `xs[i]` used directly in a numeric expression.
+ * Codegen rewrites `x_as_double(x_list_get(xs, i))` into a single call so
+ * the hot array-loop path pays one extern call and no intermediate value.
+ * Semantics match the two-call form exactly. */
+double x_list_get_double(XValue *list, long long index) {
+    if (!list)
+        return 0.0;
+    /* Fused calls receive whatever collection the source indexed; keep the
+     * same semantics as x_as_double(__index__(...)). */
+    if (list->tag == X_MAP) {
+        XValue *v = x_map_get(list, x_map_int_key(index));
+        if (v && v->tag == X_DOUBLE)
+            return v->u.d;
+        if (v && v->tag == X_INT)
+            return (double)v->u.i;
+        return 0.0;
+    }
+    if (list->tag != X_LIST)
+        return 0.0;
+    struct XList *l = list->u.list;
+    if (index < 0 || index >= l->len)
+        return 0.0;
+    switch (l->kind) {
+    case XK_FLOAT:
+        return ((double *)l->data)[index];
+    case XK_INT:
+        return (double)((long long *)l->data)[index];
+    case XK_DYN: {
+        XValue *v = &((XValue *)l->data)[index];
+        if (v->tag == X_DOUBLE)
+            return v->u.d;
+        if (v->tag == X_INT)
+            return (double)v->u.i;
+        return 0.0;
+    }
+    default:
+        return 0.0;
+    }
+}
+
+long long x_list_get_int(XValue *list, long long index) {
+    if (!list)
+        return 0;
+    if (list->tag == X_MAP) {
+        XValue *v = x_map_get(list, x_map_int_key(index));
+        if (!v)
+            return 0;
+        switch (v->tag) {
+        case X_INT:
+        case X_BOOL:
+        case X_CHAR:
+            return v->u.i;
+        case X_DOUBLE:
+            return (long long)v->u.d;
+        default:
+            return 0;
+        }
+    }
+    if (list->tag == X_STR) {
+        /* Matches x_as_int(x_from_char(s[index])); out of range is 0. */
+        const char *s = list->u.s ? list->u.s : "";
+        size_t len = strlen(s);
+        if (index < 0 || (size_t)index >= len)
+            return 0;
+        return (long long)(unsigned char)s[index];
+    }
+    if (list->tag != X_LIST)
+        return 0;
+    struct XList *l = list->u.list;
+    if (index < 0 || index >= l->len)
+        return 0;
+    switch (l->kind) {
+    case XK_INT:
+        return ((long long *)l->data)[index];
+    case XK_FLOAT:
+        return (long long)((double *)l->data)[index];
+    case XK_DYN: {
+        XValue *v = &((XValue *)l->data)[index];
+        switch (v->tag) {
+        case X_INT:
+        case X_BOOL:
+        case X_CHAR:
+            return v->u.i;
+        case X_DOUBLE:
+            return (long long)v->u.d;
+        default:
+            return 0;
+        }
+    }
+    default:
+        return 0;
+    }
+}
+
+char *x_list_get_str(XValue *list, long long index) {
+    if (!list || list->tag != X_LIST)
+        return (char *)"";
+    struct XList *l = list->u.list;
+    if (index < 0 || index >= l->len)
+        return (char *)"";
+    if (l->kind == XK_STR) {
+        char *s = ((char **)l->data)[index];
+        return s ? s : (char *)"";
+    }
+    if (l->kind == XK_DYN) {
+        XValue *v = &((XValue *)l->data)[index];
+        if (v->tag == X_STR)
+            return v->u.s ? v->u.s : (char *)"";
+    }
+    XValue v = x_slot_value(l, index);
+    return x_as_str(&v);
+}
+
+long long x_list_get_ptr(XValue *list, long long index) {
+    if (!list || list->tag != X_LIST)
+        return 0;
+    struct XList *l = list->u.list;
+    if (index < 0 || index >= l->len)
+        return 0;
+    switch (l->kind) {
+    case XK_PTR:
+        return (long long)(intptr_t)((void **)l->data)[index];
+    case XK_DYN: {
+        XValue *v = &((XValue *)l->data)[index];
+        if (v->tag == X_PTR)
+            return (long long)(intptr_t)v->u.p;
+        return 0;
+    }
+    default:
+        return 0;
+    }
+}
+
+long long x_str_char_at(const char *s, long long index) {
+    if (!s || index < 0)
+        return 0;
+    size_t len = strlen(s);
+    if ((size_t)index >= len)
+        return 0;
+    return (long long)(unsigned char)s[index];
 }
 
 void x_list_set(XValue *list, long long index, XValue *item) {
-    if (!list || list->tag != X_LIST)
+    if (!list || !item)
+        return;
+    /* A map indexed with an integer key is lowered through x_list_set
+     * (the static type is dynamic); dispatch on the runtime tag. */
+    if (list->tag == X_MAP) {
+        x_map_put(list, x_map_int_key(index), item);
+        return;
+    }
+    if (list->tag != X_LIST)
         return;
     struct XList *l = list->u.list;
     if (index < 0 || index >= l->len)
         return;
-    l->items[index] = item;
+    XValue value = *item;
+    x_store_value(l, index, &value);
+}
+
+static void x_list_set_boxed(XValue *list, long long index, XValue v) {
+    if (!list)
+        return;
+    if (list->tag == X_MAP) {
+        XValue *key = x_map_int_key(index);
+        x_map_put(list, key, &v);
+        return;
+    }
+    if (list->tag != X_LIST)
+        return;
+    struct XList *l = list->u.list;
+    if (index < 0 || index >= l->len)
+        return;
+    x_store_value(l, index, &v);
+}
+
+void x_list_set_int(XValue *list, long long index, long long value) {
+    x_list_set_boxed(list, index, x_make_int(value));
+}
+
+void x_list_set_double(XValue *list, long long index, double value) {
+    x_list_set_boxed(list, index, x_make_double(value));
+}
+
+void x_list_set_str(XValue *list, long long index, const char *value) {
+    x_list_set_boxed(list, index, x_make_str(value));
+}
+
+void x_list_set_ptr(XValue *list, long long index, long long value) {
+    x_list_set_boxed(list, index, x_make_ptr((void *)(intptr_t)value));
 }
 
 long long x_list_len(XValue *list) {
@@ -146,11 +517,26 @@ long long x_list_len(XValue *list) {
     return list->u.list->len;
 }
 
+/* Numeric map keys are stored by their decimal representation, matching the
+ * interpreter (m[1] and m["1"] are the same entry). The returned string is
+ * heap-allocated and intentionally leaked, like every other runtime string. */
+static XValue *x_map_int_key(long long index) {
+    char buf[32];
+    int n = snprintf(buf, sizeof(buf), "%lld", index);
+    if (n < 0)
+        n = 0;
+    char *s = (char *)x_xalloc((size_t)n + 1);
+    memcpy(s, buf, (size_t)n + 1);
+    return x_from_str(s);
+}
+
 XValue *__index__(XValue *collection, long long index) {
     if (!collection)
         return x_from_int(0);
     if (collection->tag == X_LIST)
         return x_list_get(collection, index);
+    if (collection->tag == X_MAP)
+        return x_map_get(collection, x_map_int_key(index));
     if (collection->tag == X_STR) {
         const char *s = collection->u.s ? collection->u.s : "";
         size_t len = strlen(s);
@@ -169,6 +555,8 @@ XValue *x_map_new(void) {
     m->len = 0;
     m->cap = 0;
     m->entries = NULL;
+    m->slots = NULL;
+    m->slot_cap = 0;
     x->u.map = m;
     return x;
 }
@@ -192,23 +580,97 @@ static int x_value_eq(XValue *a, XValue *b) {
     }
     case X_PTR:
         return a->u.p == b->u.p;
+    case X_UNIT:
+        return 1;
     default:
         return 0;
     }
 }
 
+static unsigned long long x_hash_mix(unsigned long long x) {
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
+
+static unsigned long long x_value_hash(XValue *v) {
+    if (!v)
+        return 0;
+    switch (v->tag) {
+    case X_INT:
+    case X_BOOL:
+    case X_CHAR:
+        return x_hash_mix((unsigned long long)v->u.i);
+    case X_DOUBLE: {
+        unsigned long long bits;
+        /* -0.0 == 0.0, so they must hash identically. */
+        double d = (v->u.d == 0.0) ? 0.0 : v->u.d;
+        memcpy(&bits, &d, sizeof(bits));
+        return x_hash_mix(bits);
+    }
+    case X_STR: {
+        const unsigned char *s = (const unsigned char *)(v->u.s ? v->u.s : "");
+        unsigned long long h = 1469598103934665603ULL;
+        while (*s) {
+            h ^= (unsigned long long)*s++;
+            h *= 1099511628211ULL;
+        }
+        return h;
+    }
+    case X_PTR:
+        return x_hash_mix((unsigned long long)(size_t)v->u.p);
+    case X_LIST:
+        return x_hash_mix((unsigned long long)(size_t)v->u.list);
+    case X_MAP:
+        return x_hash_mix((unsigned long long)(size_t)v->u.map);
+    case X_UNIT:
+        return 0x9e3779b97f4a7c15ULL;
+    default:
+        return 0;
+    }
+}
+
+static void x_map_rehash(struct XMap *m, long long new_cap) {
+    long long *slots = (long long *)x_xalloc((size_t)new_cap * sizeof(long long));
+    memset(slots, 0, (size_t)new_cap * sizeof(long long));
+    long long mask = new_cap - 1;
+    for (long long i = 0; i < m->len; i++) {
+        long long idx = (long long)(m->entries[i].hash & (unsigned long long)mask);
+        while (slots[idx])
+            idx = (idx + 1) & mask;
+        slots[idx] = i + 1;
+    }
+    /* `slots` lives in the arena; the previous index is abandoned. */
+    m->slots = slots;
+    m->slot_cap = new_cap;
+}
+
 void x_map_put(XValue *map, XValue *key, XValue *value) {
-    if (!map || map->tag != X_MAP)
+    if (!map || map->tag != X_MAP || !key || !value)
         return;
     struct XMap *m = map->u.map;
-    for (long long i = 0; i < m->len; i++) {
-        if (x_value_eq(m->entries[i].key, key)) {
-            m->entries[i].val = value;
+    if (!m->slots)
+        x_map_rehash(m, 16);
+
+    /* Copy before any realloc: key/value may point into this map's entries. */
+    XValue key_copy = *key;
+    XValue val_copy = *value;
+    unsigned long long h = x_value_hash(&key_copy);
+    long long mask = m->slot_cap - 1;
+    long long idx = (long long)(h & (unsigned long long)mask);
+    while (m->slots[idx]) {
+        long long ei = m->slots[idx] - 1;
+        if (m->entries[ei].hash == h &&
+            x_value_eq(&m->entries[ei].key, &key_copy)) {
+            m->entries[ei].val = val_copy;
             return;
         }
+        idx = (idx + 1) & mask;
     }
+
     if (m->len == m->cap) {
-        m->cap = m->cap ? m->cap * 2 : 4;
+        m->cap = m->cap ? m->cap * 2 : 8;
         m->entries = (struct XMapEntry *)realloc(
             m->entries, (size_t)m->cap * sizeof(struct XMapEntry));
         if (!m->entries) {
@@ -216,18 +678,32 @@ void x_map_put(XValue *map, XValue *key, XValue *value) {
             abort();
         }
     }
-    m->entries[m->len].key = key;
-    m->entries[m->len].val = value;
+    m->entries[m->len].key = key_copy;
+    m->entries[m->len].val = val_copy;
+    m->entries[m->len].hash = h;
+    m->slots[idx] = m->len + 1;
     m->len++;
+
+    /* Keep the load factor below 0.7 to bound probe lengths. */
+    if (m->len * 10 >= m->slot_cap * 7)
+        x_map_rehash(m, m->slot_cap * 2);
 }
 
 XValue *x_map_get(XValue *map, XValue *key) {
-    if (!map || map->tag != X_MAP)
+    if (!map || map->tag != X_MAP || !key)
         return x_from_int(0);
     struct XMap *m = map->u.map;
-    for (long long i = 0; i < m->len; i++) {
-        if (x_value_eq(m->entries[i].key, key))
-            return m->entries[i].val;
+    if (!m->slots)
+        return x_from_int(0);
+
+    unsigned long long h = x_value_hash(key);
+    long long mask = m->slot_cap - 1;
+    long long idx = (long long)(h & (unsigned long long)mask);
+    while (m->slots[idx]) {
+        long long ei = m->slots[idx] - 1;
+        if (m->entries[ei].hash == h && x_value_eq(&m->entries[ei].key, key))
+            return x_copy(&m->entries[ei].val);
+        idx = (idx + 1) & mask;
     }
     return x_from_int(0);
 }
@@ -262,7 +738,26 @@ double x_as_double(XValue *v) {
 long long x_as_bool(XValue *v) {
     if (!v)
         return 0;
-    return v->u.i ? 1 : 0;
+    switch (v->tag) {
+    case X_INT:
+    case X_BOOL:
+    case X_CHAR:
+        return v->u.i ? 1 : 0;
+    case X_DOUBLE:
+        return v->u.d != 0.0 ? 1 : 0;
+    case X_STR:
+        return (v->u.s && v->u.s[0]) ? 1 : 0;
+    case X_PTR:
+        return v->u.p ? 1 : 0;
+    case X_LIST:
+        return v->u.list ? 1 : 0;
+    case X_MAP:
+        return v->u.map ? 1 : 0;
+    case X_UNIT:
+        return 0;
+    default:
+        return 0;
+    }
 }
 
 char *x_as_str(XValue *v) {
@@ -293,7 +788,13 @@ struct XBuf {
 static void buf_init(struct XBuf *b) {
     b->cap = 32;
     b->len = 0;
-    b->data = (char *)x_xalloc(b->cap);
+    /* Formatting buffers grow with realloc and may be freed by callers, so
+     * they cannot live in the bump arena. */
+    b->data = (char *)malloc(b->cap);
+    if (!b->data) {
+        fprintf(stderr, "xrt: out of memory\n");
+        abort();
+    }
     b->data[0] = '\0';
 }
 
@@ -318,21 +819,25 @@ static void buf_puts(struct XBuf *b, const char *s) {
 }
 
 /* Format a double the way the interpreter does. */
-static void fmt_double(struct XBuf *b, double d) {
-    char tmp[64];
+static void fmt_double_to(char *tmp, size_t cap, double d) {
     double t = d < 0 ? -d : d;
-    /* integer-valued (and finite) -> one decimal place */
-    if (t == (double)(long long)t && t < 1e18) {
-        snprintf(tmp, sizeof(tmp), "%.1f", d);
-        buf_puts(b, tmp);
+    /* integer-valued (and finite) -> one decimal place.  Check finiteness
+     * before the cast: converting NaN/Inf to long long is undefined. */
+    if (t == t && t < 1e18 && t == (double)(long long)t) {
+        snprintf(tmp, cap, "%.1f", d);
         return;
     }
     /* otherwise: shortest representation that round-trips */
     for (int prec = 1; prec <= 17; prec++) {
-        snprintf(tmp, sizeof(tmp), "%.*g", prec, d);
+        snprintf(tmp, cap, "%.*g", prec, d);
         if (strtod(tmp, NULL) == d)
             break;
     }
+}
+
+static void fmt_double(struct XBuf *b, double d) {
+    char tmp[64];
+    fmt_double_to(tmp, sizeof(tmp), d);
     buf_puts(b, tmp);
 }
 
@@ -391,7 +896,8 @@ static void fmt_into(struct XBuf *b, XValue *v) {
         for (long long i = 0; i < l->len; i++) {
             if (i)
                 buf_puts(b, ", ");
-            fmt_into(b, l->items[i]);
+            XValue elem = x_slot_value(l, i);
+            fmt_into(b, &elem);
         }
         buf_puts(b, "]");
         break;
@@ -402,9 +908,9 @@ static void fmt_into(struct XBuf *b, XValue *v) {
         for (long long i = 0; i < m->len; i++) {
             if (i)
                 buf_puts(b, ", ");
-            fmt_into(b, m->entries[i].key);
+            fmt_into(b, &m->entries[i].key);
             buf_puts(b, ": ");
-            fmt_into(b, m->entries[i].val);
+            fmt_into(b, &m->entries[i].val);
         }
         buf_puts(b, "}");
         break;
@@ -440,22 +946,244 @@ char *x_str_concat(const char *a, const char *b) {
     return out;
 }
 
+/* ------------------------------------------------------ string builder */
+
+typedef struct XStrBuilder {
+    char *data;
+    size_t len;
+    size_t cap;
+} XStrBuilder;
+
+/* Builder data lives in the arena: growth allocates a larger block and
+ * copies, abandoning the old one (cheaper than realloc for small strings). */
+static void x_sb_reserve(XStrBuilder *b, size_t extra) {
+    if (b->len + extra + 1 <= b->cap)
+        return;
+    size_t cap = b->cap ? b->cap : 8;
+    while (b->len + extra + 1 > cap)
+        cap *= 2;
+    char *data = (char *)x_xalloc(cap);
+    if (b->len)
+        memcpy(data, b->data, b->len);
+    data[b->len] = '\0';
+    b->data = data;
+    b->cap = cap;
+}
+
+void *x_sb_new(void) {
+    /* Keep the struct and its initial buffer in one arena block. */
+    XStrBuilder *b = (XStrBuilder *)x_xalloc(sizeof(XStrBuilder) + 8);
+    b->data = (char *)(b + 1);
+    b->cap = 8;
+    b->len = 0;
+    b->data[0] = '\0';
+    return b;
+}
+
+void *x_sb_from(const char *s) {
+    if (!s)
+        s = "";
+    size_t n = strlen(s);
+    XStrBuilder *b = (XStrBuilder *)x_xalloc(sizeof(XStrBuilder) + n + 8);
+    b->data = (char *)(b + 1);
+    b->cap = n + 8;
+    b->len = n;
+    memcpy(b->data, s, n + 1);
+    return b;
+}
+
+void x_sb_append(void *handle, const char *s) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return;
+    if (!s)
+        return;
+    /* One-character appends dominate per-character string building.  Check
+     * for that case before strlen so the common path has no call and no
+     * second pass over the bytes. */
+    char c0 = s[0];
+    if (c0 == '\0')
+        return;
+    if (s[1] == '\0') {
+        if (b->len + 2 > b->cap)
+            x_sb_reserve(b, 1);
+        b->data[b->len++] = c0;
+        b->data[b->len] = '\0';
+        return;
+    }
+    size_t n = strlen(s);
+    x_sb_reserve(b, n);
+    memcpy(b->data + b->len, s, n);
+    b->len += n;
+    b->data[b->len] = '\0';
+}
+
+char *x_sb_finish(void *handle) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return (char *)"";
+    return b->data;
+}
+
+void x_sb_reset(void *handle) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return;
+    b->len = 0;
+    b->data[0] = '\0';
+}
+
+long long x_sb_len(void *handle) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return 0;
+    return (long long)b->len;
+}
+
+char *x_sb_snapshot(void *handle) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return (char *)"";
+    char *out = (char *)x_xalloc(b->len + 1);
+    memcpy(out, b->data, b->len + 1);
+    return out;
+}
+
+void x_sb_set(void *handle, const char *s) {
+    XStrBuilder *b = (XStrBuilder *)handle;
+    if (!b)
+        return;
+    if (!s)
+        s = "";
+    size_t n = strlen(s);
+    if (n + 1 > b->cap) {
+        size_t cap = n + 8;
+        char *data = (char *)x_xalloc(cap);
+        b->data = data;
+        b->cap = cap;
+    }
+    memcpy(b->data, s, n + 1);
+    b->len = n;
+}
+
+/* ------------------------------------------------------------ substrings */
+
+/* Adopt a raw C `char *` as an X string without boxing.  X strings are
+ * NUL-terminated `char *`, so this is an identity conversion for FFI shims
+ * that already hold a character pointer (e.g. getline's buffer). */
+char *x_ptr_to_str(void *p) { return (char *)p; }
+
+char *x_substring(const char *s, long long start, long long end) {    if (!s)
+        s = "";
+    size_t len = strlen(s);
+    if (start < 0 || end < 0 || start > end ||
+        (size_t)start > len || (size_t)end > len) {
+        return (char *)"";
+    }
+    size_t n = (size_t)(end - start);
+    char *out = (char *)x_xalloc(n + 1);
+    memcpy(out, s + start, n);
+    out[n] = '\0';
+    return out;
+}
+
+long long x_string_hash(const char *s) {
+    unsigned long long h = 1469598103934665603ULL;
+    if (s) {
+        while (*s) {
+            h ^= (unsigned long long)(unsigned char)*s++;
+            h *= 1099511628211ULL;
+        }
+    }
+    return (long long)h;
+}
+
 /* ------------------------------------------------------------- printing */
 
+/* Buffer stdout explicitly: workloads that print line by line otherwise pay
+ * a stdio lock + flush per call.  The buffer is process-lifetime, and stdio
+ * preserves ordering with any other writes to stdout. */
+static int x_stdout_buffered = 0;
+
+static void x_ensure_stdout_buffer(void) {
+    if (!x_stdout_buffered) {
+        static char x_stdout_buf[1 << 20];
+        setvbuf(stdout, x_stdout_buf, _IOFBF, sizeof(x_stdout_buf));
+        x_stdout_buffered = 1;
+    }
+}
+
+/* Write one value directly; scalars and strings avoid the formatting
+ * buffer (and its allocation) entirely. */
+static void x_write_value(XValue *v) {
+    if (!v) {
+        fputs("null", stdout);
+        return;
+    }
+    char tmp[64];
+    switch (v->tag) {
+    case X_INT:
+        snprintf(tmp, sizeof(tmp), "%lld", v->u.i);
+        fputs(tmp, stdout);
+        return;
+    case X_DOUBLE:
+        fmt_double_to(tmp, sizeof(tmp), v->u.d);
+        fputs(tmp, stdout);
+        return;
+    case X_BOOL:
+        fputs(v->u.i ? "true" : "false", stdout);
+        return;
+    case X_CHAR: {
+        unsigned long c = (unsigned long)v->u.i;
+        char enc[5];
+        int n = 0;
+        if (c < 0x80) {
+            enc[n++] = (char)c;
+        } else if (c < 0x800) {
+            enc[n++] = (char)(0xC0 | (c >> 6));
+            enc[n++] = (char)(0x80 | (c & 0x3F));
+        } else if (c < 0x10000) {
+            enc[n++] = (char)(0xE0 | (c >> 12));
+            enc[n++] = (char)(0x80 | ((c >> 6) & 0x3F));
+            enc[n++] = (char)(0x80 | (c & 0x3F));
+        } else {
+            enc[n++] = (char)(0xF0 | (c >> 18));
+            enc[n++] = (char)(0x80 | ((c >> 12) & 0x3F));
+            enc[n++] = (char)(0x80 | ((c >> 6) & 0x3F));
+            enc[n++] = (char)(0x80 | (c & 0x3F));
+        }
+        fwrite(enc, 1, (size_t)n, stdout);
+        return;
+    }
+    case X_STR:
+        fputs(v->u.s ? v->u.s : "", stdout);
+        return;
+    default: {
+        struct XBuf b;
+        buf_init(&b);
+        fmt_into(&b, v);
+        fwrite(b.data, 1, b.len, stdout);
+        free(b.data);
+        return;
+    }
+    }
+}
+
 void x_print(XValue *v) {
-    char *s = x_fmt_value(v);
-    fputs(s, stdout);
+    x_ensure_stdout_buffer();
+    x_write_value(v);
     fputc('\n', stdout);
-    free(s);
 }
 
 void x_print_inline(XValue *v) {
-    char *s = x_fmt_value(v);
-    fputs(s, stdout);
-    free(s);
+    x_ensure_stdout_buffer();
+    x_write_value(v);
 }
 
-void x_print_newline(void) { fputc('\n', stdout); }
+void x_print_newline(void) {
+    x_ensure_stdout_buffer();
+    fputc('\n', stdout);
+}
 
 /* ------------------------------------------- pi digits (Rabinowitz–Wagon) */
 
@@ -502,104 +1230,153 @@ char *compute_pi_digits(long long n) {
             nines = 0;
         }
     }
-    free(a);
-
+    /* `a` and `buf` live in the arena (never freed by design). */
     char *out = (char *)x_xalloc((size_t)n + 1);
     /* Skip leading 0; take next n digits (starting with 3). */
     memcpy(out, buf + 1, (size_t)n);
     out[n] = '\0';
-    free(buf);
     return out;
 }
 
-/* ----------------------------------------------------------- simple regex */
+/* ------------------------------------------------------- compiled regex */
+/*
+ * Historical pattern syntax: literal bytes and `[...]` classes, with
+ * alternatives separated by `|`.  Semantics (locked, shared with the
+ * interpreter and the C reference):
+ *   - the pattern is split on every top-level `|`;
+ *   - each alternative is a fixed-length sequence matched left to right,
+ *     non-overlapping within that alternative;
+ *   - regex_match_count sums the per-alternative counts;
+ *   - regex_replace_all tries alternatives in order at each position.
+ *
+ * Each call compiles the pattern once into item arrays (classes become
+ * 256-bit bitmaps) plus a first-byte filter.  Counting uses memchr for a
+ * literal first byte, and replacement copies unmatched runs in bulk instead
+ * of appending one character at a time.
+ */
 
-static size_t x_pattern_len(const char *pat) {
-    size_t len = 0;
-    for (const char *p = pat; *p;) {
-        if (*p == '[') {
-            while (*p && *p != ']')
-                p++;
-            if (*p == ']')
-                p++;
-            len++;
-        } else {
-            p++;
-            len++;
-        }
-    }
-    return len;
-}
+#define XRE_MAX_ITEMS 64
+#define XRE_MAX_ALTS 64
 
-static int x_match_at(const char *text, size_t start, const char *pat) {
-    size_t ti = start;
-    const char *p = pat;
-    size_t tlen = strlen(text);
-    while (*p) {
-        if (ti >= tlen)
-            return 0;
+typedef struct {
+    unsigned char is_class;
+    unsigned char ch;
+    unsigned char bits[32];
+} XReItem;
+
+typedef struct {
+    XReItem items[XRE_MAX_ITEMS];
+    int n;
+    unsigned char first[256];
+} XReAlt;
+
+typedef struct {
+    XReAlt alts[XRE_MAX_ALTS];
+    int n;
+} XReCompiled;
+
+static void xre_parse_alt(const char *p, const char *end, XReAlt *alt) {
+    int n = 0;
+    memset(alt->first, 0, sizeof(alt->first));
+    while (p < end && n < XRE_MAX_ITEMS) {
+        XReItem *it = &alt->items[n];
+        memset(it, 0, sizeof(*it));
         if (*p == '[') {
+            it->is_class = 1;
             p++;
-            int matched = 0;
-            while (*p && *p != ']') {
-                if (text[ti] == *p)
-                    matched = 1;
+            while (p < end && *p != ']') {
+                unsigned char c = (unsigned char)*p;
+                it->bits[c >> 3] |= (unsigned char)(1u << (c & 7));
                 p++;
             }
-            if (!matched)
-                return 0;
-            if (*p == ']')
+            if (p < end && *p == ']')
                 p++;
-            ti++;
         } else {
-            if (text[ti] != *p)
-                return 0;
-            ti++;
+            it->ch = (unsigned char)*p++;
+        }
+        n++;
+    }
+    alt->n = n;
+    if (n > 0) {
+        const XReItem *f = &alt->items[0];
+        for (int c = 0; c < 256; c++) {
+            if (f->is_class)
+                alt->first[c] = (unsigned char)((f->bits[c >> 3] >> (c & 7)) & 1);
+            else
+                alt->first[c] = (unsigned char)((unsigned char)c == f->ch);
+        }
+    }
+}
+
+static void xre_compile(const char *pattern, XReCompiled *re) {
+    re->n = 0;
+    const char *p = pattern;
+    while (*p && re->n < XRE_MAX_ALTS) {
+        while (*p == '|')
             p++;
+        if (!*p)
+            break;
+        const char *start = p;
+        while (*p && *p != '|')
+            p++;
+        if (p > start) {
+            xre_parse_alt(start, p, &re->alts[re->n]);
+            re->n++;
+        }
+    }
+}
+
+static int xre_match_at(const char *text, size_t tlen, size_t pos,
+                        const XReAlt *alt) {
+    int n = alt->n;
+    if (n == 0 || pos + (size_t)n > tlen)
+        return 0;
+    const char *t = text + pos;
+    for (int i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)t[i];
+        const XReItem *it = &alt->items[i];
+        if (it->is_class) {
+            if (!((it->bits[c >> 3] >> (c & 7)) & 1))
+                return 0;
+        } else if (c != it->ch) {
+            return 0;
         }
     }
     return 1;
 }
 
-static long long x_regex_count_one(const char *text, const char *pattern) {
-    if (strchr(pattern, '|')) {
-        char *dup = strdup(pattern);
-        if (!dup)
-            return 0;
-        long long total = 0;
-        char *save = NULL;
-        for (char *tok = strtok_r(dup, "|", &save); tok;
-             tok = strtok_r(NULL, "|", &save)) {
-            total += x_regex_count_one(text, tok);
-        }
-        free(dup);
-        return total;
-    }
-    if (strchr(pattern, '[')) {
-        size_t tlen = strlen(text);
-        size_t plen = x_pattern_len(pattern);
-        if (plen == 0)
-            return 0;
-        long long count = 0;
-        size_t i = 0;
-        while (i + plen <= tlen) {
-            if (x_match_at(text, i, pattern)) {
+static long long xre_count_alt(const char *text, size_t tlen,
+                               const XReAlt *alt) {
+    int n = alt->n;
+    if (n == 0 || tlen < (size_t)n)
+        return 0;
+    size_t last = tlen - (size_t)n; /* last start position with a full match */
+    long long count = 0;
+    size_t i = 0;
+    if (!alt->items[0].is_class) {
+        unsigned char c0 = alt->items[0].ch;
+        while (i <= last) {
+            const char *hit = (const char *)memchr(text + i, c0, last - i + 1);
+            if (!hit)
+                break;
+            size_t pos = (size_t)(hit - text);
+            if (xre_match_at(text, tlen, pos, alt)) {
                 count++;
-                i += plen;
+                i = pos + (size_t)n;
+            } else {
+                i = pos + 1;
+            }
+        }
+    } else {
+        while (i <= last) {
+            if (alt->first[(unsigned char)text[i]] &&
+                xre_match_at(text, tlen, i, alt)) {
+                count++;
+                i += (size_t)n;
             } else {
                 i++;
             }
         }
-        return count;
-    }
-    long long count = 0;
-    size_t plen = strlen(pattern);
-    if (plen == 0)
-        return 0;
-    const char *s = text;
-    while ((s = strstr(s, pattern)) != NULL) {
-        count++;
-        s += plen;
     }
     return count;
 }
@@ -609,7 +1386,21 @@ long long regex_match_count(const char *text, const char *pattern) {
         text = "";
     if (!pattern)
         pattern = "";
-    return x_regex_count_one(text, pattern);
+    XReCompiled re;
+    xre_compile(pattern, &re);
+    size_t tlen = strlen(text);
+    long long total = 0;
+    for (int a = 0; a < re.n; a++)
+        total += xre_count_alt(text, tlen, &re.alts[a]);
+    return total;
+}
+
+/* Append `n` bytes to an XBuf (bulk copy; the buffer is NUL-terminated). */
+static void buf_append(struct XBuf *b, const char *src, size_t n) {
+    buf_reserve(b, n);
+    memcpy(b->data + b->len, src, n);
+    b->len += n;
+    b->data[b->len] = '\0';
 }
 
 char *regex_replace_all(const char *text, const char *pattern,
@@ -621,63 +1412,101 @@ char *regex_replace_all(const char *text, const char *pattern,
     if (!replacement)
         replacement = "";
 
+    XReCompiled re;
+    xre_compile(pattern, &re);
     size_t tlen = strlen(text);
+    size_t replen = strlen(replacement);
+
+    unsigned char can[256];
+    memset(can, 0, sizeof(can));
+    for (int a = 0; a < re.n; a++) {
+        if (re.alts[a].n == 0)
+            continue;
+        for (int c = 0; c < 256; c++)
+            can[c] |= re.alts[a].first[c];
+    }
+
     struct XBuf b;
     buf_init(&b);
+    buf_reserve(&b, tlen + 16);
 
-    if (strchr(pattern, '[') || strchr(pattern, '|')) {
-        char *dup = strdup(pattern);
-        char *alts[64];
-        int nalt = 0;
-        if (dup) {
-            char *save = NULL;
-            for (char *tok = strtok_r(dup, "|", &save); tok && nalt < 64;
-                 tok = strtok_r(NULL, "|", &save)) {
-                alts[nalt++] = tok;
-            }
-        }
-        size_t i = 0;
-        while (i < tlen) {
+    size_t i = 0;
+    while (i < tlen) {
+        unsigned char c = (unsigned char)text[i];
+        if (can[c]) {
             int matched = 0;
-            for (int a = 0; a < nalt; a++) {
-                size_t plen = x_pattern_len(alts[a]);
-                if (i + plen <= tlen && x_match_at(text, i, alts[a])) {
-                    buf_puts(&b, replacement);
-                    i += plen;
+            for (int a = 0; a < re.n; a++) {
+                const XReAlt *alt = &re.alts[a];
+                if (alt->n > 0 && alt->first[c] &&
+                    xre_match_at(text, tlen, i, alt)) {
+                    buf_append(&b, replacement, replen);
+                    i += (size_t)alt->n;
                     matched = 1;
                     break;
                 }
             }
-            if (!matched) {
-                char ch[2] = {text[i], '\0'};
-                buf_puts(&b, ch);
-                i++;
-            }
+            if (matched)
+                continue;
         }
-        free(dup);
-    } else {
-        size_t plen = strlen(pattern);
-        size_t i = 0;
-        if (plen == 0) {
-            buf_puts(&b, text);
-        } else {
-            while (i < tlen) {
-                if (i + plen <= tlen && memcmp(text + i, pattern, plen) == 0) {
-                    buf_puts(&b, replacement);
-                    i += plen;
-                } else {
-                    char ch[2] = {text[i], '\0'};
-                    buf_puts(&b, ch);
-                    i++;
-                }
-            }
-        }
+        /* Copy this byte plus a run of bytes no alternative can start with. */
+        size_t start = i;
+        do {
+            i++;
+        } while (i < tlen && !can[(unsigned char)text[i]]);
+        buf_append(&b, text + start, i - start);
     }
     return b.data;
 }
 
-/* x_getline implementation - wrapper around POSIX getline */
+/* Portable accessors for the C standard streams.
+ *
+ * On Windows the `stdin`/`stdout`/`stderr` names are macros expanding to
+ * __acrt_iob_func(...) rather than linkable data symbols, so generated code
+ * that declares `extern var stdin` cannot link there.  Generated Zig calls
+ * these accessors instead; xrt.c itself is compiled by the host C compiler,
+ * where the macros resolve correctly on every platform. */
+void *xrt_stdin(void) { return (void *)stdin; }
+void *xrt_stdout(void) { return (void *)stdout; }
+void *xrt_stderr(void) { return (void *)stderr; }
+
+/* x_getline implementation - wrapper around POSIX getline.
+ *
+ * Windows' C runtime has no getline(), so provide a portable fallback with
+ * the same contract: grow *lineptr as needed, include the trailing newline,
+ * and return -1 at EOF. */
 ssize_t x_getline(char **lineptr, size_t *n, FILE *stream) {
     if (!lineptr || !n || !stream) return -1;
+#if defined(_WIN32)
+    if (*lineptr == NULL || *n == 0) {
+        *n = 128;
+        /* Grown with realloc below, so this buffer is malloc-owned. */
+        *lineptr = (char *)malloc(*n);
+        if (!*lineptr) return -1;
+    }
+    size_t len = 0;
+    int c;
+    while ((c = fgetc(stream)) != EOF) {
+        if (len + 1 >= *n) {
+            size_t new_n = *n * 2;
+            char *p = (char *)realloc(*lineptr, new_n);
+            if (!p) return -1;
+            *lineptr = p;
+            *n = new_n;
+        }
+        (*lineptr)[len++] = (char)c;
+        if (c == '\n') break;
+    }
+    if (len == 0) return -1;
+    (*lineptr)[len] = '\0';
+    return (ssize_t)len;
+#else
     return getline(lineptr, n, stream);
+#endif
 }
+
+/* ----------------------------------------------------- Perceus ownership */
+/* Perceus analysis currently runs at the MIR level, but the runtime never
+ * frees values, so ownership hooks are no-ops. They must still exist: LIR
+ * emits calls to them for Dup/Drop instructions. */
+void x_perceus_retain(void *p) { (void)p; }
+void x_perceus_release(void *p) { (void)p; }

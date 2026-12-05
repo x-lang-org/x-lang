@@ -148,6 +148,14 @@ impl X86_64Encoder {
         ((scale_bits & 0x03) << 6) | ((index & 0x07) << 3) | (base & 0x07)
     }
 
+    /// 内存操作数基址为 rsp/r12 时，ModR/M 的 r/m=100 要求附加 SIB 字节。
+    /// SIB = scale=1、index=100（无索引）、base=100（rsp/r12）。
+    fn emit_base_sib(&mut self, base_num: u8) {
+        if base_num & 0x07 == 4 {
+            self.emit_byte(self.sib(1, 4, 4));
+        }
+    }
+
     /// 获取 x86-64 寄存器编号 (0-15)
     pub fn reg_number(reg: X86Register) -> (u8, bool) {
         let (num, needs_rex) = match reg {
@@ -227,6 +235,7 @@ impl X86_64Encoder {
         self.emit_prefixes();
         self.emit_byte(0x8B);
         self.emit_byte(self.modrm(2, dest_num & 0x07, base_num & 0x07));
+        self.emit_base_sib(base_num);
         self.emit_dword(disp as u32);
         let _ = (dest_rex, base_rex);
         self
@@ -240,7 +249,57 @@ impl X86_64Encoder {
         self.emit_prefixes();
         self.emit_byte(0x89);
         self.emit_byte(self.modrm(2, src_num & 0x07, base_num & 0x07));
+        self.emit_base_sib(base_num);
         self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOV r64, [base + index*8]：REX.W + 8B /r，SIB scale=8。
+    ///
+    /// 用于类型化列表的 8 字节元素读取。base 为 rbp/r13 时 mod=01 并用
+    /// disp8=0，避免 mod=00 下 r/m=101 的 RIP 相对语义。
+    pub fn mov_reg_mem_idx8(
+        &mut self,
+        dest: X86Register,
+        base: X86Register,
+        index: X86Register,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        let base_low = base_num & 0x07;
+        let mod_ = if base_low == 5 { 1 } else { 0 };
+        self.set_rex(true, dest_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x8B);
+        self.emit_byte(self.modrm(mod_, dest_num & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_low));
+        if mod_ == 1 {
+            self.emit_byte(0);
+        }
+        self
+    }
+
+    /// MOV [base + index*8], r64：REX.W + 89 /r，SIB scale=8。
+    pub fn mov_mem_idx8_reg(
+        &mut self,
+        base: X86Register,
+        index: X86Register,
+        src: X86Register,
+    ) -> &mut Self {
+        let (src_num, _) = Self::reg_number(src);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        let base_low = base_num & 0x07;
+        let mod_ = if base_low == 5 { 1 } else { 0 };
+        self.set_rex(true, src_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x89);
+        self.emit_byte(self.modrm(mod_, src_num & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_low));
+        if mod_ == 1 {
+            self.emit_byte(0);
+        }
         self
     }
 
@@ -350,6 +409,25 @@ impl X86_64Encoder {
         self
     }
 
+    /// 编码 CMP r64, imm32
+    ///
+    /// 操作码: REX.W + 83 /7 ib（imm8）或 81 /7 id（imm32）
+    pub fn cmp_reg_imm32(&mut self, dest: X86Register, imm: i64) -> &mut Self {
+        let (num, _) = Self::reg_number(dest);
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
+        if (-128..=127).contains(&imm) {
+            self.emit_byte(0x83);
+            self.emit_byte(self.modrm(3, 7, num & 0x07));
+            self.emit_byte(imm as u8);
+        } else {
+            self.emit_byte(0x81);
+            self.emit_byte(self.modrm(3, 7, num & 0x07));
+            self.emit_dword(imm as i32 as u32);
+        }
+        self
+    }
+
     /// 编码 TEST r64, r64
     ///
     /// 操作码: REX.W + 85 /r
@@ -412,6 +490,7 @@ impl X86_64Encoder {
         self.emit_prefixes();
         self.emit_byte(0x8D);
         self.emit_byte(self.modrm(2, dest_num & 0x07, base_num & 0x07));
+        self.emit_base_sib(base_num);
         self.emit_dword(disp as u32);
         self
     }
@@ -468,11 +547,10 @@ impl X86_64Encoder {
     ///
     /// 操作码: REX.W + FF /0
     pub fn inc_reg(&mut self, reg: X86Register) -> &mut Self {
-        let (num, needs_rex) = Self::reg_number(reg);
-        if needs_rex {
-            self.set_rex(false, false, false, num >= 8);
-            self.emit_prefixes();
-        }
+        let (num, _needs_rex) = Self::reg_number(reg);
+        // 始终使用 REX.W 保证 64 位运算（否则 inc eax 会清零高 32 位）。
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
         self.emit_byte(0xFF);
         self.emit_byte(self.modrm(3, 0, num & 0x07));
         self
@@ -482,11 +560,10 @@ impl X86_64Encoder {
     ///
     /// 操作码: REX.W + FF /1
     pub fn dec_reg(&mut self, reg: X86Register) -> &mut Self {
-        let (num, needs_rex) = Self::reg_number(reg);
-        if needs_rex {
-            self.set_rex(false, false, false, num >= 8);
-            self.emit_prefixes();
-        }
+        let (num, _needs_rex) = Self::reg_number(reg);
+        // 始终使用 REX.W 保证 64 位运算（否则 dec eax 会清零高 32 位）。
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
         self.emit_byte(0xFF);
         self.emit_byte(self.modrm(3, 1, num & 0x07));
         self
@@ -522,11 +599,10 @@ impl X86_64Encoder {
     ///
     /// 操作码: REX.W + F7 /7
     pub fn idiv_reg(&mut self, reg: X86Register) -> &mut Self {
-        let (num, needs_rex) = Self::reg_number(reg);
-        if needs_rex {
-            self.set_rex(false, false, false, num >= 8);
-            self.emit_prefixes();
-        }
+        let (num, _needs_rex) = Self::reg_number(reg);
+        // 始终使用 REX.W：idiv r/m32 只用 edx:eax，会截断 64 位被除数。
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
         self.emit_byte(0xF7);
         self.emit_byte(self.modrm(3, 7, num & 0x07));
         self
@@ -592,6 +668,53 @@ impl X86_64Encoder {
         self.emit_byte(self.modrm(3, 5, num & 0x07));
         self.emit_dword(imm as u32);
         self
+    }
+
+    /// AND/OR/XOR r64, imm32（`ext` 分别是 /4、/1、/6）。
+    fn logic_reg_imm32(&mut self, dest: X86Register, ext: u8, imm: i32) -> &mut Self {
+        let (num, _) = Self::reg_number(dest);
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x81);
+        self.emit_byte(self.modrm(3, ext, num & 0x07));
+        self.emit_dword(imm as u32);
+        self
+    }
+
+    /// AND r64, imm32
+    pub fn and_reg_imm32(&mut self, dest: X86Register, imm: i32) -> &mut Self {
+        self.logic_reg_imm32(dest, 4, imm)
+    }
+
+    /// OR r64, imm32
+    pub fn or_reg_imm32(&mut self, dest: X86Register, imm: i32) -> &mut Self {
+        self.logic_reg_imm32(dest, 1, imm)
+    }
+
+    /// XOR r64, imm32
+    pub fn xor_reg_imm32(&mut self, dest: X86Register, imm: i32) -> &mut Self {
+        self.logic_reg_imm32(dest, 6, imm)
+    }
+
+    /// SHR/SAR r64, imm8（`ext` 分别是 /5、/7）。
+    fn shift_reg_imm8(&mut self, dest: X86Register, ext: u8, imm: u8) -> &mut Self {
+        let (num, _) = Self::reg_number(dest);
+        self.set_rex(true, false, false, num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0xC1);
+        self.emit_byte(self.modrm(3, ext, num & 0x07));
+        self.emit_byte(imm);
+        self
+    }
+
+    /// SHR r64, imm8
+    pub fn shr_reg_imm8(&mut self, dest: X86Register, imm: u8) -> &mut Self {
+        self.shift_reg_imm8(dest, 5, imm)
+    }
+
+    /// SAR r64, imm8
+    pub fn sar_reg_imm8(&mut self, dest: X86Register, imm: u8) -> &mut Self {
+        self.shift_reg_imm8(dest, 7, imm)
     }
 
     /// AND r64, r64
@@ -796,6 +919,7 @@ impl X86_64Encoder {
         self.emit_byte(0x0F);
         self.emit_byte(0x10);
         self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
         self.emit_dword(disp as u32);
         self
     }
@@ -810,6 +934,7 @@ impl X86_64Encoder {
         self.emit_byte(0x0F);
         self.emit_byte(0x11);
         self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
         self.emit_dword(disp as u32);
         self
     }
@@ -823,6 +948,37 @@ impl X86_64Encoder {
         self.emit_byte(0x0F);
         self.emit_byte(0xB6);
         self.emit_byte(self.modrm(0, dest_num & 0x07, base_num & 0x07));
+        self
+    }
+
+    /// MOVZX r64, byte [base + disp] : 0F B6 /r
+    ///
+    /// disp=0 时用 mod=00（base 为 rbp/r13 时退化为 mod=01 disp8=0）。
+    pub fn movzx_r64_m8_disp(
+        &mut self,
+        dest: X86Register,
+        base: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (base_num, _) = Self::reg_number(base);
+        let base_low = base_num & 0x07;
+        let (mod_, disp_bytes): (u8, Vec<u8>) = if disp == 0 && base_low != 5 {
+            (0, Vec::new())
+        } else if (-128..=127).contains(&disp) {
+            (1, vec![disp as u8])
+        } else {
+            (2, disp.to_le_bytes().to_vec())
+        };
+        self.set_rex(true, dest_num >= 8, false, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0xB6);
+        self.emit_byte(self.modrm(mod_, dest_num & 0x07, base_low));
+        self.emit_base_sib(base_num);
+        for b in disp_bytes {
+            self.emit_byte(b);
+        }
         self
     }
 
@@ -1080,6 +1236,65 @@ mod tests {
     }
 
     #[test]
+    fn test_inc_dec_idiv_are_64_bit() {
+        // 低寄存器编号没有 REX.B，也必须带 REX.W，否则 inc/dec/idiv 会按
+        // 32 位操作数编码并截断高 32 位（指针递增会直接崩）。
+        let cases: Vec<(Vec<u8>, &[u8])> = vec![
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.inc_reg(X86Register::Rax);
+                    e.result().to_vec()
+                },
+                &[0x48, 0xFF, 0xC0],
+            ),
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.inc_reg(X86Register::R11);
+                    e.result().to_vec()
+                },
+                &[0x49, 0xFF, 0xC3],
+            ),
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.dec_reg(X86Register::Rcx);
+                    e.result().to_vec()
+                },
+                &[0x48, 0xFF, 0xC9],
+            ),
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.dec_reg(X86Register::R8);
+                    e.result().to_vec()
+                },
+                &[0x49, 0xFF, 0xC8],
+            ),
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.idiv_reg(X86Register::Rcx);
+                    e.result().to_vec()
+                },
+                &[0x48, 0xF7, 0xF9],
+            ),
+            (
+                {
+                    let mut e = X86_64Encoder::new();
+                    e.idiv_reg(X86Register::R9);
+                    e.result().to_vec()
+                },
+                &[0x49, 0xF7, 0xF9],
+            ),
+        ];
+        for (encoded, expected) in cases {
+            assert_eq!(&encoded[..], expected, "encoded {encoded:02X?}");
+        }
+    }
+
+    #[test]
     fn test_mov_reg_reg() {
         let mut encoder = X86_64Encoder::new();
         encoder.mov_reg_reg(X86Register::Rax, X86Register::Rbx);
@@ -1087,6 +1302,41 @@ mod tests {
 
         assert_eq!(result[0], 0x48); // REX.W
         assert_eq!(result[1], 0x89); // MOV opcode
+    }
+
+    #[test]
+    fn test_rsp_base_memory_operand_emits_sib() {
+        let mut encoder = X86_64Encoder::new();
+        encoder.mov_mem_reg(X86Register::Rsp, 16, X86Register::Rax);
+        // REX.W 89 /r [SIB] disp32：modrm=10 000 100，SIB=00 100 100
+        assert_eq!(
+            encoder.result(),
+            &[0x48, 0x89, 0x84, 0x24, 0x10, 0x00, 0x00, 0x00]
+        );
+
+        let mut encoder = X86_64Encoder::new();
+        encoder.mov_reg_mem(X86Register::Rax, X86Register::R12, 8);
+        // r12 同样需要 SIB；REX.B 由基址寄存器编号置位
+        assert_eq!(
+            encoder.result(),
+            &[0x49, 0x8B, 0x84, 0x24, 0x08, 0x00, 0x00, 0x00]
+        );
+
+        let mut encoder = X86_64Encoder::new();
+        encoder.movsd_mem_xmm(X86Register::Rsp, 16, 0);
+        // F2 0F 11 /r [SIB] disp32：modrm=10 000 100，SIB=00 100 100
+        assert_eq!(
+            encoder.result(),
+            &[0xF2, 0x0F, 0x11, 0x84, 0x24, 0x10, 0x00, 0x00, 0x00]
+        );
+
+        let mut encoder = X86_64Encoder::new();
+        encoder.movsd_xmm_mem(1, X86Register::R12, 8);
+        // F2 REX.B 0F 10 /r [SIB] disp32
+        assert_eq!(
+            encoder.result(),
+            &[0xF2, 0x41, 0x0F, 0x10, 0x8C, 0x24, 0x08, 0x00, 0x00, 0x00]
+        );
     }
 
     #[test]

@@ -210,6 +210,17 @@ impl NativeBackend {
         let arch = self.config.arch;
         let os = self.config.os;
 
+        // x86_64 已实现 Microsoft x64 调用约定（RCX/RDX/R8/R9 传参、32 字节
+        // shadow space、位置化的 XMM 传参）。AArch64-Windows 仍使用不同的
+        // 调用约定与栈帧规则，明确拒绝而不是产出会崩溃的二进制。
+        if os == TargetOS::Windows && arch != TargetArch::X86_64 {
+            return Err(NativeError::Unimplemented(
+                "Native 后端仅实现 x86_64 的 Windows 调用约定；\
+                 请改用 `--target zig` 生成该平台可执行文件"
+                    .to_string(),
+            ));
+        }
+
         // ---- 按架构选择机器码生成器 ----
         let object = match arch {
             TargetArch::X86_64 => machine::x86_64::MachineCodeGen::new(os).generate(lir)?,
@@ -338,6 +349,49 @@ mod tests {
         let config = NativeBackendConfig {
             arch: TargetArch::Wasm32,
             os: TargetOS::Linux,
+            format: OutputFormat::ObjectFile,
+            ..Default::default()
+        };
+        let mut backend = NativeBackend::new(config);
+        assert!(backend.generate_from_lir(&program).is_err());
+    }
+
+    #[test]
+    fn test_windows_x86_64_emits_coff_object() {
+        let mut program = lir::Program::new();
+        let mut func = lir::Function::new("main", Type::Int);
+        func.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(42))));
+        program.add(lir::Declaration::Function(func));
+
+        let config = NativeBackendConfig {
+            arch: TargetArch::X86_64,
+            os: TargetOS::Windows,
+            format: OutputFormat::ObjectFile,
+            ..Default::default()
+        };
+        let mut backend = NativeBackend::new(config);
+        let out = backend.generate_from_lir(&program).unwrap();
+        let obj = &out.files[0].content;
+        // COFF 头：IMAGE_FILE_MACHINE_AMD64 = 0x8664，四个 section
+        assert_eq!(u16::from_le_bytes([obj[0], obj[1]]), 0x8664);
+        assert_eq!(u16::from_le_bytes([obj[2], obj[3]]), 4);
+        assert_eq!(out.files[0].path.extension().unwrap(), "obj");
+    }
+
+    #[test]
+    fn test_windows_aarch64_is_rejected() {
+        let mut program = lir::Program::new();
+        let mut func = lir::Function::new("main", Type::Int);
+        func.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(lir::Declaration::Function(func));
+
+        let config = NativeBackendConfig {
+            arch: TargetArch::AArch64,
+            os: TargetOS::Windows,
             format: OutputFormat::ObjectFile,
             ..Default::default()
         };

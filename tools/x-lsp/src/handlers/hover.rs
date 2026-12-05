@@ -73,25 +73,25 @@ fn get_hover_info(doc: &crate::state::Document, offset: usize) -> Option<Hover> 
                     });
                 }
             }
-            x_parser::ast::Declaration::Variable(var) => {
-                if offset >= var.span.start && offset <= var.span.end {
-                    let mut type_str = String::new();
-                    if var.is_mutable {
-                        type_str.push_str("mut ");
-                    }
-                    type_str.push_str("let ");
-                    type_str.push_str(var.simple_name().unwrap_or("<pattern>"));
-
-                    if let Some(ty) = &var.type_annot {
-                        type_str.push_str(": ");
-                        type_str.push_str(&ty.to_string());
-                    }
-
-                    return Some(Hover {
-                        contents: HoverContents::Scalar(MarkedString::String(type_str)),
-                        range: None,
-                    });
+            x_parser::ast::Declaration::Variable(var)
+                if offset >= var.span.start && offset <= var.span.end =>
+            {
+                let mut type_str = String::new();
+                if var.is_mutable {
+                    type_str.push_str("mut ");
                 }
+                type_str.push_str("let ");
+                type_str.push_str(var.simple_name().unwrap_or("<pattern>"));
+
+                if let Some(ty) = &var.type_annot {
+                    type_str.push_str(": ");
+                    type_str.push_str(&ty.to_string());
+                }
+
+                return Some(Hover {
+                    contents: HoverContents::Scalar(MarkedString::String(type_str)),
+                    range: None,
+                });
             }
             _ => {}
         }

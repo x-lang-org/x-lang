@@ -510,7 +510,7 @@ impl RiscV64CodeGen {
         let mut off = 0usize;
         for f in fields {
             let align = self.type_size(&f.type_).max(1);
-            if off % align != 0 {
+            if !off.is_multiple_of(align) {
                 off += align - (off % align);
             }
             self.field_offsets
@@ -1196,9 +1196,9 @@ impl RiscV64CodeGen {
         }
         let mut ngrn = 0usize;
         let mut nsrn = 0usize;
-        for i in 0..n {
+        for &is_float in &floats[..n] {
             self.pop(T1); // t1 = arg i 位
-            if floats[i] {
+            if is_float {
                 self.emit_fmv_d_x(FARG_REGS[nsrn], T1);
                 nsrn += 1;
             } else {
@@ -1246,8 +1246,8 @@ impl RiscV64CodeGen {
         }
         let total = lead + args.len();
         let nreg = total.min(ARG_REGS.len());
-        for i in 0..nreg {
-            self.pop(ARG_REGS[i]);
+        for &reg in ARG_REGS.iter().take(nreg) {
+            self.pop(reg);
         }
         self.emit_call(callee);
         Ok(())
@@ -1533,7 +1533,7 @@ mod tests {
         program.add(lir::Declaration::Function(func));
         let obj = gen(&program);
         assert!(!obj.text.is_empty());
-        assert!(obj.text.len() % 4 == 0); // 定长 32 位指令
+        assert!(obj.text.len().is_multiple_of(4)); // 定长 32 位指令
         assert!(obj.symbols.iter().any(|s| s.name == "main" && s.is_func));
     }
 

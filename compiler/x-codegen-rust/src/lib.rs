@@ -80,7 +80,8 @@ pub struct RustBackend {
     /// `x_as_ptr(...)` results to the target pointer type at assignment.
     var_rust_types: std::collections::HashMap<String, String>,
     /// Struct name -> field name -> Rust type (for String field clones).
-    struct_field_types: std::collections::HashMap<String, std::collections::HashMap<String, String>>,
+    struct_field_types:
+        std::collections::HashMap<String, std::collections::HashMap<String, String>>,
     /// Name of the function currently being generated (main returns ()).
     current_fn: String,
 }
@@ -167,7 +168,8 @@ impl RustBackend {
     fn expr_is_float(&self, e: &x_lir::Expression) -> bool {
         use x_lir::Expression;
         match e {
-            Expression::Literal(x_lir::Literal::Float(_)) | Expression::Literal(x_lir::Literal::Double(_)) => true,
+            Expression::Literal(x_lir::Literal::Float(_))
+            | Expression::Literal(x_lir::Literal::Double(_)) => true,
             Expression::Variable(n) => self
                 .var_rust_types
                 .get(n)
@@ -179,9 +181,14 @@ impl RustBackend {
                 Expression::Variable(n) if matches!(n.as_str(), "x_as_double" | "sqrt" | "floor" | "ceil" | "fabs" | "pow")
             ),
             Expression::Unary(x_lir::UnaryOp::Minus, inner) => self.expr_is_float(inner),
-            Expression::Binary(x_lir::BinaryOp::Add | x_lir::BinaryOp::Subtract | x_lir::BinaryOp::Multiply | x_lir::BinaryOp::Divide, l, r) => {
-                self.expr_is_float(l) || self.expr_is_float(r)
-            }
+            Expression::Binary(
+                x_lir::BinaryOp::Add
+                | x_lir::BinaryOp::Subtract
+                | x_lir::BinaryOp::Multiply
+                | x_lir::BinaryOp::Divide,
+                l,
+                r,
+            ) => self.expr_is_float(l) || self.expr_is_float(r),
             _ => false,
         }
     }
@@ -544,7 +551,9 @@ cc = "1.0"
         self.indent();
         self.line("let src: &String = if !s.is_empty() { s } else { unsafe { &__X_LINE } };")?;
         self.line("let bytes = src.as_bytes();")?;
-        self.line("if i >= 0 && (i as usize) < bytes.len() { bytes[i as usize] as i64 } else { 0 }")?;
+        self.line(
+            "if i >= 0 && (i as usize) < bytes.len() { bytes[i as usize] as i64 } else { 0 }",
+        )?;
         self.dedent();
         self.line("}")?;
         // Opaque handle type for the boxed runtime value `XValue` from xrt.c.
@@ -684,7 +693,11 @@ cc = "1.0"
                 // A deferred String temp whose first value is null (raw buffer)
                 // must still be a String, not an inferred raw pointer.
                 let rhs = if rhs == "std::ptr::null_mut()"
-                    && self.var_rust_types.get(&name).map(|t| t == "String").unwrap_or(false)
+                    && self
+                        .var_rust_types
+                        .get(&name)
+                        .map(|t| t == "String")
+                        .unwrap_or(false)
                 {
                     "String::new()".to_string()
                 } else {
@@ -851,7 +864,8 @@ cc = "1.0"
             field_tys.insert(field.name.clone(), ty.clone());
             self.line(&format!("pub {}: {},", field.name, ty))?;
         }
-        self.struct_field_types.insert(struct_.name.clone(), field_tys);
+        self.struct_field_types
+            .insert(struct_.name.clone(), field_tys);
 
         self.dedent();
         self.line("}")?;
@@ -1099,16 +1113,6 @@ cc = "1.0"
         // C-string ABI: X strings are owned Rust `String`s, but the C runtime
         // takes/returns `*const c_char`; declare the extern with the raw pointer
         // type and convert at call sites.
-        fn cstr_ty(ty: &x_lir::Type) -> String {
-            match ty {
-                x_lir::Type::Pointer(p) if matches!(p.as_ref(), x_lir::Type::Char) => {
-                    "*const std::ffi::c_char".to_string()
-                }
-                x_lir::Type::Qualified(_, inner) => cstr_ty(inner),
-                other => other.to_string(),
-            }
-        }
-
         // Parameters are just types, generate with numbered names
         let params: Vec<String> = ext
             .parameters
@@ -1205,7 +1209,11 @@ cc = "1.0"
                 // A deferred String temp whose first value is null (raw buffer)
                 // must still be a String, not an inferred raw pointer.
                 let rhs = if rhs == "std::ptr::null_mut()"
-                    && self.var_rust_types.get(&name).map(|t| t == "String").unwrap_or(false)
+                    && self
+                        .var_rust_types
+                        .get(&name)
+                        .map(|t| t == "String")
+                        .unwrap_or(false)
                 {
                     "String::new()".to_string()
                 } else {
@@ -1723,7 +1731,12 @@ cc = "1.0"
                     let target_int = self
                         .var_rust_types
                         .get(name)
-                        .map(|t| matches!(t.as_str(), "i64" | "i32" | "i16" | "i8" | "u64" | "u32" | "usize" | "isize"))
+                        .map(|t| {
+                            matches!(
+                                t.as_str(),
+                                "i64" | "i32" | "i16" | "i8" | "u64" | "u32" | "usize" | "isize"
+                            )
+                        })
                         .unwrap_or(false);
                     let value_is_bool = matches!(value.as_ref(), x_lir::Expression::Variable(v) if self.var_rust_types.get(v).map(|t| t == "bool").unwrap_or(false));
                     if target_int && value_is_bool {
@@ -1784,17 +1797,11 @@ cc = "1.0"
                     }
                     "x_from_ptr" => {
                         // x_from_ptr expects *mut (), cast the argument
-                        format!(
-                            "x_from_ptr({} as *mut ())",
-                            args_code.join(", ")
-                        )
+                        format!("x_from_ptr({} as *mut ())", args_code.join(", "))
                     }
                     "x_as_ptr" => {
                         // x_as_ptr returns *mut (), cast to the expected type
-                        format!(
-                            "x_as_ptr({})",
-                            args_code.join(", ")
-                        )
+                        format!("x_as_ptr({})", args_code.join(", "))
                     }
                     // String indexing: __index__(str, i) reads a byte of the X
                     // string; the runtime helper falls back to the getline stash.
@@ -1803,7 +1810,11 @@ cc = "1.0"
                             && (self.expr_is_string(&args[0])
                                 || matches!(&args[0], x_lir::Expression::Variable(n) if self.var_rust_types.get(n).map(|t| t == "String").unwrap_or(false)))
                         {
-                            format!("x_from_char(__x_buf_char(&{}, {}))", args_code[0], args_code.get(1).cloned().unwrap_or_default())
+                            format!(
+                                "x_from_char(__x_buf_char(&{}, {}))",
+                                args_code[0],
+                                args_code.get(1).cloned().unwrap_or_default()
+                            )
                         } else {
                             format!("{}({})", callee_code, args_code.join(", "))
                         }
@@ -1841,9 +1852,14 @@ cc = "1.0"
                             let is_cstr = |t: &x_lir::Type| Self::is_cstr_ty(t);
                             let mut binds = Vec::new();
                             let mut call_args = Vec::new();
-                            for (i, (arg, pty)) in args_code.iter().zip(param_tys.iter()).enumerate() {
+                            for (i, (arg, pty)) in
+                                args_code.iter().zip(param_tys.iter()).enumerate()
+                            {
                                 if is_cstr(pty) {
-                                    binds.push(format!("__c{} = CString::new(&*{}).unwrap()", i, arg));
+                                    binds.push(format!(
+                                        "__c{} = CString::new(&*{}).unwrap()",
+                                        i, arg
+                                    ));
                                     call_args.push(format!("__c{}.as_ptr()", i));
                                 } else if Self::is_int_ty(pty) {
                                     // Cast to the extern integer width (no-op when already matching).
@@ -1855,18 +1871,14 @@ cc = "1.0"
                                 }
                             }
                             let call = format!("{}({})", callee_code, call_args.join(", "));
-                            if is_cstr(&ret_ty) {
+                            if is_cstr(ret_ty) {
                                 binds.push(format!("__r = {}", call));
                                 return Ok(format!(
                                     "{{ let {}; CStr::from_ptr(__r).to_string_lossy().into_owned() }}",
                                     binds.join("; let ")
                                 ));
                             } else if !binds.is_empty() {
-                                return Ok(format!(
-                                    "{{ let {}; {} }}",
-                                    binds.join("; let "),
-                                    call
-                                ));
+                                return Ok(format!("{{ let {}; {} }}", binds.join("; let "), call));
                             }
                         }
                         format!("{}({})", callee_code, args_code.join(", "))
@@ -2066,8 +2078,6 @@ cc = "1.0"
             x_lir::Type::Void => "()".to_string(),
             x_lir::Type::Bool => "bool".to_string(),
             x_lir::Type::Char => "i64".to_string(),
-            x_lir::Type::Schar => "i8".to_string(),
-            x_lir::Type::Uchar => "u8".to_string(),
             x_lir::Type::Schar => "i8".to_string(),
             x_lir::Type::Uchar => "u8".to_string(),
             x_lir::Type::Short => "i16".to_string(),
