@@ -108,6 +108,14 @@ fn zig_var_name(lir_name: &str) -> String {
     }
 }
 
+/// Render a planned receiver (`t<N>` or `arg<N>.<field>`) as generated Zig.
+fn render_receiver(receiver: &str, render: &dyn Fn(&str) -> String) -> String {
+    match receiver.split_once('.') {
+        Some((base, field)) => format!("{}.{}", render(base), field),
+        None => render(receiver),
+    }
+}
+
 // 保持向后兼容的别名
 pub type ZigCodeGenerator = ZigBackend;
 pub type ZigCodeGenError = x_codegen::CodeGenError;
@@ -923,6 +931,36 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
         }
     }
 
+    /// Could this operand be a C string at runtime? Used to decide whether a
+    /// comparison needs the content-comparing helpers.
+    fn may_be_string(&self, expr: &x_lir::Expression) -> bool {
+        use x_lir::Expression;
+        match expr {
+            Expression::Literal(x_lir::Literal::String(_)) => true,
+            Expression::Parenthesized(_) if self.zig_expr_is_string(expr) => true,
+            Expression::Variable(name) => {
+                let key = name.strip_prefix('_').unwrap_or(name);
+                let ty = self
+                    .temp_var_types
+                    .get(name)
+                    .or_else(|| self.temp_var_types.get(key));
+                ty.map_or(false, |t| {
+                    t.starts_with('*') || t.starts_with("[*") || t.contains("XValue")
+                })
+            }
+            // A call's result type is not tracked here; be conservative.
+            Expression::Call(..)
+            | Expression::Index(..)
+            | Expression::Member(..)
+            | Expression::PointerMember(..) => true,
+            Expression::Cast(ty, _) => {
+                let rendered = self.emit_lir_type(ty);
+                rendered.starts_with('*') || rendered.starts_with("[*")
+            }
+            _ => false,
+        }
+    }
+
     /// 浮点算术中的操作数：整数表达式需要 `@floatFromInt`。整数字面量在
     /// Zig 中是 comptime 常量，可直接参与 f64 运算。
     fn zig_float_operand(&self, expr: &x_lir::Expression, emitted: &str) -> String {
@@ -1677,7 +1715,13 @@ impl ZigBackend {
             .flatten();
         self.loop_plan_cursor += 1;
         let Some(plan) = plan else {
-            return emit_loop(self);
+            // A nested loop without its own plan must not rewrite accesses to
+            // an enclosing loop's descriptor: that descriptor is not visible
+            // here (only loops planned by themselves get one emitted).
+            let previous = self.active_plan.take();
+            let result = emit_loop(self);
+            self.active_plan = previous;
+            return result;
         };
 
         let _ = bodies;
@@ -1687,22 +1731,25 @@ impl ZigBackend {
         let used: std::collections::HashSet<String> = plan
             .vars
             .iter()
-            .filter(|v| bodies.iter().any(|b| self.stmt_uses_slot(b, &v.lir_name)))
-            .map(|v| v.lir_name.clone())
+            .filter(|v| bodies.iter().any(|b| self.stmt_uses_slot(b, &v.receiver)))
+            .map(|v| v.receiver.clone())
             .collect();
         if used.is_empty() {
-            return emit_loop(self);
+            let previous = self.active_plan.take();
+            let result = emit_loop(self);
+            self.active_plan = previous;
+            return result;
         }
         self.line("{")?;
         self.indent();
         for v in &plan.vars {
-            if !used.contains(&v.lir_name) {
+            if !used.contains(&v.receiver) {
                 continue;
             }
             // The emitter renders `tN` locals as `_tN`; parameters keep their
             // `argN` spelling.
-            let handle = zig_var_name(&v.lir_name);
-            let key = plan.key(&v.lir_name);
+            let handle = render_receiver(&v.receiver, &zig_var_name);
+            let key = plan.key(&v.receiver);
             self.line(&format!("const {key}_d = __x_list_data({handle});"))?;
             self.line(&format!("const {key}_l = x_list_len({handle});"))?;
         }
@@ -1727,7 +1774,9 @@ impl ZigBackend {
                         let is_slot = crate::list_view::ListKind::from_get(func).is_some()
                             || crate::list_view::ListKind::from_set(func).is_some();
                         if is_slot
-                            && matches!(args.first(), Some(Expression::Variable(n)) if n == lir_name)
+                            && args
+                                .first()
+                                .is_some_and(|a| crate::list_view::receiver_matches(a, lir_name))
                         {
                             return true;
                         }
@@ -1754,26 +1803,39 @@ impl ZigBackend {
         }
         match stmt {
             Statement::Expression(e) => expr_uses(e, lir_name),
+            Statement::Return(Some(e)) => expr_uses(e, lir_name),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| expr_uses(i, lir_name)),
             Statement::Compound(b) => b
                 .statements
                 .iter()
                 .any(|s| self.stmt_uses_slot(s, lir_name)),
             Statement::If(i) => {
-                self.stmt_uses_slot(&i.then_branch, lir_name)
+                expr_uses(&i.condition, lir_name)
+                    || self.stmt_uses_slot(&i.then_branch, lir_name)
                     || i.else_branch
                         .as_ref()
                         .map(|e| self.stmt_uses_slot(e, lir_name))
                         .unwrap_or(false)
             }
-            Statement::Switch(s) => s
-                .cases
-                .iter()
-                .any(|c| self.stmt_uses_slot(&c.body, lir_name)),
-            Statement::Match(m) => m
-                .cases
-                .iter()
-                .flat_map(|c| c.body.statements.iter())
-                .any(|s| self.stmt_uses_slot(s, lir_name)),
+            // A nested loop is emitted by its own `emit_planned_loop`; its
+            // accesses belong to that plan, not this one.
+            Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => false,
+            Statement::Switch(s) => {
+                expr_uses(&s.expression, lir_name)
+                    || s.cases
+                        .iter()
+                        .any(|c| self.stmt_uses_slot(&c.body, lir_name))
+            }
+            Statement::Match(m) => {
+                expr_uses(&m.scrutinee, lir_name)
+                    || m.cases
+                        .iter()
+                        .flat_map(|c| c.body.statements.iter())
+                        .any(|s| self.stmt_uses_slot(s, lir_name))
+            }
             Statement::Try(t) => t
                 .body
                 .statements
@@ -1797,12 +1859,12 @@ impl ZigBackend {
         let planned = plan
             .vars
             .iter()
-            .find(|v| zig_var_name(&v.lir_name) == *receiver || v.lir_name == *receiver)?;
+            .find(|v| render_receiver(&v.receiver, &zig_var_name) == *receiver)?;
         let kind = ListKind::from_get(name).or_else(|| ListKind::from_set(name))?;
         if kind != planned.kind {
             return None;
         }
-        let key = plan.key(&planned.lir_name);
+        let key = plan.key(&planned.receiver);
         let suffix = kind.zig_suffix();
         if ListKind::from_get(name).is_some() {
             if args.len() != 2 {
@@ -2232,11 +2294,18 @@ impl ZigBackend {
                 let lhs_str = self.emit_lir_expression(lhs)?;
                 let rhs_str = self.emit_lir_expression(rhs)?;
                 // xEqual handles both pointer/string (std.mem.eql) and ints (==).
+                // When neither operand can be a string, emit the native operator
+                // instead of the generic helper: that keeps integer/float
+                // comparisons in registers and avoids a call per test.
                 match op {
                     x_lir::BinaryOp::Equal | x_lir::BinaryOp::NotEqual => {
                         let neg = matches!(op, x_lir::BinaryOp::NotEqual);
                         if let Some(eq) = self.zig_str_eq_literal(lhs, rhs, &lhs_str, &rhs_str) {
                             return Ok(if neg { format!("!{}", eq) } else { eq });
+                        }
+                        if !self.may_be_string(lhs) && !self.may_be_string(rhs) {
+                            let op_str = if neg { "!=" } else { "==" };
+                            return Ok(format!("({} {} {})", lhs_str, op_str, rhs_str));
                         }
                         return Ok(if neg {
                             format!("!xEqual({}, {})", lhs_str, rhs_str)
@@ -2260,6 +2329,18 @@ impl ZigBackend {
                             op,
                             x_lir::BinaryOp::LessThanEqual | x_lir::BinaryOp::GreaterThanEqual
                         );
+                        // Proven non-string operands compare with the native
+                        // operator directly (no span/strlen-based branch per test).
+                        if !self.may_be_string(lhs) && !self.may_be_string(rhs) {
+                            let op_str = match op {
+                                x_lir::BinaryOp::LessThan => "<",
+                                x_lir::BinaryOp::LessThanEqual => "<=",
+                                x_lir::BinaryOp::GreaterThan => ">",
+                                x_lir::BinaryOp::GreaterThanEqual => ">=",
+                                _ => unreachable!(),
+                            };
+                            return Ok(format!("({} {} {})", lhs_str, op_str, rhs_str));
+                        }
                         return Ok(format!(
                             "(blk: {{ const __a = {lhs}; const __b = {rhs}; const __Ta = @TypeOf(__a); if (comptime (__Ta == [*:0]const u8 or __Ta == [*:0]u8 or __Ta == [*c]u8 or __Ta == [*c]const u8)) {{ const __o = std.mem.order(u8, std.mem.span(__a), std.mem.span(__b)); break :blk (__o == .{ord}{eq}); }} break :blk (__a {op} __b); }})",
                             lhs = lhs_str,

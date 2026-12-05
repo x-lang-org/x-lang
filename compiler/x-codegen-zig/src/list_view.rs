@@ -339,15 +339,21 @@ impl LoopPlan {
     /// The loop id keeps helpers distinct across loops that use the same
     /// temporary, since Zig scopes the wrapper block but not the helper
     /// declarations inside it.
-    pub fn key(&self, lir_name: &str) -> String {
-        format!("__xl{}_{}", self.id, lir_name)
+    pub fn key(&self, receiver: &str) -> String {
+        // `arg0.slots` is not a valid identifier fragment.
+        let safe: String = receiver
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() { c } else { '_' })
+            .collect();
+        format!("__xl{}_{}", self.id, safe)
     }
 }
 
 #[derive(Debug, Clone)]
 pub(crate) struct PlannedVar {
-    /// LIR local name (`t<N>`).
-    pub lir_name: String,
+    /// LIR expression naming the list, e.g. `t<N>` for a local or
+    /// `arg0.field` for a class field that the method never reassigns.
+    pub receiver: String,
     pub kind: ListKind,
 }
 
@@ -617,7 +623,8 @@ fn make_plan(
     facts: &HashMap<String, CalleeFact>,
     next_id: &mut usize,
 ) -> Option<LoopPlan> {
-    // Candidate receivers: first argument of a slot helper, a temp local.
+    // Candidate receivers: first argument of a slot helper — a local, a
+    // parameter, or a field of a parameter (`arg0.slots`).
     let mut candidates: HashMap<String, ListKind> = HashMap::new();
     for body in bodies {
         collect_candidates(body, &mut candidates);
@@ -626,15 +633,19 @@ fn make_plan(
         return None;
     }
     let mut vars = Vec::new();
-    for (name, kind) in &candidates {
-        let proven = if is_param(name) {
+    for (receiver, kind) in &candidates {
+        let proven = if let Some(field_of) = field_receiver_base(receiver) {
+            // A class field: sound when the method never reassigns it. The
+            // element kind still comes from the typed helper the MIR chose.
+            !field_is_reassigned(bodies, field_of.0)
+        } else if is_param(receiver) {
             // The kind comes from the typed helper the MIR chose for this
             // parameter; there is no construction to check.
             true
         } else {
-            writes.get(name).copied().unwrap_or(0) == 1
+            writes.get(receiver).copied().unwrap_or(0) == 1
                 && constructions
-                    .get(name)
+                    .get(receiver)
                     .is_some_and(|code| kind.matches_code(*code))
         };
         if !proven {
@@ -642,11 +653,11 @@ fn make_plan(
         }
         let mut unrewritable = false;
         for body in bodies {
-            if has_unrewritable_use(body, name) {
+            if has_unrewritable_use(body, receiver) {
                 unrewritable = true;
                 break;
             }
-            if has_hazard(body, facts, name) {
+            if has_hazard(body, facts, receiver) {
                 unrewritable = true;
                 break;
             }
@@ -655,14 +666,14 @@ fn make_plan(
             continue;
         }
         vars.push(PlannedVar {
-            lir_name: name.clone(),
+            receiver: receiver.clone(),
             kind: *kind,
         });
     }
     if vars.is_empty() {
         return None;
     }
-    vars.sort_by(|a, b| a.lir_name.cmp(&b.lir_name));
+    vars.sort_by(|a, b| a.receiver.cmp(&b.receiver));
     *next_id += 1;
     Some(LoopPlan { id: *next_id, vars })
 }
@@ -676,6 +687,20 @@ fn collect_candidates(stmt: &Statement, out: &mut HashMap<String, ListKind>) {
             }
         }
         Statement::Return(Some(e)) => collect_candidates_expr(e, out),
+        // Control-flow conditions host list accesses too (`if xs[i] == ...`).
+        Statement::If(i) => collect_candidates_expr(&i.condition, out),
+        Statement::While(w) => collect_candidates_expr(&w.condition, out),
+        Statement::DoWhile(d) => collect_candidates_expr(&d.condition, out),
+        Statement::For(f) => {
+            if let Some(c) = &f.condition {
+                collect_candidates_expr(c, out);
+            }
+            if let Some(i) = &f.increment {
+                collect_candidates_expr(i, out);
+            }
+        }
+        Statement::Switch(s) => collect_candidates_expr(&s.expression, out),
+        Statement::Match(m) => collect_candidates_expr(&m.scrutinee, out),
         _ => {}
     }
     for child in children(stmt) {
@@ -692,10 +717,8 @@ fn collect_candidates_expr(expr: &Expression, out: &mut HashMap<String, ListKind
                 if let Some(kind) = get.or(set) {
                     let arity = if get.is_some() { 2 } else { 3 };
                     if args.len() == arity {
-                        if let Expression::Variable(recv) = &args[0] {
-                            if is_temp(recv) || is_param(recv) {
-                                out.entry(recv.clone()).or_insert(kind);
-                            }
+                        if let Some(recv) = candidate_receiver(&args[0]) {
+                            out.entry(recv).or_insert(kind);
                         }
                     }
                 }
@@ -1043,8 +1066,93 @@ mod tests {
         let plans = plan_function(&f, &facts, &mut next);
         assert_eq!(plans.len(), 1, "one loop");
         let plan = plans[0].as_ref().expect("loop planned");
-        assert!(plan.vars.iter().any(|v| v.lir_name == "t0"));
+        assert!(plan.vars.iter().any(|v| v.receiver == "t0"));
         assert_eq!(plan.vars[0].kind, ListKind::Int);
+    }
+
+    /// A class field accessed through a parameter (`arg0.slots`) is planned
+    /// when the method never reassigns that field.
+    #[test]
+    fn plans_unreassigned_field_of_parameter() {
+        let f = fn_with_body(
+            "lookup",
+            vec![("arg0", Type::Pointer(Box::new(Type::Named("Map".into()))))],
+            vec![Statement::While(x_lir::WhileStatement {
+                condition: Expression::Literal(Literal::Bool(true)),
+                body: loop_body(vec![assign(
+                    "t5",
+                    call(
+                        "x_list_get_int",
+                        vec![
+                            Expression::PointerMember(Box::new(var("arg0")), "slots".into()),
+                            var("t3"),
+                        ],
+                    ),
+                )]),
+            })],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        let plan = plans[0].as_ref().expect("field loop planned");
+        assert_eq!(plan.vars[0].receiver, "arg0.slots");
+        assert_eq!(plan.vars[0].kind, ListKind::Int);
+    }
+
+    /// A reassigned field is not hoisted.
+    #[test]
+    fn rejects_reassigned_field() {
+        let f = fn_with_body(
+            "reassign",
+            vec![("arg0", Type::Pointer(Box::new(Type::Named("Map".into()))))],
+            vec![Statement::While(x_lir::WhileStatement {
+                condition: Expression::Literal(Literal::Bool(true)),
+                body: loop_body(vec![
+                    assign(
+                        "t5",
+                        call(
+                            "x_list_get_int",
+                            vec![
+                                Expression::PointerMember(Box::new(var("arg0")), "slots".into()),
+                                var("t3"),
+                            ],
+                        ),
+                    ),
+                    Statement::Expression(Expression::Assign(
+                        Box::new(Expression::PointerMember(
+                            Box::new(var("arg0")),
+                            "slots".into(),
+                        )),
+                        Box::new(var("t5")),
+                    )),
+                ]),
+            })],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert!(plans[0].is_none());
+    }
+
+    /// A slot access inside an `if` condition (not just its branches) is seen.
+    #[test]
+    fn sees_access_in_condition() {
+        let f = fn_with_body(
+            "cond",
+            vec![("arg0", Type::Long)],
+            vec![Statement::While(x_lir::WhileStatement {
+                condition: Expression::Literal(Literal::Bool(true)),
+                body: loop_body(vec![Statement::If(x_lir::IfStatement {
+                    condition: call("x_list_get_int", vec![var("arg0"), var("t0")]),
+                    then_branch: Box::new(Statement::Break),
+                    else_branch: None,
+                })]),
+            })],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert_eq!(plans[0].as_ref().expect("planned").vars[0].receiver, "arg0");
     }
 
     /// A list grown inside the loop must not be hoisted.
@@ -1089,7 +1197,7 @@ mod tests {
         let mut next = 0usize;
         let plans = plan_function(&f, &facts, &mut next);
         let plan = plans[0].as_ref().expect("parameter loop planned");
-        assert_eq!(plan.vars[0].lir_name, "arg0");
+        assert_eq!(plan.vars[0].receiver, "arg0");
         assert_eq!(plan.vars[0].kind, ListKind::Str);
     }
 
@@ -1180,4 +1288,100 @@ mod tests {
         let plans = plan_function(&f, &facts, &mut next);
         assert!(plans[0].is_none());
     }
+}
+
+/// A receiver expression the pass may hoist, as its LIR spelling: a local, a
+/// parameter, or one field of a parameter (`arg0.slots`). Field receivers are
+/// safe only when the method never reassigns that field (checked separately).
+fn candidate_receiver(expr: &Expression) -> Option<String> {
+    match expr {
+        Expression::Variable(n) if is_temp(n) || is_param(n) => Some(n.clone()),
+        Expression::Member(base, field) | Expression::PointerMember(base, field) => {
+            let root = candidate_receiver(base)?;
+            if is_param(&root) {
+                Some(format!("{}.{}", root, field))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// For `argN.field`, return `(argN, field)`.
+fn field_receiver_base(recv: &str) -> Option<(&str, &str)> {
+    let (base, field) = recv.split_once('.')?;
+    if is_param(base) {
+        Some((base, field))
+    } else {
+        None
+    }
+}
+
+/// True when the loop body assigns `self`-style field `field` of `base`, or
+/// hands `base` to a call (which could reassign the field).
+fn field_is_reassigned(bodies: &[&Statement], base: &str) -> bool {
+    fn scan(expr: &Expression, base: &str) -> bool {
+        match expr {
+            Expression::Assign(lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                scan(lhs, base) || scan(rhs, base)
+            }
+            Expression::AssignOp(_, lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                scan(rhs, base)
+            }
+            Expression::Call(callee, args) => {
+                // A call taking `base` (not a field projection) could mutate it.
+                if args
+                    .iter()
+                    .any(|a| matches!(a, Expression::Variable(n) if n == base))
+                {
+                    return true;
+                }
+                scan(callee, base) || args.iter().any(|a| scan(a, base))
+            }
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => scan(a, base) || scan(b, base),
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => scan(a, base),
+            Expression::Ternary(a, b, c) => scan(a, base) || scan(b, base) || scan(c, base),
+            Expression::Comma(items) => items.iter().any(|i| scan(i, base)),
+            _ => false,
+        }
+    }
+    fn scan_stmt(stmt: &Statement, base: &str) -> bool {
+        let mut found = false;
+        if let Statement::Expression(e) = stmt {
+            found = scan(e, base);
+        }
+        if let Statement::Variable(v) = stmt {
+            if let Some(init) = &v.initializer {
+                found = scan(init, base);
+            }
+        }
+        if let Statement::Return(Some(e)) = stmt {
+            found = scan(e, base);
+        }
+        found || children(stmt).into_iter().any(|c| scan_stmt(c, base))
+    }
+    bodies.iter().any(|b| scan_stmt(b, base))
+}
+
+/// True when `expr` is exactly the receiver spelling `receiver`
+/// (`t<N>`, `arg<N>`, or `arg<N>.<field>`).
+pub(crate) fn receiver_matches(expr: &Expression, receiver: &str) -> bool {
+    candidate_receiver(expr).is_some_and(|r| r == receiver)
 }
