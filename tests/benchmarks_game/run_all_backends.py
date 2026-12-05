@@ -136,16 +136,25 @@ def tool_available(tool):
 
 
 def cargo_x(args, cwd=None, stdin=None, timeout=120):
-    """Run the x CLI, preferring a built binary."""
+    """Run the x CLI, preferring a built binary.
+
+    The tools workspace shares one target dir (`tools/target`), while older
+    checkouts built x-cli standalone (`tools/x-cli/target`); probe both.
+    """
+    suffix = ".exe" if os.name == "nt" else ""
+    cli_root = CLI_PATH.parent
     for candidate in (
-        CLI_PATH / "target" / "release" / "x",
-        CLI_PATH / "target" / "debug" / "x",
+        cli_root / "target" / "release" / f"x{suffix}",
+        cli_root / "target" / "debug" / f"x{suffix}",
+        CLI_PATH / "target" / "release" / f"x{suffix}",
+        CLI_PATH / "target" / "debug" / f"x{suffix}",
     ):
         if candidate.is_file() and os.access(candidate, os.X_OK):
             return run_cmd([str(candidate), *args], cwd=cwd, stdin=stdin, timeout=timeout)
+    cargo_root = cli_root if (cli_root / "Cargo.toml").is_file() else CLI_PATH
     return run_cmd(
         ["cargo", "run", "--quiet", "--", *args],
-        cwd=CLI_PATH, stdin=stdin, timeout=timeout,
+        cwd=cargo_root, stdin=stdin, timeout=timeout,
     )
 
 
@@ -220,8 +229,9 @@ def compile_and_run_benchmark(name, backend, run_timeout=120):
         elif backend == "llvm":
             out_path = Path(f"{out_base}.ll")
         elif backend == "native":
-            # Native backend produces an executable directly (no extension)
-            out_path = out_base
+            # Native backend produces an executable directly (no extension on
+            # POSIX; the CLI appends .exe on Windows).
+            out_path = Path(f"{out_base}.exe") if os.name == "nt" else out_base
         else:
             out_path = Path(f"{out_base}{config['ext']}")
 
@@ -340,7 +350,7 @@ def main():
         elif backend in ("zig",):
             available_backends.append(backend if tool_available("zig") else None)
         elif backend in ("native",):
-            available_backends.append(backend if os.name == "posix" else None)
+            available_backends.append(backend if tool_available("zig") else None)
         elif backend in ("rust",):
             available_backends.append(backend if tool_available("rustc") else None)
         elif backend in ("python",):

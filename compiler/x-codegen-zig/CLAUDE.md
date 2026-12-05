@@ -14,6 +14,7 @@
 
 代码生成会按 IR 形状/类型做以下通用优化（不含任何 benchmark 特判）：
 
+- **循环内列表视图提升**（`src/list_view.rs`）：循环里对同一列表的反复 `xs[i]` 读写在进入循环前解析一次句柄（`__x_list_data` + `x_list_len`），循环体内改走 `__x_lv_{get,set}_<kind>d(data, len, i)`，省去每元素的 tag/kind 检查与指针链。仅在 LIR 形状可证明时开启：接收者是单次赋值且由 `x_list_new_kind(<kind>)` 构造的局部、或只通过同一 kind 槽助手访问的形参；循环体不增长该列表（无 `array_push`/`x_list_push*`，调用本模块函数时该句柄不作为实参传入）；句柄不逃逸（只作为槽助手接收者出现；`array_length` 不算逃逸）。越界语义保持（读 → 0/""/0.0，写 → no-op）。
 - **列表读写融合**：`transform_xvalue_method_calls` 中的 `fuse_list_get_unbox` 把相邻的 `__index__` + `x_as_double`/`x_as_int` 改写为 `x_list_get_double`/`x_list_get_int`；类型化列表路径另有 `__x_list_get_*`/`__x_list_set_*` 辅助函数。
 - **短字面量字符串比较**：`==`/`!=` 一侧为字符串字面量时生成 `xStrEqLit(__s, __lit)`，直接按字节比较并检查 NUL 终止符，避免通用字符串比较的间接调用。
 - **浮点/整数混合算术**：当浮点表达式的一侧是整数变量或整数字面量时，对非浮点操作数生成 `@as(f64, @floatFromInt(...))`，避免 Zig 类型错误。

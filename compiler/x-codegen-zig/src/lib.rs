@@ -14,6 +14,8 @@
 
 #![allow(clippy::only_used_in_recursion, clippy::useless_format)]
 
+mod list_view;
+
 use std::path::{Path, PathBuf};
 use x_codegen::headers;
 use x_lir::Program as LirProgram;
@@ -81,9 +83,30 @@ pub struct ZigBackend {
     field_type_names: std::collections::HashMap<String, std::collections::HashMap<String, String>>,
     used_params: std::collections::HashSet<String>,
     used_type_params: std::collections::HashSet<String>,
+    /// Per-function loop-hoist plans (see `list_view`). Rebuilt for each
+    /// function from the LIR body before it is emitted; `loop_plan_cursor`
+    /// indexes them in the same DFS order the emitter visits loops.
+    loop_plans: Vec<Option<crate::list_view::LoopPlan>>,
+    loop_plan_cursor: usize,
+    /// Active plan while emitting a loop body (reads/writes are rewritten to
+    /// the hoisted slot pointer).
+    active_plan: Option<crate::list_view::LoopPlan>,
 }
 
 pub type ZigResult<T> = Result<T, x_codegen::CodeGenError>;
+
+/// LIR → generated Zig name for a local: `tN` locals are emitted as `_tN`
+/// (they must not collide with user identifiers), parameters keep `argN`.
+fn zig_var_name(lir_name: &str) -> String {
+    let is_temp = lir_name
+        .strip_prefix('t')
+        .is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_digit()));
+    if is_temp {
+        format!("_{}", lir_name)
+    } else {
+        lir_name.to_string()
+    }
+}
 
 // 保持向后兼容的别名
 pub type ZigCodeGenerator = ZigBackend;
@@ -122,6 +145,9 @@ impl ZigBackend {
             field_type_names: std::collections::HashMap::new(),
             used_params: std::collections::HashSet::new(),
             used_type_params: std::collections::HashSet::new(),
+            loop_plans: Vec::new(),
+            loop_plan_cursor: 0,
+            active_plan: None,
         }
     }
 
@@ -243,7 +269,18 @@ impl ZigBackend {
             self.emit_lir_impl(imp)?;
         }
 
+        // One shared id counter keeps generated helper names unique across
+        // functions; each function's plans are consumed in emit order.
+        let global_names: std::collections::HashSet<String> =
+            global_vars.iter().map(|g| g.name.clone()).collect();
+        let function_refs: Vec<&x_lir::Function> = functions.iter().copied().collect();
+        let callee_facts = crate::list_view::callee_facts(&function_refs, &global_names);
+        let mut next_loop_id = 0usize;
         for f in &functions {
+            let plans = crate::list_view::plan_function(f, &callee_facts, &mut next_loop_id);
+            self.loop_plans = plans;
+            self.loop_plan_cursor = 0;
+            self.active_plan = None;
             self.emit_lir_function(f)?;
             self.line("")?;
         }
@@ -527,6 +564,68 @@ fn __x_list_len(__x_list: anytype) i64 {
     const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
     return __x_l.len;
 }
+
+// Loop-hoisted list views (see the `list_view` pass). `__x_list_data` resolves
+// the handle once per loop, not per element; its callers hold the proof that
+// the handle is a list.  `__x_list_view_slots` stays generic because the slot
+// type depends on the proven element kind.
+fn __x_list_data(__x_h: i64) *anyopaque {
+    const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+    const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+    return __x_l.data orelse @ptrFromInt(@as(usize, 1));
+}
+
+// Slot accessors for hoisted list views (see the `list_view` pass). They read
+// an already-resolved data pointer and length, so no tag/kind test is paid
+// per element. Out-of-range reads return the same defaults as the per-element
+// helpers (0/""/0.0), and out-of-range writes are no-ops.
+fn __x_lv_get_intd(d: *anyopaque, l: i64, i: i64) i64 {
+    if (i < 0 or i >= l) return 0;
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)];
+}
+
+fn __x_lv_set_intd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
+    if (i < 0 or i >= l) return;
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_int_arg(x);
+}
+
+fn __x_lv_get_doubled(d: *anyopaque, l: i64, i: i64) f64 {
+    if (i < 0 or i >= l) return 0.0;
+    const s: [*]f64 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)];
+}
+
+fn __x_lv_set_doubled(d: *anyopaque, l: i64, i: i64, x: anytype) void {
+    if (i < 0 or i >= l) return;
+    const s: [*]f64 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_f64_arg(x);
+}
+
+fn __x_lv_get_strd(d: *anyopaque, l: i64, i: i64) [*:0]const u8 {
+    if (i < 0 or i >= l) return "";
+    const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)] orelse "";
+}
+
+fn __x_lv_set_strd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
+    if (i < 0 or i >= l) return;
+    const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_str_arg(x);
+}
+
+fn __x_lv_get_ptrd(d: *anyopaque, l: i64, i: i64) i64 {
+    if (i < 0 or i >= l) return 0;
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)];
+}
+
+fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
+    if (i < 0 or i >= l) return;
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_ptr_arg(x);
+}
 "#,
         )?;
 
@@ -668,30 +767,35 @@ fn __x_list_len(__x_list: anytype) i64 {
             // as bool; class pointers reach the ptr variants as pointers.
             // Reads/writes go through the inlined fast paths (kind + bounds
             // check, raw 8-byte slot) and fall back to the C helper on any
-            // representation mismatch.
-            "x_list_get_int" if args.len() == 2 => {
-                format!("__x_list_get_int({}, {})", args[0], args[1])
+            // representation mismatch. Inside a loop whose list was proven
+            // invariant they go through the hoisted slot accessors instead.
+            "x_list_get_int" | "x_list_get_double" | "x_list_get_str" | "x_list_get_ptr"
+                if args.len() == 2 =>
+            {
+                if let Some(planned) = self.planned_list_call(name, args) {
+                    return planned;
+                }
+                let inner = match name {
+                    "x_list_get_int" => "__x_list_get_int",
+                    "x_list_get_double" => "__x_list_get_double",
+                    "x_list_get_str" => "__x_list_get_str",
+                    _ => "__x_list_get_ptr",
+                };
+                format!("{}({}, {})", inner, args[0], args[1])
             }
-            "x_list_get_double" if args.len() == 2 => {
-                format!("__x_list_get_double({}, {})", args[0], args[1])
-            }
-            "x_list_get_str" if args.len() == 2 => {
-                format!("__x_list_get_str({}, {})", args[0], args[1])
-            }
-            "x_list_get_ptr" if args.len() == 2 => {
-                format!("__x_list_get_ptr({}, {})", args[0], args[1])
-            }
-            "x_list_set_int" if args.len() == 3 => {
-                format!("__x_list_set_int({}, {}, {})", args[0], args[1], args[2])
-            }
-            "x_list_set_double" if args.len() == 3 => {
-                format!("__x_list_set_double({}, {}, {})", args[0], args[1], args[2])
-            }
-            "x_list_set_str" if args.len() == 3 => {
-                format!("__x_list_set_str({}, {}, {})", args[0], args[1], args[2])
-            }
-            "x_list_set_ptr" if args.len() == 3 => {
-                format!("__x_list_set_ptr({}, {}, {})", args[0], args[1], args[2])
+            "x_list_set_int" | "x_list_set_double" | "x_list_set_str" | "x_list_set_ptr"
+                if args.len() == 3 =>
+            {
+                if let Some(planned) = self.planned_list_call(name, args) {
+                    return planned;
+                }
+                let inner = match name {
+                    "x_list_set_int" => "__x_list_set_int",
+                    "x_list_set_double" => "__x_list_set_double",
+                    "x_list_set_str" => "__x_list_set_str",
+                    _ => "__x_list_set_ptr",
+                };
+                format!("{}({}, {}, {})", inner, args[0], args[1], args[2])
             }
             "x_list_len" if args.len() == 1 => {
                 format!("__x_list_len({})", args[0])
@@ -1550,6 +1654,175 @@ impl ZigBackend {
         Ok(())
     }
 
+    /// Emit a loop, applying this function's precomputed hoist plan (if any).
+    ///
+    /// A planned loop is wrapped so the list descriptor is resolved once:
+    ///
+    /// ```zig
+    /// const __xl13_d = __x_list_data(_t13);
+    /// const __xl13_l = x_list_len(_t13);
+    /// <loop, with slot accesses rewritten>
+    /// ```
+    ///
+    /// Unplanned loops are emitted unchanged.
+    fn emit_planned_loop(
+        &mut self,
+        bodies: &[&x_lir::Statement],
+        emit_loop: impl FnOnce(&mut Self) -> ZigResult<()>,
+    ) -> ZigResult<()> {
+        let plan = self
+            .loop_plans
+            .get(self.loop_plan_cursor)
+            .cloned()
+            .flatten();
+        self.loop_plan_cursor += 1;
+        let Some(plan) = plan else {
+            return emit_loop(self);
+        };
+
+        let _ = bodies;
+        // Only lists whose accesses this loop itself rewrites get a
+        // descriptor: a nested loop is emitted by its own
+        // `emit_planned_loop`, and an unused `const` is rejected by Zig.
+        let used: std::collections::HashSet<String> = plan
+            .vars
+            .iter()
+            .filter(|v| bodies.iter().any(|b| self.stmt_uses_slot(b, &v.lir_name)))
+            .map(|v| v.lir_name.clone())
+            .collect();
+        if used.is_empty() {
+            return emit_loop(self);
+        }
+        self.line("{")?;
+        self.indent();
+        for v in &plan.vars {
+            if !used.contains(&v.lir_name) {
+                continue;
+            }
+            // The emitter renders `tN` locals as `_tN`; parameters keep their
+            // `argN` spelling.
+            let handle = zig_var_name(&v.lir_name);
+            let key = plan.key(&v.lir_name);
+            self.line(&format!("const {key}_d = __x_list_data({handle});"))?;
+            self.line(&format!("const {key}_l = x_list_len({handle});"))?;
+        }
+        // A nested loop installs its own plan; restore the enclosing one
+        // afterwards so the outer loop's remaining accesses still rewrite.
+        let previous_plan = self.active_plan.replace(plan);
+        emit_loop(self)?;
+        self.active_plan = previous_plan;
+        self.dedent();
+        self.line("}")
+    }
+
+    /// True when the statement directly contains a slot-helper call whose
+    /// receiver is `lir_name`. Nested loops are excluded: their accesses are
+    /// rewritten by their own plan, so their outer descriptor would be unused.
+    fn stmt_uses_slot(&self, stmt: &x_lir::Statement, lir_name: &str) -> bool {
+        use x_lir::{Expression, Statement};
+        fn expr_uses(expr: &Expression, lir_name: &str) -> bool {
+            match expr {
+                Expression::Call(callee, args) => {
+                    if let Expression::Variable(func) = callee.as_ref() {
+                        let is_slot = crate::list_view::ListKind::from_get(func).is_some()
+                            || crate::list_view::ListKind::from_set(func).is_some();
+                        if is_slot
+                            && matches!(args.first(), Some(Expression::Variable(n)) if n == lir_name)
+                        {
+                            return true;
+                        }
+                    }
+                    args.iter().any(|a| expr_uses(a, lir_name))
+                }
+                Expression::Binary(_, a, b)
+                | Expression::Index(a, b)
+                | Expression::Assign(a, b) => expr_uses(a, lir_name) || expr_uses(b, lir_name),
+                Expression::AssignOp(_, _, rhs) => expr_uses(rhs, lir_name),
+                Expression::Unary(_, a)
+                | Expression::Cast(_, a)
+                | Expression::Parenthesized(a)
+                | Expression::AddressOf(a)
+                | Expression::Dereference(a)
+                | Expression::Member(a, _)
+                | Expression::PointerMember(a, _) => expr_uses(a, lir_name),
+                Expression::Ternary(a, b, c) => {
+                    expr_uses(a, lir_name) || expr_uses(b, lir_name) || expr_uses(c, lir_name)
+                }
+                Expression::Comma(items) => items.iter().any(|i| expr_uses(i, lir_name)),
+                _ => false,
+            }
+        }
+        match stmt {
+            Statement::Expression(e) => expr_uses(e, lir_name),
+            Statement::Compound(b) => b
+                .statements
+                .iter()
+                .any(|s| self.stmt_uses_slot(s, lir_name)),
+            Statement::If(i) => {
+                self.stmt_uses_slot(&i.then_branch, lir_name)
+                    || i.else_branch
+                        .as_ref()
+                        .map(|e| self.stmt_uses_slot(e, lir_name))
+                        .unwrap_or(false)
+            }
+            Statement::Switch(s) => s
+                .cases
+                .iter()
+                .any(|c| self.stmt_uses_slot(&c.body, lir_name)),
+            Statement::Match(m) => m
+                .cases
+                .iter()
+                .flat_map(|c| c.body.statements.iter())
+                .any(|s| self.stmt_uses_slot(s, lir_name)),
+            Statement::Try(t) => t
+                .body
+                .statements
+                .iter()
+                .chain(
+                    t.catch_clauses
+                        .iter()
+                        .flat_map(|c| c.body.statements.iter()),
+                )
+                .any(|s| self.stmt_uses_slot(s, lir_name)),
+            _ => false,
+        }
+    }
+
+    /// Rewrite a slot-helper call to the hoisted form when the receiver is a
+    /// proven list of the active loop plan.
+    fn planned_list_call(&mut self, name: &str, args: &[String]) -> Option<String> {
+        use crate::list_view::ListKind;
+        let plan = self.active_plan.as_ref()?;
+        let receiver = args.first()?;
+        let planned = plan
+            .vars
+            .iter()
+            .find(|v| zig_var_name(&v.lir_name) == *receiver || v.lir_name == *receiver)?;
+        let kind = ListKind::from_get(name).or_else(|| ListKind::from_set(name))?;
+        if kind != planned.kind {
+            return None;
+        }
+        let key = plan.key(&planned.lir_name);
+        let suffix = kind.zig_suffix();
+        if ListKind::from_get(name).is_some() {
+            if args.len() != 2 {
+                return None;
+            }
+            Some(format!(
+                "__x_lv_get_{suffix}d({key}_d, {key}_l, {})",
+                args[1]
+            ))
+        } else {
+            if args.len() != 3 {
+                return None;
+            }
+            Some(format!(
+                "__x_lv_set_{suffix}d({key}_d, {key}_l, {}, {})",
+                args[1], args[2]
+            ))
+        }
+    }
+
     /// 发出语句（来自 LIR）
     fn emit_lir_statement(&mut self, stmt: &x_lir::Statement) -> ZigResult<()> {
         match stmt {
@@ -1744,20 +2017,24 @@ impl ZigBackend {
             }
             x_lir::Statement::While(while_stmt) => {
                 let cond_str = self.emit_lir_expression(&while_stmt.condition)?;
-                self.line(&format!("while ({}) {{", cond_str))?;
-                self.indent();
-                self.emit_lir_statement(&while_stmt.body)?;
-                self.dedent();
-                self.line("}")?;
+                self.emit_planned_loop(&[&while_stmt.body], |s| {
+                    s.line(&format!("while ({}) {{", cond_str))?;
+                    s.indent();
+                    s.emit_lir_statement(&while_stmt.body)?;
+                    s.dedent();
+                    s.line("}")
+                })?;
             }
             x_lir::Statement::DoWhile(do_while_stmt) => {
-                self.line("while (true) {")?;
-                self.indent();
-                self.emit_lir_statement(&do_while_stmt.body)?;
-                let cond_str = self.emit_lir_expression(&do_while_stmt.condition)?;
-                self.line(&format!("if (!{}) break;", cond_str))?;
-                self.dedent();
-                self.line("}")?;
+                self.emit_planned_loop(&[&do_while_stmt.body], |s| {
+                    s.line("while (true) {")?;
+                    s.indent();
+                    s.emit_lir_statement(&do_while_stmt.body)?;
+                    let cond_str = s.emit_lir_expression(&do_while_stmt.condition)?;
+                    s.line(&format!("if (!{}) break;", cond_str))?;
+                    s.dedent();
+                    s.line("}")
+                })?;
             }
             x_lir::Statement::For(for_stmt) => {
                 // Zig doesn't have C-style for loops, so we emulate with while
@@ -1770,14 +2047,16 @@ impl ZigBackend {
                     .map(|e| self.emit_lir_expression(e))
                     .transpose()?
                     .unwrap_or_else(|| "true".to_string());
-                self.line(&format!("while ({}) {{", cond_str))?;
-                self.indent();
-                self.emit_lir_statement(&for_stmt.body)?;
-                if let Some(increment) = &for_stmt.increment {
-                    let _ = self.emit_lir_expression(increment)?;
-                }
-                self.dedent();
-                self.line("}")?;
+                self.emit_planned_loop(&[&for_stmt.body], |s| {
+                    s.line(&format!("while ({}) {{", cond_str))?;
+                    s.indent();
+                    s.emit_lir_statement(&for_stmt.body)?;
+                    if let Some(increment) = &for_stmt.increment {
+                        let _ = s.emit_lir_expression(increment)?;
+                    }
+                    s.dedent();
+                    s.line("}")
+                })?;
             }
             x_lir::Statement::Switch(switch_stmt) => {
                 let expr_str = self.emit_lir_expression(&switch_stmt.expression)?;

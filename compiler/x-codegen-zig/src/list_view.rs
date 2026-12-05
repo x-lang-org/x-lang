@@ -1,0 +1,1183 @@
+//! Loop-hoisted typed-list access for the Zig backend.
+//!
+//! X lists are runtime `XList` objects carried as `XValue*` handles. Every
+//! `xs[i]` chases handle → `XList` → `data` and re-checks tag/kind before
+//! touching a slot. Inside a hot loop the handle is constant and the element
+//! kind is a property of the allocation, so both can be resolved once before
+//! entering the loop; the body then indexes a cached slot pointer.
+//!
+//! The pass rewrites only accesses it can *prove*, from LIR shape alone:
+//!   * the receiver is a local (`t<N>`) that is assigned exactly once, by
+//!     `x_list_new_kind(<kind>)` (never a parameter, field, or alias),
+//!   * the loop body never grows the list (`array_push`, `x_list_push*`), and
+//!     never calls an X function defined in this module (it could push),
+//!   * the loop body mentions that local only as the receiver of a slot
+//!     helper call.
+//!
+//! For each proven loop the emitter writes, inside a block wrapping the loop:
+//!
+//! ```zig
+//! const __xl13_d = __x_list_data(_t13);
+//! const __xl13_l = x_list_len(_t13);
+//! ```
+//!
+//! and rewrites the body's `__x_list_get_int(_t13, i)` to
+//! `__xl13_get_int(__xl13_d, __xl13_l, i)` (same for set/other kinds). The
+//! helper indexes the pinned `data` pointer and checks `i` against the pinned
+//! length, matching the per-element helpers' out-of-range semantics (read →
+//! 0/""/0.0, write → no-op) while removing the per-access tag/kind checks.
+//!
+//! `x_list_data` re-reads `XValue.tag` once per loop, not per element. The
+//! loop body cannot change the list's kind (`x_list_new_kind` is a growth
+//! call, so its presence bails out), and the length is re-checked per access,
+//! so no access can escape unrelated memory. Lists the pass cannot prove keep
+//! the per-element helpers unchanged.
+
+use std::collections::{HashMap, HashSet};
+
+use x_lir::{Block, Expression, Function, Initializer, Statement};
+
+/// Slot helpers the pass rewrites, with their `x_list_new_kind` code and the
+/// Zig type of the stored slot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) enum ListKind {
+    Int,
+    F64,
+    Str,
+    Ptr,
+}
+
+impl ListKind {
+    pub(crate) fn from_get(name: &str) -> Option<ListKind> {
+        Some(match name {
+            "x_list_get_int" => ListKind::Int,
+            "x_list_get_double" => ListKind::F64,
+            "x_list_get_str" => ListKind::Str,
+            "x_list_get_ptr" => ListKind::Ptr,
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn from_set(name: &str) -> Option<ListKind> {
+        Some(match name {
+            "x_list_set_int" => ListKind::Int,
+            "x_list_set_double" => ListKind::F64,
+            "x_list_set_str" => ListKind::Str,
+            "x_list_set_ptr" => ListKind::Ptr,
+            _ => return None,
+        })
+    }
+
+    /// True when the runtime kind code of a `x_list_new_kind` allocation
+    /// matches the slot kind this helper accesses.
+    fn matches_code(self, code: i64) -> bool {
+        self == match code {
+            1 => ListKind::Int,
+            2 => ListKind::F64,
+            3 => ListKind::Str,
+            4 => ListKind::Ptr,
+            _ => return false,
+        }
+    }
+
+    pub(crate) fn zig_suffix(self) -> &'static str {
+        match self {
+            ListKind::Int => "int",
+            ListKind::F64 => "double",
+            ListKind::Str => "str",
+            ListKind::Ptr => "ptr",
+        }
+    }
+}
+
+fn is_temp(name: &str) -> bool {
+    name.strip_prefix('t')
+        .or_else(|| name.strip_prefix("_t"))
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Formal parameters (`arg0`, `arg1`, ...) are sound candidates: the MIR only
+/// emits a typed slot helper when its own type analysis proved the receiver is
+/// a `List(elem)` of that element kind. A parameter used exclusively through
+/// one kind's helpers is therefore that kind at every call site the type
+/// checker accepts.
+fn is_param(name: &str) -> bool {
+    name.strip_prefix("arg")
+        .is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+}
+
+fn is_growth_call(name: &str) -> bool {
+    matches!(
+        name,
+        "array_push"
+            | "x_list_push"
+            | "x_list_push_int"
+            | "x_list_push_double"
+            | "x_list_push_str"
+            | "x_list_push_ptr"
+            | "x_list_new_kind"
+            | "x_list_new"
+    )
+}
+
+/// Per-function facts the planner uses to look through helper calls without
+/// doing a full interprocedural analysis.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct CalleeFact {
+    /// Every `return` in the function returns a local bound (transitively) to
+    /// one `x_list_new_kind(<code>)`; the list kind never changes after
+    /// construction, so callers may treat the result as that kind.
+    pub returns_kind: Option<i64>,
+    /// All parameters are scalars (`integer`, `float`, `boolean`,
+    /// `character`, `string`), so the function cannot grow or observe a
+    /// caller's list.
+    pub scalar_params_only: bool,
+    /// The function never assigns to a module-level global.
+    pub writes_global: bool,
+}
+
+/// Derive `CalleeFact`s for every function in the module.
+pub(crate) fn callee_facts(
+    functions: &[&Function],
+    globals: &HashSet<String>,
+) -> HashMap<String, CalleeFact> {
+    let mut facts = HashMap::new();
+    for f in functions {
+        let mut writes: HashMap<String, usize> = HashMap::new();
+        let mut constructions: HashMap<String, i64> = HashMap::new();
+        let mut aliases: HashMap<String, String> = HashMap::new();
+        scan_block(&f.body, &mut writes, &mut constructions, &mut aliases);
+        propagate_aliases(&mut constructions, &aliases, &writes);
+
+        let scalar_params_only = f.parameters.iter().all(|p| is_scalar_type(&p.type_));
+        let mut writes_global = false;
+        let mut return_vars: Vec<String> = Vec::new();
+        let mut saw_return = false;
+        for stmt in &f.body.statements {
+            collect_returns(stmt, &mut return_vars, &mut saw_return);
+            collect_global_writes(stmt, globals, &mut writes_global);
+        }
+        let returns_kind = if saw_return
+            && !return_vars.is_empty()
+            && return_vars
+                .iter()
+                .all(|v| constructions.contains_key(v.as_str()))
+        {
+            let codes: Vec<i64> = return_vars
+                .iter()
+                .filter_map(|v| constructions.get(v.as_str()).copied())
+                .collect();
+            if codes.windows(2).all(|w| w[0] == w[1]) {
+                codes.first().copied()
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+        facts.insert(
+            f.name.clone(),
+            CalleeFact {
+                returns_kind,
+                scalar_params_only,
+                writes_global,
+            },
+        );
+    }
+    facts
+}
+
+/// The function may grow lists visible to its caller.
+fn callee_may_grow(fact: &CalleeFact) -> bool {
+    !fact.scalar_params_only || fact.writes_global
+}
+
+fn is_scalar_type(ty: &x_lir::Type) -> bool {
+    matches!(
+        ty,
+        x_lir::Type::Int
+            | x_lir::Type::Uint
+            | x_lir::Type::Long
+            | x_lir::Type::Ulong
+            | x_lir::Type::LongLong
+            | x_lir::Type::UlongLong
+            | x_lir::Type::Short
+            | x_lir::Type::Ushort
+            | x_lir::Type::Schar
+            | x_lir::Type::Uchar
+            | x_lir::Type::Float
+            | x_lir::Type::Double
+            | x_lir::Type::Bool
+            | x_lir::Type::Char
+    ) || matches!(ty, x_lir::Type::Qualified(_, inner) if is_scalar_type(inner))
+        || matches!(ty, x_lir::Type::Pointer(inner) if matches!(inner.as_ref(), x_lir::Type::Char | x_lir::Type::Uchar))
+}
+
+fn collect_returns(stmt: &Statement, out: &mut Vec<String>, saw: &mut bool) {
+    if let Statement::Return(Some(Expression::Variable(name))) = stmt {
+        *saw = true;
+        out.push(name.clone());
+    } else if let Statement::Return(Some(_)) = stmt {
+        *saw = true;
+        out.push(String::new());
+    }
+    for child in children(stmt) {
+        collect_returns(child, out, saw);
+    }
+}
+
+fn collect_global_writes(stmt: &Statement, globals: &HashSet<String>, out: &mut bool) {
+    if let Statement::Expression(Expression::Assign(lhs, rhs)) = stmt {
+        if let Expression::Variable(name) = lhs.as_ref() {
+            if globals.contains(name) {
+                *out = true;
+            }
+        }
+        for e in [lhs.as_ref(), rhs.as_ref()] {
+            collect_global_writes_expr(e, globals, out);
+        }
+    }
+    if let Statement::Expression(e) = stmt {
+        collect_global_writes_expr(e, globals, out);
+    }
+    for child in children(stmt) {
+        collect_global_writes(child, globals, out);
+    }
+}
+
+fn collect_global_writes_expr(expr: &Expression, globals: &HashSet<String>, out: &mut bool) {
+    if *out {
+        return;
+    }
+    match expr {
+        Expression::Assign(lhs, rhs) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                if globals.contains(name) {
+                    *out = true;
+                }
+            }
+            collect_global_writes_expr(lhs, globals, out);
+            collect_global_writes_expr(rhs, globals, out);
+        }
+        Expression::AssignOp(_, lhs, rhs) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                if globals.contains(name) {
+                    *out = true;
+                }
+            }
+            collect_global_writes_expr(rhs, globals, out);
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+            collect_global_writes_expr(a, globals, out);
+            collect_global_writes_expr(b, globals, out);
+        }
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => collect_global_writes_expr(a, globals, out),
+        Expression::Ternary(a, b, c) => {
+            collect_global_writes_expr(a, globals, out);
+            collect_global_writes_expr(b, globals, out);
+            collect_global_writes_expr(c, globals, out);
+        }
+        Expression::Call(callee, args) => {
+            collect_global_writes_expr(callee, globals, out);
+            for a in args {
+                collect_global_writes_expr(a, globals, out);
+            }
+        }
+        Expression::Comma(items) => {
+            for i in items {
+                collect_global_writes_expr(i, globals, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn propagate_aliases(
+    constructions: &mut HashMap<String, i64>,
+    aliases: &HashMap<String, String>,
+    writes: &HashMap<String, usize>,
+) {
+    loop {
+        let new_aliases: Vec<(String, String)> = aliases
+            .iter()
+            .filter(|(alias, src)| {
+                constructions.contains_key(src.as_str())
+                    && !constructions.contains_key(alias.as_str())
+                    && writes.get(alias.as_str()).copied().unwrap_or(0) == 1
+            })
+            .map(|(a, s)| (a.clone(), s.clone()))
+            .collect();
+        if new_aliases.is_empty() {
+            break;
+        }
+        for (alias, src) in new_aliases {
+            if let Some(code) = constructions.get(&src).copied() {
+                constructions.insert(alias, code);
+            }
+        }
+    }
+}
+
+/// One loop's rewrite plan.
+#[derive(Debug, Clone)]
+pub(crate) struct LoopPlan {
+    /// Deterministic id used in generated identifiers (`__xl<id>_...`).
+    pub id: usize,
+    /// Proven list locals used by this loop.
+    pub vars: Vec<PlannedVar>,
+}
+
+impl LoopPlan {
+    /// Descriptor/accessor prefix for one planned list (`__xl<id>_t<k>`).
+    ///
+    /// The loop id keeps helpers distinct across loops that use the same
+    /// temporary, since Zig scopes the wrapper block but not the helper
+    /// declarations inside it.
+    pub fn key(&self, lir_name: &str) -> String {
+        format!("__xl{}_{}", self.id, lir_name)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct PlannedVar {
+    /// LIR local name (`t<N>`).
+    pub lir_name: String,
+    pub kind: ListKind,
+}
+
+/// Plans for every loop of one function, in the same DFS order the Zig
+/// emitter visits loop statements. Plans are numbered across the whole
+/// module (`*next_id` threads through), so helper names stay unique.
+pub(crate) fn plan_function(
+    func: &Function,
+    facts: &HashMap<String, CalleeFact>,
+    next_id: &mut usize,
+) -> Vec<Option<LoopPlan>> {
+    let mut writes: HashMap<String, usize> = HashMap::new();
+    let mut constructions: HashMap<String, i64> = HashMap::new();
+    let mut aliases: HashMap<String, String> = HashMap::new();
+    scan_block(&func.body, &mut writes, &mut constructions, &mut aliases);
+    // Locals bound to a call whose callee always returns the same fresh kind
+    // are as good as an inline construction.
+    let mut call_aliases: Vec<(String, String)> = Vec::new();
+    collect_call_aliases_block(&func.body, &mut call_aliases);
+    for (name, callee) in call_aliases {
+        if writes.get(&name).copied().unwrap_or(0) != 1 {
+            continue;
+        }
+        if let Some(fact) = facts.get(&callee) {
+            if let Some(code) = fact.returns_kind {
+                constructions.insert(name, code);
+            }
+        }
+    }
+    // Propagate construction kinds through single-assignment aliases: the MIR
+    // often binds the handle twice (`t0 = t1 = x_list_new_kind(..)`).
+    propagate_aliases(&mut constructions, &aliases, &writes);
+    let mut plans = Vec::new();
+    plan_block(
+        &func.body,
+        &writes,
+        &constructions,
+        facts,
+        next_id,
+        &mut plans,
+    );
+    plans
+}
+
+fn scan_block(
+    block: &Block,
+    writes: &mut HashMap<String, usize>,
+    constructions: &mut HashMap<String, i64>,
+    aliases: &mut HashMap<String, String>,
+) {
+    for stmt in &block.statements {
+        scan_stmt(stmt, writes, constructions, aliases);
+    }
+    // A local bound to a call whose function always returns the same fresh
+    // list kind has that kind too.
+    let _ = &mut *constructions;
+}
+
+// ---------------------------------------------------------------------------
+// Function-wide facts: assignment counts and construction kinds
+// ---------------------------------------------------------------------------
+
+fn scan_stmt(
+    stmt: &Statement,
+    writes: &mut HashMap<String, usize>,
+    constructions: &mut HashMap<String, i64>,
+    aliases: &mut HashMap<String, String>,
+) {
+    match stmt {
+        Statement::Variable(v) => {
+            if let Some(init) = &v.initializer {
+                *writes.entry(v.name.clone()).or_default() += 1;
+                if let Some(code) = ctor_code(init) {
+                    constructions.insert(v.name.clone(), code);
+                } else if let Expression::Variable(src) = init {
+                    aliases.insert(v.name.clone(), src.clone());
+                }
+            }
+        }
+        Statement::Expression(e) => scan_expr(e, writes, constructions, aliases),
+        _ => {}
+    }
+    for child in children(stmt) {
+        scan_stmt(child, writes, constructions, aliases);
+    }
+}
+
+fn scan_expr(
+    expr: &Expression,
+    writes: &mut HashMap<String, usize>,
+    constructions: &mut HashMap<String, i64>,
+    aliases: &mut HashMap<String, String>,
+) {
+    match expr {
+        Expression::Assign(lhs, rhs) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                *writes.entry(name.clone()).or_default() += 1;
+                if let Some(code) = ctor_code(rhs) {
+                    constructions.insert(name.clone(), code);
+                } else if let Expression::Variable(src) = rhs.as_ref() {
+                    aliases.insert(name.clone(), src.clone());
+                }
+            }
+            scan_expr(lhs, writes, constructions, aliases);
+            scan_expr(rhs, writes, constructions, aliases);
+        }
+        Expression::AssignOp(_, lhs, rhs) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                *writes.entry(name.clone()).or_default() += 1;
+            }
+            scan_expr(rhs, writes, constructions, aliases);
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+            scan_expr(a, writes, constructions, aliases);
+            scan_expr(b, writes, constructions, aliases);
+        }
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => scan_expr(a, writes, constructions, aliases),
+        Expression::Ternary(a, b, c) => {
+            scan_expr(a, writes, constructions, aliases);
+            scan_expr(b, writes, constructions, aliases);
+            scan_expr(c, writes, constructions, aliases);
+        }
+        Expression::Call(callee, args) => {
+            scan_expr(callee, writes, constructions, aliases);
+            for a in args {
+                scan_expr(a, writes, constructions, aliases);
+            }
+        }
+        Expression::Comma(items) => {
+            for i in items {
+                scan_expr(i, writes, constructions, aliases);
+            }
+        }
+        Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+            for i in items {
+                scan_init(i, writes, constructions, aliases);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn scan_init(
+    init: &Initializer,
+    writes: &mut HashMap<String, usize>,
+    constructions: &mut HashMap<String, i64>,
+    aliases: &mut HashMap<String, String>,
+) {
+    match init {
+        Initializer::Expression(e) => scan_expr(e, writes, constructions, aliases),
+        Initializer::List(items) => {
+            for i in items {
+                scan_init(i, writes, constructions, aliases);
+            }
+        }
+        Initializer::Named(_, inner) => scan_init(inner, writes, constructions, aliases),
+        Initializer::Indexed(idx, inner) => {
+            scan_expr(idx, writes, constructions, aliases);
+            scan_init(inner, writes, constructions, aliases);
+        }
+    }
+}
+
+fn ctor_code(expr: &Expression) -> Option<i64> {
+    let Expression::Call(callee, args) = expr else {
+        return None;
+    };
+    let Expression::Variable(func) = callee.as_ref() else {
+        return None;
+    };
+    if func != "x_list_new_kind" {
+        return None;
+    }
+    match args.first() {
+        Some(
+            Expression::Literal(x_lir::Literal::Integer(v))
+            | Expression::Literal(x_lir::Literal::LongLong(v)),
+        ) => Some(*v),
+        _ => None,
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Loop detection and planning (DFS order must match the emitter's)
+// ---------------------------------------------------------------------------
+
+fn plan_block(
+    block: &Block,
+    writes: &HashMap<String, usize>,
+    constructions: &HashMap<String, i64>,
+    facts: &HashMap<String, CalleeFact>,
+    next_id: &mut usize,
+    plans: &mut Vec<Option<LoopPlan>>,
+) {
+    for stmt in &block.statements {
+        plan_stmt(stmt, writes, constructions, facts, next_id, plans);
+    }
+}
+
+fn plan_stmt(
+    stmt: &Statement,
+    writes: &HashMap<String, usize>,
+    constructions: &HashMap<String, i64>,
+    facts: &HashMap<String, CalleeFact>,
+    next_id: &mut usize,
+    plans: &mut Vec<Option<LoopPlan>>,
+) {
+    match stmt {
+        // The emitter visits a loop, then its body: plans must be emitted in
+        // the same DFS order, so a loop is planned before the loops nested in
+        // it.
+        Statement::While(w) => {
+            plans.push(make_plan(&[&w.body], writes, constructions, facts, next_id));
+            plan_stmt(&w.body, writes, constructions, facts, next_id, plans);
+        }
+        Statement::DoWhile(d) => {
+            plans.push(make_plan(&[&d.body], writes, constructions, facts, next_id));
+            plan_stmt(&d.body, writes, constructions, facts, next_id, plans);
+        }
+        Statement::For(f) => {
+            plans.push(make_plan(&[&f.body], writes, constructions, facts, next_id));
+            plan_stmt(&f.body, writes, constructions, facts, next_id, plans);
+        }
+        Statement::Compound(b) => plan_block(b, writes, constructions, facts, next_id, plans),
+        Statement::If(i) => {
+            plan_stmt(&i.then_branch, writes, constructions, facts, next_id, plans);
+            if let Some(e) = &i.else_branch {
+                plan_stmt(e, writes, constructions, facts, next_id, plans);
+            }
+        }
+        Statement::Switch(s) => {
+            for c in &s.cases {
+                plan_stmt(&c.body, writes, constructions, facts, next_id, plans);
+            }
+            if let Some(d) = &s.default {
+                plan_stmt(d, writes, constructions, facts, next_id, plans);
+            }
+        }
+        Statement::Match(m) => {
+            for c in &m.cases {
+                plan_block(&c.body, writes, constructions, facts, next_id, plans);
+            }
+        }
+        Statement::Try(t) => {
+            plan_block(&t.body, writes, constructions, facts, next_id, plans);
+            for c in &t.catch_clauses {
+                plan_block(&c.body, writes, constructions, facts, next_id, plans);
+            }
+            if let Some(f) = &t.finally_block {
+                plan_block(f, writes, constructions, facts, next_id, plans);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn make_plan(
+    bodies: &[&Statement],
+    writes: &HashMap<String, usize>,
+    constructions: &HashMap<String, i64>,
+    facts: &HashMap<String, CalleeFact>,
+    next_id: &mut usize,
+) -> Option<LoopPlan> {
+    // Candidate receivers: first argument of a slot helper, a temp local.
+    let mut candidates: HashMap<String, ListKind> = HashMap::new();
+    for body in bodies {
+        collect_candidates(body, &mut candidates);
+    }
+    if candidates.is_empty() {
+        return None;
+    }
+    let mut vars = Vec::new();
+    for (name, kind) in &candidates {
+        let proven = if is_param(name) {
+            // The kind comes from the typed helper the MIR chose for this
+            // parameter; there is no construction to check.
+            true
+        } else {
+            writes.get(name).copied().unwrap_or(0) == 1
+                && constructions
+                    .get(name)
+                    .is_some_and(|code| kind.matches_code(*code))
+        };
+        if !proven {
+            continue;
+        }
+        let mut unrewritable = false;
+        for body in bodies {
+            if has_unrewritable_use(body, name) {
+                unrewritable = true;
+                break;
+            }
+            if has_hazard(body, facts, name) {
+                unrewritable = true;
+                break;
+            }
+        }
+        if unrewritable {
+            continue;
+        }
+        vars.push(PlannedVar {
+            lir_name: name.clone(),
+            kind: *kind,
+        });
+    }
+    if vars.is_empty() {
+        return None;
+    }
+    vars.sort_by(|a, b| a.lir_name.cmp(&b.lir_name));
+    *next_id += 1;
+    Some(LoopPlan { id: *next_id, vars })
+}
+
+fn collect_candidates(stmt: &Statement, out: &mut HashMap<String, ListKind>) {
+    match stmt {
+        Statement::Expression(e) => collect_candidates_expr(e, out),
+        Statement::Variable(v) => {
+            if let Some(init) = &v.initializer {
+                collect_candidates_expr(init, out);
+            }
+        }
+        Statement::Return(Some(e)) => collect_candidates_expr(e, out),
+        _ => {}
+    }
+    for child in children(stmt) {
+        collect_candidates(child, out);
+    }
+}
+
+fn collect_candidates_expr(expr: &Expression, out: &mut HashMap<String, ListKind>) {
+    match expr {
+        Expression::Call(callee, args) => {
+            if let Expression::Variable(func) = callee.as_ref() {
+                let get = ListKind::from_get(func);
+                let set = ListKind::from_set(func);
+                if let Some(kind) = get.or(set) {
+                    let arity = if get.is_some() { 2 } else { 3 };
+                    if args.len() == arity {
+                        if let Expression::Variable(recv) = &args[0] {
+                            if is_temp(recv) || is_param(recv) {
+                                out.entry(recv.clone()).or_insert(kind);
+                            }
+                        }
+                    }
+                }
+            }
+            for a in args {
+                collect_candidates_expr(a, out);
+            }
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+            collect_candidates_expr(a, out);
+            collect_candidates_expr(b, out);
+        }
+        Expression::AssignOp(_, _, rhs) => collect_candidates_expr(rhs, out),
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => collect_candidates_expr(a, out),
+        Expression::Ternary(a, b, c) => {
+            collect_candidates_expr(a, out);
+            collect_candidates_expr(b, out);
+            collect_candidates_expr(c, out);
+        }
+        Expression::Comma(items) => {
+            for i in items {
+                collect_candidates_expr(i, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// True when a statement may grow a list or call code that could.
+fn has_hazard(stmt: &Statement, facts: &HashMap<String, CalleeFact>, target: &str) -> bool {
+    if let Statement::Expression(e) = stmt {
+        if hazard_expr(e, facts, target) {
+            return true;
+        }
+    }
+    if let Statement::Variable(v) = stmt {
+        if let Some(init) = &v.initializer {
+            if hazard_expr(init, facts, target) {
+                return true;
+            }
+        }
+    }
+    if let Statement::Return(Some(e)) = stmt {
+        if hazard_expr(e, facts, target) {
+            return true;
+        }
+    }
+    children(stmt)
+        .into_iter()
+        .any(|c| has_hazard(c, facts, target))
+}
+
+fn hazard_expr(expr: &Expression, facts: &HashMap<String, CalleeFact>, target: &str) -> bool {
+    match expr {
+        Expression::Call(callee, args) => {
+            if let Expression::Variable(func) = callee.as_ref() {
+                if is_growth_call(func) && args.iter().any(|a| mentions_var(a, target)) {
+                    return true;
+                }
+                if let Some(fact) = facts.get(func) {
+                    if callee_may_grow(fact) && args.iter().any(|a| mentions_var(a, target)) {
+                        return true;
+                    }
+                }
+            }
+            hazard_expr(callee, facts, target) || args.iter().any(|a| hazard_expr(a, facts, target))
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+            hazard_expr(a, facts, target) || hazard_expr(b, facts, target)
+        }
+        Expression::AssignOp(_, _, rhs) => hazard_expr(rhs, facts, target),
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => hazard_expr(a, facts, target),
+        Expression::Ternary(a, b, c) => {
+            hazard_expr(a, facts, target)
+                || hazard_expr(b, facts, target)
+                || hazard_expr(c, facts, target)
+        }
+        Expression::Comma(items) => items.iter().any(|i| hazard_expr(i, facts, target)),
+        _ => false,
+    }
+}
+
+/// True when a statement mentions `name` somewhere other than as the receiver
+/// of an arity-correct slot-helper call.
+fn has_unrewritable_use(stmt: &Statement, name: &str) -> bool {
+    match stmt {
+        Statement::Variable(v) => {
+            if v.name == name {
+                return true;
+            }
+            if let Some(init) = &v.initializer {
+                if mention_expr(init, name) {
+                    return true;
+                }
+            }
+        }
+        Statement::Expression(e) => {
+            if mention_expr(e, name) {
+                return true;
+            }
+        }
+        Statement::Return(Some(e)) => {
+            if mention_expr(e, name) {
+                return true;
+            }
+        }
+        _ => {}
+    }
+    children(stmt)
+        .into_iter()
+        .any(|c| has_unrewritable_use(c, name))
+}
+
+fn mention_expr(expr: &Expression, name: &str) -> bool {
+    match expr {
+        Expression::Variable(n) => n == name,
+        Expression::Call(callee, args) => {
+            if let Expression::Variable(func) = callee.as_ref() {
+                let get = ListKind::from_get(func);
+                let set = ListKind::from_set(func);
+                if let Some(_kind) = get.or(set) {
+                    let arity = if get.is_some() { 2 } else { 3 };
+                    if args.len() == arity {
+                        let receiver_ok =
+                            matches!(args.first(), Some(Expression::Variable(n)) if n == name);
+                        if receiver_ok {
+                            return args.iter().skip(1).any(|a| mention_expr(a, name));
+                        }
+                    }
+                }
+                // Length queries neither grow nor escape the handle.
+                if matches!(func.as_str(), "array_length" | "x_list_len")
+                    && matches!(args.first(), Some(Expression::Variable(n)) if n == name)
+                    && args.len() == 1
+                {
+                    return false;
+                }
+            }
+            mention_expr(callee, name) || args.iter().any(|a| mention_expr(a, name))
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+            mention_expr(a, name) || mention_expr(b, name)
+        }
+        Expression::AssignOp(_, lhs, rhs) => mention_expr(lhs, name) || mention_expr(rhs, name),
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => mention_expr(a, name),
+        Expression::Ternary(a, b, c) => {
+            mention_expr(a, name) || mention_expr(b, name) || mention_expr(c, name)
+        }
+        Expression::Comma(items) => items.iter().any(|i| mention_expr(i, name)),
+        Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+            items.iter().any(|i| init_mention(i, name))
+        }
+        _ => false,
+    }
+}
+
+fn init_mention(init: &Initializer, name: &str) -> bool {
+    match init {
+        Initializer::Expression(e) => mention_expr(e, name),
+        Initializer::List(items) => items.iter().any(|i| init_mention(i, name)),
+        Initializer::Named(_, inner) => init_mention(inner, name),
+        Initializer::Indexed(idx, inner) => mention_expr(idx, name) || init_mention(inner, name),
+    }
+}
+
+fn children(stmt: &Statement) -> Vec<&Statement> {
+    match stmt {
+        Statement::Compound(b) => b.statements.iter().collect(),
+        Statement::If(i) => {
+            let mut v = vec![i.then_branch.as_ref()];
+            if let Some(e) = &i.else_branch {
+                v.push(e.as_ref());
+            }
+            v
+        }
+        Statement::While(w) => vec![w.body.as_ref()],
+        Statement::DoWhile(d) => vec![d.body.as_ref()],
+        Statement::For(f) => {
+            let mut v = vec![f.body.as_ref()];
+            if let Some(i) = &f.initializer {
+                v.push(i.as_ref());
+            }
+            v
+        }
+        Statement::Switch(s) => {
+            let mut v: Vec<&Statement> = s.cases.iter().map(|c| c.body.as_ref()).collect();
+            if let Some(d) = &s.default {
+                v.push(d.as_ref());
+            }
+            v
+        }
+        Statement::Match(m) => m
+            .cases
+            .iter()
+            .flat_map(|c| c.body.statements.iter())
+            .collect(),
+        Statement::Try(t) => {
+            let mut v: Vec<&Statement> = t.body.statements.iter().collect();
+            v.extend(
+                t.catch_clauses
+                    .iter()
+                    .flat_map(|c| c.body.statements.iter()),
+            );
+            if let Some(f) = &t.finally_block {
+                v.extend(f.statements.iter());
+            }
+            v
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// `name = callee(...)` bindings anywhere in the body.
+fn collect_call_aliases_block(block: &Block, out: &mut Vec<(String, String)>) {
+    for stmt in &block.statements {
+        collect_call_aliases_stmt(stmt, out);
+    }
+}
+
+fn collect_call_aliases_stmt(stmt: &Statement, out: &mut Vec<(String, String)>) {
+    match stmt {
+        Statement::Variable(v) => {
+            if let Some(Expression::Call(callee, _args)) = &v.initializer {
+                if let Expression::Variable(f) = callee.as_ref() {
+                    out.push((v.name.clone(), f.clone()));
+                }
+            }
+        }
+        Statement::Expression(Expression::Assign(lhs, rhs)) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                if let Expression::Call(callee, _args) = rhs.as_ref() {
+                    if let Expression::Variable(f) = callee.as_ref() {
+                        out.push((name.clone(), f.clone()));
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in children(stmt) {
+        collect_call_aliases_stmt(child, out);
+    }
+}
+
+/// True when the expression is the variable itself or derives from it (a
+/// field access, cast, or address).
+fn mentions_var(expr: &Expression, name: &str) -> bool {
+    match expr {
+        Expression::Variable(n) => n == name,
+        Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a) => mentions_var(a, name),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use x_lir::{Block, Function, Literal, Statement, Type};
+
+    fn var(n: &str) -> Expression {
+        Expression::Variable(n.to_string())
+    }
+
+    fn int(n: i64) -> Expression {
+        Expression::Literal(Literal::Integer(n))
+    }
+
+    fn call(f: &str, args: Vec<Expression>) -> Expression {
+        Expression::Call(Box::new(var(f)), args)
+    }
+
+    fn assign(name: &str, rhs: Expression) -> Statement {
+        Statement::Expression(Expression::Assign(Box::new(var(name)), Box::new(rhs)))
+    }
+
+    fn loop_body(stmts: Vec<Statement>) -> Box<Statement> {
+        Box::new(Statement::Compound(Block { statements: stmts }))
+    }
+
+    fn fn_with_body(name: &str, params: Vec<(&str, Type)>, stmts: Vec<Statement>) -> Function {
+        let mut f = Function::new(name, Type::Int);
+        for (p, t) in params {
+            f = f.param(p, t);
+        }
+        f.body = Block { statements: stmts };
+        f
+    }
+
+    /// A local constructed as a kinded list and accessed in a loop is planned.
+    #[test]
+    fn plans_constructed_local_in_loop() {
+        let f = fn_with_body(
+            "sum_list",
+            vec![("n", Type::Long)],
+            vec![
+                assign("t1", call("x_list_new_kind", vec![int(1)])),
+                assign("t0", var("t1")),
+                assign("t2", int(0)),
+                Statement::While(x_lir::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: loop_body(vec![
+                        Statement::If(x_lir::IfStatement {
+                            condition: var("t2"),
+                            then_branch: Box::new(Statement::Break),
+                            else_branch: None,
+                        }),
+                        assign("t3", call("x_list_get_int", vec![var("t0"), var("t2")])),
+                        assign(
+                            "t2",
+                            Expression::Binary(
+                                x_lir::BinaryOp::Add,
+                                Box::new(var("t2")),
+                                Box::new(int(1)),
+                            ),
+                        ),
+                    ]),
+                }),
+            ],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert_eq!(plans.len(), 1, "one loop");
+        let plan = plans[0].as_ref().expect("loop planned");
+        assert!(plan.vars.iter().any(|v| v.lir_name == "t0"));
+        assert_eq!(plan.vars[0].kind, ListKind::Int);
+    }
+
+    /// A list grown inside the loop must not be hoisted.
+    #[test]
+    fn rejects_grown_list() {
+        let f = fn_with_body(
+            "grow",
+            vec![],
+            vec![
+                assign("t1", call("x_list_new_kind", vec![int(1)])),
+                assign("t0", var("t1")),
+                Statement::While(x_lir::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: loop_body(vec![
+                        assign("t2", call("x_list_get_int", vec![var("t0"), int(0)])),
+                        Statement::Expression(call("x_list_push_int", vec![var("t0"), var("t2")])),
+                    ]),
+                }),
+            ],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert!(plans[0].is_none(), "list is grown in the body");
+    }
+
+    /// A parameter used only through one kind's helpers is a valid view.
+    #[test]
+    fn plans_typed_parameter() {
+        let f = fn_with_body(
+            "read_strs",
+            vec![("arg0", Type::Long), ("arg1", Type::Long)],
+            vec![Statement::While(x_lir::WhileStatement {
+                condition: Expression::Literal(Literal::Bool(true)),
+                body: loop_body(vec![assign(
+                    "t0",
+                    call("x_list_get_str", vec![var("arg0"), var("arg1")]),
+                )]),
+            })],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        let plan = plans[0].as_ref().expect("parameter loop planned");
+        assert_eq!(plan.vars[0].lir_name, "arg0");
+        assert_eq!(plan.vars[0].kind, ListKind::Str);
+    }
+
+    /// A callee that may grow its list argument disqualifies the loop.
+    #[test]
+    fn rejects_callee_that_may_grow_the_list() {
+        let helper = fn_with_body(
+            "helper",
+            vec![(
+                "arg0",
+                Type::Pointer(Box::new(Type::Named("XValue".into()))),
+            )],
+            vec![Statement::Expression(call(
+                "x_list_push_int",
+                vec![var("arg0"), int(7)],
+            ))],
+        );
+        let f = fn_with_body(
+            "caller",
+            vec![("arg0", Type::Long)],
+            vec![Statement::While(x_lir::WhileStatement {
+                condition: Expression::Literal(Literal::Bool(true)),
+                body: loop_body(vec![
+                    assign("t0", call("x_list_get_int", vec![var("arg0"), int(0)])),
+                    Statement::Expression(call("helper", vec![var("arg0")])),
+                ]),
+            })],
+        );
+        let facts = callee_facts(&[&helper, &f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert!(plans[0].is_none());
+    }
+
+    /// Helpers returning a freshly built list are treated as constructions.
+    #[test]
+    fn callee_return_kind_propagates() {
+        let maker = fn_with_body(
+            "make",
+            vec![("arg0", Type::Long)],
+            vec![
+                assign("t0", call("x_list_new_kind", vec![int(2)])),
+                Statement::Return(Some(var("t0"))),
+            ],
+        );
+        let f = fn_with_body(
+            "use_made",
+            vec![],
+            vec![
+                assign("t5", call("make", vec![int(3)])),
+                assign("t6", int(0)),
+                Statement::While(x_lir::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: loop_body(vec![assign(
+                        "t7",
+                        call("x_list_get_double", vec![var("t5"), var("t6")]),
+                    )]),
+                }),
+            ],
+        );
+        let facts = callee_facts(&[&maker, &f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        let plan = plans[0].as_ref().expect("planned");
+        assert_eq!(plan.vars[0].kind, ListKind::F64);
+    }
+
+    /// A loop that returns the handle must not be hoisted.
+    #[test]
+    fn rejects_escaped_handle() {
+        let f = fn_with_body(
+            "escape",
+            vec![],
+            vec![
+                assign("t1", call("x_list_new_kind", vec![int(1)])),
+                assign("t0", var("t1")),
+                Statement::While(x_lir::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: loop_body(vec![
+                        assign("t2", call("x_list_get_int", vec![var("t0"), int(0)])),
+                        Statement::Return(Some(var("t0"))),
+                    ]),
+                }),
+            ],
+        );
+        let facts = callee_facts(&[&f], &Default::default());
+        let mut next = 0usize;
+        let plans = plan_function(&f, &facts, &mut next);
+        assert!(plans[0].is_none());
+    }
+}

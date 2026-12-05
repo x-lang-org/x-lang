@@ -33,14 +33,17 @@ jobs:
         run: cargo build --release
         working-directory: tools
 
-      - name: Scaled benchmarks vs C (best of 3)
+      - name: Scaled benchmarks vs C (best of 3, output-verified)
         run: |
-          python3 test_output/cross_bench/bench.py --scale scaled --repeat 3 | tee scaled_report.txt
+          python3 tests/benchmarks_game/bench.py --scale scaled --repeat 3 \
+            --json scaled_report.json | tee scaled_report.txt
 
       - name: Upload benchmark output
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: scaled-benchmark-report
-          path: scaled_report.txt
+          path: |
+            scaled_report.txt
+            scaled_report.json
           if-no-files-found: ignore
