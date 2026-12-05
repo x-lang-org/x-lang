@@ -80,15 +80,31 @@ X 已经是一个**能端到端工作**的编译器：词法 → 语法 → 类�
   一旦将来接通，链接会失败。本次已补上 no-op 实现作为安全网。
 - 运行时值从 `malloc` 分配、从不释放；`x_alloc` 使用 4096 个一块的 chunk，进一步隐藏了泄漏。
 
-**后果**：与 `DESIGN_GOALS.md` §3（无 GC、编译期引用计数、内存安全）不符；长期运行的服务端程序会 OOM。
+**为什么尚未接通**（本次评估结论）：
+1. `XValue` 恰好 16 字节（`tag: u32` + 4 字节对齐填充 + `payload: u64`），没有空位。加 `refcount`
+   会变成 24 字节，必须同步修改 **Zig 后端**（`__XValueLayout` 与 `@offsetOf` 断言）、
+   **Native 后端**（`x86_64.rs` 中复制了 `XRT_*` 布局常量）以及 `xrt.h` 的 `XRT_VALUE_SIZE`。
+   这是一次跨三个后端、与当前全绿基线耦合的布局变更。
+2. `insert_perceus_memory_ops` 目前把 dup/drop **全部塞进入口基本块**，且依赖 HIR 级启发式分析；
+   正确版本需要按基本块的「最后一次使用」插入，并让 `PerceusAnalyzer` 的线性使用假设在 CFG
+   （`match`/`while`/`return` 分支）下成立。`dataflow.rs` 已随本轮删除。
+3. 运行时是 bump arena（`x_xalloc` 永不归还），单独 `free` 会与 arena 冲突；要么改成可回收分配器，
+   要么只回收 `realloc` 管理的列表/映射/字符串后备存储。后者可行但需要重新审计 `x_from_str`
+   的「借用不复制」假设（多处依赖值永不释放）。
 
-**建议**：
-1. 先定义清晰的运行时所有权契约：`XValue` 增加 `refcount` 字段，`x_from_*` 置 1，
-   `x_perceus_retain/release` 做原子加减，release 到 0 时递归释放字符串/列表/映射。
-2. 在 MIR 增加 `insert_perceus` pass：基于现有 `perceus` 分析结果在定义点后插入 `Dup`/`Drop`。
-   注意 PERCEUS 的正确性依赖**线性使用**，需要先补齐「变量最后一次使用」的数据流（`dataflow.rs` 已有框架）。
-3. 对 chunk 分配器做回收策略：单线程可先用非原子计数；跨线程值再升级为原子。
-4. 在接通前，把 `x_perceus_*` 保持 no-op，并在文档中明确「当前内存模型为 arena/泄漏」。
+**后果**：与 `DESIGN_GOALS.md` §3（无 GC、编译期引用计数、内存安全）不符；长期运行的服务端程序会 OOM。
+当前内存模型明确为 **arena（不释放）**。
+
+**建议路线（按依赖顺序）**：
+1. 布局先行：`XValue` 扩到 24 字节（`tag`/`refcount`/`payload`），同步 Zig/Native 的布局常量与 `_Static_assert`；
+   该步单独合入并验证全部后端 `match=True`。
+2. 运行时所有权契约：`x_from_*` 置 refcount=1；`x_perceus_retain/release` 做加减（单线程先非原子）；
+   release→0 时递归释放字符串/列表/映射的后备存储。
+3. MIR `insert_perceus`：按基本块最后使用插入 `Drop`（仅对函数内新分配的 owned 局部），
+   `Dup` 用于多一次拷贝；先只开启 `List`/`String`，`reuse`（FBIP）留作后续。
+4. Pipeline 增加 `PipelineOptions::perceus`，只对 Native/Zig 开启；解释器语义不变。
+5. 验收：`tests/memory/perceus_*.toml` 用长循环构造/丢弃容器验证 RSS 不线性增长。
+
 
 ### R3. Native 后端的 Windows 支持（x86_64 已实现，ARM64 仍拒绝）
 
@@ -176,6 +192,10 @@ Windows 的 `stdin/stdout/stderr`（CRT 宏，无可链接符号）改走运行�
 | 正确性 | MIR 为方法体同步 `this` 与首参 `self` 的类型别名 | `this.field` 不再退化为 `Unknown`：类浮点字段参与运算/打印/字符串拼接正确；Zig 后端不再因把 f64 当 i64 而编译失败 |
 | 正确性 | Zig 后端在 `x_from_bool` 装箱处显式把 bool 转为 `long long`；模板函数局部/参数名加 `_x` 前缀 | 布尔字符串拼接可编译；顶层 `let n` 等声明不再与模板局部冲突 |
 | 可移植性 | Windows `stdin/stdout/stderr`/`getline` 映射；非 Linux 默认 Zig 后端 | Windows 上可编译运行 |
+| 性能 | **Zig 循环内列表视图提升**（`list_view.rs`）：循环内同一列表的 `xs[i]` 读写只解析一次句柄，体内省去每元素的 tag/kind 检查；仅对「单次 `x_list_new_kind` 构造的局部 / 只经同一 kind 助手访问的形参 / 方法内未被重新赋值的类字段」开启，越界语义不变 | fannkuch-redux 2.35×→~1.4×，spectral-norm 1.27×→~1.0×，k-nucleotide Map 查找受益；Zig 8/10 ≤1.5× C |
+| 性能 | **整数/浮点比较生成原生 Zig 运算符**（两侧都不可能是字符串时），不再走 `xEqual`/`std.mem.order` 通用路径 | 热循环条件比较不再有每次调用的间接开销 |
+| 工具 | **`tests/benchmarks_game/bench.py`**：同一轮内缩放 X 与 C 源码到相同规模、**先校验输出逐字节一致再计时**，`--json` / `--enforce`；修复 `run_all_backends.py` 的 CLI 路径与 Windows native；`perf.yml` 指向真实脚本 | 取代此前不存在且被 gitignore 的 `test_output/cross_bench/bench.py` |
+
 | 正确性 | 整数键 map 读写：解释器与 Zig 运行时统一按键的十进制字符串处理 | `m[1]` 两侧行为一致 |
 | 正确性 | Zig `__index__` 句柄路径改走运行时 `__index__`（此前绕过 map 分派） | 整数键 map 可读 |
 | 正确性 | 隐式 `integer` → `float` 实参转换（类型检查放行 + MIR 插入 `Cast`） | `2.pow(3)` 可编译，Zig 生成 `@floatFromInt`；新增 `tests/stages/int_float_widening.toml` |
@@ -195,9 +215,12 @@ Windows 的 `stdin/stdout/stderr`（CRT 宏，无可链接符号）改走运行�
 3. 内存所有权契约文档 + `XValue.refcount` 字段设计评审（不急于接线）。
 
 ### P1（性能，2–4 周）
-1. 保留容器元素类型到 LIR；Zig 后端优先支持 `[Float]`/`[Int]` 的连续数组快速路径。
-2. Zig 生成代码通过 `@cImport("xrt.h")` 内联访问器，消除外部调用边界。
-3. 基准回归门槛：10 个 benchmarks 输出正确 + 相对 C 的比值记录在案（不设硬阈值）。
+1. **已实施**：Zig 后端循环内列表视图提升（`x-codegen-zig/src/list_view.rs`），见 §3。
+   未采用「LIR 一等 `List(T)`」方案：该方案需要改 `x_lir::Type` 并同步 11 个 backend 的
+   ~200 处 match，收益小于提升 pass（元素 kind 已可从 MIR 生成的类型化原语推断）。
+2. 剩余：`x_value_hash` 与 `Map` 的 `get/put` 仍需为每次查找分配 `*Option` 与装箱值；
+   把 `Map` 值改为类型化存储需要改动 `library/stdlib/map.x` 的公共 `[any]` 字段。
+3. 基准回归门槛：`tests/benchmarks_game/bench.py`（输出逐字节校验 + 比值记录）；`--enforce` 可选。
 
 ### P2（工程化，持续）
 1. Perceus 执行层接线（refcount + dup/drop 插入 + reuse）。
