@@ -1,0 +1,12 @@
+[package]
+name = "voxel_bench"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "voxel_bench"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3

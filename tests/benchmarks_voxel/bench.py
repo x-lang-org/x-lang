@@ -252,8 +252,15 @@ def main() -> int:
                 continue
 
             best, sums, errs = interleaved(exes, args.repeat, args.timeout, args.reps)
-            checks = {lane: sums.get(lane, {}).get(kernel) for lane in exes}
-            match = all(v is not None for v in checks.values()) and len(set(checks.values())) == 1
+            # A lane that has no reference for this kernel (the Rust binary
+            # serves the implemented subset) simply prints nothing; it is
+            # dropped from the comparison instead of counting as a mismatch.
+            checks = {
+                lane: sums.get(lane, {}).get(kernel)
+                for lane in exes
+                if kernel in sums.get(lane, {})
+            }
+            match = len(checks) >= 2 and len(set(checks.values())) == 1
             row = {
                 "checksums": checks,
                 "match": match,

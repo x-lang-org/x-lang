@@ -4216,10 +4216,15 @@ impl MachineCodeGen {
         field: &str,
         via_ptr: bool,
     ) -> Option<lir::Type> {
+        // X class instances are heap pointers at runtime even when the LIR
+        // spells the field type as the bare struct name, so a `.field` read
+        // must fall back to the pointee struct when the aggregate inference
+        // does not match.
         let sname = if via_ptr {
             self.infer_pointee_struct_for_expr(obj)
         } else {
             self.infer_aggregate_struct_for_expr(obj)
+                .or_else(|| self.infer_pointee_struct_for_expr(obj))
         }?;
         self.field_types
             .get(&format!("{}::{}", sname, field))
@@ -4735,8 +4740,33 @@ impl MachineCodeGen {
             lir::Expression::Cast(ty, e) => Self::struct_name_from_pointer_type(ty)
                 .or_else(|| self.infer_pointee_struct_for_expr(e)),
             lir::Expression::Parenthesized(e) => self.infer_pointee_struct_for_expr(e),
+            // 字段链 `a.b.c`：基址字段自身的类型（例如 `*Vec3`）决定后续
+            // `.field` 的偏移与类型。没有这条，`kin[i].pos.x` 的基址
+            // `kin[i].pos` 推断失败，`x` 被当作未知整数而按其位模式做
+            // 整数→浮点转换。
+            lir::Expression::Member(o, f) => self.member_field_struct(o, f, false),
+            lir::Expression::PointerMember(o, f) => self.member_field_struct(o, f, true),
             _ => None,
         }
+    }
+
+    /// 字段 `field` 在基址 `obj` 上的声明类型，若是指向/容纳命名结构的类型
+    /// 则返回该结构名（字段链推断用）。
+    fn member_field_struct(
+        &self,
+        obj: &lir::Expression,
+        field: &str,
+        via_ptr: bool,
+    ) -> Option<String> {
+        let owner = if via_ptr {
+            self.infer_pointee_struct_for_expr(obj)
+        } else {
+            self.infer_aggregate_struct_for_expr(obj)
+                .or_else(|| self.infer_pointee_struct_for_expr(obj))
+        }?;
+        let ty = self.field_types.get(&format!("{}::{}", owner, field))?;
+        Self::struct_name_from_pointer_type(ty)
+            .or_else(|| Self::struct_name_from_aggregate_type(ty))
     }
 
     fn infer_aggregate_struct_for_expr(&self, expr: &lir::Expression) -> Option<String> {
@@ -4777,6 +4807,7 @@ impl MachineCodeGen {
             self.infer_pointee_struct_for_expr(base)
         } else {
             self.infer_aggregate_struct_for_expr(base)
+                .or_else(|| self.infer_pointee_struct_for_expr(base))
         };
         if let Some(s) = by_type {
             let key = format!("{}::{}", s, field);
@@ -4820,6 +4851,42 @@ mod tests {
     fn gen_with_os(program: &lir::Program, os: TargetOS) -> MachineObject {
         let mut g = MachineCodeGen::new(os);
         g.generate(program).unwrap()
+    }
+
+    /// Field-chain inference: `holder.agg.field` must resolve the type of
+    /// `agg`'s `field` through the *field's* declared type, so a float leaf
+    /// behind a pointer field is recognised as float. Without this, Native
+    /// reinterprets an f64 bit pattern as an integer in `cvtsi2sd`.
+    #[test]
+    fn field_chain_through_pointer_field_resolves_float_type() {
+        use x_lir::Field;
+
+        let mut g = MachineCodeGen::new(TargetOS::Linux);
+        let leaf_fields = vec![Field {
+            name: "x".to_string(),
+            type_: Type::Double,
+        }];
+        let mid_fields = vec![Field {
+            name: "pos".to_string(),
+            type_: Type::Pointer(Box::new(Type::Named("Leaf".to_string()))),
+        }];
+        g.collect_fields("Leaf", &leaf_fields);
+        g.collect_fields("Mid", &mid_fields);
+        g.local_and_param_types.insert(
+            "m".to_string(),
+            Type::Pointer(Box::new(Type::Named("Mid".to_string()))),
+        );
+        // m -> Mid*;  m.pos -> Leaf*;  m.pos.x -> Double
+        let pos = lir::Expression::PointerMember(
+            Box::new(lir::Expression::Variable("m".to_string())),
+            "pos".to_string(),
+        );
+        let x = lir::Expression::PointerMember(Box::new(pos), "x".to_string());
+        assert_eq!(
+            g.infer_expr_type(&x),
+            Some(Type::Double),
+            "field chain through a pointer-typed field must resolve the leaf type"
+        );
     }
 
     #[test]
