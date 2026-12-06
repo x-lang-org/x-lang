@@ -1,0 +1,132 @@
+# Voxel benchmark: dda — 100k rays walked through a 128^3 occupancy bitset.
+name = "dda"
+description = "DDA ray walk through a voxel occupancy bitset (voxel suite)"
+category = "benchmarks_voxel"
+
+source = """
+// Interpreter-sized smoke version: same occupancy rule and DDA next-cell
+// walk as x/dda.x and c/dda.c, at 1/1000 the size (CI runs this through
+// `x run` under a 120 s timeout).
+const N = 16
+const RAYS = 120
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+class Rng {
+    let mutable state: integer
+    new(seed: integer) { this.state = seed }
+    function next() -> integer {
+        this.state = this.state + 0x9e3779b97f4a7c15
+        mix64(this.state)
+    }
+    function unit() -> float {
+        (this.next() >> 40) as float * (1.0 / 16777216.0)
+    }
+}
+
+function solid(words: [integer], x: integer, y: integer, z: integer) -> boolean {
+    let i = (x * N + y) * N + z
+    let w = words[i >> 6]
+    ((w >> (i & 63)) & 1) == 1
+}
+
+function main() -> integer {
+    let words = [] as [integer]
+    let mutable i = 0
+    let total = N * N * N
+    while i < total {
+        words.push(0)
+        i = i + 1
+    }
+    i = 0
+    while i < total {
+        if (mix64(i) & 7) == 0 {
+            let wi = i >> 6
+            words[wi] = words[wi] | (1 << (i & 63))
+        }
+        i = i + 1
+    }
+    let rng = Rng(0x1234)
+    let mutable h = 0
+    let mutable r = 0
+    while r < RAYS {
+        let ox = rng.unit() * (N as float)
+        let oy = rng.unit() * (N as float)
+        let oz = rng.unit() * (N as float)
+        let mutable dx = rng.unit() * 2.0 - 1.0
+        let mutable dy = rng.unit() * 2.0 - 1.0
+        let mutable dz = rng.unit() * 2.0 - 1.0
+        let len = sqrt(dx * dx + dy * dy + dz * dz)
+        if len < 1e-3 {
+            dx = 1.0
+            dy = 0.0
+            dz = 0.0
+        }
+        dx = dx / len
+        dy = dy / len
+        dz = dz / len
+        let mutable ix = ox as integer
+        let mutable iy = oy as integer
+        let mutable iz = oz as integer
+        let mutable sx = 1
+        let mutable sy = 1
+        let mutable sz = 1
+        if dx <= 0.0 { sx = 0 - 1 }
+        if dy <= 0.0 { sy = 0 - 1 }
+        if dz <= 0.0 { sz = 0 - 1 }
+        let invx = 1.0 / dx
+        let invy = 1.0 / dy
+        let invz = 1.0 / dz
+        let tdx = fabs(invx)
+        let tdy = fabs(invy)
+        let tdz = fabs(invz)
+        let mutable tx = (ix as float - ox) * invx
+        let mutable ty = (iy as float - oy) * invy
+        let mutable tz = (iz as float - oz) * invz
+        if dx > 0.0 { tx = ((ix + 1) as float - ox) * invx }
+        if dy > 0.0 { ty = ((iy + 1) as float - oy) * invy }
+        if dz > 0.0 { tz = ((iz + 1) as float - oz) * invz }
+        let mutable steps = 0
+        let mutable done = false
+        while not done {
+            if solid(words, ix, iy, iz) {
+                let cell = (ix * N + iy) * N + iz
+                h = hash_add(h, cell | (steps << 32))
+                done = true
+            } else {
+                if tx < ty {
+                    if tx < tz { ix = ix + sx tx = tx + tdx } else { iz = iz + sz tz = tz + tdz }
+                } else {
+                    if ty < tz { iy = iy + sy ty = ty + tdy } else { iz = iz + sz tz = tz + tdz }
+                }
+                steps = steps + 1
+                if ix >= N or iy >= N or iz >= N or ix < 0 or iy < 0 or iz < 0 {
+                    h = hash_add(h, 4294967295 - steps)
+                    done = true
+                }
+            }
+        }
+        r = r + 1
+    }
+    println(h)
+    0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "4762122612212455982\n"

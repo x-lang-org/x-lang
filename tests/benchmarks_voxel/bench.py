@@ -148,6 +148,10 @@ def build_x(kernel: str, backend: str, scale: str, td: pathlib.Path, cli: pathli
     return out
 
 
+RUNTIME_SRC = ROOT / "library" / "runtime" / "xrt.c"
+RUNTIME_HDR_DIR = ROOT / "library" / "runtime"
+
+
 def build_zig_ref(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path | None:
     src_path = ZIG_DIR / f"{kernel}.zig"
     if not src_path.exists():
@@ -156,7 +160,11 @@ def build_zig_ref(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path | N
     src.write_text(substituted(src_path.read_text(encoding="utf-8"),
                                scale_entry(kernel, scale).get("zig", [])), encoding="utf-8")
     out = td / f"{kernel}_zr{EXE}"
-    r = run(["zig", "build-exe", "-OReleaseFast", "-lc", str(src), f"-femit-bin={out}"], cwd=td)
+    # Zig references link the shared C runtime for allocation/timing so they
+    # do not depend on Zig std APIs that move between releases.
+    r = run(["zig", "build-exe", "-OReleaseFast", "-lc", str(src),
+             str(RUNTIME_SRC), "-I", str(RUNTIME_HDR_DIR),
+             f"-femit-bin={out}"], cwd=td)
     if r.returncode != 0:
         fatal(f"Zig reference build failed for {kernel}:\n{r.stderr[-800:]}")
     return out
