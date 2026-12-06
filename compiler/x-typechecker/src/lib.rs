@@ -5361,6 +5361,15 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                     }
                     return Ok(Type::Unit);
                 }
+                // `__index__(collection, i)` is the desugared form of `c[i]`.
+                // When the collection is a typed list, the element type is the
+                // list's element type (not Dynamic), so `xs[i].field` checks.
+                if name == "__index__" && args.len() == 2 {
+                    let coll_type = infer_expression_type(&args[0], env)?;
+                    if let Type::Array(inner) = coll_type {
+                        return Ok((*inner).clone());
+                    }
+                }
             }
 
             // 模块限定调用: module::func(args)。导入被展平后，模块名不是值，
