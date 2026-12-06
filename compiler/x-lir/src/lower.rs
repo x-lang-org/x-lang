@@ -372,14 +372,31 @@ fn structure_mir_blocks(blocks: &[MirBasicBlock]) -> LirLowerResult<Vec<Statemen
         blocks.iter().map(|b| (b.id, b)).collect();
     let entry = blocks[0].id;
     let mut out = Vec::new();
-    emit_region(entry, &by_id, &std::collections::HashSet::new(), &mut out)?;
+    emit_region(
+        entry,
+        &by_id,
+        &std::collections::HashSet::new(),
+        None,
+        &mut out,
+    )?;
     Ok(out)
+}
+
+/// Enclosing loop of a region being structured: `(header, exit)`. A region
+/// edge into `stop` is a user `break`/`continue` when it targets the loop's
+/// exit/header; otherwise it is the loop's own condition check (re-checked by
+/// the `while` head) and simply ends the body.
+#[derive(Clone, Copy)]
+struct LoopScope {
+    header: usize,
+    exit: usize,
 }
 
 fn emit_region(
     start: usize,
     by_id: &std::collections::HashMap<usize, &MirBasicBlock>,
     stop: &std::collections::HashSet<usize>,
+    loop_scope: Option<LoopScope>,
     out: &mut Vec<Statement>,
 ) -> LirLowerResult<()> {
     let mut current = Some(start);
@@ -393,6 +410,17 @@ fn emit_region(
             )));
         }
         if stop.contains(&bid) {
+            // A structured edge landing on the enclosing loop: an explicit
+            // jump to the loop exit is a user `break`, to the header a
+            // `continue`. Fall-through into any other stopped block (the
+            // loop's own condition head) just ends the region body.
+            if let Some(scope) = loop_scope {
+                if bid == scope.exit {
+                    out.push(Statement::Break);
+                } else if bid == scope.header {
+                    out.push(Statement::Continue);
+                }
+            }
             break;
         }
         let block = match by_id.get(&bid) {
@@ -422,7 +450,16 @@ fn emit_region(
                 let mut body_stop = stop.clone();
                 body_stop.insert(bid);
                 body_stop.insert(*else_block);
-                emit_region(*then_block, by_id, &body_stop, &mut loop_body)?;
+                emit_region(
+                    *then_block,
+                    by_id,
+                    &body_stop,
+                    Some(LoopScope {
+                        header: bid,
+                        exit: *else_block,
+                    }),
+                    &mut loop_body,
+                )?;
                 out.push(Statement::While(crate::WhileStatement {
                     condition: Expression::Literal(Literal::Bool(true)),
                     body: Box::new(Statement::Compound(Block {
@@ -457,6 +494,16 @@ fn emit_region(
             }
             MirTerminator::Branch { target } => {
                 if stop.contains(target) {
+                    // Landing on the enclosing loop's exit/header is a user
+                    // `break`/`continue`; the loop's own condition check is
+                    // re-tested by the while head and needs nothing.
+                    if let Some(scope) = loop_scope {
+                        if *target == scope.exit {
+                            out.push(Statement::Break);
+                        } else if *target == scope.header {
+                            out.push(Statement::Continue);
+                        }
+                    }
                     current = None;
                 } else {
                     current = Some(*target);
@@ -476,8 +523,8 @@ fn emit_region(
                 }
                 let mut then_stmts = Vec::new();
                 let mut else_stmts = Vec::new();
-                emit_region(*then_block, by_id, &then_stop, &mut then_stmts)?;
-                emit_region(*else_block, by_id, &else_stop, &mut else_stmts)?;
+                emit_region(*then_block, by_id, &then_stop, loop_scope, &mut then_stmts)?;
+                emit_region(*else_block, by_id, &else_stop, loop_scope, &mut else_stmts)?;
 
                 let then_branch = Box::new(Statement::Compound(Block {
                     statements: then_stmts,
@@ -534,7 +581,7 @@ fn emit_region(
                         arm_stop.insert(j);
                     }
                     let mut arm = Vec::new();
-                    emit_region(*target, by_id, &arm_stop, &mut arm)?;
+                    emit_region(*target, by_id, &arm_stop, loop_scope, &mut arm)?;
                     case_list.push(crate::SwitchCase {
                         value: lower_constant_to_expression(v),
                         body: Box::new(Statement::Compound(Block { statements: arm })),
@@ -545,7 +592,7 @@ fn emit_region(
                     def_stop.insert(j);
                 }
                 let mut def_body = Vec::new();
-                emit_region(*default, by_id, &def_stop, &mut def_body)?;
+                emit_region(*default, by_id, &def_stop, loop_scope, &mut def_body)?;
                 out.push(Statement::Switch(crate::SwitchStatement {
                     expression: lower_operand(value),
                     cases: case_list,
@@ -2492,6 +2539,86 @@ mod tests {
     /// A chain of `if (c) { }` guards (a "sawtooth" CFG where each then-arm
     /// branches straight to the next guard) must not nest the remainder of the
     /// function inside the first then-arm.
+
+    #[test]
+    fn loop_break_branch_to_exit_becomes_break() {
+        // CFG (a while body with a conditional break):
+        //   0: branch 1
+        //   1: cond c -> 2 (body) / 3 (exit)        (while header)
+        //   2: cond d -> 4 (break) / 5 (continue body)
+        //   4: branch 3                            (user break)
+        //   5: branch 1                            (back edge)
+        //   3: return 0
+        let mut mir = MirModule {
+            name: "main".to_string(),
+            imports: Vec::new(),
+            structs: Vec::new(),
+            functions: vec![],
+            globals: vec![],
+        };
+        mir.functions.push(MirFunction {
+            name: "main".to_string(),
+            type_params: Vec::new(),
+            parameters: vec![],
+            return_type: MirType::Int(64),
+            blocks: vec![
+                MirBasicBlock {
+                    id: 0,
+                    instructions: vec![],
+                    terminator: MirTerminator::Branch { target: 1 },
+                },
+                MirBasicBlock {
+                    id: 1,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 0,
+                        value: MirOperand::Constant(MirConstant::Bool(true)),
+                    }],
+                    terminator: MirTerminator::CondBranch {
+                        cond: MirOperand::Local(0),
+                        then_block: 2,
+                        else_block: 3,
+                    },
+                },
+                MirBasicBlock {
+                    id: 2,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 0,
+                        value: MirOperand::Constant(MirConstant::Bool(true)),
+                    }],
+                    terminator: MirTerminator::CondBranch {
+                        cond: MirOperand::Local(0),
+                        then_block: 4,
+                        else_block: 5,
+                    },
+                },
+                MirBasicBlock {
+                    id: 4,
+                    instructions: vec![],
+                    terminator: MirTerminator::Branch { target: 3 },
+                },
+                MirBasicBlock {
+                    id: 5,
+                    instructions: vec![],
+                    terminator: MirTerminator::Branch { target: 1 },
+                },
+                MirBasicBlock {
+                    id: 3,
+                    instructions: vec![],
+                    terminator: MirTerminator::Return {
+                        value: Some(MirOperand::Constant(MirConstant::Int(0))),
+                    },
+                },
+            ],
+            locals: [(0, MirType::Bool)].into_iter().collect(),
+            name_to_local: vec![].into_iter().collect(),
+            is_extern: false,
+        });
+        let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
+        let text = lir.to_string();
+        // The user break must survive as a `break` inside the loop body.
+        assert!(text.contains("break"), "user break lost: {text}");
+    }
+
     #[test]
     fn guard_chain_does_not_nest_tail() {
         // 0: cond -> 1 / 2;  1: x=1; branch 2

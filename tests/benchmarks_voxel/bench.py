@@ -237,6 +237,11 @@ def main() -> int:
         td = pathlib.Path(td_raw)
         rust_exe = None if args.no_rust else build_rust(args.scale, td)
         for kernel in args.benchmarks:
+            # Kernels still being written are skipped rather than failing the
+            # run: a lane exists only when its reference source is present.
+            if not (C_DIR / f"{kernel}.c").exists():
+                print(f"{kernel:10} (no C reference yet; skipped)")
+                continue
             try:
                 exes = {"c": build_c(kernel, args.scale, td)}
                 if not args.no_zig_ref:

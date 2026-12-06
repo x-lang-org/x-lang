@@ -366,7 +366,18 @@ impl HirToMirLowerer {
         }
     }
 
-    fn finish(self) -> MirModule {
+    fn finish(mut self) -> MirModule {
+        // Blocks are appended in switch order, which interleaves an if
+        // expression's arms with its nesting order (the then-arm is lowered,
+        // closed, and only then is the else-arm visited — but an `if` used as
+        // a value inside an arm allocates its own blocks before the outer
+        // arm closes). The LIR structuring pass assumes blocks arrive in
+        // allocation order, so restore it here: `find_join_point` and the
+        // while/if detectors differ only in traversal, and a permuted array
+        // makes them pair the wrong arms.
+        for func in &mut self.module.functions {
+            func.blocks.sort_by_key(|b| b.id);
+        }
         self.module
     }
 
@@ -1066,15 +1077,24 @@ impl<'ctx> FunctionLowerer<'ctx> {
 
                 let then_val = self.lower_block(&if_stmt.then_block)?;
                 let then_open = self.block_open();
+                // The arm's value is produced in the block the arm *ends* in,
+                // not its entry: a trailing conditional or call may have
+                // switched the current block. Record where the trailing
+                // assignment must go before closing the arm.
+                let then_end = self.current_block.id;
                 self.close_open_with_branch(merge_id);
 
                 let mut else_val = None;
                 let mut else_open = false;
-                if let Some(else_block) = &if_stmt.else_block {
+                let mut else_end = else_id;
+                if else_id != merge_id {
                     self.switch_to_block(else_id);
-                    else_val = self.lower_block(else_block)?;
-                    else_open = self.block_open();
-                    self.close_open_with_branch(merge_id);
+                    if let Some(else_block) = &if_stmt.else_block {
+                        else_val = self.lower_block(else_block)?;
+                        else_open = self.block_open();
+                        else_end = self.current_block.id;
+                        self.close_open_with_branch(merge_id);
+                    }
                 }
                 self.switch_to_block(merge_id);
 
@@ -1096,14 +1116,14 @@ impl<'ctx> FunctionLowerer<'ctx> {
                         self.function.locals.insert(result, ty);
                     }
                     self.append_assign_in_block(
-                        then_id,
+                        then_end,
                         MirInstruction::Assign {
                             dest: result,
                             value: tv,
                         },
                     );
                     self.append_assign_in_block(
-                        else_id,
+                        else_end,
                         MirInstruction::Assign {
                             dest: result,
                             value: ev,

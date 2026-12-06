@@ -620,6 +620,23 @@ impl ZigBackend {
         self.dedent();
         self.line("}")?;
         self.line("")?;
+        // Numeric casts target the integer/float type declared by the cast
+        // itself; the operand may be a float, an integer or a bool (a
+        // character literal and x_str_char_at are integers). Dispatch on
+        // @TypeOf so a float operand uses @intFromFloat and everything else
+        // @intCast, instead of assuming the source category.
+        self.line("fn __x_int_cast(comptime __x_T: type, __x_v: anytype) __x_T {")?;
+        self.indent();
+        self.line("return switch (@typeInfo(@TypeOf(__x_v))) {")?;
+        self.indent();
+        self.line(".bool => @as(__x_T, @intFromBool(__x_v)),")?;
+        self.line(".float, .comptime_float => @as(__x_T, @intFromFloat(__x_v)),")?;
+        self.line("else => @as(__x_T, @intCast(__x_v)),")?;
+        self.dedent();
+        self.line("};")?;
+        self.dedent();
+        self.line("}")?;
+        self.line("")?;
         self.line("fn __x_ptr_arg(__x_v: anytype) i64 {")?;
         self.indent();
         self.line("return switch (@typeInfo(@TypeOf(__x_v))) {")?;
@@ -2779,8 +2796,9 @@ impl ZigBackend {
                     Ok(format!("__x_cast_ptr({}, {})", type_str, expr_str))
                 } else if matches!(type_str.as_str(), "f32" | "f64" | "f128") {
                     // 显式标注结果类型：嵌套表达式（如已内联的单次使用临时量）
-                    // 没有可供 Zig 推导的上下文类型。
-                    Ok(format!("@as({}, @floatFromInt({}))", type_str, expr_str))
+                    // 没有可供 Zig 推导的上下文类型。`__x_f64_arg` 按操作数
+                    // 的 @TypeOf 分派（整数走 @floatFromInt，浮点走 @floatCast）。
+                    Ok(format!("@as({}, __x_f64_arg({}))", type_str, expr_str))
                 } else if matches!(
                     type_str.as_str(),
                     "i8" | "i16"
@@ -2794,7 +2812,7 @@ impl ZigBackend {
                         | "isize"
                         | "usize"
                 ) {
-                    Ok(format!("@as({}, @intFromFloat({}))", type_str, expr_str))
+                    Ok(format!("__x_int_cast({}, {})", type_str, expr_str))
                 } else {
                     Ok(format!("@as({}, {})", type_str, expr_str))
                 }
@@ -4015,6 +4033,61 @@ mod tests {
         );
         assert_eq!(ZigTarget::Native.output_extension(), "");
         assert_eq!(ZigTarget::Wasm32Wasi.output_extension(), ".wasm");
+    }
+
+    /// `as integer` on a character/string-byte operand must not assume the
+    /// operand is a float: the generated code dispatches on the operand's
+    /// @TypeOf through `__x_int_cast`, and float targets use `__x_f64_arg`.
+    #[test]
+    fn cast_emission_dispatches_on_source_type() {
+        use x_lir::{Expression, Function, Literal, Program, Statement, Type};
+
+        let mut program = Program::new();
+        let mut func = Function::new("main", Type::Long);
+        // let n: i64 = 'A' as integer
+        func.body
+            .statements
+            .push(Statement::Variable(x_lir::Variable {
+                name: "n".to_string(),
+                type_: Type::Long,
+                initializer: Some(Expression::Cast(
+                    Type::Long,
+                    Box::new(Expression::Literal(Literal::Char('A'))),
+                )),
+                is_static: false,
+                is_extern: false,
+            }));
+        // let f: f64 = 42 as float
+        func.body
+            .statements
+            .push(Statement::Variable(x_lir::Variable {
+                name: "f".to_string(),
+                type_: Type::Double,
+                initializer: Some(Expression::Cast(
+                    Type::Double,
+                    Box::new(Expression::Literal(Literal::Integer(42))),
+                )),
+                is_static: false,
+                is_extern: false,
+            }));
+        func.body
+            .statements
+            .push(Statement::Return(Some(Expression::int(0))));
+        program.add(x_lir::Declaration::Function(func));
+
+        let mut backend = ZigBackend::new(ZigBackendConfig::default());
+        let output = backend.generate_from_lir(&program).unwrap();
+        let code = String::from_utf8_lossy(&output.files[0].content);
+        assert!(
+            code.contains("__x_int_cast(i64,"),
+            "integer cast must dispatch on the source type:
+{code}"
+        );
+        assert!(
+            code.contains("@as(f64, __x_f64_arg("),
+            "float cast must accept integer operands:
+{code}"
+        );
     }
 
     #[test]
