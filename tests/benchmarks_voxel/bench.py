@@ -59,7 +59,25 @@ BACKENDS = ("zig", "native")
 # ``smoke`` leaves every reference at its built-in default.
 SCALES: dict[str, dict] = {
     "smoke": {},
-    "scaled": {},
+    # A few kernels get an explicit larger driving count; the rest already
+    # run at their built-in default in every lane. Each entry is per language:
+    #   x    : textual (old, new) pairs applied to x/<kernel>.x
+    #   c    : -D macro assignments for the C reference
+    #   zig  : textual (old, new) pairs applied to zig/<kernel>.zig
+    #   rust : textual pairs applied to rust/src/*.rs
+    "scaled": {
+        "dda": {
+            "x": [("const RAYS = 100000", "const RAYS = 200000")],
+            "c": ["X_RAYS=200000"],
+            "zig": [("const RAYS: usize = 100000;", "const RAYS: usize = 200000;")],
+            "rust": [("const RAYS: usize = 100000;", "const RAYS: usize = 200000;")],
+        },
+        "flood": {"x": [("const N = 128", "const N = 64")],
+                  "c": ["N=64"]},
+        "mips": {},
+        "world": {},
+        "world4": {},
+    },
 }
 
 HELPERS_C = ["voxel.h", "vecmath.h", "harness.c", "clock.c", "alloc.c", "main.c"]
@@ -186,10 +204,21 @@ def build_rust(scale: str, td: pathlib.Path) -> pathlib.Path | None:
     src = td / "rustsrc"
     if not src.exists():
         shutil.copytree(RUST_DIR, src, ignore=shutil.ignore_patterns("target"))
+        # One Rust source file serves many kernels, so file stems do not
+        # name the kernel. Apply each substitution only when its anchor is
+        # present in the file; anchors are unique source lines belonging to
+        # exactly one kernel.
+        rust_subs = [
+            pair
+            for entry in SCALES.get(scale, {}).values()
+            for pair in entry.get("rust", [])
+        ]
         for f in src.rglob("*.rs"):
-            entry = scale_entry(f.stem, scale).get("rust")
-            if entry:
-                f.write_text(substituted(f.read_text(encoding="utf-8"), entry), encoding="utf-8")
+            text = f.read_text(encoding="utf-8")
+            for old, new in rust_subs:
+                if old in text:
+                    text = text.replace(old, new, 1)
+            f.write_text(text, encoding="utf-8")
     target = td / "rusttarget"
     env = dict(os.environ, CARGO_TARGET_DIR=str(target))
     r = run(["cargo", "build", "--release", "--quiet"], cwd=src, env=env)

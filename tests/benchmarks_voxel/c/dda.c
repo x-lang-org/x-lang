@@ -11,10 +11,14 @@
  */
 #include "voxel.h"
 
+#ifndef X_RAYS
+#define X_RAYS 100000
+#endif
+
 #include <math.h>
 #include <stdlib.h>
 
-enum { N = 128, RAYS = 100000, CELLS = N * N * N };
+enum { N = 128, RAYS = X_RAYS, CELLS = N * N * N };
 
 typedef struct { uint64_t *words; } Dda;
 

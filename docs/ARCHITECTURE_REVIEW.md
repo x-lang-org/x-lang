@@ -298,3 +298,31 @@ typechecker 的 `inference.rs`（373 行）、不可达的 COFF emitter（306 �
   `XValue` 没有 null 标签。需要引入 `X_NULL` 或把两侧统一为 `unit`。
 - `x_from_str` 不复制字符串，依赖调用方保证生命周期；在当前「永不释放」模型下安全，
   但接入引用计数后需要重新审计所有调用点。
+
+## 7. Voxel suite 基线
+
+`tests/benchmarks_voxel/` 是与 `benchmarks_game/` 平级的第二套基准：28 个体素引擎内核，
+C / Zig / Rust 三份参考 + X 的 Zig、Native 两条执行路，共 5 路交错。每个内核输出 u64
+校验和，跨语言按 IEEE-754 位型逐位比较；套件只校验正确性、报告比值，不设性能门禁
+（用户裁定）。`python tests/benchmarks_voxel/bench.py --scale smoke --repeat 1 --reps 1`
+是基线命令：先跑通全部 28 个内核的校验和一致，再按需用 `--scale scaled --repeat 5` 取比值。
+
+落地过程中暴露并修复的**通用**编译器/运行时缺陷（均已受单元测试覆盖，且不以内核名特判）：
+
+| 缺陷 | 影响面 | 修复 |
+|------|--------|------|
+| 逻辑右移与变量移位量不一致，Zig 发射 Rust 的 `>>>` | 所有位运算程序 | `__x_shr_i64`/`__x_shl_i64` 统一为 64 位逻辑移位 |
+| Zig ReleaseFast 溢出 UB | 所有整数程序 | 发射 `+% -% *%` |
+| void/unit 函数尾部表达式 | 所有 `-> unit` 方法 | 发射为语句 |
+| 全局初始化合成第二个 `main` | 全局实例程序 | `__x_global_init` |
+| 数值分隔符 `1_000` | 字面量解析 | parser 剥离分隔符 |
+| Native 字段链类型推断（`a.b.c`） | 所有嵌套对象访问 | 逐字段类型遍历 |
+| **用户 `break`/`continue` 丢失** | 所有含 `break` 的循环 | LIR 结构恢复携带循环作用域，把跳到出口/头部的边发射为 Break/Continue |
+| **MIR 块按切换顺序排列，if 表达式臂错配** | 函数尾 `if` 表达式 | `finish()` 按 id 排序 |
+| **if 表达式臂的产出赋值落在臂入口** | 尾随条件产生值的臂 | 记录臂实际结束块 |
+| Zig 整数转换误用 `@intFromFloat` | 字符/字符串字节转整数 | 按 `@TypeOf` 分派 |
+| 无线程原语、arena 非线程安全 | `world4` | 通用任务池 + 平台互斥锁 |
+
+这些修复中的前三项（break/continue、MIR 块序、if 臂产出）属于控制流结构恢复的核心正确性，
+任何使用循环内 `break` 或把 `if` 当值使用的程序都会受影响；它们不在 benchmark 特判之列，
+`tests/check_no_benchmark_specific.py` 的扫描保持通过。

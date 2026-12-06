@@ -60,7 +60,7 @@ fn run() u64 {
             }
             i = 0;
             while (i < BODIES) : (i += 1) {
-                anchor[i] = vm.vadd(anchor[i], vm.vscale(velocity[i], 0.25 / SUBSTEPS));
+                anchor[i] = vm.vadd(anchor[i], vm.vscale(velocity[i], 0.25 / @as(f64, @floatFromInt(SUBSTEPS))));
             }
         }
         var vsum: f64 = 0.0;
