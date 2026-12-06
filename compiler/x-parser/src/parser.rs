@@ -14,6 +14,12 @@ use x_lexer::TokenIterator;
 
 pub struct XParser;
 
+/// 数字字面量允许 `_` 作为可读性分隔符（`1_000_000`、`0xFF_FF`、`1_000.5`）；
+/// lexer 原样保留下划线，解析前统一去掉。
+fn strip_digit_separators(s: &str) -> String {
+    s.chars().filter(|c| *c != '_').collect()
+}
+
 impl XParser {
     fn token_to_identifier_name(&self, token: Token) -> Option<String> {
         match token {
@@ -1658,17 +1664,21 @@ impl XParser {
                 Token::True => Pattern::Literal(Literal::Boolean(true)),
                 Token::False => Pattern::Literal(Literal::Boolean(false)),
                 Token::Null => Pattern::Literal(Literal::Null),
-                Token::DecimalInt(s) => Pattern::Literal(Literal::Integer(s.parse().unwrap_or(0))),
-                Token::HexInt(s) => {
-                    Pattern::Literal(Literal::Integer(i64::from_str_radix(&s, 16).unwrap_or(0)))
-                }
-                Token::OctInt(s) => {
-                    Pattern::Literal(Literal::Integer(i64::from_str_radix(&s, 8).unwrap_or(0)))
-                }
-                Token::BinInt(s) => {
-                    Pattern::Literal(Literal::Integer(i64::from_str_radix(&s, 2).unwrap_or(0)))
-                }
-                Token::Float(s) => Pattern::Literal(Literal::Float(s.parse().unwrap_or(0.0))),
+                Token::DecimalInt(s) => Pattern::Literal(Literal::Integer(
+                    strip_digit_separators(&s).parse().unwrap_or(0),
+                )),
+                Token::HexInt(s) => Pattern::Literal(Literal::Integer(
+                    i64::from_str_radix(&strip_digit_separators(&s), 16).unwrap_or(0),
+                )),
+                Token::OctInt(s) => Pattern::Literal(Literal::Integer(
+                    i64::from_str_radix(&strip_digit_separators(&s), 8).unwrap_or(0),
+                )),
+                Token::BinInt(s) => Pattern::Literal(Literal::Integer(
+                    i64::from_str_radix(&strip_digit_separators(&s), 2).unwrap_or(0),
+                )),
+                Token::Float(s) => Pattern::Literal(Literal::Float(
+                    strip_digit_separators(&s).parse().unwrap_or(0.0),
+                )),
                 Token::StringContent(s) => Pattern::Literal(Literal::String(s)),
                 Token::CharContent(s) => {
                     let c = s.chars().next().unwrap_or('\0');
@@ -2436,11 +2446,35 @@ impl XParser {
         Ok(exprs)
     }
 
+    /// 判断 postfix `(` 之前是否跨了换行：`ti.last_span` 是上一表达式的
+    /// 结束偏移，peek 的 `(` 起点与之之间的源码若含 `\n`，则本行是新语句。
+    fn expression_then_newline_before_lparen(ti: &mut TokenIterator) -> bool {
+        let prev_end = match ti.last_span {
+            Some(span) => span.end,
+            None => return false,
+        };
+        let lparen_start = match ti.peek() {
+            Some(Ok((_, span))) => span.start,
+            _ => return false,
+        };
+        if lparen_start <= prev_end || lparen_start > ti.source.len() {
+            return false;
+        }
+        ti.source[prev_end..lparen_start].contains('\n')
+    }
+
     fn parse_postfix(&self, ti: &mut TokenIterator) -> Result<Expression, ParseError> {
         let mut expr = self.parse_primary(ti)?;
         loop {
             match ti.peek() {
                 Some(Ok((Token::LeftParen, _))) => {
+                    // 换行敏感：`f(x)` 的 `(` 若与上一行表达式之间隔了换行，
+                    // 则本行是新的语句（如 `let w = xs[0]` 下一行 `(x & 1) == 1`），
+                    // 不应被合并成对上一行值的调用。这消除了细微的解析歧义
+                    // （旧行为会把下一行括号表达式当成上一行的调用实参）。
+                    if Self::expression_then_newline_before_lparen(ti) {
+                        break;
+                    }
                     ti.next();
                     let args = self.parse_call_arguments(ti)?;
                     expr = self.mk_expr(ti, ExpressionKind::Call(Box::new(expr), args));
@@ -2730,26 +2764,37 @@ impl XParser {
         let tok = self.expect_token(ti, "表达式")?;
         match tok {
             Token::DecimalInt(s) => {
-                let n: i64 = s.parse().map_err(|_| self.err("无效整数", ti))?;
+                let n: i64 = strip_digit_separators(&s)
+                    .parse()
+                    .map_err(|_| self.err("无效整数", ti))?;
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
             }
             Token::HexInt(s) => {
-                let n: i64 =
-                    i64::from_str_radix(&s, 16).map_err(|_| self.err("无效十六进制整数", ti))?;
+                // 0x 字面量按 64 位无符号位型解析：0xFFFF_FFFF_FFFF_FFFF 等
+                // 超出 i64::MAX 的掩码常量按二进制补码落到 i64。
+                let cleaned = strip_digit_separators(&s);
+                let n: i64 = if let Ok(v) = i64::from_str_radix(&cleaned, 16) {
+                    v
+                } else {
+                    u64::from_str_radix(&cleaned, 16)
+                        .map(|v| v as i64)
+                        .map_err(|_| self.err("无效十六进制整数", ti))?
+                };
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
             }
             Token::OctInt(s) => {
-                let n: i64 =
-                    i64::from_str_radix(&s, 8).map_err(|_| self.err("无效八进制整数", ti))?;
+                let n: i64 = i64::from_str_radix(&strip_digit_separators(&s), 8)
+                    .map_err(|_| self.err("无效八进制整数", ti))?;
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
             }
             Token::BinInt(s) => {
-                let n: i64 =
-                    i64::from_str_radix(&s, 2).map_err(|_| self.err("无效二进制整数", ti))?;
+                let n: i64 = i64::from_str_radix(&strip_digit_separators(&s), 2)
+                    .map_err(|_| self.err("无效二进制整数", ti))?;
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
             }
             // 带后缀的整数字面量 (如 255u8, 100u64)
             Token::SuffixInt(s, suffix) => {
+                let s = strip_digit_separators(&s);
                 match suffix.as_str() {
                     "u8" => {
                         let n: u8 = s.parse().map_err(|_| self.err("无效 u8 整数", ti))?;
@@ -2811,7 +2856,9 @@ impl XParser {
                 }
             }
             Token::Float(s) => {
-                let f: f64 = s.parse().map_err(|_| self.err("无效浮点数", ti))?;
+                let f: f64 = strip_digit_separators(&s)
+                    .parse()
+                    .map_err(|_| self.err("无效浮点数", ti))?;
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Float(f))))
             }
             Token::True => Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Boolean(true)))),
@@ -3850,14 +3897,17 @@ impl XParser {
                     self.expect_token(ti, "'bit'")?; // the 'bit' in 32-bit
                     self.expect_token(ti, "integer")?; // the final 'integer' keyword
                                                        // 解析位宽
-                    let width = n.parse::<u32>().ok().and_then(|bits| match bits {
-                        8 => Some(UnsignedWidth::W8),
-                        16 => Some(UnsignedWidth::W16),
-                        32 => Some(UnsignedWidth::W32),
-                        64 => Some(UnsignedWidth::W64),
-                        128 => Some(UnsignedWidth::W128),
-                        _ => None,
-                    });
+                    let width = strip_digit_separators(&n)
+                        .parse::<u32>()
+                        .ok()
+                        .and_then(|bits| match bits {
+                            8 => Some(UnsignedWidth::W8),
+                            16 => Some(UnsignedWidth::W16),
+                            32 => Some(UnsignedWidth::W32),
+                            64 => Some(UnsignedWidth::W64),
+                            128 => Some(UnsignedWidth::W128),
+                            _ => None,
+                        });
                     if base_type_name == "unsigned" {
                         return Ok(Type::UnsignedInt(width));
                     } else {

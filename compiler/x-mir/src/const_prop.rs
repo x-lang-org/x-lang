@@ -345,8 +345,12 @@ impl ConstantPropagation {
                     MirBinOp::BitAnd => MirConstant::Int(l & r),
                     MirBinOp::BitOr => MirConstant::Int(l | r),
                     MirBinOp::BitXor => MirConstant::Int(l ^ r),
-                    MirBinOp::Shl if *r >= 0 && *r < 64 => MirConstant::Int(l << r),
-                    MirBinOp::Shr if *r >= 0 && *r < 64 => MirConstant::Int(l >> r),
+                    MirBinOp::Shl if *r >= 0 && *r < 64 => {
+                        MirConstant::Int((*l as u64).wrapping_shl(*r as u32) as i64)
+                    }
+                    MirBinOp::Shr if *r >= 0 && *r < 64 => {
+                        MirConstant::Int((*l as u64).wrapping_shr(*r as u32) as i64)
+                    }
                     MirBinOp::And => MirConstant::Bool(*l != 0 && *r != 0),
                     MirBinOp::Or => MirConstant::Bool(*l != 0 || *r != 0),
                     _ => return ConstantValue::Variable,

@@ -139,6 +139,14 @@ void x_print(XValue *v);        /* value + newline */
 void x_print_inline(XValue *v); /* value, no newline */
 void x_print_newline(void);
 
+/* IEEE-754 bit pattern of a double, as a signed 64-bit value. Used to fold
+ * floating-point results into exact cross-language checksums. */
+long long x_float_bits(double v);
+
+/* Monotonic nanoseconds from an unspecified origin. Only differences are
+ * meaningful; never fold clock readings into a checksum. */
+long long x_now_ns(void);
+
 /* Perceus ownership hooks (no-ops until freeing is implemented). */
 void x_perceus_retain(void *p);
 void x_perceus_release(void *p);

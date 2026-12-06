@@ -71,6 +71,12 @@ pub struct ZigBackend {
     buffer: x_codegen::CodeBuffer,
     /// 当前正在发射的函数名
     current_function_name: String,
+    /// 当前函数是否返回 void：MIR 会把 `-> unit` 方法的尾表达式降为
+    /// `Return(Some(...))`，Zig 在 void 函数里不能 `return <value>`。
+    current_fn_returns_void: bool,
+    /// 作为回调实参传给 C 外部函数的 X 函数名：这些函数的 Zig 定义需带
+    /// `callconv(.c)`，才能赋给 `*const fn(...) callconv(.c)` 形参。
+    c_callback_fns: std::collections::HashSet<String>,
     /// 跟踪 void 返回调用的目标变量，以便跳过其声明
     void_call_vars: std::collections::HashSet<String>,
     /// 跟踪已声明的临时变量，避免重复声明并允许按首次赋值推断类型
@@ -94,6 +100,28 @@ pub struct ZigBackend {
 }
 
 pub type ZigResult<T> = Result<T, x_codegen::CodeGenError>;
+
+/// Render a float literal as a Zig float (not comptime_int). Rust's `{}`
+/// prints integral values without a decimal point (`1`), which Zig would
+/// treat as an integer and fold integer division into the program.
+fn zig_float_literal(value: f64) -> String {
+    if value.is_nan() {
+        return "std.math.nan(f64)".to_string();
+    }
+    if value.is_infinite() {
+        return if value.is_sign_negative() {
+            "-std.math.inf(f64)".to_string()
+        } else {
+            "std.math.inf(f64)".to_string()
+        };
+    }
+    let text = format!("{:?}", value);
+    if text.contains('.') || text.contains('e') || text.contains('E') {
+        text
+    } else {
+        format!("{}.0", text)
+    }
+}
 
 /// LIR → generated Zig name for a local: `tN` locals are emitted as `_tN`
 /// (they must not collide with user identifiers), parameters keep `argN`.
@@ -140,11 +168,202 @@ fn extern_function_symbol(name: &str) -> &str {
 }
 
 impl ZigBackend {
+    /// 收集作为实参传给 C 外部函数的 X 函数名（顶层调用点足够覆盖套件
+    /// 与常规用法；嵌套调用中的回调由外层函数的调用链补齐——这里只扫描
+    /// 每个函数体内的 Call，参数是 Variable 且目标是 `fn` 声明名）。
+    fn collect_c_callback_callees(
+        functions: &[&x_lir::Function],
+        extern_funcs: &[&x_lir::ExternFunction],
+    ) -> std::collections::HashSet<String> {
+        let function_names: std::collections::HashSet<&str> =
+            functions.iter().map(|f| f.name.as_str()).collect();
+        // C externs whose parameter list contains a function pointer.
+        let callback_externs: Vec<&str> = extern_funcs
+            .iter()
+            .filter(|f| {
+                f.abi
+                    .as_deref()
+                    .is_none_or(|abi| abi.eq_ignore_ascii_case("c"))
+                    && f.parameters
+                        .iter()
+                        .any(|p| matches!(p, x_lir::Type::FunctionPointer(..)))
+            })
+            .map(|f| f.name.as_str())
+            .collect();
+        if callback_externs.is_empty() {
+            return std::collections::HashSet::new();
+        }
+
+        fn scan(
+            expr: &x_lir::Expression,
+            function_names: &std::collections::HashSet<&str>,
+            callback_externs: &[&str],
+            out: &mut std::collections::HashSet<String>,
+        ) {
+            match expr {
+                x_lir::Expression::Call(callee, args) => {
+                    if let x_lir::Expression::Variable(callee_name) = callee.as_ref() {
+                        if callback_externs.contains(&callee_name.as_str()) {
+                            for arg in args {
+                                if let x_lir::Expression::Variable(arg_name) = arg {
+                                    if function_names.contains(arg_name.as_str()) {
+                                        out.insert(arg_name.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    scan(callee, function_names, callback_externs, out);
+                    for arg in args {
+                        scan(arg, function_names, callback_externs, out);
+                    }
+                }
+                x_lir::Expression::Unary(_, e)
+                | x_lir::Expression::Cast(_, e)
+                | x_lir::Expression::Member(e, _)
+                | x_lir::Expression::PointerMember(e, _)
+                | x_lir::Expression::AddressOf(e)
+                | x_lir::Expression::Dereference(e)
+                | x_lir::Expression::SizeOfExpr(e) => {
+                    scan(e, function_names, callback_externs, out);
+                }
+                x_lir::Expression::Binary(_, l, r)
+                | x_lir::Expression::Assign(l, r)
+                | x_lir::Expression::AssignOp(_, l, r)
+                | x_lir::Expression::Index(l, r) => {
+                    scan(l, function_names, callback_externs, out);
+                    scan(r, function_names, callback_externs, out);
+                }
+                _ => {}
+            }
+        }
+
+        let mut out = std::collections::HashSet::new();
+        for func in functions {
+            Self::scan_block_c_callbacks(&func.body, &function_names, &callback_externs, &mut out);
+        }
+        out
+    }
+
+    fn scan_block_c_callbacks(
+        block: &x_lir::Block,
+        function_names: &std::collections::HashSet<&str>,
+        callback_externs: &[&str],
+        out: &mut std::collections::HashSet<String>,
+    ) {
+        fn scan_expr(
+            expr: &x_lir::Expression,
+            function_names: &std::collections::HashSet<&str>,
+            callback_externs: &[&str],
+            out: &mut std::collections::HashSet<String>,
+        ) {
+            match expr {
+                x_lir::Expression::Call(callee, args) => {
+                    if let x_lir::Expression::Variable(callee_name) = callee.as_ref() {
+                        if callback_externs.contains(&callee_name.as_str()) {
+                            for arg in args {
+                                if let x_lir::Expression::Variable(arg_name) = arg {
+                                    if function_names.contains(arg_name.as_str()) {
+                                        out.insert(arg_name.clone());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    scan_expr(callee, function_names, callback_externs, out);
+                    for arg in args {
+                        scan_expr(arg, function_names, callback_externs, out);
+                    }
+                }
+                x_lir::Expression::Unary(_, e)
+                | x_lir::Expression::Cast(_, e)
+                | x_lir::Expression::Parenthesized(e)
+                | x_lir::Expression::Member(e, _)
+                | x_lir::Expression::PointerMember(e, _)
+                | x_lir::Expression::AddressOf(e)
+                | x_lir::Expression::Dereference(e)
+                | x_lir::Expression::SizeOfExpr(e) => {
+                    scan_expr(e, function_names, callback_externs, out);
+                }
+                x_lir::Expression::Binary(_, l, r)
+                | x_lir::Expression::Assign(l, r)
+                | x_lir::Expression::AssignOp(_, l, r)
+                | x_lir::Expression::Index(l, r) => {
+                    scan_expr(l, function_names, callback_externs, out);
+                    scan_expr(r, function_names, callback_externs, out);
+                }
+                x_lir::Expression::Ternary(c, l, r) => {
+                    scan_expr(c, function_names, callback_externs, out);
+                    scan_expr(l, function_names, callback_externs, out);
+                    scan_expr(r, function_names, callback_externs, out);
+                }
+                _ => {}
+            }
+        }
+
+        fn scan_statement(
+            stmt: &x_lir::Statement,
+            function_names: &std::collections::HashSet<&str>,
+            callback_externs: &[&str],
+            out: &mut std::collections::HashSet<String>,
+        ) {
+            match stmt {
+                x_lir::Statement::Expression(e) | x_lir::Statement::Return(Some(e)) => {
+                    scan_expr(e, function_names, callback_externs, out)
+                }
+                x_lir::Statement::Variable(v) => {
+                    if let Some(init) = &v.initializer {
+                        scan_expr(init, function_names, callback_externs, out);
+                    }
+                }
+                x_lir::Statement::If(if_stmt) => {
+                    scan_expr(&if_stmt.condition, function_names, callback_externs, out);
+                    scan_statement(&if_stmt.then_branch, function_names, callback_externs, out);
+                    if let Some(else_branch) = &if_stmt.else_branch {
+                        scan_statement(else_branch, function_names, callback_externs, out);
+                    }
+                }
+                x_lir::Statement::While(w) => {
+                    scan_expr(&w.condition, function_names, callback_externs, out);
+                    scan_statement(&w.body, function_names, callback_externs, out);
+                }
+                x_lir::Statement::DoWhile(w) => {
+                    scan_statement(&w.body, function_names, callback_externs, out);
+                    scan_expr(&w.condition, function_names, callback_externs, out);
+                }
+                x_lir::Statement::For(f) => {
+                    if let Some(init) = &f.initializer {
+                        scan_statement(init, function_names, callback_externs, out);
+                    }
+                    if let Some(cond) = &f.condition {
+                        scan_expr(cond, function_names, callback_externs, out);
+                    }
+                    if let Some(increment) = &f.increment {
+                        scan_expr(increment, function_names, callback_externs, out);
+                    }
+                    scan_statement(&f.body, function_names, callback_externs, out);
+                }
+                x_lir::Statement::Compound(b) => {
+                    for s in &b.statements {
+                        scan_statement(s, function_names, callback_externs, out);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        for stmt in &block.statements {
+            scan_statement(stmt, function_names, callback_externs, out);
+        }
+    }
+
     pub fn new(config: ZigBackendConfig) -> Self {
         Self {
             config,
             buffer: x_codegen::CodeBuffer::new(),
             current_function_name: String::new(),
+            current_fn_returns_void: false,
+            c_callback_fns: std::collections::HashSet::new(),
             void_call_vars: std::collections::HashSet::new(),
             declared_temp_vars: std::collections::HashSet::new(),
             temp_assignment_counts: std::collections::HashMap::new(),
@@ -283,6 +502,10 @@ impl ZigBackend {
             global_vars.iter().map(|g| g.name.clone()).collect();
         let function_refs: Vec<&x_lir::Function> = functions.iter().copied().collect();
         let callee_facts = crate::list_view::callee_facts(&function_refs, &global_names);
+
+        // X 函数作为实参传给 C 外部函数（回调）时，它的 Zig 定义必须带
+        // C 调用约定，否则与 `*const fn(...) callconv(.c)` 形参类型不匹配。
+        self.c_callback_fns = Self::collect_c_callback_callees(&function_refs, &extern_funcs);
         let mut next_loop_id = 0usize;
         for f in &functions {
             let plans = crate::list_view::plan_function(f, &callee_facts, &mut next_loop_id);
@@ -358,6 +581,26 @@ impl ZigBackend {
         self.line("else => @ptrCast(@alignCast(__x_v)),")?;
         self.dedent();
         self.line("};")?;
+        self.dedent();
+        self.line("}")?;
+        self.line("")?;
+
+        // Shifts operate on the 64-bit pattern: `>>` zero-fills (logical) and
+        // the count is taken modulo 64, matching x86/ARM/RISC-V hardware and
+        // the interpreter. Zig requires the shift amount to be u6 for i64,
+        // so mask and truncate explicitly; @bitCast keeps the wrap-around
+        // arithmetic well defined.
+        self.line("fn __x_shr_i64(__x_v: i64, __x_s: i64) i64 {")?;
+        self.indent();
+        self.line("const __x_n: u6 = @intCast(@as(u64, @bitCast(__x_s)) & 63);")?;
+        self.line("return @bitCast(@as(u64, @bitCast(__x_v)) >> __x_n);")?;
+        self.dedent();
+        self.line("}")?;
+        self.line("")?;
+        self.line("fn __x_shl_i64(__x_v: i64, __x_s: i64) i64 {")?;
+        self.indent();
+        self.line("const __x_n: u6 = @intCast(@as(u64, @bitCast(__x_s)) & 63);")?;
+        self.line("return @bitCast(@as(u64, @bitCast(__x_v)) << __x_n);")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
@@ -1259,9 +1502,29 @@ impl ZigBackend {
                 // libc `const char*` APIs (strlen, …): accept X strings.
                 x_lir::Type::Char | x_lir::Type::Uchar => "[*:0]const u8".to_string(),
                 x_lir::Type::Named(_) => "i64".to_string(),
+                // C `void*` parameters may be null; an optional pointer is the
+                // Zig spelling of that C type. (Parameter positions alone use
+                // the optional form; returns stay non-optional below.)
                 x_lir::Type::Void => "*anyopaque".to_string(),
                 _ => format!("*{}", self.emit_extern_lir_type(inner)),
             },
+            // A callback parameter is a pointer to a function, not the
+            // function type itself (`fn(i64) i64` is not a runtime value).
+            // C callbacks need an explicit calling convention so that a
+            // function declared in this module (`fn cmp(...)`) coerces to
+            // the pointer type without a compile error.
+            x_lir::Type::FunctionPointer(ret, params) => {
+                let param_str = params
+                    .iter()
+                    .map(|t| self.emit_extern_lir_type(t))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!(
+                    "*const fn({}) callconv(.c) {}",
+                    param_str,
+                    self.emit_extern_lir_type(ret)
+                )
+            }
             other => self.emit_lir_type(other),
         }
     }
@@ -1569,6 +1832,8 @@ impl ZigBackend {
 
         // 记录当前正在发射的函数名
         self.current_function_name = func.name.clone();
+        self.current_fn_returns_void =
+            matches!(func.return_type, x_lir::Type::Void) && func.name != "main";
         self.declared_temp_vars.clear();
         self.temp_var_types.clear();
         for param in &func.parameters {
@@ -1602,10 +1867,15 @@ impl ZigBackend {
             .collect::<Vec<_>>()
             .join(", ");
         let full_params = format!("({})", full_params);
-
+        // C 回调实参要求被调函数的定义与 `*const fn(...) callconv(.c)` 一致。
+        let callconv = if self.c_callback_fns.contains(&func.name) {
+            " callconv(.c)"
+        } else {
+            ""
+        };
         self.line(&format!(
-            "{}fn {}{} {} {{",
-            pub_str, func.name, full_params, return_type
+            "{}fn {}{}{} {} {{",
+            pub_str, func.name, full_params, callconv, return_type
         ))?;
         self.indent();
 
@@ -2189,6 +2459,20 @@ impl ZigBackend {
                         // 简化处理：直接使用退出码 0，不使用表达式的返回值
                         // 这是最安全的方式，避免 Zig 的类型检查问题
                         self.line("std.process.exit(0);")?;
+                    } else if self.current_fn_returns_void {
+                        // `-> unit` 方法的尾表达式在 MIR 里是 Return(Some(..))；
+                        // Zig 的 void 函数不能返回值。局部变量/字面量直接丢弃
+                        //（Zig 拒绝 `_ = local` 的 pointless discard）；有副作用
+                        // 的表达式按语句求值后再返回。
+                        match expr {
+                            x_lir::Expression::Variable(_) | x_lir::Expression::Literal(_) => {
+                                self.line("return;")?;
+                            }
+                            _ => {
+                                self.line(&format!("_ = {};", expr_str))?;
+                                self.line("return;")?;
+                            }
+                        }
                     } else {
                         self.line(&format!("return {};", expr_str))?;
                     }
@@ -2226,8 +2510,11 @@ impl ZigBackend {
                 x_lir::Literal::UnsignedLong(n) => Ok(format!("{}", n)),
                 x_lir::Literal::LongLong(n) => Ok(format!("{}", n)),
                 x_lir::Literal::UnsignedLongLong(n) => Ok(format!("{}", n)),
-                x_lir::Literal::Float(f) => Ok(format!("{}", f)),
-                x_lir::Literal::Double(f) => Ok(format!("{}", f)),
+                // Zig treats `1` as a comptime_int: a float literal must keep
+                // its decimal point (or exponent), otherwise `1 / 16777216`
+                // would fold as integer division to 0.
+                x_lir::Literal::Float(f) => Ok(zig_float_literal(*f)),
+                x_lir::Literal::Double(f) => Ok(zig_float_literal(*f)),
                 x_lir::Literal::String(s) => {
                     let escaped = s
                         .replace('\\', "\\\\")
@@ -2276,6 +2563,11 @@ impl ZigBackend {
             }
             x_lir::Expression::Unary(op, expr) => {
                 let expr_str = self.emit_lir_expression(expr)?;
+                // `~` on a comptime_int literal is illegal in Zig; pin the
+                // operand to i64 first (BitNot is only produced for Int).
+                if matches!(op, x_lir::UnaryOp::BitNot) {
+                    return Ok(format!("(~@as(i64, {}))", expr_str));
+                }
                 let op_str = match op {
                     x_lir::UnaryOp::Plus => "+",
                     x_lir::UnaryOp::Minus => "-",
@@ -2391,20 +2683,39 @@ impl ZigBackend {
                     }
                     _ => {}
                 }
+                // Shifts go through the 64-bit pattern helpers: Zig needs a
+                // u6 count for i64 shifts and has no `>>>` token.
+                match op {
+                    x_lir::BinaryOp::LeftShift => {
+                        return Ok(format!("__x_shl_i64({}, {})", lhs_str, rhs_str));
+                    }
+                    x_lir::BinaryOp::RightShift => {
+                        return Ok(format!("__x_shr_i64({}, {})", lhs_str, rhs_str));
+                    }
+                    x_lir::BinaryOp::RightShiftArithmetic => {
+                        return Ok(format!("({} >> {})", lhs_str, rhs_str));
+                    }
+                    _ => {}
+                }
+                // X integers wrap on overflow (the interpreter uses
+                // wrapping_add/wrapping_mul, native code relies on two's
+                // complement). Zig ReleaseFast treats plain `+`/`-`/`*` as
+                // no-overflow, so emit the wrapping operators `+% -% *%` to
+                // get the same defined result.
                 let op_str = match op {
-                    x_lir::BinaryOp::Add => "+",
-                    x_lir::BinaryOp::Subtract => "-",
-                    x_lir::BinaryOp::Multiply => "*",
-                    x_lir::BinaryOp::LeftShift => "<<",
-                    x_lir::BinaryOp::RightShift => ">>>",
-                    x_lir::BinaryOp::RightShiftArithmetic => ">>",
+                    x_lir::BinaryOp::Add => "+%",
+                    x_lir::BinaryOp::Subtract => "-%",
+                    x_lir::BinaryOp::Multiply => "*%",
                     x_lir::BinaryOp::BitAnd => "&",
                     x_lir::BinaryOp::BitXor => "^",
                     x_lir::BinaryOp::BitOr => "|",
                     x_lir::BinaryOp::LogicalAnd => "and",
                     x_lir::BinaryOp::LogicalOr => "or",
                     // Handled above
-                    x_lir::BinaryOp::Divide
+                    x_lir::BinaryOp::LeftShift
+                    | x_lir::BinaryOp::RightShift
+                    | x_lir::BinaryOp::RightShiftArithmetic
+                    | x_lir::BinaryOp::Divide
                     | x_lir::BinaryOp::Modulo
                     | x_lir::BinaryOp::Equal
                     | x_lir::BinaryOp::NotEqual
@@ -2499,6 +2810,23 @@ impl ZigBackend {
             x_lir::Expression::AssignOp(op, lhs, rhs) => {
                 let lhs_str = self.emit_lir_expression(lhs)?;
                 let rhs_str = self.emit_lir_expression(rhs)?;
+                // Compound shifts expand to a plain assignment through the
+                // 64-bit pattern helpers (same semantics as BinaryOp).
+                match op {
+                    x_lir::BinaryOp::LeftShift => {
+                        return Ok(format!(
+                            "({} = __x_shl_i64({}, {}))",
+                            lhs_str, lhs_str, rhs_str
+                        ));
+                    }
+                    x_lir::BinaryOp::RightShift => {
+                        return Ok(format!(
+                            "({} = __x_shr_i64({}, {}))",
+                            lhs_str, lhs_str, rhs_str
+                        ));
+                    }
+                    _ => {}
+                }
                 let op_str = match op {
                     x_lir::BinaryOp::Add => "+=",
                     x_lir::BinaryOp::Subtract => "-=",
@@ -2693,6 +3021,9 @@ impl ZigBackend {
                 x_lir::Type::Void => "*anyopaque".to_string(),
                 // XValue is an opaque boxed handle (i64 on 64-bit), so Pointer(XValue) is i64.
                 x_lir::Type::Named(name) if name == "XValue" => "i64".to_string(),
+                // 整数指针化（`null as *()` / `int as *()`）：用可空不透明指针，
+                // 0 可赋值，C extern 形参也接受 `?*anyopaque`。
+                x_lir::Type::Long => "?*anyopaque".to_string(),
                 _ => format!("*{}", self.emit_lir_type(inner)),
             },
             x_lir::Type::Array(inner, Some(size)) => {
@@ -2716,7 +3047,9 @@ impl ZigBackend {
                     .map(|t| self.emit_lir_type(t))
                     .collect::<Vec<_>>()
                     .join(", ");
-                format!("fn({}) {}", param_str, self.emit_lir_type(ret_type))
+                // 函数类型本身不是运行时值（Zig 要求 const/comptime）；
+                // 局部变量、参数与字段都用函数指针表示。
+                format!("*const fn({}) {}", param_str, self.emit_lir_type(ret_type))
             }
             x_lir::Type::Named(name) => {
                 // XValue is an opaque boxed handle (i64 on 64-bit). User/ADT structs

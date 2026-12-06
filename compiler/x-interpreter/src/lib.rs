@@ -1346,8 +1346,10 @@ impl Interpreter {
                         Value::Integer(n) => Ok(Value::Integer(n)),
                         Value::Float(f) => Ok(Value::Integer(f as i64)),
                         Value::Char(c) => Ok(Value::Integer(c as i64)),
+                        // 与编译后端一致：true -> 1, false -> 0
+                        Value::Boolean(b) => Ok(Value::Integer(if b { 1 } else { 0 })),
                         _ => Err(InterpreterError::runtime_no_span(
-                            "只能将整数或浮点数转换为 Int",
+                            "只能将整数、浮点数或布尔值转换为 Int",
                         )),
                     },
                     Type::Bool => match val {
@@ -2981,6 +2983,20 @@ impl Interpreter {
                 Some(Value::String(s)) => Ok(Value::String(s.clone())),
                 _ => Ok(Value::String(String::new())),
             },
+            // IEEE-754 bit pattern; exact across interpreter and compiled code.
+            "x_float_bits" => match arg_vals.first() {
+                Some(Value::Float(f)) => Ok(Value::Integer(f.to_bits() as i64)),
+                Some(Value::Integer(n)) => Ok(Value::Integer((*n as f64).to_bits() as i64)),
+                _ => Ok(Value::Integer(0)),
+            },
+            // Monotonic nanoseconds from a process-wide origin; only deltas
+            // are meaningful, so clock values never enter a checksum.
+            "x_now_ns" => {
+                use std::sync::OnceLock;
+                static ORIGIN: OnceLock<std::time::Instant> = OnceLock::new();
+                let origin = ORIGIN.get_or_init(std::time::Instant::now);
+                Ok(Value::Integer(origin.elapsed().as_nanos() as i64))
+            }
             // FNV-1a over UTF-8 bytes, identical to the runtime's
             // x_string_hash (std.map's open-addressing index).
             "x_string_hash" => {
@@ -3870,6 +3886,21 @@ impl Interpreter {
             "pow" => Ok(Value::Float(
                 self.as_f64(&args[0])?.powf(self.as_f64(&args[1])?),
             )),
+            // IEEE-754 bit pattern; exact across interpreter and compiled code.
+            "x_float_bits" => match args.first() {
+                Some(Value::Float(f)) => Ok(Value::Integer(f.to_bits() as i64)),
+                Some(Value::Integer(n)) => Ok(Value::Integer((*n as f64).to_bits() as i64)),
+                _ => Ok(Value::Integer(0)),
+            },
+            // Monotonic nanoseconds from a process-wide origin. The
+            // interpreter is not bit-identical to the compiled backends here,
+            // so clock values must never enter a checksum.
+            "x_now_ns" => {
+                use std::sync::OnceLock;
+                static ORIGIN: OnceLock<std::time::Instant> = OnceLock::new();
+                let origin = ORIGIN.get_or_init(std::time::Instant::now);
+                Ok(Value::Integer(origin.elapsed().as_nanos() as i64))
+            }
             "strlen" => match args.first() {
                 Some(Value::String(s)) => Ok(Value::Integer(s.len() as i64)),
                 _ => Ok(Value::Integer(0)),
@@ -4049,11 +4080,13 @@ impl Interpreter {
             }
             LeftShift => {
                 let (a, b) = (self.as_i64(left)?, self.as_i64(right)?);
-                Ok(Value::Integer(a << b))
+                // 64 位模式移位，计数取模 64（与各编译后端一致）。
+                Ok(Value::Integer(((a as u64) << (b as u64 & 63)) as i64))
             }
             RightShift => {
                 let (a, b) = (self.as_i64(left)?, self.as_i64(right)?);
-                Ok(Value::Integer(a >> b))
+                // 逻辑右移（零填充），与 Native 的 shr 一致。
+                Ok(Value::Integer(((a as u64) >> (b as u64 & 63)) as i64))
             }
             _ => Err(InterpreterError::runtime_no_span(format!(
                 "未实现的二元运算: {:?}",

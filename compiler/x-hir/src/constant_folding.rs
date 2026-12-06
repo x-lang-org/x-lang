@@ -55,8 +55,12 @@ fn fold_binary_op(op: HirBinaryOp, left: HirLiteral, right: HirLiteral) -> Optio
                 HirBinaryOp::BitAnd => HirLiteral::Integer(l & r),
                 HirBinaryOp::BitOr => HirLiteral::Integer(l | r),
                 HirBinaryOp::BitXor => HirLiteral::Integer(l ^ r),
-                HirBinaryOp::LeftShift if (0_i64..64).contains(&r) => HirLiteral::Integer(l << r),
-                HirBinaryOp::RightShift if (0_i64..64).contains(&r) => HirLiteral::Integer(l >> r),
+                HirBinaryOp::LeftShift if (0_i64..64).contains(&r) => {
+                    HirLiteral::Integer(((l as u64) << (r as u64)) as i64)
+                }
+                HirBinaryOp::RightShift if (0_i64..64).contains(&r) => {
+                    HirLiteral::Integer(((l as u64) >> (r as u64)) as i64)
+                }
                 _ => return None,
             };
             Some(result)

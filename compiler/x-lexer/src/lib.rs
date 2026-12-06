@@ -1222,6 +1222,8 @@ pub struct TokenIterator<'a> {
     peeked: Option<Result<(Token, Span), LexError>>,
     /// 最近一次 next() 返回的 token 的 span，供 parser 报错时使用
     pub last_span: Option<Span>,
+    /// 源文本（用于换行敏感的解析，如跨行调用合并判断）。
+    pub source: &'a str,
 }
 
 impl<'a> TokenIterator<'a> {
@@ -1230,6 +1232,7 @@ impl<'a> TokenIterator<'a> {
             lexer: Lexer::new(input),
             peeked: None,
             last_span: None,
+            source: input,
         }
     }
 

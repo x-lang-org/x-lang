@@ -246,8 +246,12 @@ impl PeepholeOptimizer {
                     BinaryOp::BitAnd => Literal::Integer(l & r),
                     BinaryOp::BitOr => Literal::Integer(l | r),
                     BinaryOp::BitXor => Literal::Integer(l ^ r),
-                    BinaryOp::LeftShift if (0_i64..64).contains(&r) => Literal::Integer(l << r),
-                    BinaryOp::RightShift if (0_i64..64).contains(&r) => Literal::Integer(l >> r),
+                    BinaryOp::LeftShift if (0_i64..64).contains(&r) => {
+                        Literal::Integer((l as u64).wrapping_shl(r as u32) as i64)
+                    }
+                    BinaryOp::RightShift if (0_i64..64).contains(&r) => {
+                        Literal::Integer((l as u64).wrapping_shr(r as u32) as i64)
+                    }
                     BinaryOp::LogicalAnd => Literal::Bool(l != 0 && r != 0),
                     BinaryOp::LogicalOr => Literal::Bool(l != 0 || r != 0),
                     _ => return None,

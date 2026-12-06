@@ -425,6 +425,9 @@ pub enum HirLiteral {
     Boolean(bool),
     String(String),
     Char(char),
+    /// `null` — 空指针字面量（与 unit 的 `()` 区分：`null as *()` 需要保留
+    /// 指针/null 表示，unit 只是无值）。
+    Null,
     Unit,
     None,
 }
@@ -1901,7 +1904,8 @@ impl<'a> HirConverter<'a> {
             Literal::Boolean(b) => HirLiteral::Boolean(*b),
             Literal::String(s) => HirLiteral::String(s.clone()),
             Literal::Char(c) => HirLiteral::Char(*c),
-            Literal::Null | Literal::Unit => HirLiteral::Unit,
+            Literal::Null => HirLiteral::Null,
+            Literal::Unit => HirLiteral::Unit,
             Literal::None => HirLiteral::None,
         }
     }

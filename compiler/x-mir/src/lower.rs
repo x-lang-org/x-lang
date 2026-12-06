@@ -748,6 +748,14 @@ impl HirToMirLowerer {
         });
     }
 
+    /// 把「全局非字面量初始化 + 顶层语句」降为可调用函数，并挂到程序入口。
+    ///
+    /// 语义（与解释器一致）：先执行全局初始化，再执行顶层语句，最后 main。
+    /// 具体形状：
+    /// - 无用户 `main`：合成 `main` =（初始化 + 顶层语句），作为入口；
+    /// - 有用户 `main`：合成 `__x_global_init`（初始化 + 顶层语句），
+    ///   并在用户 `main` 的入口块最前面插入一次对该函数的调用。
+    /// 这样不会再出现两个同名 `main`（Native/Zig 会报 duplicate symbol）。
     fn lower_toplevel_statements_as_main(
         &mut self,
         statements: &[HirStatement],
@@ -760,12 +768,22 @@ impl HirToMirLowerer {
                 Box::new(init_expr.clone()),
             )));
         }
-
         let mut all_statements = init_statements;
         all_statements.extend(statements.iter().cloned());
 
+        let has_user_main = self
+            .module
+            .functions
+            .iter()
+            .any(|f| f.name == "main" && !f.is_extern);
+        let synthetic_name = if has_user_main {
+            "__x_global_init"
+        } else {
+            "main"
+        };
+
         let synthetic = HirFunctionDecl {
-            name: "main".to_string(),
+            name: synthetic_name.to_string(),
             type_params: Vec::new(),
             parameters: Vec::<HirParameter>::new(),
             return_type: HirType::Int,
@@ -780,14 +798,33 @@ impl HirToMirLowerer {
             self.module.globals.iter().map(|g| g.name.clone()).collect();
         let mut mir = FunctionLowerer::lower_function(&synthetic, Some(&global_names), &self.ctx)?;
 
-        // main 总是 return 0，避免把 println 等返回值当作退出码
+        // 返回 0，避免把 println 等返回值当作退出码
         if let Some(last) = mir.blocks.last_mut() {
             last.terminator = MirTerminator::Return {
                 value: Some(MirOperand::Constant(MirConstant::Int(0))),
             };
         }
-
         self.module.functions.push(mir);
+
+        if has_user_main {
+            // 用户 main 的开头先执行全局初始化（含顶层语句）。
+            if let Some(main) = self
+                .module
+                .functions
+                .iter_mut()
+                .find(|f| f.name == "main" && !f.is_extern)
+            {
+                if let Some(block) = main.blocks.first_mut() {
+                    let mut merged = vec![MirInstruction::Call {
+                        dest: None,
+                        func: MirOperand::Global(synthetic_name.to_string()),
+                        args: Vec::new(),
+                    }];
+                    merged.extend(std::mem::take(&mut block.instructions));
+                    block.instructions = merged;
+                }
+            }
+        }
         Ok(())
     }
 }
@@ -1204,6 +1241,70 @@ impl<'ctx> FunctionLowerer<'ctx> {
     ///   header: if i < len -> body else exit
     ///   body: item = x_list_get(iter, i); <body>; i = i + 1; -> header
     fn lower_for_each(&mut self, for_stmt: &x_hir::HirForStatement) -> MirLowerResult<()> {
+        // `for i in a..b`：先把 range 物化为类型化整数列表，再走通用列表
+        // 迭代（循环变量是整数）。这与解释器的 range 语义一致；编译后端
+        // 因此获得真正的 CFG 循环而不是只执行一次的占位。
+        if let x_hir::HirExpression::Range(start, end, inclusive) = &for_stmt.iterator {
+            let start_op = self.lower_expression(start)?;
+            let end_op = self.lower_expression(end)?;
+            let list_local = self.new_local(xvalue_ty());
+            self.current_block.instructions.push(MirInstruction::Call {
+                dest: Some(list_local),
+                func: MirOperand::Global("x_list_new_kind".to_string()),
+                args: vec![MirOperand::Constant(MirConstant::Int(1))],
+            });
+            // for i = start; (inclusive ? i <= end : i < end); i++
+            let idx = self.new_local(MirType::Int(64));
+            self.current_block
+                .instructions
+                .push(MirInstruction::Assign {
+                    dest: idx,
+                    value: start_op,
+                });
+            let header_id = self.alloc_block_id();
+            let body_id = self.alloc_block_id();
+            let exit_id = self.alloc_block_id();
+            self.close_open_with_branch(header_id);
+            self.switch_to_block(header_id);
+            let cond = self.new_local(MirType::Bool);
+            self.current_block
+                .instructions
+                .push(MirInstruction::BinaryOp {
+                    dest: cond,
+                    op: if *inclusive {
+                        MirBinOp::Le
+                    } else {
+                        MirBinOp::Lt
+                    },
+                    left: MirOperand::Local(idx),
+                    right: end_op,
+                });
+            self.current_block.terminator = MirTerminator::CondBranch {
+                cond: MirOperand::Local(cond),
+                then_block: body_id,
+                else_block: exit_id,
+            };
+            self.switch_to_block(body_id);
+            self.current_block.instructions.push(MirInstruction::Call {
+                dest: None,
+                func: MirOperand::Global("x_list_push_int".to_string()),
+                args: vec![MirOperand::Local(list_local), MirOperand::Local(idx)],
+            });
+            self.current_block
+                .instructions
+                .push(MirInstruction::BinaryOp {
+                    dest: idx,
+                    op: MirBinOp::Add,
+                    left: MirOperand::Local(idx),
+                    right: MirOperand::Constant(MirConstant::Int(1)),
+                });
+            self.close_open_with_branch(header_id);
+            self.switch_to_block(exit_id);
+            // Bind the loop pattern to the materialised list's elements by
+            // rewriting the iterator to the list and falling through to the
+            // normal list iteration below.
+            return self.lower_list_iteration(for_stmt, list_local, MirType::Int(64));
+        }
         let iter_ty = self.type_of(&for_stmt.iterator);
         // XValue list handles are represented as *XValue after lower_user_type
         // (e.g. `let xs = [..]` gets HIR type Array(_) -> Pointer(XValue)); treat
@@ -1238,6 +1339,18 @@ impl<'ctx> FunctionLowerer<'ctx> {
         let iter_op = self.lower_expression(&for_stmt.iterator)?;
         let iter_local = self.materialize(iter_op, iter_ty.clone());
 
+        self.lower_list_iteration(for_stmt, iter_local, elem_ty)
+    }
+
+    /// Emit the CFG loop `i = 0; while i < x_list_len(list) { item = list[i];
+    /// <body>; i += 1 }` for `for <pattern> in list`. Shared by list iterators
+    /// and the materialised `for i in a..b` ranges.
+    fn lower_list_iteration(
+        &mut self,
+        for_stmt: &x_hir::HirForStatement,
+        iter_local: MirLocalId,
+        elem_ty: MirType,
+    ) -> MirLowerResult<()> {
         // len = x_list_len(iter)
         let len_local = self.new_local(MirType::Int(64));
         self.current_block.instructions.push(MirInstruction::Call {
@@ -1429,6 +1542,9 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     AstType::Float => Some(MirType::Float(64)),
                     AstType::Bool => Some(MirType::Bool),
                     AstType::Char | AstType::CChar => Some(MirType::Char),
+                    // `null as *()` / `expr as *T`：显式指针转换，保留指针
+                    // 表示（否则 null/整数会退化成 i64，与 C 形参不匹配）。
+                    AstType::Pointer(_) => Some(MirType::Pointer(Box::new(MirType::Unknown))),
                     AstType::Generic(name) if self.ctx.classes.contains_key(name) => Some(
                         MirType::Pointer(Box::new(MirType::Struct(name.clone(), Vec::new()))),
                     ),
@@ -1720,6 +1836,16 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     for (i, a) in args.iter().enumerate() {
                         lowered_args.push(self.lower_arg_for_param(a, params.get(i).cloned())?);
                     }
+                    // Unit-returning calls get no destination: a `tN =
+                    // void_call()` assign has no Zig representation.
+                    if matches!(ret, MirType::Unit) {
+                        self.current_block.instructions.push(MirInstruction::Call {
+                            dest: None,
+                            func: MirOperand::Global(method.clone()),
+                            args: lowered_args,
+                        });
+                        return Ok(MirOperand::Constant(MirConstant::Unit));
+                    }
                     let dest = self.new_local(ret);
                     self.current_block.instructions.push(MirInstruction::Call {
                         dest: Some(dest),
@@ -1798,6 +1924,15 @@ impl<'ctx> FunctionLowerer<'ctx> {
                             lowered_args
                                 .push(self.lower_arg_for_param(a, params.get(i + 1).cloned())?);
                         }
+                    }
+                    // Unit-returning calls get no destination.
+                    if matches!(ret, MirType::Unit) {
+                        self.current_block.instructions.push(MirInstruction::Call {
+                            dest: None,
+                            func: MirOperand::Global(free_name),
+                            args: lowered_args,
+                        });
+                        return Ok(MirOperand::Constant(MirConstant::Unit));
                     }
                     let dest = self.new_local(ret);
                     self.current_block.instructions.push(MirInstruction::Call {
@@ -3337,6 +3472,7 @@ fn infer_expr_type(
             HirLiteral::String(_) => MirType::String,
             HirLiteral::Char(_) => MirType::Char,
             HirLiteral::Unit => MirType::Unit,
+            HirLiteral::Null => MirType::Pointer(Box::new(MirType::Unknown)),
             HirLiteral::None => xvalue_ty(),
         },
         HirExpression::Variable(name) => locals
@@ -3561,6 +3697,7 @@ fn lower_literal_to_constant(lit: &HirLiteral) -> MirConstant {
         HirLiteral::Boolean(v) => MirConstant::Bool(*v),
         HirLiteral::String(v) => MirConstant::String(v.clone()),
         HirLiteral::Char(v) => MirConstant::Char(*v),
+        HirLiteral::Null => MirConstant::Null,
         HirLiteral::Unit => MirConstant::Unit,
         HirLiteral::None => MirConstant::Null,
     }

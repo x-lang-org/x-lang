@@ -15,6 +15,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_WIN32)
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
 struct XValue {
     XTag tag;
     union {
@@ -1501,6 +1507,37 @@ ssize_t x_getline(char **lineptr, size_t *n, FILE *stream) {
     return (ssize_t)len;
 #else
     return getline(lineptr, n, stream);
+#endif
+}
+
+/* IEEE-754 bit pattern as a signed 64-bit value (memcpy avoids aliasing UB
+ * and stays exact for NaN/Inf/subnormals). */
+long long x_float_bits(double v) {
+    unsigned long long bits;
+    memcpy(&bits, &v, sizeof bits);
+    return (long long)bits;
+}
+
+/* Monotonic nanoseconds. Windows uses QPC (frequency is usually a divisor of
+ * 1e9, but split the multiplication anyway: counter * 1e9 overflows 64 bits
+ * after ~15 minutes at 1 MHz). POSIX uses CLOCK_MONOTONIC. */
+long long x_now_ns(void) {
+#if defined(_WIN32)
+    static LARGE_INTEGER freq;
+    LARGE_INTEGER now;
+    if (freq.QuadPart == 0) {
+        QueryPerformanceFrequency(&freq);
+    }
+    QueryPerformanceCounter(&now);
+    {
+        long long count = (long long)now.QuadPart;
+        long long f = (long long)freq.QuadPart;
+        return (count / f) * 1000000000LL + (count % f) * 1000000000LL / f;
+    }
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
 #endif
 }
 

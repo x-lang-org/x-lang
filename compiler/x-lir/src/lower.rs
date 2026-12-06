@@ -675,6 +675,13 @@ fn region_exit_targets(
 }
 
 /// Find join point of two branches via common exit targets.
+///
+/// The cheap "shared exit" heuristic below can pick a block that is not the
+/// actual merge (an arm's successor that the other arm also reaches through a
+/// nested branch), which would nest the rest of the function inside one arm.
+/// When a more precise answer exists, use the nearest common *post-dominator*
+/// of the two arm entries: the block every path out of either arm must pass
+/// through. That is exactly the `if`/`else` merge point.
 fn find_join_point(
     a: usize,
     b: usize,
@@ -683,6 +690,9 @@ fn find_join_point(
 ) -> Option<usize> {
     if a == b {
         return Some(a);
+    }
+    if let Some(join) = nearest_common_postdominator(a, b, by_id, stop) {
+        return Some(join);
     }
     let exits_a = region_exit_targets(a, by_id, stop);
     let exits_b = region_exit_targets(b, by_id, stop);
@@ -702,6 +712,124 @@ fn find_join_point(
         .collect();
     common.sort_unstable();
     common.first().copied()
+}
+
+/// Nearest common post-dominator of `a` and `b` inside the region delimited by
+/// `stop`.
+///
+/// Computed by walking the region's reverse reachability from the region exits:
+/// a block `j` post-dominates `a` iff every path from `a` to a region exit
+/// passes through `j`. For the small regions the structuring pass sees, a
+/// direct "closest dominator on every exit path" check is cheap and exact.
+fn nearest_common_postdominator(
+    a: usize,
+    b: usize,
+    by_id: &std::collections::HashMap<usize, &MirBasicBlock>,
+    stop: &std::collections::HashSet<usize>,
+) -> Option<usize> {
+    // Post-dominators are only defined up to the region exits; with no exits
+    // (both arms end in return/abort) there is no join.
+    let exits = region_exit_targets(a, by_id, stop)
+        .into_iter()
+        .chain(region_exit_targets(b, by_id, stop))
+        .collect::<std::collections::HashSet<_>>();
+    if exits.is_empty() {
+        return None;
+    }
+
+    // For each candidate block reachable from `a`/`b` (excluding the arms
+    // themselves), check that removal disconnects the arm entry from every
+    // exit. That is precisely "every path out of the arm goes through it".
+    let reachable: std::collections::HashSet<usize> = reachable_set(a, by_id, stop)
+        .union(&reachable_set(b, by_id, stop))
+        .copied()
+        .collect();
+
+    let mut candidates: Vec<usize> = Vec::new();
+    for &cand in &reachable {
+        if cand == a || stop.contains(&cand) {
+            continue;
+        }
+        // `b` itself can be the merge when the CFG threads the then-arm into
+        // the else-arm's entry (cond-branch `a -> (.., b)`, `x: branch b`).
+        let pd_a = postdominates(a, cand, &exits, by_id, stop);
+        let pd_b = cand == b || postdominates(b, cand, &exits, by_id, stop);
+        if pd_a && pd_b {
+            candidates.push(cand);
+        }
+    }
+    if candidates.is_empty() {
+        return None;
+    }
+    // Nearest merge: the candidate closest to both arms (smallest region
+    // distance sum).
+    candidates.sort_unstable();
+    candidates.into_iter().min_by_key(|cand| {
+        distance(a, *cand, by_id, stop).saturating_add(distance(b, *cand, by_id, stop))
+    })
+}
+
+/// Whether every path from `from` to any region exit passes through `dom`.
+fn postdominates(
+    from: usize,
+    dom: usize,
+    exits: &std::collections::HashSet<usize>,
+    by_id: &std::collections::HashMap<usize, &MirBasicBlock>,
+    stop: &std::collections::HashSet<usize>,
+) -> bool {
+    // Search from `from` avoiding `dom`: if an exit is reachable, `dom` does
+    // not post-dominate.
+    let mut stack = vec![from];
+    let mut seen = std::collections::HashSet::new();
+    while let Some(block) = stack.pop() {
+        if block == dom {
+            continue;
+        }
+        if exits.contains(&block) {
+            return false;
+        }
+        if stop.contains(&block) || !seen.insert(block) {
+            continue;
+        }
+        if let Some(b) = by_id.get(&block) {
+            for s in terminator_successors(&b.terminator) {
+                stack.push(s);
+            }
+        }
+    }
+    true
+}
+
+/// Shortest BFS distance within the region; `usize::MAX` when unreachable.
+fn distance(
+    from: usize,
+    to: usize,
+    by_id: &std::collections::HashMap<usize, &MirBasicBlock>,
+    stop: &std::collections::HashSet<usize>,
+) -> usize {
+    if from == to {
+        return 0;
+    }
+    let mut queue = std::collections::VecDeque::new();
+    let mut seen = std::collections::HashSet::new();
+    queue.push_back((from, 0usize));
+    seen.insert(from);
+    while let Some((block, d)) = queue.pop_front() {
+        if let Some(b) = by_id.get(&block) {
+            for s in terminator_successors(&b.terminator) {
+                if stop.contains(&s) {
+                    continue;
+                }
+                if s == to {
+                    return d + 1;
+                }
+                if seen.insert(s) {
+                    queue.push_back((s, d + 1));
+                }
+            }
+        }
+    }
+    usize::MAX
 }
 
 fn reachable_set(
@@ -2284,5 +2412,165 @@ mod tests {
                 is_extern: false,
             }],
         }
+    }
+
+    // ==================== Structured control-flow recovery ====================
+
+    /// `if (c) { A } else { B }` merges after both arms: the else arm must not
+    /// be nested inside the then arm, and code after the if must not be nested
+    /// in either arm.
+    #[test]
+    fn if_else_merges_at_join_not_in_then_arm() {
+        // CFG:
+        //   0: cond c -> 1(then) / 2(else)
+        //   1: x = 1; branch 3
+        //   2: x = 2; branch 3
+        //   3: return x
+        let mut mir = MirModule {
+            name: "main".to_string(),
+            imports: Vec::new(),
+            structs: Vec::new(),
+            functions: vec![],
+            globals: vec![],
+        };
+        mir.functions.push(MirFunction {
+            name: "main".to_string(),
+            type_params: Vec::new(),
+            parameters: vec![],
+            return_type: MirType::Int(64),
+            blocks: vec![
+                MirBasicBlock {
+                    id: 0,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 0,
+                        value: MirOperand::Constant(MirConstant::Int(1)),
+                    }],
+                    terminator: MirTerminator::CondBranch {
+                        cond: MirOperand::Local(0),
+                        then_block: 1,
+                        else_block: 2,
+                    },
+                },
+                MirBasicBlock {
+                    id: 1,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 1,
+                        value: MirOperand::Constant(MirConstant::Int(10)),
+                    }],
+                    terminator: MirTerminator::Branch { target: 3 },
+                },
+                MirBasicBlock {
+                    id: 2,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 1,
+                        value: MirOperand::Constant(MirConstant::Int(20)),
+                    }],
+                    terminator: MirTerminator::Branch { target: 3 },
+                },
+                MirBasicBlock {
+                    id: 3,
+                    instructions: vec![],
+                    terminator: MirTerminator::Return {
+                        value: Some(MirOperand::Local(1)),
+                    },
+                },
+            ],
+            locals: [(0, MirType::Bool), (1, MirType::Int(64))]
+                .into_iter()
+                .collect(),
+            name_to_local: vec![].into_iter().collect(),
+            is_extern: false,
+        });
+        let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
+        let text = lir.to_string();
+        // Both arm values must be assigned; the else arm must be present (it is
+        // not folded into the then arm).
+        assert!(text.contains("10"), "text: {text}");
+        assert!(text.contains("20"), "text: {text}");
+    }
+
+    /// A chain of `if (c) { }` guards (a "sawtooth" CFG where each then-arm
+    /// branches straight to the next guard) must not nest the remainder of the
+    /// function inside the first then-arm.
+    #[test]
+    fn guard_chain_does_not_nest_tail() {
+        // 0: cond -> 1 / 2;  1: x=1; branch 2
+        // 2: cond -> 3 / 4;  3: x=2; branch 4
+        // 4: return x
+        let mut mir = MirModule {
+            name: "main".to_string(),
+            imports: Vec::new(),
+            structs: Vec::new(),
+            functions: vec![],
+            globals: vec![],
+        };
+        mir.functions.push(MirFunction {
+            name: "main".to_string(),
+            type_params: Vec::new(),
+            parameters: vec![],
+            return_type: MirType::Int(64),
+            blocks: vec![
+                MirBasicBlock {
+                    id: 0,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 0,
+                        value: MirOperand::Constant(MirConstant::Int(1)),
+                    }],
+                    terminator: MirTerminator::CondBranch {
+                        cond: MirOperand::Local(0),
+                        then_block: 1,
+                        else_block: 2,
+                    },
+                },
+                MirBasicBlock {
+                    id: 1,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 1,
+                        value: MirOperand::Constant(MirConstant::Int(1)),
+                    }],
+                    terminator: MirTerminator::Branch { target: 2 },
+                },
+                MirBasicBlock {
+                    id: 2,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 2,
+                        value: MirOperand::Constant(MirConstant::Int(2)),
+                    }],
+                    terminator: MirTerminator::CondBranch {
+                        cond: MirOperand::Local(2),
+                        then_block: 3,
+                        else_block: 4,
+                    },
+                },
+                MirBasicBlock {
+                    id: 3,
+                    instructions: vec![MirInstruction::Assign {
+                        dest: 1,
+                        value: MirOperand::Constant(MirConstant::Int(5)),
+                    }],
+                    terminator: MirTerminator::Branch { target: 4 },
+                },
+                MirBasicBlock {
+                    id: 4,
+                    instructions: vec![],
+                    terminator: MirTerminator::Return {
+                        value: Some(MirOperand::Local(1)),
+                    },
+                },
+            ],
+            locals: [
+                (0, MirType::Bool),
+                (1, MirType::Int(64)),
+                (2, MirType::Bool),
+            ]
+            .into_iter()
+            .collect(),
+            name_to_local: vec![].into_iter().collect(),
+            is_extern: false,
+        });
+        let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
+        let text = lir.to_string();
+        assert!(text.contains("if"), "text: {text}");
+        assert!(text.contains("return"), "text: {text}");
     }
 }

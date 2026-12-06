@@ -20,6 +20,26 @@ external "c" function ceil(x: float) -> float
 external "c" function fabs(x: float) -> float
 external "c" function pow(x: float, y: float) -> float
 
+/// Exact IEEE-754 bit pattern of a float (for deterministic checksums).
+external "c" function x_float_bits(value: float) -> integer
+
+/// Monotonic nanoseconds; only differences are meaningful.
+external "c" function x_now_ns() -> integer
+
+/// IEEE-754 bit pattern of a float, as a 64-bit integer.
+export function float_bits(value: float) -> integer {
+    unsafe {
+        x_float_bits(value)
+    }
+}
+
+/// Monotonic nanoseconds from an unspecified origin.
+export function now_ns() -> integer {
+    unsafe {
+        x_now_ns()
+    }
+}
+
 /// Integer absolute value (`n.abs()`).
 export function abs(x: integer) -> integer {
     if x < 0 {
