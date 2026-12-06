@@ -923,6 +923,19 @@ impl X86_64Encoder {
         self.emit_dword(disp as u32);
         self
     }
+    /// MOVAPD xmm, xmm : 66 0F 28 /r (register-to-register copy)
+    pub fn movapd_reg_reg(&mut self, dst: u8, src: u8) -> &mut Self {
+        self.emit_byte(0x66);
+        if dst >= 8 || src >= 8 {
+            self.set_rex(false, dst >= 8, false, src >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x28);
+        self.emit_byte(self.modrm(3, dst & 0x07, src & 0x07));
+        self
+    }
+
     /// MOVSD [base+disp], xmm : F2 0F 11 /r
     pub fn movsd_mem_xmm(&mut self, base: X86Register, disp: i32, xmm: u8) -> &mut Self {
         let (b, _) = Self::reg_number(base);

@@ -183,6 +183,12 @@ pub struct MachineCodeGen {
     promoted: HashMap<String, X86Register>,
     /// 被提升寄存器原值的保存槽：(寄存器, [rbp - offset])
     promoted_saves: Vec<(X86Register, i32)>,
+    /// 浮点局部/参数 -> 非易失 XMM 寄存器（xmm12..15）。单寄存家：被提升的
+    /// 浮点量只存于 XMM（栈槽不复读写），省去每层运算的 GPR↔XMM 与
+    /// rax 位型往返。要求该名字未被取地址（plan_promotion 已排除）。
+    promoted_xmm: HashMap<String, u8>,
+    /// 被提升 XMM 原值的保存槽：(xmm 编号, [rbp - offset])
+    promoted_xmm_saves: Vec<(u8, i32)>,
     /// 当前栈帧已用字节
     stack_size: usize,
     /// 当前临时压栈深度（8 字节槽数），用于在 call 前对齐 rsp 到 16 字节
@@ -238,6 +244,8 @@ impl MachineCodeGen {
             local_offsets: HashMap::new(),
             promoted: HashMap::new(),
             promoted_saves: Vec::new(),
+            promoted_xmm: HashMap::new(),
+            promoted_xmm_saves: Vec::new(),
             stack_size: 0,
             stack_depth: 0,
             current_ret_float: false,
@@ -695,8 +703,11 @@ impl MachineCodeGen {
 
         // 热局部提升：分析使用频次，选最多 5 个 8 字节标量放到 callee-saved
         // 寄存器；原值保存在独立帧槽中，入口保存、每次 return 前恢复。
-        self.promoted = self.plan_promotion(func);
+        let (promoted, promoted_xmm) = self.plan_promotion(func);
+        self.promoted = promoted;
+        self.promoted_xmm = promoted_xmm;
         self.promoted_saves.clear();
+        self.promoted_xmm_saves.clear();
 
         // 序言
         emit!(self, push_reg(X86Register::Rbp));
@@ -785,6 +796,26 @@ impl MachineCodeGen {
                     self.load_local(reg, off);
                 }
             }
+            if let Some(&home) = self.promoted_xmm.get(&p.name) {
+                if let Some(&off) = self.local_offsets.get(&p.name) {
+                    emit!(self, movsd_xmm_mem(home, X86Register::Rbp, -off));
+                }
+            }
+        }
+
+        // 非易失 XMM（xmm12..15）在 Win64 与 SysV 上均为 callee-saved；为被
+        // 提升的浮点量保存原值，尾声恢复。
+        let mut used_xmm: Vec<u8> = Vec::new();
+        for home in 12u8..=15 {
+            if self.promoted_xmm.values().any(|r| *r == home) {
+                used_xmm.push(home);
+            }
+        }
+        for home in used_xmm {
+            self.stack_size += 8;
+            let off = self.stack_size as i32;
+            emit!(self, movsd_mem_xmm(X86Register::Rbp, -off, home));
+            self.promoted_xmm_saves.push((home, off));
         }
 
         // 函数体
@@ -815,6 +846,10 @@ impl MachineCodeGen {
         for (reg, off) in saves {
             emit!(self, mov_reg_mem(reg, X86Register::Rbp, -off));
         }
+        let xsaves = self.promoted_xmm_saves.clone();
+        for (home, off) in xsaves {
+            emit!(self, movsd_xmm_mem(home, X86Register::Rbp, -off));
+        }
         emit!(self, mov_reg_reg(X86Register::Rsp, X86Register::Rbp));
         emit!(self, pop_reg(X86Register::Rbp));
         emit!(self, ret());
@@ -834,6 +869,18 @@ impl MachineCodeGen {
                 self.gen_expr(expr)?;
             }
             Statement::Variable(var) => {
+                if let Some(&home) = self.promoted_xmm.get(&var.name) {
+                    if let Some(init) = &var.initializer {
+                        if self.expr_is_float(init) {
+                            self.gen_float_to_xmm(init, 0)?;
+                            emit!(self, movapd_reg_reg(home, 0));
+                        } else {
+                            self.gen_expr(init)?;
+                            emit!(self, cvtsi2sd(home, X86Register::Rax));
+                        }
+                    }
+                    return Ok(());
+                }
                 if let Some(reg) = self.promoted.get(&var.name).copied() {
                     if let Some(init) = &var.initializer {
                         self.gen_expr(init)?;
@@ -1104,7 +1151,9 @@ impl MachineCodeGen {
                         .expect("stdio_globals 仅记录已知的 stdio 名称");
                     return self.emit_named_call_values(accessor, 0, 0, |_, _| Ok(()));
                 }
-                if let Some(reg) = self.promoted.get(name).copied() {
+                if let Some(&home) = self.promoted_xmm.get(name) {
+                    emit!(self, movq_gpr_xmm(X86Register::Rax, home));
+                } else if let Some(reg) = self.promoted.get(name).copied() {
                     if reg != X86Register::Rax {
                         emit!(self, mov_reg_reg(X86Register::Rax, reg));
                     }
@@ -1607,7 +1656,9 @@ impl MachineCodeGen {
                 if self.is_windows() && self.stdio_globals.contains(name) {
                     return Ok(false);
                 }
-                if let Some(reg) = self.promoted.get(name).copied() {
+                if let Some(&home) = self.promoted_xmm.get(name) {
+                    emit!(self, movq_gpr_xmm(dst, home));
+                } else if let Some(reg) = self.promoted.get(name).copied() {
                     if reg != dst {
                         emit!(self, mov_reg_reg(dst, reg));
                     }
@@ -1910,7 +1961,11 @@ impl MachineCodeGen {
             }
             Expression::Parenthesized(inner) => self.gen_float_to_xmm(inner, dest)?,
             Expression::Variable(name) if is_float => {
-                if let Some(reg) = self.promoted.get(name).copied() {
+                if let Some(&home) = self.promoted_xmm.get(name) {
+                    if home != dest {
+                        emit!(self, movapd_reg_reg(dest, home));
+                    }
+                } else if let Some(reg) = self.promoted.get(name).copied() {
                     emit!(self, movq_xmm_gpr(dest, reg));
                 } else if let Some(&offset) = self.local_offsets.get(name) {
                     emit!(self, movsd_xmm_mem(dest, X86Register::Rbp, -offset));
@@ -1982,13 +2037,13 @@ impl MachineCodeGen {
         right: &lir::Expression,
         dest: u8,
     ) -> NativeResult<()> {
-        let spill = self.float_expr_may_clobber(right) || dest + 1 >= 15;
+        let spill = self.float_expr_may_clobber(right) || dest + 1 >= 12;
         if spill {
             self.stack_size += 8;
             let slot = self.stack_size as i32;
             self.gen_float_to_xmm(left, dest)?;
             emit!(self, movsd_mem_xmm(X86Register::Rbp, -slot, dest));
-            if dest + 1 < 15 && self.expr_is_float(right) {
+            if dest + 1 < 12 && self.expr_is_float(right) {
                 self.gen_float_to_xmm(right, dest + 1)?;
             } else {
                 self.gen_expr(right)?;
@@ -2160,6 +2215,18 @@ impl MachineCodeGen {
         use lir::Expression;
         match target {
             Expression::Variable(name) => {
+                if let Some(&home) = self.promoted_xmm.get(name) {
+                    // Evaluate into scratch xmm0 (the home may be touched by a
+                    // nested tree if used as a scratch), then move to the home.
+                    if self.expr_is_float(value) {
+                        self.gen_float_to_xmm(value, 0)?;
+                        emit!(self, movapd_reg_reg(home, 0));
+                    } else {
+                        self.gen_expr(value)?;
+                        emit!(self, cvtsi2sd(home, X86Register::Rax));
+                    }
+                    return Ok(());
+                }
                 self.gen_expr(value)?;
                 if let Some(reg) = self.promoted.get(name).copied() {
                     if reg != X86Register::Rax {
@@ -4170,8 +4237,18 @@ impl MachineCodeGen {
                 Ok(())
             }
             Expression::Variable(name) if self.local_offsets.contains_key(name) => {
+                // If the value is promoted into an XMM home, its stack slot is
+                // stale; surface the live value instead.
+                if self.promoted_xmm.contains_key(name) {
+                    emit!(
+                        self,
+                        movq_gpr_xmm(X86Register::Rax, self.promoted_xmm[name])
+                    );
+                } else {
+                    let offset = self.local_offsets[name];
+                    self.load_local(X86Register::Rax, offset);
+                }
                 let offset = self.local_offsets[name];
-                self.load_local(X86Register::Rax, offset);
                 if !pre {
                     self.push(X86Register::Rax); // 保存旧值
                 }
@@ -4479,7 +4556,10 @@ impl MachineCodeGen {
 
     /// 选取最多 5 个最热的 8 字节标量局部/参数，提升到 callee-saved 寄存器。
     /// 只依据使用频次与类型，与具体程序无关。
-    fn plan_promotion(&self, func: &lir::Function) -> HashMap<String, X86Register> {
+    fn plan_promotion(
+        &self,
+        func: &lir::Function,
+    ) -> (HashMap<String, X86Register>, HashMap<String, u8>) {
         const REGS: [X86Register; 5] = [
             X86Register::Rbx,
             X86Register::R12,
@@ -4512,11 +4592,36 @@ impl MachineCodeGen {
             })
             .collect();
         candidates.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        let mut int_candidates: Vec<(u64, String)> = Vec::new();
+        let mut fx_candidates: Vec<(u64, String)> = Vec::new();
+        for (score, name) in candidates {
+            let is_float = self
+                .local_and_param_types
+                .get(&name)
+                .map(|t| {
+                    matches!(
+                        Self::peel_qualified_ty(t),
+                        lir::Type::Float | lir::Type::Double | lir::Type::LongDouble
+                    )
+                })
+                .unwrap_or(false);
+            if is_float {
+                fx_candidates.push((score, name));
+            } else {
+                int_candidates.push((score, name));
+            }
+        }
         let mut promoted = HashMap::new();
-        for (i, (_, name)) in candidates.into_iter().take(REGS.len()).enumerate() {
+        for (i, (_, name)) in int_candidates.into_iter().take(REGS.len()).enumerate() {
             promoted.insert(name, REGS[i]);
         }
-        promoted
+        // xmm12..xmm15 are reserved for promoted floats. The expression
+        // evaluator's scratch pool is capped at xmm11 so the two never collide.
+        let mut promoted_xmm = HashMap::new();
+        for (i, (_, name)) in fx_candidates.into_iter().take(4).enumerate() {
+            promoted_xmm.insert(name, (12 + i) as u8);
+        }
+        (promoted, promoted_xmm)
     }
 
     fn struct_name_from_pointer_type(ty: &lir::Type) -> Option<String> {
