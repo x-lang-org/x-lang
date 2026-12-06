@@ -62,7 +62,7 @@ SCALES: dict[str, dict] = {
     "scaled": {},
 }
 
-HELPERS_C = ["voxel.h", "harness.c", "clock.c", "alloc.c", "main.c"]
+HELPERS_C = ["voxel.h", "vecmath.h", "harness.c", "clock.c", "alloc.c", "main.c"]
 
 
 def have(prog: str) -> bool:
@@ -116,7 +116,7 @@ def build_c(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path:
     src = work / f"{kernel}.c"
     src.write_text((C_DIR / f"{kernel}.c").read_text(encoding="utf-8"), encoding="utf-8")
     out = td / f"{kernel}_c{EXE}"
-    cmd = [*cc, "-O2", "-w", "-I", str(work), f"-DKERNEL={kernel}", str(src)]
+    cmd = [*cc, "-O2", "-w", "-ffp-contract=off", "-I", str(work), f"-DKERNEL={kernel}", str(src)]
     for h in HELPERS_C:
         if h.endswith(".c"):
             cmd.append(str(work / h))
