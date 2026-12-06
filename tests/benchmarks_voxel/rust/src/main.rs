@@ -8,6 +8,8 @@
 // binary still serves the implemented subset.
 mod common;
 mod chunks;
+mod physics;
+mod vecmath;
 
 use std::time::Instant;
 

@@ -73,5 +73,11 @@ impl Rng {
 
 /// Kernel registry: every kernel with a Rust reference, in suite order.
 pub fn registry() -> &'static [(&'static str, Kernel)] {
-    crate::chunks::KERNELS
+    static ALL: std::sync::OnceLock<Vec<(&'static str, Kernel)>> = std::sync::OnceLock::new();
+    ALL.get_or_init(|| {
+        let mut v = Vec::new();
+        v.extend_from_slice(crate::chunks::KERNELS);
+        v.extend_from_slice(crate::physics::KERNELS);
+        v
+    })
 }
