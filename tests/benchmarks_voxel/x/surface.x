@@ -1,0 +1,82 @@
+// surface Kernel — exposed-face count of solid voxels in a 128^3 grid at ~75%
+// fill.
+//
+// Mirrors c/surface.c: solid = (mix64(i) & 3) != 0; each solid cell counts its
+// six faces whose neighbour is empty (outside counts as empty). The checksum
+// folds the per-slice face counts and their total.
+import xlib.hash
+import xlib.bench
+
+const N = 128
+const CELLS = N * N * N
+
+class SurfaceState {
+    public let mutable solid: [integer]
+    public new() {
+        this.solid = [] as [integer]
+    }
+}
+
+function solid_at(s: [integer], x: integer, y: integer, z: integer) -> integer {
+    if x < 0 or y < 0 or z < 0 or x >= N or y >= N or z >= N {
+        return 0
+    }
+    s[(x * N + y) * N + z]
+}
+
+function run(state: SurfaceState) -> integer {
+    let s = state.solid
+    let mutable h = 0
+    let mutable total = 0
+    let mutable x = 0
+    while x < N {
+        let mutable slice = 0
+        let mutable y = 0
+        while y < N {
+            let mutable z = 0
+            while z < N {
+                if solid_at(s, x, y, z) == 1 {
+                    if solid_at(s, x - 1, y, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x + 1, y, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y - 1, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y + 1, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y, z - 1) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y, z + 1) == 0 { slice = slice + 1 }
+                }
+                z = z + 1
+            }
+            y = y + 1
+        }
+        total = total + slice
+        h = hash_add(h, slice)
+        x = x + 1
+    }
+    hash_add(h, total)
+}
+
+function main() -> integer {
+    let state = SurfaceState()
+    let mutable i = 0
+    while i < CELLS {
+        if (mix64(i) & 3) != 0 {
+            state.solid.push(1)
+        } else {
+            state.solid.push(0)
+        }
+        i = i + 1
+    }
+    let n = reps()
+    let mutable check = run(state)
+    let times = [] as [integer]
+    let mut r = 0
+    while r < n {
+        let t0 = now_ns()
+        check = run(state)
+        let t1 = now_ns()
+        times.push(t1 - t0)
+        r = r + 1
+    }
+    sort_times(times)
+    report("surface", min_time(times), median_time(times), check)
+    0
+}

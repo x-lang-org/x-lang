@@ -1,0 +1,127 @@
+# Voxel benchmark: mass (interpreter-sized smoke)
+name = "mass"
+description = "Voxel suite kernel mass at reduced scale"
+category = "benchmarks_voxel"
+
+source = """
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+class Rng {
+    let mutable state: integer
+    new(seed: integer) { this.state = seed }
+    function next() -> integer {
+        this.state = this.state + 0x9e3779b97f4a7c15
+        mix64(this.state)
+    }
+    function unit() -> float {
+        (this.next() >> 40) as float * (1.0 / 16777216.0)
+    }
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
+// mass Kernel — mass, centre of mass and inertia tensor of 128 bodies of 32^3
+// voxels.
+//
+// Mirrors c/mass.c: solid = (mix64(i ^ 0x51f) & 7) < 3; each solid voxel
+// contributes unit mass at its cell centre; floats fold by bit pattern.
+
+const BODIES = 4
+const DIM = 16
+const VOXELS = DIM * DIM * DIM
+
+class MassState {
+    public let mutable occ: [integer]
+    public new() {
+        this.occ = [] as [integer]
+    }
+}
+
+function run(state: MassState) -> integer {
+    let occ = state.occ
+    let mut h = 0
+    let mut b = 0
+    while b < BODIES {
+        let base = b * VOXELS
+        let mut mass = 0.0
+        let mut cx = 0.0
+        let mut cy = 0.0
+        let mut cz = 0.0
+        let mut ixx = 0.0
+        let mut iyy = 0.0
+        let mut izz = 0.0
+        let mut z = 0
+        while z < DIM {
+            let mut y = 0
+            while y < DIM {
+                let mut x = 0
+                while x < DIM {
+                    if occ[base + (z * DIM + y) * DIM + x] != 0 {
+                        let px = (x as float) + 0.5
+                        let py = (y as float) + 0.5
+                        let pz = (z as float) + 0.5
+                        mass = mass + 1.0
+                        cx = cx + px
+                        cy = cy + py
+                        cz = cz + pz
+                        ixx = ixx + py * py + pz * pz
+                        iyy = iyy + px * px + pz * pz
+                        izz = izz + px * px + py * py
+                    }
+                    x = x + 1
+                }
+                y = y + 1
+            }
+            z = z + 1
+        }
+        let mx = if mass > 0.0 { cx / mass } else { 0.0 }
+        let my = if mass > 0.0 { cy / mass } else { 0.0 }
+        let mz = if mass > 0.0 { cz / mass } else { 0.0 }
+        h = hash_add(h, mass as integer)
+        h = hash_add(h, float_bits64(mx))
+        h = hash_add(h, float_bits64(my))
+        h = hash_add(h, float_bits64(mz))
+        h = hash_add(h, float_bits64(ixx))
+        h = hash_add(h, float_bits64(iyy))
+        h = hash_add(h, float_bits64(izz))
+        b = b + 1
+    }
+    h
+}
+
+function main() -> integer {
+    let state = MassState()
+    let mut i = 0
+    let total = BODIES * VOXELS
+    while i < total {
+        if (mix64(i ^ 0x51f) & 7) < 3 { state.occ.push(1) } else { state.occ.push(0) }
+        i = i + 1
+    }
+    println(run(state))
+    0
+}
+
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "-6544781395273045534\n"

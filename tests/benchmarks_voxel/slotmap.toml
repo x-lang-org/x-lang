@@ -1,6 +1,6 @@
-# Voxel benchmark: slotmap
+# Voxel benchmark: slotmap (interpreter-sized smoke)
 name = "slotmap"
-description = "Generational slot map insert/remove/lookup (voxel suite)"
+description = "Voxel suite kernel slotmap at reduced scale"
 category = "benchmarks_voxel"
 
 source = """
@@ -30,6 +30,12 @@ class Rng {
     }
 }
 
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
 // slotmap Kernel — 4M insert/remove/lookup operations on a 65536-slot
 // generational slot map.
 //
@@ -39,7 +45,7 @@ class Rng {
 // restores the baseline state so the checksum is deterministic.
 
 const SLOTS = 1024
-const OPS = 1 << 15
+const OPS = 1 << 14
 const LIVE_SHIFT = 0
 const LIVE_KEYS = 64
 
@@ -168,29 +174,16 @@ function main() -> integer {
     let mut i = 0
     while i < SLOTS {
         let initial = (i & 1) != 0
-        if initial {
-            m.generation.push(1)
-            m.value.push(mix64(i) ^ 0x9e37)
-        } else {
-            m.generation.push(0)
-            m.value.push(0)
-        }
+        if initial { m.generation.push(1) m.value.push(mix64(i) ^ 0x9e37) } else { m.generation.push(0) m.value.push(0) }
         i = i + 1
     }
     i = 0
-    while i < SLOTS {
-        m.base_generation.push(m.generation[i])
-        m.base_value.push(m.value[i])
-        i = i + 1
-    }
+    while i < SLOTS { m.base_generation.push(m.generation[i]) m.base_value.push(m.value[i]) i = i + 1 }
     i = 0
     while i < SLOTS { m.free_list.push(0) i = i + 1 }
     i = 0
     while i < SLOTS {
-        if (m.generation[i] & 1) == 0 {
-            m.free_list[m.free_top] = i
-            m.free_top = m.free_top + 1
-        }
+        if (m.generation[i] & 1) == 0 { m.free_list[m.free_top] = i m.free_top = m.free_top + 1 }
         i = i + 1
     }
     m.used = 0
@@ -206,4 +199,4 @@ compile = true
 exit_code = 0
 
 [expect.runtime]
-output = "7344071910230597795\n"
+output = "-2320090047292976180\n"

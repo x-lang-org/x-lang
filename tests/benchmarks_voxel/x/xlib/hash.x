@@ -40,8 +40,15 @@ export class Rng {
     }
 }
 
-/// IEEE-754 bit pattern of a float, as a 64-bit integer (std.prelude's
-/// `float_bits`, re-exported for kernels that only import this module).
-export function float_bits(value: float) -> integer {
-    float_bits(value)
+/// IEEE-754 bit pattern of a float, as a 64-bit integer.
+///
+/// Declared here directly so kernels that import xlib.hash do not depend on
+/// the prelude name; the interpreter and both compiled backends implement
+/// `x_float_bits`.
+external "c" function x_float_bits(value: float) -> integer
+
+export function float_bits64(value: float) -> integer {
+    unsafe {
+        x_float_bits(value)
+    }
 }

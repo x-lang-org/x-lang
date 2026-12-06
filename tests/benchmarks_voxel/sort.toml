@@ -1,6 +1,6 @@
-# Voxel benchmark: sort
+# Voxel benchmark: sort (interpreter-sized smoke)
 name = "sort"
-description = "Deterministic introsort over non-negative 64-bit keys (voxel suite)"
+description = "Voxel suite kernel sort at reduced scale"
 category = "benchmarks_voxel"
 
 source = """
@@ -28,6 +28,12 @@ class Rng {
     function unit() -> float {
         (this.next() >> 40) as float * (1.0 / 16777216.0)
     }
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
 }
 
 // sort Kernel — deterministic introsort over 2^19 u64 keys.

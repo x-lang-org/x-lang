@@ -1,0 +1,130 @@
+# Voxel benchmark: islands (interpreter-sized smoke)
+name = "islands"
+description = "Voxel suite kernel islands at reduced scale"
+category = "benchmarks_voxel"
+
+source = """
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
+// islands Kernel — union-find over 524288 contacts between 65536 bodies.
+//
+// Mirrors c/islands.c: contacts are masked from mix64 (BODIES is a power of
+// two), path-halving union-find merges components rooted at the lowest slot,
+// and every component folds its root and member count into the checksum.
+
+const BODIES = 1024
+const CONTACTS = 4096
+
+class IslandState {
+    public let mutable parent: [integer]
+    public let mutable pair: [integer]
+    public new() {
+        this.parent = [] as [integer]
+        this.pair = [] as [integer]
+    }
+}
+
+function find(parent: [integer], x0: integer) -> integer {
+    let mut x = x0
+    while parent[x] != x {
+        parent[x] = parent[parent[x]]
+        x = parent[x]
+    }
+    x
+}
+
+function unite(parent: [integer], a: integer, b: integer) -> unit {
+    let ra = find(parent, a)
+    let rb = find(parent, b)
+    if ra != rb {
+        if ra < rb {
+            parent[rb] = ra
+        } else {
+            parent[ra] = rb
+        }
+    }
+}
+
+function run(state: IslandState) -> integer {
+    let parent = state.parent
+    let pair = state.pair
+    let mut i = 0
+    while i < BODIES {
+        parent[i] = i
+        i = i + 1
+    }
+    let mut c = 0
+    while c < CONTACTS {
+        unite(parent, pair[c * 2], pair[c * 2 + 1])
+        c = c + 1
+    }
+    // One pass over every body: count members for each root.
+    let size = [] as [integer]
+    i = 0
+    while i < BODIES {
+        size.push(0)
+        i = i + 1
+    }
+    i = 0
+    while i < BODIES {
+        let r = find(parent, i)
+        size[r] = size[r] + 1
+        i = i + 1
+    }
+    let mut h = 0
+    let mut labeled = 0
+    i = 0
+    while i < BODIES {
+        if size[i] != 0 {
+            h = hash_add(h, (i << 32) | size[i])
+            labeled = labeled + 1
+        }
+        i = i + 1
+    }
+    hash_add(h, labeled)
+}
+
+function main() -> integer {
+    let state = IslandState()
+    let mut i = 0
+    while i < CONTACTS {
+        let hv = mix64(i ^ 0x15a11)
+        state.pair.push(hv & (BODIES - 1))
+        state.pair.push((hv >> 32) & (BODIES - 1))
+        i = i + 1
+    }
+    i = 0
+    while i < BODIES {
+        state.parent.push(0)
+        i = i + 1
+    }
+    println(run(state))
+    0
+}
+
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "1136254307801294592\n"

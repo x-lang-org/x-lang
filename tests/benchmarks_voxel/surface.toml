@@ -1,0 +1,112 @@
+# Voxel benchmark: surface (interpreter-sized smoke)
+name = "surface"
+description = "Voxel suite kernel surface at reduced scale"
+category = "benchmarks_voxel"
+
+source = """
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+class Rng {
+    let mutable state: integer
+    new(seed: integer) { this.state = seed }
+    function next() -> integer {
+        this.state = this.state + 0x9e3779b97f4a7c15
+        mix64(this.state)
+    }
+    function unit() -> float {
+        (this.next() >> 40) as float * (1.0 / 16777216.0)
+    }
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
+// surface Kernel — exposed-face count of solid voxels in a 128^3 grid at ~75%
+// fill.
+//
+// Mirrors c/surface.c: solid = (mix64(i) & 3) != 0; each solid cell counts its
+// six faces whose neighbour is empty (outside counts as empty). The checksum
+// folds the per-slice face counts and their total.
+
+const N = 16
+const CELLS = N * N * N
+
+class SurfaceState {
+    public let mutable solid: [integer]
+    public new() {
+        this.solid = [] as [integer]
+    }
+}
+
+function solid_at(s: [integer], x: integer, y: integer, z: integer) -> integer {
+    if x < 0 or y < 0 or z < 0 or x >= N or y >= N or z >= N {
+        return 0
+    }
+    s[(x * N + y) * N + z]
+}
+
+function run(state: SurfaceState) -> integer {
+    let s = state.solid
+    let mutable h = 0
+    let mutable total = 0
+    let mutable x = 0
+    while x < N {
+        let mutable slice = 0
+        let mutable y = 0
+        while y < N {
+            let mutable z = 0
+            while z < N {
+                if solid_at(s, x, y, z) == 1 {
+                    if solid_at(s, x - 1, y, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x + 1, y, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y - 1, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y + 1, z) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y, z - 1) == 0 { slice = slice + 1 }
+                    if solid_at(s, x, y, z + 1) == 0 { slice = slice + 1 }
+                }
+                z = z + 1
+            }
+            y = y + 1
+        }
+        total = total + slice
+        h = hash_add(h, slice)
+        x = x + 1
+    }
+    hash_add(h, total)
+}
+
+function main() -> integer {
+    let state = SurfaceState()
+    let mut i = 0
+    let total = N * N * N
+    while i < total {
+        if (mix64(i) & 3) != 0 { state.solid.push(1) } else { state.solid.push(0) }
+        i = i + 1
+    }
+    println(run(state))
+    0
+}
+
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "6047466608050261584\n"

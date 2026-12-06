@@ -1,0 +1,144 @@
+# Voxel benchmark: chunkmap (interpreter-sized smoke)
+name = "chunkmap"
+description = "Voxel suite kernel chunkmap at reduced scale"
+category = "benchmarks_voxel"
+
+source = """
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+class Rng {
+    let mutable state: integer
+    new(seed: integer) { this.state = seed }
+    function next() -> integer {
+        this.state = this.state + 0x9e3779b97f4a7c15
+        mix64(this.state)
+    }
+    function unit() -> float {
+        (this.next() >> 40) as float * (1.0 / 16777216.0)
+    }
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
+// chunkmap Kernel — open-addressing hash map: 200k inserts and 2M lookups at
+// 50% hit rate.
+//
+// Mirrors c/chunkmap.c: keys are 63-bit values with the high bit set (never
+// EMPTY=0), the table has SLOTS entries with linear probing, and the
+// checksum folds hit/miss counts plus five sampled slots.
+
+const SLOTS = 1 << 12
+const INSERTS = 1000
+const LOOKUPS = 20000
+const EMPTY = 0
+
+class ChunkMapState {
+    public let mutable key: [integer]
+    public let mutable vals: [integer]
+    public let mutable insert_keys: [integer]
+    public new() {
+        this.key = [] as [integer]
+        this.vals = [] as [integer]
+        this.insert_keys = [] as [integer]
+    }
+}
+
+function slot_of(key: integer) -> integer {
+    key & (SLOTS - 1)
+}
+
+function run(m: ChunkMapState) -> integer {
+    let key = m.key
+    let vals = m.vals
+    let inserts = m.insert_keys
+    let mut i = 0
+    while i < SLOTS {
+        key[i] = EMPTY
+        i = i + 1
+    }
+    let mut h = 0
+    i = 0
+    while i < INSERTS {
+        let k = inserts[i]
+        let mut slot = slot_of(k)
+        while key[slot] != EMPTY and key[slot] != k {
+            slot = (slot + 1) & (SLOTS - 1)
+        }
+        key[slot] = k
+        vals[slot] = i
+        i = i + 1
+    }
+    let mut hits = 0
+    let mut misses = 0
+    i = 0
+    while i < LOOKUPS {
+        let probe = if (i & 1) == 0 {
+            inserts[(i >> 1) % INSERTS]
+        } else {
+            mix64(i ^ 0x10101) | (1 << 63)
+        }
+        let mut slot = slot_of(probe)
+        let mut probes = 0
+        let mut found = false
+        while key[slot] != EMPTY and probes < SLOTS {
+            if key[slot] == probe {
+                found = true
+                probes = SLOTS
+            } else {
+                slot = (slot + 1) & (SLOTS - 1)
+                probes = probes + 1
+            }
+        }
+        if found {
+            hits = hits + 1
+            if (hits & 4095) == 0 {
+                h = hash_add(h, vals[slot])
+            }
+        } else {
+            misses = misses + 1
+        }
+        i = i + 1
+    }
+    h = hash_add(h, (hits << 32) | misses)
+    i = 0
+    while i < 5 {
+        h = hash_add(h, key[(i * (SLOTS / 5)) % SLOTS])
+        i = i + 1
+    }
+    h
+}
+
+function main() -> integer {
+    let m = ChunkMapState()
+    let mut i = 0
+    while i < SLOTS { m.key.push(0) m.vals.push(0) i = i + 1 }
+    i = 0
+    while i < INSERTS { m.insert_keys.push(mix64(i ^ 0xa11ce) | (1 << 63)) i = i + 1 }
+    println(run(m))
+    0
+}
+
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "-4691624162921778496\n"
