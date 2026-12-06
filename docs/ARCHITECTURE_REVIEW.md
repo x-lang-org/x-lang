@@ -34,14 +34,32 @@ X 已经是一个**能端到端工作**的编译器：词法 → 语法 → 类�
 | 集成测试 | 344 个 TOML（**344 通过 / 0 失败**，`tests/run_tests.py`） |
 | 单元测试 | 编译器 631 个、tools 68 个，全部通过 |
 | 运行时 | `library/runtime/xrt.c`（约 1512 行，libc-only）+ `xrt.h` |
-| 性能基线 | `tests/benchmarks_game/bench.py`（scaled，best-of-N，**先校验输出与 C 逐字节一致再计时**） |
+| 性能基线 | `tests/benchmarks_game/bench.py --interleave`（scaled，**五路 round-robin best-of-N**：C / 手写 Zig 参考 / Rust 参考 / X-Zig / X-Native；先校验输出与 C 逐字节一致再计时） |
 
-> 绝对值受机器负载/时段影响，判定一律使用同一轮内的比值。用 `bench.py` 复测：
-> Zig **9/10** 达到 ≤1.5× C（fannkuch-redux 已由 2.35× 降至约 1.4×，spectral-norm 由 1.27× 降至约 1.1×）；
-> Native 仍为 **3/10**（寄存器分配与表达式级内联尚未实现，见 §P2）。
-> 唯一超出的是 k-nucleotide（约 3.3×）：`Map` 的 `get`/`put` 每次查找分配 `*Option` 与装箱值，
-> 属 R1 的「剩余后果」，需要类型化 Map 值存储才能收敛。
-> 该脚本取代了此前不存在且被 gitignore 的 `test_output/cross_bench/bench.py`。
+> **测量纪律**：本机负载下同一 benchmark 的比值可波动 ±30%，单次测量不可用于判定。
+> 所有判定均用 `--interleave`（各路按轮次交替计时，漂移对每路影响相同）。第二轮复测
+> （best-of-7，输出全部一致）：
+>
+> | benchmark | Zig/C | Zig/ref | Native/C | Native/ref |
+> |---|---|---|---|---|
+> | binary-trees | 0.93 | 0.91 | 1.28 | 1.24 |
+> | fasta | 1.02 | 0.97 | 1.14 | 1.08 |
+> | pidigits | 1.00 | 0.95 | 1.00 | 0.95 |
+> | regex-redux | 0.86 | 1.30 | 0.78 | 1.18 |
+> | n-body | 0.99 | 1.09 | 1.51 | 1.66 |
+> | mandelbrot | 1.49 | 1.39 | 2.12 | 1.99 |
+> | reverse-complement | 1.54 | 1.42 | 1.64 | 1.50 |
+> | fannkuch-redux | 1.33 | 1.55 | 4.07 | 4.75 |
+> | k-nucleotide | 3.32 | 3.46 | 3.31 | 3.45 |
+> | spectral-norm | 1.10 | 1.06 | 3.60 | 3.46 |
+>
+> **X-Zig 在 6/10 同时满足 ≤1.5×C 与 ≤1.2×参考**（binary-trees、fasta、pidigits、
+> regex-redux、n-body、spectral-norm）。**X-Native 在 3/10 满足 ≤1.5×C**（binary-trees、
+> fasta、pidigits），其余需表达式求值器重写（`gen_expr` 仍以 rax 为唯一结果寄存器，
+> 每条临时量落栈；浮点结果每层回写到 rax）。手写 Zig 参考与 Rust 参考均按与 C 相同的
+> 规模和分配策略构造，输出与 C 逐字节一致；regex-redux 的 Rust 参考用真实 `regex` crate
+> 而 C/X 用简化匹配器，二者在合成输入上均得 0 匹配，故 Rust 一栏标注「语义不同」。
+> `--enforce-c 1.5 --enforce-ref 1.2` 是达标门禁（当前未全绿）。
 
 ---
 
