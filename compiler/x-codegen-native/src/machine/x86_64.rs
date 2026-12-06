@@ -686,6 +686,13 @@ impl MachineCodeGen {
             Self::collect_var_types_stmt(stmt, &mut self.local_and_param_types);
         }
 
+        // Drop temporaries that are declared without an initializer and never
+        // read: they would otherwise each cost a stack slot plus a zero-fill
+        // store in the prologue. This is the same pruning the statement
+        // inliner applies, now applied to every function body.
+        let mut pruned_body = func.body.clone();
+        Self::prune_unread_declarations(&mut pruned_body);
+
         // 热局部提升：分析使用频次，选最多 5 个 8 字节标量放到 callee-saved
         // 寄存器；原值保存在独立帧槽中，入口保存、每次 return 前恢复。
         self.promoted = self.plan_promotion(func);
@@ -781,7 +788,7 @@ impl MachineCodeGen {
         }
 
         // 函数体
-        self.gen_block(&func.body)?;
+        self.gen_block(&pruned_body)?;
 
         // 兜底尾声（落空时）
         self.gen_epilogue();
@@ -840,12 +847,16 @@ impl MachineCodeGen {
                     self.stack_size += 8;
                     let offset = self.stack_size as i32;
                     self.local_offsets.insert(var.name.clone(), offset);
-                    if let Some(init) = &var.initializer {
-                        self.gen_expr(init)?;
-                    } else {
-                        emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                    match &var.initializer {
+                        Some(init) => {
+                            self.gen_expr(init)?;
+                            self.store_local(offset, X86Register::Rax);
+                        }
+                        // A declaration without an initializer is a place
+                        // holder the MIR always assigns before use; writing a
+                        // zero here is a wasted store in every prologue.
+                        None => {}
                     }
-                    self.store_local(offset, X86Register::Rax);
                 }
             }
             Statement::Return(Some(expr)) => {
@@ -880,7 +891,11 @@ impl MachineCodeGen {
                     self.emit_jcc(Condition::E, &else_label);
                 }
                 self.gen_statement(&if_stmt.then_branch)?;
-                self.emit_jmp(&end_label);
+                // Without an else branch the then-branch falls straight into
+                // the end label, so the jump is redundant.
+                if if_stmt.else_branch.is_some() {
+                    self.emit_jmp(&end_label);
+                }
                 self.define_label(&else_label);
                 if let Some(else_branch) = &if_stmt.else_branch {
                     self.gen_statement(else_branch)?;
@@ -1749,6 +1764,23 @@ impl MachineCodeGen {
         if let Expression::Unary(UnaryOp::Not, inner) = e {
             return self.gen_cond_jump(inner, !jump_if_true, label);
         }
+        // A bare boolean value (local/field) tests directly: `test reg,reg`.
+        if !matches!(e, Expression::Binary(..)) {
+            if !self.expr_is_float(e) && !self.expr_is_cstr(e) && !Self::expr_is_pure(e) {
+                return Ok(false);
+            }
+            self.gen_expr(e)?;
+            emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
+            self.emit_jcc(
+                if jump_if_true {
+                    Condition::NE
+                } else {
+                    Condition::E
+                },
+                label,
+            );
+            return Ok(true);
+        }
         let Expression::Binary(op, left, right) = e else {
             return Ok(false);
         };
@@ -2003,8 +2035,15 @@ impl MachineCodeGen {
             {
                 self.float_expr_may_clobber(l) || self.float_expr_may_clobber(r)
             }
-            Expression::Cast(_, inner) if self.expr_is_float(e) && self.expr_is_float(inner) => {
-                self.float_expr_may_clobber(inner)
+            // A cast is clobbering only if its inner expression can call or
+            // index; a pure integer subtree (e.g. the denominator of
+            // `1.0 / ((i+j)*(i+j+1)/2 + i + 1)`) cannot.
+            Expression::Cast(_, inner) => {
+                if self.expr_is_float(inner) {
+                    self.float_expr_may_clobber(inner)
+                } else {
+                    !Self::expr_is_pure(inner) || self.float_expr_may_clobber(inner)
+                }
             }
             Expression::Unary(lir::UnaryOp::Plus, inner) if self.expr_is_float(e) => {
                 self.float_expr_may_clobber(inner)
@@ -2604,7 +2643,12 @@ impl MachineCodeGen {
             if f.parameters.len() != args.len() {
                 return Ok(false);
             }
-            let body_expr = match f.body.statements.as_slice() {
+            // Real LIR bodies carry dead `tN` declarations ahead of the
+            // return (the MIR emits one per temporary). Prune them first, then
+            // accept the single-`return` shape.
+            let mut body = f.body.clone();
+            Self::prune_unread_declarations(&mut body);
+            let body_expr = match body.statements.as_slice() {
                 [lir::Statement::Return(Some(e))] => e.clone(),
                 _ => return Ok(false),
             };
