@@ -2394,13 +2394,22 @@ impl MachineCodeGen {
             if args.len() != 2 {
                 return Ok(false);
             }
-            // list -> rax，暂存；index -> rax。
-            self.gen_expr(&args[0])?;
-            self.push(X86Register::Rax);
-            self.gen_expr(&args[1])?;
-            emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax));
-            self.pop(X86Register::Rcx);
-            emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rcx));
+            // Leaf operands load straight into R11 (list) and R10 (index).
+            let mut loaded = false;
+            if self.emit_leaf_to_reg(&args[0], X86Register::R11)?
+                && self.emit_leaf_to_reg(&args[1], X86Register::R10)?
+            {
+                loaded = true;
+            }
+            if !loaded {
+                self.gen_expr(&args[0])?;
+                self.push(X86Register::Rax);
+                self.gen_expr(&args[1])?;
+                emit!(self, mov_reg_reg(X86Register::R10, X86Register::Rax));
+                self.pop(X86Register::Rcx);
+                emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rcx));
+            }
+            emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::R11));
 
             let proven = match &args[0] {
                 lir::Expression::Variable(n) => self.hoisted.contains_key(n),
@@ -2472,15 +2481,28 @@ impl MachineCodeGen {
             if args.len() != 3 {
                 return Ok(false);
             }
-            self.gen_expr(&args[0])?;
-            self.push(X86Register::Rax);
-            self.gen_expr(&args[1])?;
-            self.push(X86Register::Rax);
-            self.gen_expr(&args[2])?;
-            self.push(X86Register::Rax);
-            self.pop(X86Register::R9);
-            self.pop(X86Register::R10);
-            self.pop(X86Register::R11);
+            // Leaf operands load straight into their roles (R11 list, R10
+            // index, R9 value); anything else falls back to evaluate-then-pop
+            // marshalling. Roles match the slow-path expectations either way.
+            let mut loaded = false;
+            if kind != XK_FLOAT
+                && self.emit_leaf_to_reg(&args[0], X86Register::R11)?
+                && self.emit_leaf_to_reg(&args[1], X86Register::R10)?
+                && self.emit_leaf_to_reg(&args[2], X86Register::R9)?
+            {
+                loaded = true;
+            }
+            if !loaded {
+                self.gen_expr(&args[0])?;
+                self.push(X86Register::Rax);
+                self.gen_expr(&args[1])?;
+                self.push(X86Register::Rax);
+                self.gen_expr(&args[2])?;
+                self.push(X86Register::Rax);
+                self.pop(X86Register::R9);
+                self.pop(X86Register::R10);
+                self.pop(X86Register::R11);
+            }
 
             let proven = match &args[0] {
                 lir::Expression::Variable(n) => self.hoisted.contains_key(n),
