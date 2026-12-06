@@ -3016,11 +3016,8 @@ impl Interpreter {
                         captured,
                     }) = &func
                     {
-                        let scope_args = vec![
-                            Value::Integer(begin),
-                            Value::Integer(end),
-                            data.clone(),
-                        ];
+                        let scope_args =
+                            vec![Value::Integer(begin), Value::Integer(end), data.clone()];
                         if params.len() == scope_args.len() {
                             self.variables.begin_scope();
                             for (k, v) in captured.borrow().iter() {
