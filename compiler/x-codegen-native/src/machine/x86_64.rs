@@ -183,6 +183,17 @@ pub struct MachineCodeGen {
     promoted: HashMap<String, X86Register>,
     /// 被提升寄存器原值的保存槽：(寄存器, [rbp - offset])
     promoted_saves: Vec<(X86Register, i32)>,
+    /// 本函数循环提升的列表事实（每进入一个循环扫描其循环体）。
+    hoist_facts: Option<(
+        std::collections::HashMap<String, usize>,
+        std::collections::HashMap<String, i64>,
+        std::collections::HashMap<String, String>,
+    )>,
+    /// 当前循环体中被提升的列表：局部名 -> (XList* 所在寄存器, kind 码)。
+    /// 仅在该循环体内有效；嵌套循环会压栈保存/恢复。
+    hoisted: std::collections::HashMap<String, i64>,
+    /// 已定义用户函数集合（用于增长判定）。
+    defined_fn_names: std::collections::HashSet<String>,
     /// 浮点局部/参数 -> 非易失 XMM 寄存器（xmm12..15）。单寄存家：被提升的
     /// 浮点量只存于 XMM（栈槽不复读写），省去每层运算的 GPR↔XMM 与
     /// rax 位型往返。要求该名字未被取地址（plan_promotion 已排除）。
@@ -245,6 +256,9 @@ impl MachineCodeGen {
             promoted: HashMap::new(),
             promoted_saves: Vec::new(),
             promoted_xmm: HashMap::new(),
+            hoist_facts: None,
+            hoisted: std::collections::HashMap::new(),
+            defined_fn_names: std::collections::HashSet::new(),
             promoted_xmm_saves: Vec::new(),
             stack_size: 0,
             stack_depth: 0,
@@ -301,6 +315,7 @@ impl MachineCodeGen {
         for decl in &program.declarations {
             if let lir::Declaration::Function(func) = decl {
                 self.defined_functions.insert(func.name.clone());
+                self.defined_fn_names.insert(func.name.clone());
                 self.func_defs.insert(func.name.clone(), func.clone());
             }
         }
@@ -703,6 +718,9 @@ impl MachineCodeGen {
 
         // 热局部提升：分析使用频次，选最多 5 个 8 字节标量放到 callee-saved
         // 寄存器；原值保存在独立帧槽中，入口保存、每次 return 前恢复。
+        let module_funcs: Vec<lir::Function> = self.func_defs.values().cloned().collect();
+        self.hoist_facts = Some(crate::list_view::function_facts(func, &module_funcs));
+        self.hoisted.clear();
         let (promoted, promoted_xmm) = self.plan_promotion(func);
         self.promoted = promoted;
         self.promoted_xmm = promoted_xmm;
@@ -855,6 +873,24 @@ impl MachineCodeGen {
         emit!(self, ret());
     }
 
+    /// Before emitting a loop body, prove which list locals are statically a
+    /// single `x_list_new_kind(<kind>)` construction that never grows. For
+    /// those, `tag == X_LIST` and the element kind hold at every access, so the
+    /// list fast path can skip both checks (bounds are kept).
+    fn begin_loop_hoist(&mut self, body: &lir::Statement) {
+        self.hoisted.clear();
+        let Some((writes, constructions, aliases)) = self.hoist_facts.clone() else {
+            return;
+        };
+        let defined = self.defined_fn_names.clone();
+        let dummy = lir::Function::new("", lir::Type::Void);
+        let lists =
+            crate::list_view::scan_loop(&dummy, body, &defined, &writes, &constructions, &aliases);
+        for l in lists {
+            self.hoisted.insert(l.name.clone(), l.kind.code());
+        }
+    }
+
     fn gen_block(&mut self, block: &lir::Block) -> NativeResult<()> {
         for stmt in &block.statements {
             self.gen_statement(stmt)?;
@@ -965,7 +1001,9 @@ impl MachineCodeGen {
                     emit!(self, test_reg_reg(X86Register::Rax, X86Register::Rax));
                     self.emit_jcc(Condition::E, &end_label);
                 }
+                self.begin_loop_hoist(&while_stmt.body);
                 self.gen_statement(&while_stmt.body)?;
+                self.hoisted.clear();
                 self.emit_jmp(&start_label);
                 self.define_label(&end_label);
                 self.loop_labels.pop();
@@ -2364,24 +2402,32 @@ impl MachineCodeGen {
             self.pop(X86Register::Rcx);
             emit!(self, mov_reg_reg(X86Register::R11, X86Register::Rcx));
 
+            let proven = match &args[0] {
+                lir::Expression::Variable(n) => self.hoisted.contains_key(n),
+                _ => false,
+            };
             let slow = self.new_label("xlist_get_slow");
             let done = self.new_label("xlist_get_done");
-            emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
-            self.emit_jcc(Condition::E, &slow);
-            emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::Rcx));
-            emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
-            self.emit_jcc(Condition::NE, &slow);
+            if !proven {
+                emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
+                self.emit_jcc(Condition::E, &slow);
+                emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::Rcx));
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
+                self.emit_jcc(Condition::NE, &slow);
+            }
             // rcx = XList*
             emit!(
                 self,
                 mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_VALUE_PAYLOAD)
             );
-            emit!(
-                self,
-                movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
-            );
-            emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
-            self.emit_jcc(Condition::NE, &slow);
+            if !proven {
+                emit!(
+                    self,
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+                );
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
+                self.emit_jcc(Condition::NE, &slow);
+            }
             emit!(
                 self,
                 mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
@@ -2436,23 +2482,31 @@ impl MachineCodeGen {
             self.pop(X86Register::R10);
             self.pop(X86Register::R11);
 
+            let proven = match &args[0] {
+                lir::Expression::Variable(n) => self.hoisted.contains_key(n),
+                _ => false,
+            };
             let slow = self.new_label("xlist_set_slow");
             let done = self.new_label("xlist_set_done");
-            emit!(self, test_reg_reg(X86Register::R11, X86Register::R11));
-            self.emit_jcc(Condition::E, &slow);
-            emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::R11));
-            emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
-            self.emit_jcc(Condition::NE, &slow);
+            if !proven {
+                emit!(self, test_reg_reg(X86Register::R11, X86Register::R11));
+                self.emit_jcc(Condition::E, &slow);
+                emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::R11));
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
+                self.emit_jcc(Condition::NE, &slow);
+            }
             emit!(
                 self,
                 mov_reg_mem(X86Register::Rcx, X86Register::R11, XRT_VALUE_PAYLOAD)
             );
-            emit!(
-                self,
-                movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
-            );
-            emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
-            self.emit_jcc(Condition::NE, &slow);
+            if !proven {
+                emit!(
+                    self,
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+                );
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
+                self.emit_jcc(Condition::NE, &slow);
+            }
             emit!(
                 self,
                 mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)

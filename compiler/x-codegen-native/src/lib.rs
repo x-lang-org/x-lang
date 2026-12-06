@@ -48,6 +48,8 @@
     clippy::useless_format
 )]
 
+mod list_view;
+
 use std::path::PathBuf;
 use x_codegen::{CodeGenerator, CodegenOutput, FileType, OutputFile};
 
