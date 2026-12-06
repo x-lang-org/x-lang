@@ -281,16 +281,21 @@ def main() -> int:
             if not (C_DIR / f"{kernel}.c").exists():
                 print(f"{kernel:10} (no C reference yet; skipped)")
                 continue
+            # A per-kernel working directory: the C/Zig/X/Rust builders write
+            # same-named intermediates (cwork/, xsrc/, <kernel>_ref.zig), and
+            # the Rust cache lives at the top level.
+            kdir = td / kernel
+            kdir.mkdir(exist_ok=True)
             try:
-                exes = {"c": build_c(kernel, args.scale, td)}
+                exes = {"c": build_c(kernel, args.scale, kdir)}
                 if not args.no_zig_ref:
-                    zr = build_zig_ref(kernel, args.scale, td)
+                    zr = build_zig_ref(kernel, args.scale, kdir)
                     if zr is not None:
                         exes["zig_ref"] = zr
                 if rust_exe is not None:
                     exes["rust"] = rust_exe
                 for b in args.backends:
-                    exes[f"x_{b}"] = build_x(kernel, b, args.scale, td, cli)
+                    exes[f"x_{b}"] = build_x(kernel, b, args.scale, kdir, cli)
             except SystemExit:
                 failures += 1
                 continue
