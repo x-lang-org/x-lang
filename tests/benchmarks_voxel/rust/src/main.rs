@@ -9,6 +9,7 @@
 mod common;
 mod chunks;
 mod physics;
+mod app;
 mod vecmath;
 
 use std::time::Instant;

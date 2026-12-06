@@ -78,6 +78,7 @@ pub fn registry() -> &'static [(&'static str, Kernel)] {
         let mut v = Vec::new();
         v.extend_from_slice(crate::chunks::KERNELS);
         v.extend_from_slice(crate::physics::KERNELS);
+        v.extend_from_slice(crate::app::KERNELS);
         v
     })
 }
