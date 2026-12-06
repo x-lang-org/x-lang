@@ -56,6 +56,15 @@ XValue *x_from_char(long long v);
 XValue *x_from_str(const char *s);
 XValue *x_from_ptr(void *p);
 
+/* Task pool: create/run/parallel_for/destroy. The callback signature is
+ * `void fn(long long begin, long long end, void *data)`; `parallel_for`
+ * supplies disjoint [begin, end) ranges of [0, count) in chunks of at most
+ * `grain`. The caller thread participates in the work. */
+void *x_task_pool_create(long long threads);
+void x_task_pool_parallel_for(void *pool, long long count, long long grain,
+                              void (*fn)(long long, long long, void *), void *data);
+void x_task_pool_destroy(void *pool);
+
 /* Bump allocation for compiler-generated objects (classes/enums/closures).
  * Objects are never freed individually (Perceus release is a no-op), so a
  * monotonic arena is functionally equivalent to malloc and far cheaper. */

@@ -120,6 +120,11 @@ def build_c(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path:
     for h in HELPERS_C:
         if h.endswith(".c"):
             cmd.append(str(work / h))
+    # The C references share the runtime (timing/allocation, and the task
+    # pool for world4); its arena is thread-safe and the pool is platform-
+    # selected, so linking it costs nothing for the single-threaded kernels.
+    cmd.append(str(RUNTIME_SRC))
+    cmd.append(f"-I{ROOT / 'library' / 'runtime'}")
     cmd += ["-o", str(out), "-lm"]
     for d in scale_entry(kernel, scale).get("c", []):
         cmd.append(f"-D{d}")
@@ -159,6 +164,11 @@ def build_zig_ref(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path | N
     src = td / f"{kernel}_ref.zig"
     src.write_text(substituted(src_path.read_text(encoding="utf-8"),
                                scale_entry(kernel, scale).get("zig", [])), encoding="utf-8")
+    # Shared modules (`@import("vecmath.zig")`) are copied beside the source;
+    # the textual scale substitution only applies to the kernel file.
+    for shared in ZIG_DIR.glob("*.zig"):
+        if shared.name != f"{kernel}.zig":
+            shutil.copy(shared, td / shared.name)
     out = td / f"{kernel}_zr{EXE}"
     # Zig references link the shared C runtime for allocation/timing so they
     # do not depend on Zig std APIs that move between releases.

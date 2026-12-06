@@ -1,0 +1,95 @@
+# Voxel benchmark: world4 (interpreter-sized smoke)
+name = "world4"
+description = "Voxel suite kernel world4 at reduced scale; the interpreter runs the task pool inline"
+category = "benchmarks_voxel"
+
+source = """
+
+external "c" function x_task_pool_create(threads: integer) -> *()
+external "c" function x_task_pool_parallel_for(pool: *(), count: integer, grain: integer, f: (integer, integer, *()) -> unit, data: *()) -> unit
+external "c" function x_task_pool_destroy(pool: *()) -> unit
+
+function mix64(z: integer) -> integer {
+    let v0 = z
+    let v1 = v0 ^ (v0 >> 30)
+    let v2 = v1 * 0xbf58476d1ce4e5b9
+    let v3 = v2 ^ (v2 >> 27)
+    let v4 = v3 * 0x94d049bb133111eb
+    v4 ^ (v4 >> 31)
+}
+
+function hash_add(h: integer, v: integer) -> integer {
+    mix64(h ^ v)
+}
+
+external "c" function x_float_bits(value: float) -> integer
+
+function float_bits64(value: float) -> integer {
+    unsafe { x_float_bits(value) }
+}
+
+const PILES = 4
+const PILE_BODIES = 3
+const BODIES = PILES * PILE_BODIES
+const STEPS = 4
+
+// A shared job counter carried by a class instance (global scalars do not
+// propagate out of functions in the interpreter).
+class Tally {
+    public let mutable n: integer
+    public new() {
+        this.n = 0
+    }
+}
+
+let tally = Tally()
+
+function chunk(begin: integer, end: integer, data: *()) -> unit {
+    let mut i = begin
+    while i < end {
+        tally.n = tally.n + 1
+        i = i + 1
+    }
+}
+
+function sum_vels(vel: [float], begin: integer, end: integer) -> float {
+    let mut i = begin
+    let mut s = 0.0
+    while i < end {
+        s = s + vel[i]
+        i = i + 1
+    }
+    s
+}
+
+function main() -> integer {
+    let mut vel = [] as [float]
+    let mut i = 0
+    while i < BODIES {
+        vel.push((mix64(i) & 31) as float * 0.25)
+        i = i + 1
+    }
+    let pool = x_task_pool_create(4)
+    // Parallel per-body ranges: the interpreter runs chunks inline, so the
+    // result must equal the sequential sum.
+    x_task_pool_parallel_for(pool, BODIES, 2, chunk, pool)
+    println(tally.n)
+    let mut total = 0.0
+    let mut step = 0
+    while step < STEPS {
+        total = total + sum_vels(vel, 0, BODIES)
+        step = step + 1
+    }
+    println(hash_add(0, float_bits64(total)) & 0x3ffffffffffff)
+    x_task_pool_destroy(pool)
+    0
+}
+
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "12\n584818697998939\n"

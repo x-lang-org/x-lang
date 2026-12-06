@@ -2989,6 +2989,85 @@ impl Interpreter {
                 Some(Value::Integer(n)) => Ok(Value::Integer((*n as f64).to_bits() as i64)),
                 _ => Ok(Value::Integer(0)),
             },
+            // Task pool: the interpreter runs every chunk inline on the
+            // calling thread, so `parallel_for` is deterministic and needs no
+            // atomics. The pool handle is a non-null sentinel pointer; handles
+            // carry no state because nothing is scheduled concurrently.
+            "x_task_pool_create" => Ok(Value::Pointer(1)),
+            "x_task_pool_destroy" => Ok(Value::Unit),
+            "x_task_pool_parallel_for" => {
+                // args: pool, count, grain, fn, data
+                let count = match arg_vals.get(1) {
+                    Some(Value::Integer(n)) => *n,
+                    _ => 0,
+                };
+                let grain = match arg_vals.get(2) {
+                    Some(Value::Integer(g)) if *g > 0 => *g,
+                    _ => 1,
+                };
+                let data = arg_vals.get(4).cloned().unwrap_or(Value::Integer(0));
+                let func = arg_vals.get(3).cloned();
+                let mut begin = 0i64;
+                while begin < count {
+                    let end = (begin + grain).min(count);
+                    if let Some(Value::Closure {
+                        params,
+                        body,
+                        captured,
+                    }) = &func
+                    {
+                        let scope_args = vec![
+                            Value::Integer(begin),
+                            Value::Integer(end),
+                            data.clone(),
+                        ];
+                        if params.len() == scope_args.len() {
+                            self.variables.begin_scope();
+                            for (k, v) in captured.borrow().iter() {
+                                self.variables.insert(k.clone(), v.clone());
+                            }
+                            for (p, v) in params.iter().zip(scope_args) {
+                                self.variables.insert(p.clone(), v);
+                            }
+                            let result = self.execute_block_expr(body);
+                            self.variables.end_scope();
+                            result?;
+                        }
+                    }
+                    begin += grain;
+                }
+                Ok(Value::Unit)
+            }
+            // The compiled lanes use these atomics for their worker counters;
+            // the interpreter's `parallel_for` runs inline, so plain writes
+            // are equivalent. The pointer operand addresses the shared value.
+            "atomic_fetch_add" | "atomic_fetch_sub" | "atomic_add" => {
+                let ptr = match arg_vals.first() {
+                    Some(Value::Pointer(p)) => *p,
+                    Some(Value::RefMut(cell)) => {
+                        let delta = match arg_vals.get(1) {
+                            Some(Value::Integer(n)) => *n,
+                            _ => 1,
+                        };
+                        let mut v = cell.borrow_mut();
+                        if let Value::Integer(old) = &*v {
+                            let old = *old;
+                            *v = Value::Integer(
+                                if name == "atomic_fetch_sub" || name == "atomic_sub" {
+                                    old.wrapping_sub(delta)
+                                } else {
+                                    old.wrapping_add(delta)
+                                },
+                            );
+                            return Ok(Value::Integer(old));
+                        }
+                        return Ok(Value::Integer(0));
+                    }
+                    _ => 0,
+                };
+                let _ = ptr;
+                Ok(Value::Integer(0))
+            }
             // Monotonic nanoseconds from a process-wide origin; only deltas
             // are meaningful, so clock values never enter a checksum.
             "x_now_ns" => {

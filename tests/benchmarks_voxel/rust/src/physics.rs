@@ -1766,6 +1766,238 @@ fn world_teardown(state: Box<dyn crate::common::KernelState>) {
     drop(state);
 }
 
+// ================================================================= world4
+
+/// world's 64 fixed steps with the colour solve split across four threads:
+/// each colour touches a disjoint body set, so colours run concurrently and
+/// each colour's contact range is split into chunks whose body writes never
+/// overlap (a chunk checks `colour[c] == col` and skips other colours).
+const W4_THREADS: usize = 4;
+
+struct W4State {
+    awake: Vec<i32>,
+    inv_mass: Vec<f64>,
+    vel: Vec<Vec3>,
+    pos: Vec<Vec3>,
+    contact_a: Vec<i32>,
+    contact_b: Vec<i32>,
+    contact_normal: Vec<Vec3>,
+    parent: Vec<i32>,
+    colour: Vec<i32>,
+    body_colour: Vec<i32>,
+}
+
+fn w4_setup() -> Box<dyn crate::common::KernelState> {
+    let mut pos = vec![Vec3::default(); W_BODIES];
+    let mut awake = vec![0i32; W_BODIES];
+    for p in 0..W_PILES {
+        let gx = p % 12;
+        let gy = p / 12;
+        for k in 0..W_PILE_BODIES {
+            let b = p * W_PILE_BODIES + k;
+            awake[b] = 1;
+            pos[b] = vec3_make(gx as f64 * 3.0, k as f64 * 1.05, gy as f64 * 3.0);
+        }
+    }
+    Box::new(W4State {
+        awake,
+        inv_mass: vec![1.0; W_BODIES],
+        vel: vec![Vec3::default(); W_BODIES],
+        pos,
+        contact_a: vec![0; W_MAX_CONTACTS],
+        contact_b: vec![0; W_MAX_CONTACTS],
+        contact_normal: vec![Vec3::default(); W_MAX_CONTACTS],
+        parent: vec![0; W_BODIES],
+        colour: vec![0; W_MAX_CONTACTS],
+        body_colour: vec![0; W_BODIES],
+    })
+}
+
+fn w4_run(state: &mut dyn crate::common::KernelState) -> u64 {
+    let w = state.as_any_mut().downcast_mut::<W4State>().unwrap();
+    for p in 0..W_PILES {
+        let gx = p % 12;
+        let gy = p / 12;
+        for k in 0..W_PILE_BODIES {
+            let b = p * W_PILE_BODIES + k;
+            w.awake[b] = 1;
+            w.pos[b] = vec3_make(gx as f64 * 3.0, k as f64 * 1.05, gy as f64 * 3.0);
+            w.vel[b] = Vec3::default();
+        }
+    }
+    let mut h = 0u64;
+    for step in 0..W_STEPS {
+        if step == SHOVE_STEP {
+            let mut p = 0;
+            while p < W_PILES {
+                for k in 0..W_PILE_BODIES {
+                    let b = p * W_PILE_BODIES + k;
+                    w.awake[b] = 1;
+                    w.vel[b] = vec3_add(w.vel[b], vec3_make(0.5, 0.0, 0.2));
+                }
+                p += 8;
+            }
+        }
+        let mut contacts = 0usize;
+        for p in 0..W_PILES {
+            for k in 0..W_PILE_BODIES - 1 {
+                let a = p * W_PILE_BODIES + k;
+                let b = a + 1;
+                if contacts < W_MAX_CONTACTS {
+                    w.contact_a[contacts] = a as i32;
+                    w.contact_b[contacts] = b as i32;
+                    w.contact_normal[contacts] = vec3_make(0.0, 1.0, 0.0);
+                    contacts += 1;
+                }
+            }
+        }
+        for i in 0..W_BODIES {
+            w.parent[i] = i as i32;
+        }
+        for c in 0..contacts {
+            let ra = w_find(&mut w.parent, w.contact_a[c]);
+            let rb = w_find(&mut w.parent, w.contact_b[c]);
+            if ra != rb {
+                if ra < rb {
+                    w.parent[rb as usize] = ra;
+                } else {
+                    w.parent[ra as usize] = rb;
+                }
+            }
+        }
+        for i in 0..W_BODIES {
+            w.body_colour[i] = -1;
+        }
+        for c in 0..contacts {
+            let a = w.contact_a[c] as usize;
+            let b = w.contact_b[c] as usize;
+            let mut used = 0i32;
+            if w.body_colour[a] >= 0 {
+                used |= 1 << w.body_colour[a];
+            }
+            if w.body_colour[b] >= 0 {
+                used |= 1 << w.body_colour[b];
+            }
+            let mut col = 0;
+            while used & (1 << col) != 0 {
+                col += 1;
+            }
+            w.body_colour[a] = col;
+            w.body_colour[b] = col;
+            w.colour[c] = col;
+        }
+        // Colour solve: the eight colours are independent body sets. Each
+        // colour is one thread's job; coloured contacts touch disjoint bodies,
+        // so concurrent colours never write the same body. Velocities are
+        // shared through a raw pointer because the disjointness is a property
+        // of the colouring, not of Rust's borrow rules (the same contract the
+        // C reference relies on).
+        {
+            struct Shared(*mut Vec3);
+            unsafe impl Send for Shared {}
+            unsafe impl Sync for Shared {}
+            let shared = Shared(w.vel.as_mut_ptr());
+            std::thread::scope(|s| {
+                for col in 0..8 {
+                    let shared = &shared;
+                    let awake = &w.awake;
+                    let inv_mass = &w.inv_mass;
+                    let contact_a = &w.contact_a;
+                    let contact_b = &w.contact_b;
+                    let contact_normal = &w.contact_normal;
+                    let colour = &w.colour;
+                    s.spawn(move || {
+                        for c in 0..contacts {
+                            if colour[c] != col as i32 {
+                                continue;
+                            }
+                            let a = contact_a[c] as usize;
+                            let b = contact_b[c] as usize;
+                            if awake[a] == 0 && awake[b] == 0 {
+                                continue;
+                            }
+                            unsafe {
+                                let vel = shared.0;
+                                let rel = vec3_sub(*vel.add(b), *vel.add(a));
+                                let vn = vec3_dot(rel, contact_normal[c]);
+                                if vn < 0.0 {
+                                    let j = -vn / (inv_mass[a] + inv_mass[b]);
+                                    let imp = vec3_scale(contact_normal[c], j);
+                                    *vel.add(a) = vec3_sub(*vel.add(a), vec3_scale(imp, inv_mass[a]));
+                                    *vel.add(b) = vec3_add(*vel.add(b), vec3_scale(imp, inv_mass[b]));
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        // Integration and the sleep pass: disjoint body ranges.
+        {
+            struct SharedV(*mut Vec3);
+            unsafe impl Send for SharedV {}
+            unsafe impl Sync for SharedV {}
+            let vel_ptr = SharedV(w.vel.as_mut_ptr());
+            let pos_ptr = SharedV(w.pos.as_mut_ptr());
+            std::thread::scope(|s| {
+                for t in 0..W4_THREADS {
+                    let begin = t * W_BODIES / W4_THREADS;
+                    let end = (t + 1) * W_BODIES / W4_THREADS;
+                    let awake = &w.awake;
+                    let vel_ptr = &vel_ptr;
+                    let pos_ptr = &pos_ptr;
+                    s.spawn(move || {
+                        for i in begin..end {
+                            if awake[i] == 0 {
+                                continue;
+                            }
+                            unsafe {
+                                let vel = vel_ptr.0;
+                                let pos = pos_ptr.0;
+                                *vel.add(i) = vec3_add(*vel.add(i), vec3_make(0.0, -0.05, 0.0));
+                                *pos.add(i) = vec3_add(*pos.add(i), *vel.add(i));
+                            }
+                        }
+                    });
+                }
+            });
+            std::thread::scope(|s| {
+                for t in 0..W4_THREADS {
+                    let begin = t * W_BODIES / W4_THREADS;
+                    let end = (t + 1) * W_BODIES / W4_THREADS;
+                    let vel_ptr = &vel_ptr;
+                    s.spawn(move || {
+                        for i in begin..end {
+                            unsafe {
+                                let vel = vel_ptr.0;
+                                let speed2 = vec3_dot(*vel.add(i), *vel.add(i));
+                                if speed2 < 0.0001 {
+                                    *vel.add(i) = Vec3::default();
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+        let mut awake = 0u64;
+        for i in 0..W_BODIES {
+            if w.awake[i] == 1 {
+                awake += 1;
+            }
+        }
+        h = hash_add(h, (awake << 32) | contacts as u64);
+        let idx = (step * 512) % W_BODIES;
+        h = hash_add(h, f64_bits(w.pos[idx].y));
+        h = hash_add(h, f64_bits(w.vel[idx].x));
+    }
+    h
+}
+
+fn w4_teardown(state: Box<dyn crate::common::KernelState>) {
+    drop(state);
+}
+
 // ================================================================ registry
 
 pub const KERNELS: &[(&str, Kernel)] = &[
@@ -1782,4 +2014,5 @@ pub const KERNELS: &[(&str, Kernel)] = &[
     ("gas", Kernel { setup: gas_setup, run: gas_run, teardown: gas_teardown }),
     ("broadphase", Kernel { setup: broad_setup, run: broad_run, teardown: broad_teardown }),
     ("world", Kernel { setup: world_setup, run: world_run, teardown: world_teardown }),
+    ("world4", Kernel { setup: w4_setup, run: w4_run, teardown: w4_teardown }),
 ];

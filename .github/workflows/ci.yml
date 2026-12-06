@@ -64,9 +64,13 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           git fetch --depth=1 origin ${{ github.base_ref }}
-          git diff --exit-code origin/${{ github.base_ref }} -- 'tests/benchmarks_game/*.toml' 'tests/benchmarks_game/rust'
+          git diff --exit-code origin/${{ github.base_ref }} -- 'tests/benchmarks_game/*.toml' 'tests/benchmarks_game/rust' 'tests/benchmarks_voxel/*.toml'
 
       - name: Benchmark smoke test (compile, run, verify output)
         run: |
           python3 tests/benchmarks_game/smoke.py --backend zig --benchmarks spectral-norm n-body binary-trees
           python3 tests/benchmarks_game/smoke.py --backend native --benchmarks spectral-norm n-body binary-trees
+
+      - name: Voxel suite smoke (checksums + task pool)
+        run: |
+          python3 tests/benchmarks_voxel/bench.py --scale smoke --benchmarks dda flood mips world4 --repeat 1 --reps 1 --no-zig-ref --no-rust

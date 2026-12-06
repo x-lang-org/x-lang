@@ -27,6 +27,7 @@ jobs:
             compiler/target
             tools/target
             tests/benchmarks_game/rust/target
+            tests/benchmarks_voxel/rust/target
           key: ${{ runner.os }}-perf-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Build CLI (release)
@@ -38,6 +39,11 @@ jobs:
           python3 tests/benchmarks_game/bench.py --scale scaled --repeat 3 \
             --json scaled_report.json | tee scaled_report.txt
 
+      - name: Voxel suite vs C (best of 3, checksum-verified)
+        continue-on-error: true
+        run: |
+          python3 tests/benchmarks_voxel/bench.py --scale smoke --repeat 3             --json voxel_report.json | tee voxel_report.txt
+
       - name: Upload benchmark output
         if: always()
         uses: actions/upload-artifact@v4
@@ -46,4 +52,6 @@ jobs:
           path: |
             scaled_report.txt
             scaled_report.json
+            voxel_report.txt
+            voxel_report.json
           if-no-files-found: ignore

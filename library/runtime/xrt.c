@@ -76,14 +76,32 @@ struct XMap {
 static char *x_arena_cur = NULL;
 static size_t x_arena_left = 0;
 
+#if defined(_WIN32)
+#include <windows.h>
+static SRWLOCK x_arena_lock = SRWLOCK_INIT;
+#define X_ARENA_LOCK() AcquireSRWLockExclusive(&x_arena_lock)
+#define X_ARENA_UNLOCK() ReleaseSRWLockExclusive(&x_arena_lock)
+#else
+#include <pthread.h>
+static pthread_mutex_t x_arena_lock = PTHREAD_MUTEX_INITIALIZER;
+#define X_ARENA_LOCK() pthread_mutex_lock(&x_arena_lock)
+#define X_ARENA_UNLOCK() pthread_mutex_unlock(&x_arena_lock)
+#endif
+
 static void *x_xalloc(size_t n) {
     n = (n + 15u) & ~(size_t)15u;
     if (n == 0)
         n = 16;
+    /* Multiple threads may allocate concurrently once a task pool runs; the
+     * bump pointer and the chunk remainder move together under the lock. The
+     * returned block stays valid after the lock is released (chunks are
+     * never freed). */
+    X_ARENA_LOCK();
     if (n > x_arena_left) {
         size_t chunk = n > X_ARENA_CHUNK ? n : X_ARENA_CHUNK;
         x_arena_cur = (char *)malloc(chunk);
         if (!x_arena_cur) {
+            X_ARENA_UNLOCK();
             fprintf(stderr, "xrt: out of memory\n");
             abort();
         }
@@ -92,6 +110,7 @@ static void *x_xalloc(size_t n) {
     void *p = x_arena_cur;
     x_arena_cur += n;
     x_arena_left -= n;
+    X_ARENA_UNLOCK();
     return p;
 }
 
@@ -1547,3 +1566,235 @@ long long x_now_ns(void) {
  * emits calls to them for Dup/Drop instructions. */
 void x_perceus_retain(void *p) { (void)p; }
 void x_perceus_release(void *p) { (void)p; }
+
+/* ------------------------------------------------------------- task pool */
+/* A small fixed worker pool. `parallel_for` splits [0, count) into chunks of
+ * at most `grain` and hands every chunk to `fn(i, j, data)` once, then waits
+ * for all chunks. Threads are created with the platform primitive so the
+ * runtime stays dependency-free. A single worker may instead run inline when
+ * `threads <= 1` (deterministic fallback used by tests). */
+
+typedef void (*XTaskFn)(long long begin, long long end, void *data);
+
+struct XTaskPool {
+#if defined(_WIN32)
+    HANDLE *threads;
+#else
+    pthread_t *threads;
+#endif
+    int nthreads;
+    /* Job state, guarded by the pool mutex. */
+    XTaskFn fn;
+    void *data;
+    long long count;
+    long long grain;
+    long long next_chunk;
+    long long total_chunks;
+    long long running;
+    long long done_chunks;
+#if defined(_WIN32)
+    CONDITION_VARIABLE wake;
+    CRITICAL_SECTION lock;
+#else
+    pthread_cond_t wake;
+    pthread_mutex_t lock;
+#endif
+};
+
+static void x_task_worker(struct XTaskPool *pool) {
+    for (;;) {
+#if defined(_WIN32)
+        EnterCriticalSection(&pool->lock);
+        while (pool->next_chunk >= pool->total_chunks && pool->running)
+            SleepConditionVariableCS(&pool->wake, &pool->lock, INFINITE);
+        if (!pool->running && pool->next_chunk >= pool->total_chunks) {
+            LeaveCriticalSection(&pool->lock);
+            return;
+        }
+        long long begin_chunk = pool->next_chunk++;
+        LeaveCriticalSection(&pool->lock);
+#else
+        pthread_mutex_lock(&pool->lock);
+        while (pool->next_chunk >= pool->total_chunks && pool->running)
+            pthread_cond_wait(&pool->wake, &pool->lock);
+        if (!pool->running && pool->next_chunk >= pool->total_chunks) {
+            pthread_mutex_unlock(&pool->lock);
+            return;
+        }
+        long long begin_chunk = pool->next_chunk++;
+        pthread_mutex_unlock(&pool->lock);
+#endif
+        long long begin = begin_chunk * pool->grain;
+        long long end = begin + pool->grain;
+        if (end > pool->count)
+            end = pool->count;
+        pool->fn(begin, end, pool->data);
+#if defined(_WIN32)
+        EnterCriticalSection(&pool->lock);
+        pool->done_chunks++;
+        if (pool->done_chunks == pool->total_chunks)
+            WakeAllConditionVariable(&pool->wake);
+        LeaveCriticalSection(&pool->lock);
+#else
+        pthread_mutex_lock(&pool->lock);
+        pool->done_chunks++;
+        if (pool->done_chunks == pool->total_chunks)
+            pthread_cond_broadcast(&pool->wake);
+        pthread_mutex_unlock(&pool->lock);
+#endif
+    }
+}
+
+#if defined(_WIN32)
+static DWORD WINAPI x_task_entry(LPVOID arg) {
+    x_task_worker((struct XTaskPool *)arg);
+    return 0;
+}
+#else
+static void *x_task_entry(void *arg) {
+    x_task_worker((struct XTaskPool *)arg);
+    return NULL;
+}
+#endif
+
+void *x_task_pool_create(long long threads) {
+    if (threads < 1)
+        threads = 1;
+    if (threads > 64)
+        threads = 64;
+    struct XTaskPool *pool = (struct XTaskPool *)malloc(sizeof *pool);
+    if (!pool)
+        return NULL;
+    pool->nthreads = (int)threads - 1; /* the caller thread is a worker too */
+#if defined(_WIN32)
+    InitializeCriticalSection(&pool->lock);
+    InitializeConditionVariable(&pool->wake);
+    pool->threads = (HANDLE *)malloc(sizeof(HANDLE) * (size_t)pool->nthreads);
+    for (int i = 0; i < pool->nthreads; i++)
+        pool->threads[i] = CreateThread(NULL, 0, x_task_entry, pool, 0, NULL);
+#else
+    pthread_mutex_init(&pool->lock, NULL);
+    pthread_cond_init(&pool->wake, NULL);
+    pool->threads = (pthread_t *)malloc(sizeof(pthread_t) * (size_t)pool->nthreads);
+    for (int i = 0; i < pool->nthreads; i++)
+        pthread_create(&pool->threads[i], NULL, x_task_entry, pool);
+#endif
+    pool->fn = NULL;
+    pool->data = NULL;
+    pool->count = 0;
+    pool->grain = 1;
+    pool->next_chunk = 0;
+    pool->total_chunks = 0;
+    pool->running = 1;
+    pool->done_chunks = 0;
+    return pool;
+}
+
+/* Run `fn` over [0, count) in chunks of at most `grain`, then wait for all
+ * chunks. The caller thread participates, so no thread sits idle. */
+void x_task_pool_parallel_for(void *opaque, long long count, long long grain,
+                              XTaskFn fn, void *data) {
+    struct XTaskPool *pool = (struct XTaskPool *)opaque;
+    if (count <= 0 || fn == NULL)
+        return;
+    if (grain < 1)
+        grain = 1;
+    if (pool == NULL || pool->nthreads == 0) {
+        /* Inline: one chunk of the whole range (deterministic). */
+        fn(0, count, data);
+        return;
+    }
+    long long total_chunks = (count + grain - 1) / grain;
+#if defined(_WIN32)
+    EnterCriticalSection(&pool->lock);
+#else
+    pthread_mutex_lock(&pool->lock);
+#endif
+    pool->fn = fn;
+    pool->data = data;
+    pool->count = count;
+    pool->grain = grain;
+    pool->next_chunk = 0;
+    pool->total_chunks = total_chunks;
+    pool->done_chunks = 0;
+#if defined(_WIN32)
+    WakeAllConditionVariable(&pool->wake);
+    LeaveCriticalSection(&pool->lock);
+#else
+    pthread_cond_broadcast(&pool->wake);
+    pthread_mutex_unlock(&pool->lock);
+#endif
+    /* The caller thread works too: claim chunks until exhausted. */
+    for (;;) {
+#if defined(_WIN32)
+        EnterCriticalSection(&pool->lock);
+        long long chunk = pool->next_chunk++;
+        LeaveCriticalSection(&pool->lock);
+#else
+        pthread_mutex_lock(&pool->lock);
+        long long chunk = pool->next_chunk++;
+        pthread_mutex_unlock(&pool->lock);
+#endif
+        if (chunk >= total_chunks)
+            break;
+        long long begin = chunk * grain;
+        long long end = begin + grain;
+        if (end > count)
+            end = count;
+        fn(begin, end, data);
+#if defined(_WIN32)
+        EnterCriticalSection(&pool->lock);
+        pool->done_chunks++;
+        if (pool->done_chunks == total_chunks)
+            WakeAllConditionVariable(&pool->wake);
+        LeaveCriticalSection(&pool->lock);
+#else
+        pthread_mutex_lock(&pool->lock);
+        pool->done_chunks++;
+        if (pool->done_chunks == total_chunks)
+            pthread_cond_broadcast(&pool->wake);
+        pthread_mutex_unlock(&pool->lock);
+#endif
+    }
+    /* Wait until every chunk has been acknowledged by its worker. */
+#if defined(_WIN32)
+    EnterCriticalSection(&pool->lock);
+    while (pool->done_chunks < total_chunks)
+        SleepConditionVariableCS(&pool->wake, &pool->lock, INFINITE);
+    LeaveCriticalSection(&pool->lock);
+#else
+    pthread_mutex_lock(&pool->lock);
+    while (pool->done_chunks < total_chunks)
+        pthread_cond_wait(&pool->wake, &pool->lock);
+    pthread_mutex_unlock(&pool->lock);
+#endif
+}
+
+void x_task_pool_destroy(void *opaque) {
+    struct XTaskPool *pool = (struct XTaskPool *)opaque;
+    if (!pool)
+        return;
+#if defined(_WIN32)
+    EnterCriticalSection(&pool->lock);
+    pool->running = 0;
+    WakeAllConditionVariable(&pool->wake);
+    LeaveCriticalSection(&pool->lock);
+    for (int i = 0; i < pool->nthreads; i++) {
+        WaitForSingleObject(pool->threads[i], INFINITE);
+        CloseHandle(pool->threads[i]);
+    }
+    free(pool->threads);
+    DeleteCriticalSection(&pool->lock);
+#else
+    pthread_mutex_lock(&pool->lock);
+    pool->running = 0;
+    pthread_cond_broadcast(&pool->wake);
+    pthread_mutex_unlock(&pool->lock);
+    for (int i = 0; i < pool->nthreads; i++)
+        pthread_join(pool->threads[i], NULL);
+    free(pool->threads);
+    pthread_mutex_destroy(&pool->lock);
+    pthread_cond_destroy(&pool->wake);
+#endif
+    free(pool);
+}
