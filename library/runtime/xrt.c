@@ -196,6 +196,8 @@ static void x_list_reserve(struct XList *l, long long extra) {
     long long cap = l->cap ? l->cap : 4;
     while (cap < l->len + extra)
         cap *= 2;
+    /* Element storage must be malloc'd: it is grown with realloc, which
+     * cannot operate on the bump arena. */
     void *data = realloc(l->data, (size_t)cap * x_kind_slot(l->kind));
     if (!data) {
         fprintf(stderr, "xrt: out of memory\n");
@@ -282,11 +284,14 @@ static void x_list_append_value(struct XList *l, XValue v) {
 XValue *x_list_new_kind(long long kind) {
     XValue *x = x_alloc(X_LIST);
     struct XList *l = (struct XList *)x_xalloc(sizeof(struct XList));
-    l->data = NULL;
-    l->len = 0;
-    l->cap = 0;
+    /* Lists are almost always filled by repeated pushes, so reserve the
+     * common small block up front (malloc, since the storage is reallocated
+     * as it grows and the bump arena cannot be reallocated). */
     l->kind =
         (kind >= XK_DYN && kind <= XK_PTR) ? (unsigned char)kind : XK_DYN;
+    l->data = malloc((size_t)16 * x_kind_slot(l->kind));
+    l->len = 0;
+    l->cap = l->data ? 16 : 0;
     x->u.list = l;
     return x;
 }

@@ -1934,6 +1934,31 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     // The typechecker accepts `integer` → `float` widening
                     // (`2.pow(3)`), so materialize the cast here.
                     let obj_op = self.coerce_numeric_arg(obj_op, params.first());
+                    // Typed list push: when the receiver is a typed list and
+                    // the element type is known, call x_list_push_* directly
+                    // (the same primitive the generic `array_push` path uses).
+                    if free_name == "array_push" && self.ctx.typed_lists && args.len() == 1 {
+                        let recv_ty = self.type_of(obj);
+                        if let MirType::List(elem) = &recv_ty {
+                            if let Some(kind) = list_kind_of(elem) {
+                                if kind != ListKind::Dyn {
+                                    let elem = (**elem).clone();
+                                    let list = self.lower_expression(obj)?;
+                                    let item = self.lower_expression(&args[0])?;
+                                    let item = self.coerce_for_list_elem(item, &elem);
+                                    let func = format!("x_list_push_{}", kind.suffix());
+                                    self.current_block.instructions.push(
+                                        MirInstruction::Call {
+                                            dest: None,
+                                            func: MirOperand::Global(func),
+                                            args: vec![list, item],
+                                        },
+                                    );
+                                    return Ok(MirOperand::Constant(MirConstant::Unit));
+                                }
+                            }
+                        }
+                    }
                     let mut lowered_args = vec![obj_op];
                     for (i, a) in args.iter().enumerate() {
                         // `array_push(list, item)` stores boxed XValues.
