@@ -1049,14 +1049,18 @@ fn analyze_guard(
             return None;
         }
     }
+    // Locals assigned once from a pure affine expression before the first
+    // access (the MIR often materialises `i * 3` into a temp): substitute them
+    // at analysis time so the access is recognised as `m * iv + base`.
+    let aliases = collect_loop_aliases(bodies, receiver, &iv);
     let mut bases: Vec<BaseRange> = Vec::new();
     let mut found = false;
-    if !scan_guarded_expr(cond, receiver, &iv, &mut bases, &mut found) {
+    if !scan_guarded_expr(cond, receiver, &iv, &aliases, &mut bases, &mut found) {
         dbg("cond-access", receiver);
         return None;
     }
     for body in bodies {
-        if !scan_guarded_accesses(body, receiver, &iv, &mut bases, &mut found) {
+        if !scan_guarded_accesses(body, receiver, &iv, &aliases, &mut bases, &mut found) {
             dbg("body-access", receiver);
             return None;
         }
@@ -1323,6 +1327,133 @@ fn count_writes_init(init: &Initializer, name: &str, count: &mut usize) {
     }
 }
 
+/// Replace single-assignment loop-local aliases with their definitions, so
+/// `t30` (bound to `i * 3` earlier in the body) indexes like `i * 3`.
+fn subst_aliases(expr: &Expression, aliases: &HashMap<String, Expression>, depth: u32) -> Expression {
+    if depth > 8 {
+        return expr.clone();
+    }
+    match expr {
+        Expression::Variable(n) => match aliases.get(n) {
+            Some(def) => subst_aliases(def, aliases, depth + 1),
+            None => expr.clone(),
+        },
+        Expression::Parenthesized(a) => Expression::Parenthesized(Box::new(subst_aliases(
+            a, aliases, depth,
+        ))),
+        Expression::Cast(t, a) => {
+            Expression::Cast(t.clone(), Box::new(subst_aliases(a, aliases, depth)))
+        }
+        Expression::Unary(op, a) => {
+            Expression::Unary(*op, Box::new(subst_aliases(a, aliases, depth)))
+        }
+        Expression::Binary(op, a, b) => Expression::Binary(
+            *op,
+            Box::new(subst_aliases(a, aliases, depth)),
+            Box::new(subst_aliases(b, aliases, depth)),
+        ),
+        Expression::Ternary(a, b, c) => Expression::Ternary(
+            Box::new(subst_aliases(a, aliases, depth)),
+            Box::new(subst_aliases(b, aliases, depth)),
+            Box::new(subst_aliases(c, aliases, depth)),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// Single-assignment pure locals defined before the first access to
+/// `receiver` in the loop body, mapped to their definition.
+fn collect_loop_aliases(
+    bodies: &[&Statement],
+    receiver: &str,
+    iv: &str,
+) -> HashMap<String, Expression> {
+    fn stmt_mentions_receiver(stmt: &Statement, receiver: &str) -> bool {
+        let own = match stmt {
+            Statement::Expression(e) | Statement::Return(Some(e)) => expr_mentions_receiver(e, receiver),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| expr_mentions_receiver(i, receiver)),
+            _ => false,
+        };
+        own || children(stmt)
+            .into_iter()
+            .any(|c| stmt_mentions_receiver(c, receiver))
+    }
+    fn expr_mentions_receiver(e: &Expression, receiver: &str) -> bool {
+        match e {
+            Expression::Call(callee, args) => {
+                if let Expression::Variable(f) = callee.as_ref() {
+                    let slot =
+                        ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
+                    if slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
+                        return true;
+                    }
+                }
+                expr_mentions_receiver(callee, receiver)
+                    || args.iter().any(|a| expr_mentions_receiver(a, receiver))
+            }
+            Expression::Binary(_, a, b)
+            | Expression::Index(a, b)
+            | Expression::Assign(a, b) => {
+                expr_mentions_receiver(a, receiver) || expr_mentions_receiver(b, receiver)
+            }
+            Expression::AssignOp(_, _, rhs) => expr_mentions_receiver(rhs, receiver),
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => expr_mentions_receiver(a, receiver),
+            Expression::Ternary(a, b, c) => {
+                expr_mentions_receiver(a, receiver)
+                    || expr_mentions_receiver(b, receiver)
+                    || expr_mentions_receiver(c, receiver)
+            }
+            Expression::Comma(items) => items
+                .iter()
+                .any(|i| expr_mentions_receiver(i, receiver)),
+            _ => false,
+        }
+    }
+    let mut out = HashMap::new();
+    for body in bodies {
+        let stmts: Vec<&Statement> = match body {
+            Statement::Compound(b) => b.statements.iter().collect(),
+            other => vec![other],
+        };
+        let mut seen_access = false;
+        for stmt in stmts {
+            if seen_access {
+                break;
+            }
+            if let Statement::Expression(Expression::Assign(lhs, rhs)) = stmt {
+                if let Expression::Variable(b) = lhs.as_ref() {
+                    if b != iv
+                        && !out.contains_key(b)
+                        && is_range_base(rhs)
+                        && count_writes_once(body, b)
+                    {
+                        out.insert(b.clone(), rhs.as_ref().clone());
+                    }
+                }
+            }
+            if stmt_mentions_receiver(stmt, receiver) {
+                seen_access = true;
+            }
+        }
+    }
+    out
+}
+
+fn count_writes_once(stmt: &Statement, name: &str) -> bool {
+    let mut count = 0usize;
+    count_writes(stmt, name, &mut count);
+    count == 1
+}
+
 /// True when every slot-helper access to `receiver` in this statement (not
 /// descending into nested loops, which carry their own plan) is `xs[base + iv]`
 /// with the same base seen so far.
@@ -1330,20 +1461,21 @@ fn scan_guarded_accesses(
     stmt: &Statement,
     receiver: &str,
     iv: &str,
+    aliases: &HashMap<String, Expression>,
     bases: &mut Vec<BaseRange>,
     found: &mut bool,
 ) -> bool {
     let expressions_ok = match stmt {
         Statement::Expression(e) | Statement::Return(Some(e)) => {
-            scan_guarded_expr(e, receiver, iv, bases, found)
+            scan_guarded_expr(e, receiver, iv, aliases, bases, found)
         }
         Statement::Variable(v) => v
             .initializer
             .as_ref()
-            .map_or(true, |i| scan_guarded_expr(i, receiver, iv, bases, found)),
-        Statement::If(i) => scan_guarded_expr(&i.condition, receiver, iv, bases, found),
-        Statement::Switch(s) => scan_guarded_expr(&s.expression, receiver, iv, bases, found),
-        Statement::Match(m) => scan_guarded_expr(&m.scrutinee, receiver, iv, bases, found),
+            .map_or(true, |i| scan_guarded_expr(i, receiver, iv, aliases, bases, found)),
+        Statement::If(i) => scan_guarded_expr(&i.condition, receiver, iv, aliases, bases, found),
+        Statement::Switch(s) => scan_guarded_expr(&s.expression, receiver, iv, aliases, bases, found),
+        Statement::Match(m) => scan_guarded_expr(&m.scrutinee, receiver, iv, aliases, bases, found),
         // Nested loops are emitted with their own plan; skip their bodies
         // entirely (children() would descend into them).
         Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => return true,
@@ -1352,13 +1484,14 @@ fn scan_guarded_accesses(
     expressions_ok
         && children(stmt)
             .into_iter()
-            .all(|c| scan_guarded_accesses(c, receiver, iv, bases, found))
+            .all(|c| scan_guarded_accesses(c, receiver, iv, aliases, bases, found))
 }
 
 fn scan_guarded_expr(
     expr: &Expression,
     receiver: &str,
     iv: &str,
+    aliases: &HashMap<String, Expression>,
     bases: &mut Vec<BaseRange>,
     found: &mut bool,
 ) -> bool {
@@ -1368,12 +1501,13 @@ fn scan_guarded_expr(
                 let is_slot =
                     ListKind::from_get(func).is_some() || ListKind::from_set(func).is_some();
                 if is_slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
-                    let Some((base_side, m)) = index_base_offset(&args[1], iv) else {
-                        lv_dbg("access-not-iv-add", &args[1]);
+                    let index_expr = subst_aliases(&args[1], aliases, 0);
+                    let Some((base_side, m)) = index_base_offset(&index_expr, iv) else {
+                        lv_dbg("access-not-iv-add", format!("{} iv={}", args[1], iv));
                         return false;
                     };
                     if !is_range_base(&base_side) {
-                        lv_dbg("base-not-pure", &base_side);
+                        lv_dbg("base-not-pure", format!("{} iv={}", base_side, iv));
                         return false;
                     }
                     if !bases.iter().any(|b| b.expr == base_side && b.m == m) {
@@ -1385,18 +1519,18 @@ fn scan_guarded_expr(
                     *found = true;
                 }
             }
-            scan_guarded_expr(callee, receiver, iv, bases, found)
+            scan_guarded_expr(callee, receiver, iv, aliases, bases, found)
                 && args
                     .iter()
-                    .all(|a| scan_guarded_expr(a, receiver, iv, bases, found))
+                    .all(|a| scan_guarded_expr(a, receiver, iv, aliases, bases, found))
         }
         Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
-            scan_guarded_expr(a, receiver, iv, bases, found)
-                && scan_guarded_expr(b, receiver, iv, bases, found)
+            scan_guarded_expr(a, receiver, iv, aliases, bases, found)
+                && scan_guarded_expr(b, receiver, iv, aliases, bases, found)
         }
         Expression::AssignOp(_, lhs, rhs) => {
-            scan_guarded_expr(lhs, receiver, iv, bases, found)
-                && scan_guarded_expr(rhs, receiver, iv, bases, found)
+            scan_guarded_expr(lhs, receiver, iv, aliases, bases, found)
+                && scan_guarded_expr(rhs, receiver, iv, aliases, bases, found)
         }
         Expression::Unary(_, a)
         | Expression::Cast(_, a)
@@ -1404,15 +1538,15 @@ fn scan_guarded_expr(
         | Expression::AddressOf(a)
         | Expression::Dereference(a)
         | Expression::Member(a, _)
-        | Expression::PointerMember(a, _) => scan_guarded_expr(a, receiver, iv, bases, found),
+        | Expression::PointerMember(a, _) => scan_guarded_expr(a, receiver, iv, aliases, bases, found),
         Expression::Ternary(a, b, c) => {
-            scan_guarded_expr(a, receiver, iv, bases, found)
-                && scan_guarded_expr(b, receiver, iv, bases, found)
-                && scan_guarded_expr(c, receiver, iv, bases, found)
+            scan_guarded_expr(a, receiver, iv, aliases, bases, found)
+                && scan_guarded_expr(b, receiver, iv, aliases, bases, found)
+                && scan_guarded_expr(c, receiver, iv, aliases, bases, found)
         }
         Expression::Comma(items) => items
             .iter()
-            .all(|i| scan_guarded_expr(i, receiver, iv, bases, found)),
+            .all(|i| scan_guarded_expr(i, receiver, iv, aliases, bases, found)),
         Expression::InitializerList(_) | Expression::CompoundLiteral(_, _) => true,
         _ => true,
     }
