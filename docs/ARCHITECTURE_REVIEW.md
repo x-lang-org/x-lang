@@ -400,7 +400,7 @@ Native 朴素代码生成，需要跨过程逃逸分析或内联后的标量替�
 `array_filled_int(n, v)` / `array_filled_double(n, v)`（运行时单次预留 + 填充，
 三条执行路一致），并把 setup 型内核（mips/flood/surface/colour/islands/
 transform）改为“一次分配 + 按下标直写”的填充循环；配合范围保护，这些循环可以
-免去逐元素越界检查。mips 2.24→1.53×、colour 1.99→1.64×、transform 1.86→1.28×。
+免去逐元素越界检查。mips 2.24→1.58×、colour 1.99→1.60×、transform 1.86→1.30×、json 1.55→1.35×。
 
 “ref 比”是该路相对 `min(zig_ref, rust)` 的比值。28 个内核五路校验和全部逐位一致。
 Zig 车道已有 18/28 个内核达到 ≤1.5× C；剩余差距分两类：随机访问型内核

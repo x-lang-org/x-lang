@@ -40,7 +40,11 @@ function run(state: ColourState) -> integer {
     while b < BODIES {
         let mut used = 0
         let mut e = inc_start[b]
-        while e < inc_start[b + 1] {
+        // Hoist the end offset so the inner loop bound is a local variable:
+        // inc[e] then gets the loop range guard instead of a per-element
+        // bounds test.
+        let end = inc_start[b + 1]
+        while e < end {
             let nb = inc[e]
             let c = colour[nb]
             if c != 0 - 1 {

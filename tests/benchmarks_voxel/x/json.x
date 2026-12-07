@@ -7,9 +7,10 @@
 // integer-only and identical across languages.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const OBJECTS = 2048
-const DOC_BYTES = 65536
+const DOC_BYTES = 1 << 18
 const MAX_NODES = 32768
 
 const N_NULL = 0
@@ -35,24 +36,28 @@ class JDoc {
 
 // Build the document; the digit-run helpers return the new cursor by writing
 // through the shared buffer list, appending one byte per call.
-function put_int(buf: [integer], len0: integer, v0: integer) -> integer {
-    let mut len = len0
+function put_int(buf: [integer], pos0: integer, v0: integer) -> integer {
+    let mut pos = pos0
     let mut v = v0
     if v == 0 {
-        buf.push(48)
-    } else {
-        let tmp = [] as [integer]
-        while v > 0 {
-            tmp.push(48 + (v % 10))
-            v = v / 10
-        }
-        let mut k = tmp.length() - 1
-        while k >= 0 {
-            buf.push(tmp[k])
-            k = k - 1
-        }
+        buf[pos] = 48
+        return pos + 1
     }
-    len
+    // Count the digits, then fill them backwards into the buffer: no
+    // temporary list and no per-byte push.
+    let mut n = 0
+    let mut t = v
+    while t > 0 {
+        n = n + 1
+        t = t / 10
+    }
+    let mut end = pos + n
+    while v > 0 {
+        end = end - 1
+        buf[end] = 48 + (v % 10)
+        v = v / 10
+    }
+    pos + n
 }
 
 // One-character substring, converted to a codepoint: ASCII documents only,
@@ -74,37 +79,44 @@ function get_byte(s: string, k: integer) -> integer {
     }
 }
 
-function put_str(buf: [integer], len0: integer, s: string) -> integer {
-    let mut len = len0
+function put_str(buf: [integer], pos0: integer, s: string) -> integer {
+    let mut pos = pos0
     let mut k = 0
     while k < s.length() {
-        buf.push(s[k] as integer)
+        buf[pos] = s[k] as integer
+        pos = pos + 1
         k = k + 1
     }
-    len
+    pos
 }
 
 function build(state: JDoc) -> unit {
     let doc = state.doc
-    let mut len = 0
-    doc.push(91) // '['
+    let mut pos = 0
+    doc[pos] = 91 // '['
+    pos = pos + 1
     let mut i = 0
     while i < OBJECTS {
-        if i > 0 { doc.push(44) } // ','
-        doc.push(123) // '{'
-        len = put_str(doc, len, "\"id\":")
-        len = put_int(doc, len, i)
-        len = put_str(doc, len, ",\"x\":")
-        len = put_int(doc, len, (i * 7) % 1000)
-        len = put_str(doc, len, ",\"y\":")
-        len = put_int(doc, len, (i * 13) % 997)
-        len = put_str(doc, len, ",\"name\":\"n")
-        len = put_int(doc, len, i & 255)
-        len = put_str(doc, len, "\"}")
+        if i > 0 {
+            doc[pos] = 44 // ','
+            pos = pos + 1
+        }
+        doc[pos] = 123 // '{'
+        pos = pos + 1
+        pos = put_str(doc, pos, "\"id\":")
+        pos = put_int(doc, pos, i)
+        pos = put_str(doc, pos, ",\"x\":")
+        pos = put_int(doc, pos, (i * 7) % 1000)
+        pos = put_str(doc, pos, ",\"y\":")
+        pos = put_int(doc, pos, (i * 13) % 997)
+        pos = put_str(doc, pos, ",\"name\":\"n")
+        pos = put_int(doc, pos, i & 255)
+        pos = put_str(doc, pos, "\"}")
         i = i + 1
     }
-    doc.push(93) // ']'
-    state.doc_len = doc.length()
+    doc[pos] = 93 // ']'
+    pos = pos + 1
+    state.doc_len = pos
 }
 
 // ------------------------------------------------------------- parser
@@ -114,10 +126,11 @@ function build(state: JDoc) -> unit {
 
 function new_node(state: JDoc, kind: integer) -> integer {
     let idx = state.node_count
-    state.nodes.push(kind)
-    state.nodes.push(0)
-    state.nodes.push(0)
-    state.node_count = state.node_count + 1
+    let b = idx * 3
+    state.nodes[b] = kind
+    state.nodes[b + 1] = 0
+    state.nodes[b + 2] = 0
+    state.node_count = idx + 1
     idx
 }
 
@@ -284,16 +297,7 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
 function run(state: JDoc) -> integer {
     let doc = state.doc
     let n = state.doc_len
-    // Fresh storage each run (arrays have no clear(); assigning a new typed
-    // list is the equivalent reset).
-    let nodes = [] as [integer]
-    state.nodes = nodes
-    state.counts = [] as [integer]
-    let mut k = 0
-    while k < MAX_NODES {
-        state.counts.push(0)
-        k = k + 1
-    }
+    let nodes = state.nodes
     state.node_count = 0
     let cur = [0]
     let root = parse_value(state, doc, cur, n, 0)
@@ -336,6 +340,9 @@ function run(state: JDoc) -> integer {
 
 function main() -> integer {
     let state = JDoc()
+    state.doc = array_filled_int(DOC_BYTES, 0)
+    state.nodes = array_filled_int(MAX_NODES * 3, 0)
+    state.counts = array_filled_int(MAX_NODES, 0)
     build(state)
     let n = reps()
     let mut check = run(state)
