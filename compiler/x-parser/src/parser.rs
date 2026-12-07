@@ -3864,10 +3864,26 @@ impl XParser {
             }
         }
 
-        // Handle array/slice types: [T]
+        // Handle array/slice types: [T] or fixed-size [T; N]
         if matches!(ti.peek(), Some(&Ok((Token::LeftBracket, _)))) {
             ti.next(); // consume [
             let inner_type = self.parse_type(ti)?;
+            // `; N` makes it a fixed-size array (value semantics).
+            if matches!(ti.peek(), Some(&Ok((Token::Semicolon, _)))) {
+                ti.next(); // consume ;
+                let n_tok = self.expect_token(ti, "数组长度")?;
+                let n = match &n_tok {
+                    Token::DecimalInt(s) => strip_digit_separators(s)
+                        .parse::<usize>()
+                        .map_err(|_| self.err(format!("无效的数组长度: {}", s), ti))?,
+                    t => return Err(self.err(format!("期望数组长度，但得到 {:?}", t), ti)),
+                };
+                match self.expect_token(ti, "]")? {
+                    Token::RightBracket => {}
+                    t => return Err(self.err(format!("期望 ]，但得到 {:?}", t), ti)),
+                }
+                return Ok(Type::FixedArray(Box::new(inner_type), n));
+            }
             match self.expect_token(ti, "]")? {
                 Token::RightBracket => {}
                 t => return Err(self.err(format!("期望 ]，但得到 {:?}", t), ti)),

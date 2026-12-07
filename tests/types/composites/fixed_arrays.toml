@@ -1,0 +1,57 @@
+# 定长数组测试
+name = "fixed_arrays"
+description = "定长数组 `[T; N]`：函数内栈上值存储、索引读写；解释器 / Zig / Native 三路一致"
+category = "types/composites"
+spec = ["spec/docs/02-types.md"]
+
+source = """
+function dot() -> float {
+    let a: [float; 4] = [1.0, 2.0, 3.0, 4.0]
+    let b: [float; 4] = [0.5, 0.5, 0.5, 0.5]
+    a[1] = 10.0
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+}
+
+function ints() -> integer {
+    let xs: [integer; 3] = [7, 8, 9]
+    xs[0] = xs[0] + 1
+    return xs[0] * 100 + xs[1] * 10 + xs[2]
+}
+
+function matrix_trace() -> float {
+    // 4x4 矩阵按一维定长数组存放（行主序），只读对角元。
+    let m: [float; 16] = [
+        2.0, 0.0, 0.0, 0.0,
+        0.0, 3.0, 0.0, 0.0,
+        0.0, 0.0, 4.0, 0.0,
+        0.0, 0.0, 0.0, 5.0,
+    ]
+    return m[0] + m[5] + m[10] + m[15]
+}
+
+function copy_semantics() -> integer {
+    // 定长数组是值类型：`copy = original` 后修改 copy 不影响 original。
+    let original: [integer; 3] = [1, 2, 3]
+    let copy: [integer; 3] = original
+    copy[0] = 9
+    return original[0] * 100 + copy[0]
+}
+
+println(dot())
+println(ints())
+println(matrix_trace())
+println(copy_semantics())
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "9.0\n889\n14.0\n109\n"
+
+[expect.backend.zig.execute]
+output = "9.0\n889\n14.0\n109\n"
+
+[expect.backend.native.execute]
+output = "9.0\n889\n14.0\n109\n"

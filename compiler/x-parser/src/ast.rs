@@ -99,6 +99,8 @@ impl fmt::Display for Type {
             Type::Unit => write!(f, "Unit"),
             Type::Never => write!(f, "Never"),
             Type::Array(inner) => write!(f, "Array<{inner}>"),
+            // 定长数组 `[T; N]`：值语义，长度在类型中。
+            Type::FixedArray(inner, n) => write!(f, "[{inner}; {n}]"),
             Type::Dictionary(key, value) => write!(f, "Dictionary<{key}, {value}>"),
             Type::Record(name, _) => write!(f, "Record<{name}>"),
             Type::Union(name, _) => write!(f, "Union<{name}>"),
@@ -735,6 +737,9 @@ pub enum Type {
 
     // 复合类型
     Array(Box<Type>),
+    /// 定长数组 `[T; N]`：栈上值语义，长度是类型的一部分。
+    /// 与 `[T]`（动态长度列表）是不同表示。
+    FixedArray(Box<Type>, usize),
     Dictionary(Box<Type>, Box<Type>),
     Record(String, Vec<(String, Box<Type>)>),
     Union(String, Vec<Type>),

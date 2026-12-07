@@ -658,6 +658,81 @@ impl MachineCodeGen {
     // 栈帧辅助
     // ========================================================================
 
+    /// 若 `arr` 是定长数组局部，把它的基址（栈地址）放入 rax 并返回 true。
+    /// 定长数组在栈上是内联值存储，不能像标量那样“加载值”。
+    fn gen_fixed_array_base(&mut self, arr: &lir::Expression) -> NativeResult<bool> {
+        if let lir::Expression::Variable(name) = arr {
+            if let Some(lir::Type::Array(_, Some(_))) = self.local_and_param_types.get(name) {
+                if let Some(&offset) = self.local_offsets.get(name) {
+                    emit!(
+                        self,
+                        lea_reg_mem(X86Register::Rax, X86Register::Rbp, -offset)
+                    );
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// 把复合字面量逐元素写入定长数组的栈槽（`base_offset` 是数组首元素偏移）。
+    fn gen_fixed_array_init(
+        &mut self,
+        base_offset: i32,
+        elem: &lir::Type,
+        init: &lir::Expression,
+    ) -> NativeResult<()> {
+        let elem_size = self.type_size(elem);
+        let slot = |i: usize| base_offset - (i * elem_size) as i32;
+        let items = match init {
+            lir::Expression::CompoundLiteral(_, items)
+            | lir::Expression::InitializerList(items) => items,
+            // 整体复制 `b = a`：值语义，逐元素拷贝（按元素宽度读写）。
+            lir::Expression::Variable(src)
+                if matches!(
+                    self.local_and_param_types.get(src),
+                    Some(lir::Type::Array(_, Some(_)))
+                ) =>
+            {
+                let (src_offset, len) = match (
+                    self.local_offsets.get(src).copied(),
+                    self.local_and_param_types.get(src),
+                ) {
+                    (Some(off), Some(lir::Type::Array(_, Some(n)))) => (off, *n as i32),
+                    _ => return Ok(()),
+                };
+                for i in 0..len {
+                    let soff = src_offset - i * elem_size as i32;
+                    emit!(self, lea_reg_mem(X86Register::Rax, X86Register::Rbp, -soff));
+                    self.emit_sized_load(Some(elem), elem_size);
+                    emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                    let doff = slot(i as usize);
+                    emit!(self, lea_reg_mem(X86Register::Rax, X86Register::Rbp, -doff));
+                    self.emit_sized_store(elem_size);
+                }
+                return Ok(());
+            }
+            other => {
+                self.gen_expr(other)?;
+                emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                emit!(self, lea_reg_mem(X86Register::Rax, X86Register::Rbp, -base_offset));
+                self.emit_sized_store(elem_size);
+                return Ok(());
+            }
+        };
+        for (i, item) in items.iter().enumerate() {
+            let lir::Initializer::Expression(e) = item else {
+                continue;
+            };
+            self.gen_expr(e)?;
+            emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+            let off = slot(i);
+            emit!(self, lea_reg_mem(X86Register::Rax, X86Register::Rbp, -off));
+            self.emit_sized_store(elem_size);
+        }
+        Ok(())
+    }
+
     fn store_local(&mut self, offset: i32, src: X86Register) {
         emit!(self, mov_mem_reg(X86Register::Rbp, -offset, src));
     }
@@ -905,6 +980,19 @@ impl MachineCodeGen {
                 self.gen_expr(expr)?;
             }
             Statement::Variable(var) => {
+                // 定长数组 `[T; N]`：栈上值存储（N*elem_size 字节）。
+                if let lir::Type::Array(elem, Some(n)) = &var.type_ {
+                    let elem_size = self.type_size(elem);
+                    let size = elem_size * (*n as usize);
+                    self.stack_size += size;
+                    let offset = self.stack_size as i32;
+                    self.local_offsets.insert(var.name.clone(), offset);
+                    if let Some(init) = &var.initializer {
+                        let elem = elem.clone();
+                        self.gen_fixed_array_init(offset, &elem, init)?;
+                    }
+                    return Ok(());
+                }
                 if let Some(&home) = self.promoted_xmm.get(&var.name) {
                     if let Some(init) = &var.initializer {
                         if self.expr_is_float(init) {
@@ -1331,7 +1419,11 @@ impl MachineCodeGen {
             Expression::Index(arr, idx) => {
                 let elem_ty = self.index_elem_type(arr);
                 let elem_size = elem_ty.as_ref().map(|t| self.type_size(t)).unwrap_or(8);
-                self.gen_expr(arr)?;
+                if self.gen_fixed_array_base(arr)? {
+                    // base address already in rax; skip loading the value.
+                } else {
+                    self.gen_expr(arr)?;
+                }
                 self.push(X86Register::Rax);
                 self.gen_expr(idx)?;
                 emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
@@ -2253,6 +2345,15 @@ impl MachineCodeGen {
         use lir::Expression;
         match target {
             Expression::Variable(name) => {
+                // 定长数组局部：整体赋值按元素展开（值语义，无堆分配）。
+                if let Some(lir::Type::Array(elem, Some(_))) =
+                    self.local_and_param_types.get(name).cloned()
+                {
+                    if let Some(&offset) = self.local_offsets.get(name) {
+                        self.gen_fixed_array_init(offset, &elem, value)?;
+                        return Ok(());
+                    }
+                }
                 if let Some(&home) = self.promoted_xmm.get(name) {
                     // Evaluate into scratch xmm0 (the home may be touched by a
                     // nested tree if used as a scratch), then move to the home.
@@ -2319,7 +2420,9 @@ impl MachineCodeGen {
                 let elem_size = elem_ty.as_ref().map(|t| self.type_size(t)).unwrap_or(8);
                 self.gen_expr(value)?;
                 self.push(X86Register::Rax);
-                self.gen_expr(arr)?;
+                if !self.gen_fixed_array_base(arr)? {
+                    self.gen_expr(arr)?;
+                }
                 self.push(X86Register::Rax);
                 self.gen_expr(idx)?;
                 self.scale_reg(X86Register::Rax, elem_size);

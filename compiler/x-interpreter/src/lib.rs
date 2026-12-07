@@ -777,6 +777,21 @@ impl Interpreter {
         Ok(())
     }
 
+    /// 值语义复制：定长数组（及其嵌套元素）复制为独立存储。
+    fn copy_fixed_array_value(val: &Value) -> Value {
+        match val {
+            Value::Array(items) => {
+                let copied: Vec<Value> = items
+                    .borrow()
+                    .iter()
+                    .map(Self::copy_fixed_array_value)
+                    .collect();
+                Value::Array(Rc::new(RefCell::new(copied)))
+            }
+            other => other.clone(),
+        }
+    }
+
     fn execute_statement(&mut self, stmt: &Statement) -> Result<ControlFlow, InterpreterError> {
         match &stmt.node {
             StatementKind::Variable(var) => {
@@ -785,7 +800,13 @@ impl Interpreter {
                 } else {
                     Value::Null
                 };
-                // 忽略类型注解，因为解释器暂时不支持类型检查
+                // 定长数组是值类型：`let b: [T; N] = a` 必须复制，
+                // 而不是与 `a` 共享底层存储（动态列表 `[T]` 仍按引用）。
+                let val = match &var.type_annot {
+                    Some(Type::FixedArray(_, _)) => Self::copy_fixed_array_value(&val),
+                    _ => val,
+                };
+                // 忽略其余类型注解，因为解释器暂时不支持类型检查
                 self.match_pattern(&var.pattern, &val)?;
                 Ok(ControlFlow::None)
             }

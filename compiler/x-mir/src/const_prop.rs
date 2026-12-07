@@ -277,6 +277,12 @@ impl ConstantPropagation {
             MirInstruction::ArrayAccess { dest, .. } => {
                 current_values.insert(*dest, ConstantValue::Variable);
             }
+            MirInstruction::InitArray { dest, .. } => {
+                current_values.insert(*dest, ConstantValue::Variable);
+            }
+            MirInstruction::ArrayStore { .. } => {
+                // 元素写入，不产生新值
+            }
             MirInstruction::Alloc { dest, .. } => {
                 current_values.insert(*dest, ConstantValue::Variable);
             }
@@ -476,6 +482,20 @@ impl ConstantPropagation {
             MirInstruction::ArrayAccess { array, index, .. } => {
                 self.replace_operand(array, info);
                 self.replace_operand(index, info);
+            }
+            MirInstruction::ArrayStore {
+                array,
+                index,
+                value,
+            } => {
+                self.replace_operand(array, info);
+                self.replace_operand(index, info);
+                self.replace_operand(value, info);
+            }
+            MirInstruction::InitArray { elems, .. } => {
+                for elem in elems {
+                    self.replace_operand(elem, info);
+                }
             }
             MirInstruction::Alloc { .. } => {}
             MirInstruction::Load { ptr, .. } => {

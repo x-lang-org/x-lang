@@ -178,6 +178,18 @@ pub enum MirInstruction {
         array: MirOperand,
         index: MirOperand,
     },
+    /// 定长数组写入：array[index] = value（值是元素类型，不装箱）。
+    ArrayStore {
+        array: MirOperand,
+        index: MirOperand,
+        value: MirOperand,
+    },
+    /// 定长数组构造：dest = { elems... }（值语义，栈上存储）。
+    InitArray {
+        dest: MirLocalId,
+        elem: MirType,
+        elems: Vec<MirOperand>,
+    },
     /// 分配内存
     Alloc {
         dest: MirLocalId,
@@ -476,6 +488,7 @@ impl MirFunction {
                     | MirInstruction::UnaryOp { dest, .. }
                     | MirInstruction::FieldAccess { dest, .. }
                     | MirInstruction::ArrayAccess { dest, .. }
+                    | MirInstruction::InitArray { dest, .. }
                     | MirInstruction::Alloc { dest, .. }
                     | MirInstruction::Load { dest, .. }
                     | MirInstruction::Cast { dest, .. }
@@ -490,6 +503,7 @@ impl MirFunction {
                         }
                     }
                     MirInstruction::Store { .. }
+                    | MirInstruction::ArrayStore { .. }
                     | MirInstruction::SetField { .. }
                     | MirInstruction::Drop { .. } => {}
                 }

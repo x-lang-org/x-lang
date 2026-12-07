@@ -1851,6 +1851,29 @@ let e: String = "s";
     }
 
     #[test]
+    fn parse_fixed_array_type() {
+        // `[T; N]` 是值语义的定长数组；`[T]` 仍是动态列表。
+        let src = "let a: [float; 16] = [0.0];";
+        let program = parse_program(src).expect("parse should succeed");
+        match &program.declarations[0] {
+            Declaration::Variable(v) => {
+                let ty = v.type_annot.as_ref().expect("type annotation");
+                assert_eq!(ty, &Type::FixedArray(Box::new(Type::Float), 16));
+            }
+            other => panic!("expected variable declaration, got {other:?}"),
+        }
+        let src2 = "let b: [integer] = [];";
+        let program2 = parse_program(src2).expect("parse should succeed");
+        match &program2.declarations[0] {
+            Declaration::Variable(v) => {
+                let ty = v.type_annot.as_ref().expect("type annotation");
+                assert_eq!(ty, &Type::Array(Box::new(Type::Int)));
+            }
+            other => panic!("expected variable declaration, got {other:?}"),
+        }
+    }
+
+    #[test]
     fn parse_bit_width_float_type() {
         // SPEC §2.1.2 全称位宽浮点：`64-bit float` 与 `float` 同义（当前后端统一 64 位）。
         let src = "let z: 64-bit float = 3.14;";

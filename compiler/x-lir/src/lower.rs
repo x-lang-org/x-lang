@@ -974,6 +974,35 @@ fn lower_instruction_into(instr: &MirInstruction, body: &mut Block) -> LirLowerR
                 ),
             ));
         }
+        // 定长数组元素写入：array[index] = value
+        MirInstruction::ArrayStore {
+            array,
+            index,
+            value,
+        } => {
+            body.add(Statement::Expression(Expression::Assign(
+                Box::new(Expression::Index(
+                    Box::new(lower_operand(array)),
+                    Box::new(lower_operand(index)),
+                )),
+                Box::new(lower_operand(value)),
+            )));
+        }
+        // 定长数组构造：局部声明为 [T; N]，赋值为复合字面量。
+        MirInstruction::InitArray { dest, elem, elems } => {
+            let len = elems.len() as u64;
+            let ty = Type::Array(Box::new(lower_type(elem)), Some(len));
+            body.add(Statement::Expression(Expression::Assign(
+                Box::new(Expression::Variable(local_name(*dest))),
+                Box::new(Expression::CompoundLiteral(
+                    ty,
+                    elems
+                        .iter()
+                        .map(|e| crate::Initializer::Expression(lower_operand(e)))
+                        .collect(),
+                )),
+            )));
+        }
         MirInstruction::Alloc { dest, ty, size } => {
             let malloc_call = Expression::Call(
                 Box::new(Expression::Variable("malloc".to_string())),

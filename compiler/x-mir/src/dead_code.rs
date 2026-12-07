@@ -95,6 +95,20 @@ impl DeadCodeElimination {
                 self.collect_used_locals_in_operand(array, used);
                 self.collect_used_locals_in_operand(index, used);
             }
+            MirInstruction::ArrayStore {
+                array,
+                index,
+                value,
+            } => {
+                self.collect_used_locals_in_operand(array, used);
+                self.collect_used_locals_in_operand(index, used);
+                self.collect_used_locals_in_operand(value, used);
+            }
+            MirInstruction::InitArray { elems, .. } => {
+                for elem in elems {
+                    self.collect_used_locals_in_operand(elem, used);
+                }
+            }
             MirInstruction::Alloc { .. } => {
                 // Alloc 定义一个新局部变量，这里不收集它自己
             }
@@ -246,6 +260,7 @@ impl DeadCodeElimination {
             | MirInstruction::UnaryOp { dest, .. }
             | MirInstruction::FieldAccess { dest, .. }
             | MirInstruction::ArrayAccess { dest, .. }
+            | MirInstruction::InitArray { dest, .. }
             | MirInstruction::Alloc { dest, .. }
             | MirInstruction::Load { dest, .. }
             | MirInstruction::Cast { dest, .. }
@@ -255,8 +270,8 @@ impl DeadCodeElimination {
             // Call 总是可能有副作用，不消除
             MirInstruction::Call { .. } => false,
 
-            // Store 有副作用（修改内存），不消除
-            MirInstruction::Store { .. } => false,
+            // Store/ArrayStore 有副作用（修改内存），不消除
+            MirInstruction::Store { .. } | MirInstruction::ArrayStore { .. } => false,
 
             // SetField 修改对象字段，有副作用，不消除
             MirInstruction::SetField { .. } => false,

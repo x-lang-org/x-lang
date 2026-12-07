@@ -514,6 +514,8 @@ pub enum HirType {
 
     // 复合类型
     Array(Box<HirType>),
+    /// 定长数组 `[T; N]`：值语义，长度在类型中。
+    FixedArray(Box<HirType>, usize),
     Dictionary(Box<HirType>, Box<HirType>),
     Record(String, Vec<(String, Box<HirType>)>),
     Union(String, Vec<HirType>),
@@ -592,6 +594,9 @@ impl HirType {
             Type::Never => HirType::Never,
             Type::Dynamic => HirType::Dynamic,
             Type::Array(inner) => HirType::Array(Box::new(HirType::from_ast(inner))),
+            Type::FixedArray(inner, n) => {
+                HirType::FixedArray(Box::new(HirType::from_ast(inner)), *n)
+            }
             Type::Dictionary(k, v) => HirType::Dictionary(
                 Box::new(HirType::from_ast(k)),
                 Box::new(HirType::from_ast(v)),
@@ -663,6 +668,9 @@ impl HirType {
             x_typechecker::Type::Dynamic => HirType::Dynamic,
             x_typechecker::Type::Array(inner) => {
                 HirType::Array(Box::new(HirType::from_x_type(inner)))
+            }
+            x_typechecker::Type::FixedArray(inner, n) => {
+                HirType::FixedArray(Box::new(HirType::from_x_type(inner)), *n)
             }
             x_typechecker::Type::Dictionary(key, value) => HirType::Dictionary(
                 Box::new(HirType::from_x_type(key)),
@@ -856,6 +864,8 @@ impl HirOwnershipInfo {
             // 所有权类型需要 drop
             HirType::String => true,
             HirType::Array(_) => true,
+            // 定长数组是值类型：是否需要 drop 取决于元素类型。
+            HirType::FixedArray(inner, _) => Self::type_needs_drop(inner),
             HirType::Dictionary(_, _) => true,
             HirType::Record(_, _) => true,
             // Option and Result are now TypeConstructor - handled below
@@ -1134,7 +1144,9 @@ impl<'a> HirConverter<'a> {
     fn x_type_stdlib_kind(ty: &x_typechecker::Type) -> Option<StdlibReceiverKind> {
         match ty {
             x_typechecker::Type::String => Some(StdlibReceiverKind::String),
-            x_typechecker::Type::Array(_) => Some(StdlibReceiverKind::Array),
+            x_typechecker::Type::Array(_) | x_typechecker::Type::FixedArray(_, _) => {
+                Some(StdlibReceiverKind::Array)
+            }
             x_typechecker::Type::Float => Some(StdlibReceiverKind::Float),
             x_typechecker::Type::Int => Some(StdlibReceiverKind::Int),
             _ => None,

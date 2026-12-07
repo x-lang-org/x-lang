@@ -2143,6 +2143,7 @@ fn is_valid_type_with_params(
 
         // 复合类型需要检查内部类型
         Type::Array(inner) => is_valid_type_with_params(inner, env, type_params),
+        Type::FixedArray(inner, _) => is_valid_type_with_params(inner, env, type_params),
         // 引用类型（大写包装）：包装对应值类型，内部必须是可装箱的值类型。
         Type::Wrapper(inner) => is_valid_type_with_params(inner, env, type_params),
         Type::Dictionary(key, value) => {
@@ -2465,6 +2466,7 @@ fn is_valid_type(ty: &Type, env: &TypeEnv) -> bool {
 
         // 复合类型需要检查内部类型
         Type::Array(inner) => is_valid_type(inner, env),
+        Type::FixedArray(inner, _) => is_valid_type(inner, env),
         Type::Wrapper(inner) => is_valid_type(inner, env),
         Type::Dictionary(key, value) => is_valid_type(key, env) && is_valid_type(value, env),
         Type::Tuple(types) => types.iter().all(|t| is_valid_type(t, env)),
@@ -2624,7 +2626,7 @@ fn check_recursive_type_definition(
         }
 
         // 对于复合类型，递归检查内部组件
-        Type::Array(inner) => {
+        Type::Array(inner) | Type::FixedArray(inner, _) => {
             check_recursive_type_definition(current_type_name, is_class, inner, visited, env)
         }
         // 包装类型（引用语义）内部递归是允许的：对象在堆上，大小固定。
@@ -2702,6 +2704,9 @@ pub fn apply_type_substitution(ty: &Type, subst: &HashMap<String, Type>) -> Type
 
         // 复合类型：递归替换
         Type::Array(inner) => Type::Array(Box::new(apply_type_substitution(inner, subst))),
+        Type::FixedArray(inner, n) => {
+            Type::FixedArray(Box::new(apply_type_substitution(inner, subst)), *n)
+        }
         Type::Wrapper(inner) => Type::Wrapper(Box::new(apply_type_substitution(inner, subst))),
         Type::Async(inner) => Type::Async(Box::new(apply_type_substitution(inner, subst))),
         Type::Function(params, ret) => {
@@ -3076,6 +3081,7 @@ pub fn occurs_in(var_name: &str, ty: &Type) -> bool {
         Type::Var(name) | Type::TypeParam(name) => name == var_name,
 
         Type::Array(inner) => occurs_in(var_name, inner),
+        Type::FixedArray(inner, _) => occurs_in(var_name, inner),
         Type::Wrapper(inner) => occurs_in(var_name, inner),
         Type::Async(inner) => occurs_in(var_name, inner),
         Type::Function(params, ret) => {
@@ -3178,6 +3184,7 @@ fn collect_free_vars(ty: &Type, vars: &mut Vec<String>) {
         Type::Var(name) => vars.push(name.clone()),
 
         Type::Array(inner) => collect_free_vars(inner, vars),
+        Type::FixedArray(inner, _) => collect_free_vars(inner, vars),
         Type::Wrapper(inner) => collect_free_vars(inner, vars),
         Type::Async(inner) => collect_free_vars(inner, vars),
         Type::Function(params, ret) => {
@@ -6777,6 +6784,7 @@ fn types_equal(ty1: &Type, ty2: &Type) -> bool {
 
         // 复合类型
         (Type::Array(a1), Type::Array(a2)) => types_equal(a1, a2),
+        (Type::FixedArray(a1, n1), Type::FixedArray(a2, n2)) => n1 == n2 && types_equal(a1, a2),
         (Type::Dictionary(k1, v1), Type::Dictionary(k2, v2)) => {
             types_equal(k1, k2) && types_equal(v1, v2)
         }
@@ -6917,6 +6925,13 @@ fn is_type_compatible(source: &Type, target: &Type) -> bool {
 
         // 数组协变：如果元素类型兼容，数组也兼容
         (Type::Array(s_inner), Type::Array(t_inner)) => is_type_compatible(s_inner, t_inner),
+        // 数组字面量可初始化定长数组（长度在 lowering 中校验）。
+        (Type::Array(s_inner), Type::FixedArray(t_inner, _)) => {
+            is_type_compatible(s_inner, t_inner)
+        }
+        (Type::FixedArray(s_inner, sn), Type::FixedArray(t_inner, tn)) => {
+            sn == tn && is_type_compatible(s_inner, t_inner)
+        }
 
         // Result 类型兼容性
         (Type::TypeConstructor(s_name, s_args), Type::TypeConstructor(t_name, t_args))

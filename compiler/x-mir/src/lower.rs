@@ -232,6 +232,30 @@ pub fn lower_hir_to_mir_with_options(
     let mut lowerer = HirToMirLowerer::new(&hir.module_name);
     lowerer.ctx.typed_lists = options.typed_lists;
 
+    // 0) 定长数组是栈上值存储：类/记录字段与全局一样需要内联布局支持，
+    //    尚未实现时明确诊断，避免把它们当成普通的 8 字节槽。
+    for decl in &hir.declarations {
+        let offending: Option<(String, String)> = match decl {
+            HirDeclaration::Class(c) => c
+                .fields
+                .iter()
+                .find(|f| matches!(f.ty, HirType::FixedArray(_, _)))
+                .map(|f| (c.name.clone(), f.name.clone())),
+            HirDeclaration::Record(r) => r
+                .fields
+                .iter()
+                .find(|(_, t)| matches!(t, HirType::FixedArray(_, _)))
+                .map(|(n, _)| (r.name.clone(), n.clone())),
+            _ => None,
+        };
+        if let Some((owner, field)) = offending {
+            return Err(MirLowerError::UnsupportedFeature(format!(
+                "定长数组暂不支持作为字段 `{}.{}`（字段是 8 字节槽；请用 `[T]` 或拆成多个标量字段）",
+                owner, field
+            )));
+        }
+    }
+
     // 1) 预扫描：收集类型环境（函数/类/枚举/记录）
     lowerer.prescan(hir);
 
@@ -281,6 +305,20 @@ fn collect_globals_in_instr(instr: &MirInstruction, out: &mut Vec<String>) {
         MirInstruction::ArrayAccess { array, index, .. } => {
             collect_globals_in_operand(array, out);
             collect_globals_in_operand(index, out);
+        }
+        MirInstruction::ArrayStore {
+            array,
+            index,
+            value,
+        } => {
+            collect_globals_in_operand(array, out);
+            collect_globals_in_operand(index, out);
+            collect_globals_in_operand(value, out);
+        }
+        MirInstruction::InitArray { elems, .. } => {
+            for elem in elems {
+                collect_globals_in_operand(elem, out);
+            }
         }
         MirInstruction::Alloc { .. } => {}
         MirInstruction::Load { ptr, .. } => collect_globals_in_operand(ptr, out),
@@ -520,6 +558,12 @@ impl HirToMirLowerer {
                 self.module.functions.push(mir_func);
             }
             HirDeclaration::Variable(var) => {
+                if matches!(var.ty, HirType::FixedArray(_, _)) {
+                    return Err(MirLowerError::UnsupportedFeature(format!(
+                        "定长数组暂不支持全局变量 `{}`（定长数组是栈上值存储，请放到函数内）",
+                        var.name
+                    )));
+                }
                 let ty = self
                     .ctx
                     .globals
@@ -891,6 +935,23 @@ impl<'ctx> FunctionLowerer<'ctx> {
         global_names: Option<&[String]>,
         ctx: &'ctx TypeCtx,
     ) -> MirLowerResult<MirFunction> {
+        // 定长数组目前是函数内的栈上值存储：跨调用边界（参数/返回值）需要
+        // 值传递 ABI，尚未实现，明确诊断而不是生成错误代码。
+        if let Some(p) = func
+            .parameters
+            .iter()
+            .find(|p| matches!(p.ty, HirType::FixedArray(_, _)))
+        {
+            return Err(MirLowerError::UnsupportedFeature(format!(
+                "定长数组暂不支持作为函数参数 `{}`（请用 `[T]` 或拆成元素传递）",
+                p.name
+            )));
+        }
+        if matches!(func.return_type, HirType::FixedArray(_, _)) {
+            return Err(MirLowerError::UnsupportedFeature(
+                "定长数组暂不支持作为函数返回值".to_string(),
+            ));
+        }
         let type_params = func
             .type_params
             .iter()
@@ -1021,6 +1082,33 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 self.var_types.insert(var.name.clone(), ty.clone());
 
                 if let Some(init) = &var.initializer {
+                    // 定长数组 `[T; N]`：值语义，直接构造到局部，不走运行时列表。
+                    if let MirType::Array(elem, len) = &ty {
+                        if let HirExpression::Array(items) = init {
+                            if items.len() != *len {
+                                return Err(MirLowerError::Internal(format!(
+                                    "定长数组长度不匹配: 类型为 [T; {}], 初始化为 {} 个元素",
+                                    len,
+                                    items.len()
+                                )));
+                            }
+                            let elems = items
+                                .iter()
+                                .map(|item| {
+                                    let op = self.lower_expression(item)?;
+                                    Ok(self.coerce_numeric_arg(op, Some(elem)))
+                                })
+                                .collect::<MirLowerResult<Vec<_>>>()?;
+                            self.current_block
+                                .instructions
+                                .push(MirInstruction::InitArray {
+                                    dest: local,
+                                    elem: (**elem).clone(),
+                                    elems,
+                                });
+                            return Ok(None);
+                        }
+                    }
                     let value = match init {
                         // `null` is lowered as Unit in HIR; materialize as Null for pointers.
                         HirExpression::Literal(HirLiteral::Unit)
@@ -2047,6 +2135,20 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 return Ok(MirOperand::Local(dest));
             }
             let idx_ty = self.type_of(&args[1]);
+            // 定长数组：直接按元素类型读取（值语义，无装箱）。
+            if let MirType::Array(elem, _) = &coll_ty {
+                let coll = self.lower_expression(&args[0])?;
+                let idx = self.lower_expression(&args[1])?;
+                let dest = self.new_local((**elem).clone());
+                self.current_block
+                    .instructions
+                    .push(MirInstruction::ArrayAccess {
+                        dest,
+                        array: coll,
+                        index: idx,
+                    });
+                return Ok(MirOperand::Local(dest));
+            }
             let int_index = matches!(
                 idx_ty,
                 MirType::Int(_) | MirType::Unknown | MirType::Char | MirType::Bool
@@ -2229,6 +2331,17 @@ impl<'ctx> FunctionLowerer<'ctx> {
     fn lower_print(&mut self, name: &str, args: &[HirExpression]) -> MirLowerResult<MirOperand> {
         let newline = !matches!(name, "print_inline" | "eprint");
         let runtime = if newline { "x_print" } else { "x_print_inline" };
+        // 定长数组是栈上值存储，没有运行时句柄；打印需要逐元素展开，
+        // 尚未实现：明确诊断而不是打印首元素。
+        if let Some(arg) = args
+            .iter()
+            .find(|a| matches!(self.type_of(a), MirType::Array(_, _)))
+        {
+            let _ = arg;
+            return Err(MirLowerError::UnsupportedFeature(
+                "定长数组暂不支持直接打印（请打印元素，如 `xs[0]`）".to_string(),
+            ));
+        }
 
         if args.is_empty() {
             // 仅打印换行
@@ -2571,6 +2684,21 @@ impl<'ctx> FunctionLowerer<'ctx> {
             {
                 let coll_ty = self.type_of(&args[0]);
                 let idx_ty = self.type_of(&args[1]);
+                // 定长数组元素写入：array[index] = value（元素类型，不装箱）。
+                if let MirType::Array(elem, _) = &coll_ty {
+                    let coll = self.lower_expression(&args[0])?;
+                    let idx = self.lower_expression(&args[1])?;
+                    let elem = (**elem).clone();
+                    let val = self.coerce_for_list_elem(value_op.clone(), &elem);
+                    self.current_block
+                        .instructions
+                        .push(MirInstruction::ArrayStore {
+                            array: coll,
+                            index: idx,
+                            value: val,
+                        });
+                    return Ok(value_op);
+                }
                 // Typed list store: write the raw element, no boxing.
                 if self.ctx.typed_lists
                     && matches!(
@@ -3590,6 +3718,10 @@ fn infer_expr_type(
                     };
                     MirType::List(Box::new(wrap_user_type(inner_ty, ctx)))
                 }
+                AstType::FixedArray(elem, n) => {
+                    let inner_ty = lower_ast_type_opt(elem, ctx).unwrap_or(MirType::Unknown);
+                    MirType::Array(Box::new(inner_ty), *n)
+                }
                 AstType::Generic(name) if ctx.classes.contains_key(name) => {
                     MirType::Pointer(Box::new(MirType::Struct(name.clone(), Vec::new())))
                 }
@@ -3650,6 +3782,10 @@ fn infer_expr_type(
                             MirType::Pointer(inner) if matches!(inner.as_ref(), MirType::Char)
                         ) {
                             return MirType::Char;
+                        }
+                        // 定长数组：元素类型直接是静态类型。
+                        if let MirType::Array(elem, _) = &ct {
+                            return (**elem).clone();
                         }
                         if ctx.typed_lists {
                             if matches!(ct, MirType::String) {
@@ -3907,6 +4043,9 @@ fn lower_ast_type_opt(ty: &x_parser::ast::Type, ctx: &TypeCtx) -> Option<MirType
             };
             MirType::List(Box::new(wrap_user_type(inner, ctx)))
         }
+        AstType::FixedArray(elem, n) => {
+            MirType::Array(Box::new(lower_ast_type_opt(elem, ctx)?), *n)
+        }
         AstType::Generic(name) => {
             if ctx.classes.contains_key(name) || ctx.enums.contains_key(name) {
                 MirType::Pointer(Box::new(MirType::Struct(name.clone(), Vec::new())))
@@ -3948,6 +4087,8 @@ fn lower_type(ty: &HirType) -> MirType {
             HirType::Dynamic => MirType::Unknown,
             other => lower_type(other),
         })),
+        // 定长数组是值语义的栈上存储，与动态列表 `[T]` 不同。
+        HirType::FixedArray(elem, n) => MirType::Array(Box::new(lower_type(elem)), *n),
         HirType::Dictionary(_, _) => xvalue_ty(),
         HirType::Record(name, _) => MirType::Struct(name.clone(), Vec::new()),
         HirType::Union(name, _) => MirType::Struct(name.clone(), Vec::new()),
@@ -4114,6 +4255,88 @@ mod tests {
             type_env: empty_env(),
             perceus_info: x_hir::HirPerceusInfo::default(),
         }
+    }
+
+    #[test]
+    fn fixed_array_parameter_is_rejected_with_diagnostic() {
+        let hir = Hir {
+            module_name: "main".to_string(),
+            declarations: vec![HirDeclaration::Function(HirFunctionDecl {
+                name: "sum4".to_string(),
+                type_params: Vec::new(),
+                parameters: vec![HirParameter {
+                    name: "xs".to_string(),
+                    ty: HirType::FixedArray(Box::new(HirType::Int), 4),
+                    default: None,
+                }],
+                return_type: HirType::Int,
+                body: HirBlock { statements: vec![] },
+                is_async: false,
+                effects: Vec::new(),
+            })],
+            statements: vec![],
+            type_env: empty_env(),
+            perceus_info: x_hir::HirPerceusInfo::default(),
+        };
+        let err = lower_hir_to_mir(&hir).expect_err("fixed-array params are unsupported");
+        assert!(
+            format!("{err}").contains("定长数组"),
+            "diagnostic should mention fixed arrays: {err}"
+        );
+    }
+
+    #[test]
+    fn fixed_array_local_lowers_to_init_array() {
+        // let a: [integer; 2] = [1, 2]; a[0] = 3; return a[0]
+        let var = HirStatement::Variable(x_hir::HirVariableDecl {
+            name: "a".to_string(),
+            ty: HirType::FixedArray(Box::new(HirType::Int), 2),
+            initializer: Some(HirExpression::Array(vec![
+                HirExpression::Literal(HirLiteral::Integer(1)),
+                HirExpression::Literal(HirLiteral::Integer(2)),
+            ])),
+            is_mutable: true,
+            extern_abi: None,
+        });
+        let index_call = |idx: i64| {
+            HirExpression::Call(
+                Box::new(HirExpression::Variable("__index__".to_string())),
+                vec![
+                    HirExpression::Variable("a".to_string()),
+                    HirExpression::Literal(HirLiteral::Integer(idx)),
+                ],
+            )
+        };
+        let assign = HirStatement::Expression(HirExpression::Assign(
+            Box::new(index_call(0)),
+            Box::new(HirExpression::Literal(HirLiteral::Integer(3))),
+        ));
+        let ret = HirStatement::Return(Some(index_call(1)));
+        let hir = function_decl_hir("f", vec![var, assign, ret]);
+        let mir = lower_hir_to_mir(&hir).expect("lowering should succeed");
+        let instrs: Vec<&MirInstruction> = mir.functions[0]
+            .blocks
+            .iter()
+            .flat_map(|b| b.instructions.iter())
+            .collect();
+        assert!(
+            instrs
+                .iter()
+                .any(|i| matches!(i, MirInstruction::InitArray { .. })),
+            "expected InitArray for the literal"
+        );
+        assert!(
+            instrs
+                .iter()
+                .any(|i| matches!(i, MirInstruction::ArrayStore { .. })),
+            "expected ArrayStore for a[0] = 3"
+        );
+        assert!(
+            instrs
+                .iter()
+                .any(|i| matches!(i, MirInstruction::ArrayAccess { .. })),
+            "expected ArrayAccess for a[1]"
+        );
     }
 
     #[test]

@@ -1353,6 +1353,14 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
     }
 
     /// Whether an expression should use floating-point `/` instead of `@divTrunc`.
+    /// Zig 数组类型字符串 `[N]T` 的元素类型 `T`（含多维数组逐层剥离）。
+    fn zig_array_elem_type(ty: &str) -> Option<&str> {
+        let rest = ty.strip_prefix('[')?;
+        let close = rest.find(']')?;
+        let elem = &rest[close + 1..];
+        (!elem.is_empty()).then_some(elem)
+    }
+
     fn expr_is_float(&self, expr: &x_lir::Expression) -> bool {
         match expr {
             x_lir::Expression::Literal(x_lir::Literal::Float(_) | x_lir::Literal::Double(_)) => {
@@ -1370,6 +1378,23 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
                 matches!(self.emit_lir_type(ty).as_str(), "f32" | "f64" | "f128")
             }
             x_lir::Expression::Unary(_, inner) => self.expr_is_float(inner),
+            // 定长数组索引：元素类型由数组局部声明的类型 `[N]T` 决定。
+            x_lir::Expression::Index(arr, _) => {
+                let arr_ty = match arr.as_ref() {
+                    x_lir::Expression::Variable(name) => {
+                        let key = name.strip_prefix('_').unwrap_or(name);
+                        self.temp_var_types
+                            .get(name)
+                            .or_else(|| self.temp_var_types.get(key))
+                            .cloned()
+                    }
+                    _ => None,
+                };
+                arr_ty
+                    .and_then(|t| Self::zig_array_elem_type(&t).map(str::to_string))
+                    .map(|t| matches!(t.as_str(), "f32" | "f64" | "f128"))
+                    .unwrap_or(false)
+            }
             x_lir::Expression::Member(obj, field)
             | x_lir::Expression::PointerMember(obj, field) => self
                 .member_static_type_name(obj, field)
