@@ -6,9 +6,13 @@
  */
 #include "voxel.h"
 
+#ifndef X_N
+#define X_N 128
+#endif
+
 #include <stdlib.h>
 
-enum { N = 128, CELLS = N * N * N };
+enum { N = X_N, CELLS = N * N * N };
 /* ~30% fill: (mix64(i) & 255) < 77 */
 
 typedef struct {

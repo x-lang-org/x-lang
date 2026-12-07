@@ -72,8 +72,12 @@ SCALES: dict[str, dict] = {
             "zig": [("const RAYS: usize = 100000;", "const RAYS: usize = 200000;")],
             "rust": [("const RAYS: usize = 100000;", "const RAYS: usize = 200000;")],
         },
-        "flood": {"x": [("const N = 128", "const N = 64")],
-                  "c": ["N=64"]},
+        "flood": {
+            "x": [("const N = 128", "const N = 64")],
+            "c": ["X_N=64"],
+            "zig": [("const N: usize = 128;", "const N: usize = 64;")],
+            "rust": [("const FN: usize = 128;", "const FN: usize = 64;")],
+        },
         "mips": {},
         "world": {},
         "world4": {},
@@ -228,15 +232,25 @@ def build_rust(scale: str, td: pathlib.Path) -> pathlib.Path | None:
     return exe if exe.exists() else None
 
 
-def interleaved(exes: dict[str, pathlib.Path], rounds: int, timeout: int, reps: int) -> tuple[dict, dict, dict]:
-    """Round-robin best-of-N wall time plus per-lane checksums."""
+def interleaved(exes: dict[str, pathlib.Path], rounds: int, timeout: int, reps: int,
+                kernel: str | None = None) -> tuple[dict, dict, dict]:
+    """Round-robin best-of-N wall time plus per-lane checksums.
+
+    Every lane is asked to run only the kernel under test (`kernel` is
+    appended when it is not None) so wall times are comparable. The lanes
+    that serve one kernel per executable (C, Zig reference, X) ignore the
+    extra argument; the Rust binary, which serves every kernel, needs it.
+    """
     best = {k: float("inf") for k in exes}
     sums: dict[str, dict] = {}
     errs: dict[str, str] = {}
     for _ in range(max(1, rounds)):
         for lane, exe in exes.items():
+            argv = [str(exe), str(reps), "1"]
+            if kernel is not None:
+                argv.append(kernel)
             t0 = time.perf_counter()
-            r = run([str(exe), str(reps), "1"], timeout=timeout)
+            r = run(argv, timeout=timeout)
             t1 = time.perf_counter()
             best[lane] = min(best[lane], t1 - t0)
             if r.returncode != 0 and lane not in errs:
@@ -300,7 +314,7 @@ def main() -> int:
                 failures += 1
                 continue
 
-            best, sums, errs = interleaved(exes, args.repeat, args.timeout, args.reps)
+            best, sums, errs = interleaved(exes, args.repeat, args.timeout, args.reps, kernel)
             # A lane that has no reference for this kernel (the Rust binary
             # serves the implemented subset) simply prints nothing; it is
             # dropped from the comparison instead of counting as a mismatch.
