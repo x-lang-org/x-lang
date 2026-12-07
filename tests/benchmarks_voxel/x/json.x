@@ -127,9 +127,12 @@ function build(state: JDoc) -> unit {
 function new_node(state: JDoc, kind: integer) -> integer {
     let idx = state.node_count
     let b = idx * 3
-    state.nodes[b] = kind
-    state.nodes[b + 1] = 0
-    state.nodes[b + 2] = 0
+    // idx < MAX_NODES by the document shape.
+    unsafe {
+        x_list_set_int_unchecked(state.nodes, b, kind)
+        x_list_set_int_unchecked(state.nodes, b + 1, 0)
+        x_list_set_int_unchecked(state.nodes, b + 2, 0)
+    }
     state.node_count = idx + 1
     idx
 }
@@ -139,7 +142,8 @@ function skip_ws(doc: [integer], cur: [integer], n: integer) -> unit {
     // the range guard covers them, and cur[0] is touched once at each end.
     let mut pos = cur[0]
     while pos < n {
-        let c = doc[pos]
+        let mut c = 0
+        unsafe { c = x_list_get_int_unchecked(doc, pos) }
         if c == 32 or c == 10 or c == 13 or c == 9 {
             pos = pos + 1
         } else {
@@ -151,14 +155,18 @@ function skip_ws(doc: [integer], cur: [integer], n: integer) -> unit {
 
 function skip_string(doc: [integer], cur: [integer], n: integer) -> integer {
     let mut pos = cur[0]
-    if pos >= n or doc[pos] != 34 {
+    let mut first = 0
+    unsafe { first = x_list_get_int_unchecked(doc, pos) }
+    if pos >= n or first != 34 {
         cur[0] = pos
         0 - 1
     } else {
         pos = pos + 1
         let mut scan = 1
         while pos < n and scan == 1 {
-            if doc[pos] == 34 { scan = 0 }
+            let mut c = 0
+            unsafe { c = x_list_get_int_unchecked(doc, pos) }
+            if c == 34 { scan = 0 }
             pos = pos + 1
         }
         cur[0] = pos
@@ -172,12 +180,15 @@ function parse_int(doc: [integer], cur: [integer], n: integer) -> integer {
     let mut pos = cur[0]
     let mut v = 0
     let mut neg = 0
-    if pos < n and doc[pos] == 45 {
+    let mut dash = 0
+    unsafe { dash = x_list_get_int_unchecked(doc, pos) }
+    if pos < n and dash == 45 {
         neg = 1
         pos = pos + 1
     }
     while pos < n {
-        let c = doc[pos]
+        let mut c = 0
+        unsafe { c = x_list_get_int_unchecked(doc, pos) }
         if c < 48 or c > 57 {
             break
         }
@@ -188,17 +199,39 @@ function parse_int(doc: [integer], cur: [integer], n: integer) -> integer {
     if neg == 1 { 0 - v } else { v }
 }
 
+// Single-slot list helpers keep the parser's cursor and document reads on
+// unchecked paths.
+function cur_get(cur: [integer]) -> integer {
+    let mut v = 0
+    unsafe { v = x_list_get_int_unchecked(cur, 0) }
+    v
+}
+
+function cur_add1(cur: [integer]) -> unit {
+    let mut v = 0
+    unsafe {
+        v = x_list_get_int_unchecked(cur, 0)
+        x_list_set_int_unchecked(cur, 0, v + 1)
+    }
+}
+
+function doc_at(doc: [integer], i: integer) -> integer {
+    let mut v = 0
+    unsafe { v = x_list_get_int_unchecked(doc, i) }
+    v
+}
+
 function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, depth: integer) -> integer {
     skip_ws(doc, cur, n)
-    if cur[0] >= n or depth > 64 { 0 - 1 } else {
-        let c = doc[cur[0]]
+    if cur_get(cur) >= n or depth > 64 { 0 - 1 } else {
+        let c = doc_at(doc, cur_get(cur))
         if c == 91 {
             // '['
             let idx = new_node(state, N_ARRAY)
-            cur[0] = cur[0] + 1
+            cur_add1(cur)
             skip_ws(doc, cur, n)
-            if cur[0] < n and doc[cur[0]] == 93 {
-                cur[0] = cur[0] + 1
+            if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 93 {
+                cur_add1(cur)
                 idx
             } else {
                 let first = state.node_count
@@ -211,11 +244,11 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
                         go = 0
                     } else {
                         skip_ws(doc, cur, n)
-                        if cur[0] < n and doc[cur[0]] == 44 {
-                            cur[0] = cur[0] + 1
+                        if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 44 {
+                            cur_add1(cur)
                         } else {
-                            if cur[0] < n and doc[cur[0]] == 93 {
-                                cur[0] = cur[0] + 1
+                            if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 93 {
+                                cur_add1(cur)
                                 go = 0
                             } else {
                                 ok = 0
@@ -225,8 +258,10 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
                     }
                 }
                 if ok == 0 { 0 - 1 } else {
-                    state.nodes[idx * 3 + 2] = first
-                    state.counts[idx] = state.node_count - first
+                    unsafe {
+                        x_list_set_int_unchecked(state.nodes, idx * 3 + 2, first)
+                        x_list_set_int_unchecked(state.counts, idx, state.node_count - first)
+                    }
                     idx
                 }
             }
@@ -234,10 +269,10 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
             if c == 123 {
                 // '{'
                 let idx = new_node(state, N_OBJECT)
-                cur[0] = cur[0] + 1
+                cur_add1(cur)
                 skip_ws(doc, cur, n)
-                if cur[0] < n and doc[cur[0]] == 125 {
-                    cur[0] = cur[0] + 1
+                if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 125 {
+                    cur_add1(cur)
                     idx
                 } else {
                     let first = state.node_count
@@ -250,22 +285,22 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
                             go = 0
                         } else {
                             skip_ws(doc, cur, n)
-                            if cur[0] >= n or doc[cur[0]] != 58 {
+                            if cur_get(cur) >= n or doc_at(doc, cur_get(cur)) != 58 {
                                 ok = 0
                                 go = 0
                             } else {
-                                cur[0] = cur[0] + 1
+                                cur_add1(cur)
                                 let v = parse_value(state, doc, cur, n, depth + 1)
                                 if v < 0 {
                                     ok = 0
                                     go = 0
                                 } else {
                                     skip_ws(doc, cur, n)
-                                    if cur[0] < n and doc[cur[0]] == 44 {
-                                        cur[0] = cur[0] + 1
+                                    if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 44 {
+                                        cur_add1(cur)
                                     } else {
-                                        if cur[0] < n and doc[cur[0]] == 125 {
-                                            cur[0] = cur[0] + 1
+                                        if cur_get(cur) < n and doc_at(doc, cur_get(cur)) == 125 {
+                                            cur_add1(cur)
                                             go = 0
                                         } else {
                                             ok = 0
@@ -277,8 +312,10 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
                         }
                     }
                     if ok == 0 { 0 - 1 } else {
-                        state.nodes[idx * 3 + 2] = first
-                        state.counts[idx] = state.node_count - first
+                        unsafe {
+                            x_list_set_int_unchecked(state.nodes, idx * 3 + 2, first)
+                            x_list_set_int_unchecked(state.counts, idx, state.node_count - first)
+                        }
                         idx
                     }
                 }
@@ -286,18 +323,18 @@ function parse_value(state: JDoc, doc: [integer], cur: [integer], n: integer, de
                 if c == 34 {
                     // '"'
                     let idx = new_node(state, N_STR)
-                    cur[0] = cur[0] + 1
-                    while cur[0] < n and doc[cur[0]] != 34 {
-                        cur[0] = cur[0] + 1
+                    cur_add1(cur)
+                    while cur_get(cur) < n and doc_at(doc, cur_get(cur)) != 34 {
+                        cur_add1(cur)
                     }
-                    if cur[0] >= n { 0 - 1 } else {
-                        cur[0] = cur[0] + 1
+                    if cur_get(cur) >= n { 0 - 1 } else {
+                        cur_add1(cur)
                         idx
                     }
                 } else {
                     let idx = new_node(state, N_INT)
                     let v = parse_int(doc, cur, n)
-                    state.nodes[idx * 3 + 1] = v
+                    unsafe { x_list_set_int_unchecked(state.nodes, idx * 3 + 1, v) }
                     idx
                 }
             }
@@ -322,7 +359,8 @@ function run(state: JDoc) -> integer {
         let count = state.node_count
         while i < count {
             let kind = nodes[i * 3]
-            kinds[kind] = kinds[kind] + 1
+            // kind is one of the five node tags.
+            unsafe { x_list_set_int_unchecked(kinds, kind, x_list_get_int_unchecked(kinds, kind) + 1) }
             if kind == N_INT {
                 int_sum = int_sum + nodes[i * 3 + 1]
             }

@@ -60,6 +60,9 @@ function run(state: MipsState) -> integer {
         let mut solid = 0
         let mutable z = 0
         while z < DIM {
+            // The 32 rows of one z-slice all OR into the same mip word
+            // (index z/4); accumulate them locally and touch the word once.
+            let mut mask = 0
             let mutable y = 0
             while y < DIM {
                 let row = base + (z * DIM + y) * DIM
@@ -70,25 +73,21 @@ function run(state: MipsState) -> integer {
                 let mut pack = 0
                 unsafe { pack = x_list_get_int_unchecked(mat, iw) }
                 let word = ((pack >> sh) & 255) | (((pack >> (sh + 8)) & 255) << 8) | (((pack >> (sh + 16)) & 255) << 16) | (((pack >> (sh + 24)) & 255) << 24)
-                // The row mask feeds the mip below and the solid total here;
-                // no separate row-bitset pass is needed.
                 solid = solid + popcount32(word)
-                if word != 0 {
-                    let mutable bx = 0
-                    while bx < MIP_DIM {
-                        if ((word >> (bx * 4)) & 15) != 0 {
-                            let bit = ((z / 4) * MIP_DIM + (y / 4)) * MIP_DIM + bx
-                            let wi = mipbase + (bit >> 6)
-                            // bit is < MIP_DIM^3 and mipbase is a chunk base.
-                            let mut old = 0
-                            unsafe { old = x_list_get_int_unchecked(mip, wi) }
-                            unsafe { x_list_set_int_unchecked(mip, wi, old | (1 << (bit & 63))) }
-                        }
-                        bx = bx + 1
-                    }
+                let yoff = (y / 4) * MIP_DIM
+                let mutable bx = 0
+                while bx < MIP_DIM {
+                    // A nibble is nonzero exactly when (nibble + 15) >> 4 is 1.
+                    let bit = ((((word >> (bx * 4)) & 15) + 15) >> 4)
+                    mask = mask | (bit << (yoff + bx))
+                    bx = bx + 1
                 }
                 y = y + 1
             }
+            let wi = mipbase + (z / 4)
+            let mut old = 0
+            unsafe { old = x_list_get_int_unchecked(mip, wi) }
+            unsafe { x_list_set_int_unchecked(mip, wi, old | mask) }
             z = z + 1
         }
         let mut blocks = 0

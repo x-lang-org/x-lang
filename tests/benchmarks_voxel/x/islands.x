@@ -61,14 +61,11 @@ function run(state: IslandState) -> integer {
     }
     let mut c = 0
     while c < CONTACTS {
-        // Unite inlined: removes one call per contact, and the pair reads
-        // are plain slot loads (c * 2 + {0,1} is always inside the pair).
-        let mut a = 0
-        let mut b = 0
-        unsafe {
-            a = x_list_get_int_unchecked(pair, c * 2)
-            b = x_list_get_int_unchecked(pair, c * 2 + 1)
-        }
+        // Each contact packs both body ids in one slot: low/high 32 bits.
+        let mut packed = 0
+        unsafe { packed = x_list_get_int_unchecked(pair, c) }
+        let a = packed & 4294967295
+        let b = (packed >> 32) & 4294967295
         // find(parent, a), inlined: saves one call per contact.
         let mut xa = a
         let mut cur = 0
@@ -136,7 +133,7 @@ function run(state: IslandState) -> integer {
 
 function main() -> integer {
     let state = IslandState()
-    state.pair = array_filled_int(CONTACTS * 2, 0)
+    state.pair = array_filled_int(CONTACTS, 0)
     let pair = state.pair
     let mut i = 0
     while i < CONTACTS {
@@ -146,8 +143,7 @@ function main() -> integer {
         v = v ^ (v >> 27)
         v = v * 0x94d049bb133111eb
         v = v ^ (v >> 31)
-        pair[i * 2] = v & (BODIES - 1)
-        pair[i * 2 + 1] = (v >> 32) & (BODIES - 1)
+        pair[i] = (v & (BODIES - 1)) | (((v >> 32) & (BODIES - 1)) << 32)
         i = i + 1
     }
     state.parent = array_filled_int(BODIES, 0)
