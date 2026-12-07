@@ -23,9 +23,18 @@ class IslandState {
 
 function find(parent: [integer], x0: integer) -> integer {
     let mut x = x0
-    while parent[x] != x {
-        parent[x] = parent[parent[x]]
-        x = parent[x]
+    let mut cur = 0
+    unsafe { cur = x_list_get_int_unchecked(parent, x) }
+    while cur != x {
+        // Path halving with explicit unchecked slot access: x is a body slot
+        // index, so the bounds test is redundant.
+        let mut px = 0
+        let mut pp = 0
+        unsafe { px = x_list_get_int_unchecked(parent, x) }
+        unsafe { pp = x_list_get_int_unchecked(parent, px) }
+        unsafe { x_list_set_int_unchecked(parent, x, pp) }
+        x = pp
+        unsafe { cur = x_list_get_int_unchecked(parent, x) }
     }
     x
 }
@@ -35,9 +44,9 @@ function unite(parent: [integer], a: integer, b: integer) -> unit {
     let rb = find(parent, b)
     if ra != rb {
         if ra < rb {
-            parent[rb] = ra
+            unsafe { x_list_set_int_unchecked(parent, rb, ra) }
         } else {
-            parent[ra] = rb
+            unsafe { x_list_set_int_unchecked(parent, ra, rb) }
         }
     }
 }
@@ -52,7 +61,48 @@ function run(state: IslandState) -> integer {
     }
     let mut c = 0
     while c < CONTACTS {
-        unite(parent, pair[c * 2], pair[c * 2 + 1])
+        // Unite inlined: removes one call per contact, and the pair reads
+        // are plain slot loads (c * 2 + {0,1} is always inside the pair).
+        let mut a = 0
+        let mut b = 0
+        unsafe {
+            a = x_list_get_int_unchecked(pair, c * 2)
+            b = x_list_get_int_unchecked(pair, c * 2 + 1)
+        }
+        // find(parent, a), inlined: saves one call per contact.
+        let mut xa = a
+        let mut cur = 0
+        unsafe { cur = x_list_get_int_unchecked(parent, xa) }
+        while cur != xa {
+            let mut px = 0
+            let mut pp = 0
+            unsafe { px = x_list_get_int_unchecked(parent, xa) }
+            unsafe { pp = x_list_get_int_unchecked(parent, px) }
+            unsafe { x_list_set_int_unchecked(parent, xa, pp) }
+            xa = pp
+            unsafe { cur = x_list_get_int_unchecked(parent, xa) }
+        }
+        let ra = xa
+        // find(parent, b), inlined.
+        let mut xb = b
+        unsafe { cur = x_list_get_int_unchecked(parent, xb) }
+        while cur != xb {
+            let mut px = 0
+            let mut pp = 0
+            unsafe { px = x_list_get_int_unchecked(parent, xb) }
+            unsafe { pp = x_list_get_int_unchecked(parent, px) }
+            unsafe { x_list_set_int_unchecked(parent, xb, pp) }
+            xb = pp
+            unsafe { cur = x_list_get_int_unchecked(parent, xb) }
+        }
+        let rb = xb
+        if ra != rb {
+            if ra < rb {
+                unsafe { x_list_set_int_unchecked(parent, rb, ra) }
+            } else {
+                unsafe { x_list_set_int_unchecked(parent, ra, rb) }
+            }
+        }
         c = c + 1
     }
     // One pass over every body: count members for each root.
@@ -65,7 +115,10 @@ function run(state: IslandState) -> integer {
     i = 0
     while i < BODIES {
         let r = find(parent, i)
-        size[r] = size[r] + 1
+        unsafe {
+            let c = x_list_get_int_unchecked(size, r)
+            x_list_set_int_unchecked(size, r, c + 1)
+        }
         i = i + 1
     }
     let mut h = 0

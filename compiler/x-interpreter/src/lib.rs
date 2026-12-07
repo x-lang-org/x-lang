@@ -3173,6 +3173,45 @@ impl Interpreter {
                 let fill = arg_vals.get(1).cloned().unwrap_or(Value::Unit);
                 Ok(Value::Array(Rc::new(RefCell::new(vec![fill; n]))))
             }
+            // Unchecked slot access: the interpreter stays safe, returning
+            // the checked default when the index is outside the array.
+            "x_list_get_int_unchecked" => {
+                let idx = match arg_vals.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                match arg_vals.first() {
+                    Some(Value::Array(rc)) => {
+                        Ok(rc.borrow().get(idx).cloned().unwrap_or(Value::Integer(0)))
+                    }
+                    _ => Ok(Value::Integer(0)),
+                }
+            }
+            "x_list_get_double_unchecked" => {
+                let idx = match arg_vals.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                match arg_vals.first() {
+                    Some(Value::Array(rc)) => {
+                        Ok(rc.borrow().get(idx).cloned().unwrap_or(Value::Float(0.0)))
+                    }
+                    _ => Ok(Value::Float(0.0)),
+                }
+            }
+            "x_list_set_int_unchecked" | "x_list_set_double_unchecked" => {
+                let idx = match arg_vals.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                if let (Some(Value::Array(rc)), Some(value)) = (arg_vals.first(), arg_vals.get(2)) {
+                    if idx < rc.borrow().len() {
+                        rc.borrow_mut()[idx] = value.clone();
+                    }
+                }
+                Ok(Value::Unit)
+            }
+
             "strcpy" | "strcat" => Ok(Value::Pointer(0)),
             // === 标准库 C FFI 绑定 ===
             // prelude: libc functions
@@ -4076,6 +4115,45 @@ impl Interpreter {
                 let fill = args.get(1).cloned().unwrap_or(Value::Unit);
                 Ok(Value::Array(Rc::new(RefCell::new(vec![fill; n]))))
             }
+            // Unchecked slot access: the interpreter stays safe, returning
+            // the checked default when the index is outside the array.
+            "x_list_get_int_unchecked" => {
+                let idx = match args.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                match args.first() {
+                    Some(Value::Array(rc)) => {
+                        Ok(rc.borrow().get(idx).cloned().unwrap_or(Value::Integer(0)))
+                    }
+                    _ => Ok(Value::Integer(0)),
+                }
+            }
+            "x_list_get_double_unchecked" => {
+                let idx = match args.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                match args.first() {
+                    Some(Value::Array(rc)) => {
+                        Ok(rc.borrow().get(idx).cloned().unwrap_or(Value::Float(0.0)))
+                    }
+                    _ => Ok(Value::Float(0.0)),
+                }
+            }
+            "x_list_set_int_unchecked" | "x_list_set_double_unchecked" => {
+                let idx = match args.get(1) {
+                    Some(Value::Integer(i)) if *i >= 0 => *i as usize,
+                    _ => usize::MAX,
+                };
+                if let (Some(Value::Array(rc)), Some(value)) = (args.first(), args.get(2)) {
+                    if idx < rc.borrow().len() {
+                        rc.borrow_mut()[idx] = value.clone();
+                    }
+                }
+                Ok(Value::Unit)
+            }
+
             "puts" => {
                 if let Some(v) = args.first() {
                     println!("{}", self.format_value(v));

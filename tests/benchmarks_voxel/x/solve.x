@@ -10,6 +10,7 @@
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
+import std.array
 
 const BODIES = 4096
 const CONTACTS = 16384
@@ -56,26 +57,43 @@ function run(state: SolveState) -> integer {
                 let nx = normal[c * 3]
                 let ny = normal[c * 3 + 1]
                 let nz = normal[c * 3 + 2]
-                let relx = velocity[b * 3] - velocity[a * 3]
-                let rely = velocity[b * 3 + 1] - velocity[a * 3 + 1]
-                let relz = velocity[b * 3 + 2] - velocity[a * 3 + 2]
+                // a and b are masked body ids, so every velocity/mass slot is
+                // valid: explicit unchecked access removes the bounds tests.
+                let mut va0 = 0.0
+                let mut va1 = 0.0
+                let mut va2 = 0.0
+                let mut vb0 = 0.0
+                let mut vb1 = 0.0
+                let mut vb2 = 0.0
+                let mut ma = 0.0
+                let mut mb = 0.0
+                unsafe {
+                    va0 = x_list_get_double_unchecked(velocity, a * 3)
+                    va1 = x_list_get_double_unchecked(velocity, a * 3 + 1)
+                    va2 = x_list_get_double_unchecked(velocity, a * 3 + 2)
+                    vb0 = x_list_get_double_unchecked(velocity, b * 3)
+                    vb1 = x_list_get_double_unchecked(velocity, b * 3 + 1)
+                    vb2 = x_list_get_double_unchecked(velocity, b * 3 + 2)
+                    ma = 1.0 / x_list_get_double_unchecked(mass, a)
+                    mb = 1.0 / x_list_get_double_unchecked(mass, b)
+                }
+                let relx = vb0 - va0
+                let rely = vb1 - va1
+                let relz = vb2 - va2
                 let vn = relx * nx + rely * ny + relz * nz
                 if vn < 0.0 {
-                    // Reciprocals are computed once: the values are the same
-                    // IEEE divisions the reference repeats, so the result is
-                    // bit-identical.
-                    let ma = 1.0 / mass[a]
-                    let mb = 1.0 / mass[b]
                     let j = 0.0 - vn / (ma + mb)
                     let impx = nx * j
                     let impy = ny * j
                     let impz = nz * j
-                    velocity[a * 3] = velocity[a * 3] - impx * ma
-                    velocity[a * 3 + 1] = velocity[a * 3 + 1] - impy * ma
-                    velocity[a * 3 + 2] = velocity[a * 3 + 2] - impz * ma
-                    velocity[b * 3] = velocity[b * 3] + impx * mb
-                    velocity[b * 3 + 1] = velocity[b * 3 + 1] + impy * mb
-                    velocity[b * 3 + 2] = velocity[b * 3 + 2] + impz * mb
+                    unsafe {
+                        x_list_set_double_unchecked(velocity, a * 3, va0 - impx * ma)
+                        x_list_set_double_unchecked(velocity, a * 3 + 1, va1 - impy * ma)
+                        x_list_set_double_unchecked(velocity, a * 3 + 2, va2 - impz * ma)
+                        x_list_set_double_unchecked(velocity, b * 3, vb0 + impx * mb)
+                        x_list_set_double_unchecked(velocity, b * 3 + 1, vb1 + impy * mb)
+                        x_list_set_double_unchecked(velocity, b * 3 + 2, vb2 + impz * mb)
+                    }
                 }
                 c = c + 1
             }

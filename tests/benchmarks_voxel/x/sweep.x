@@ -5,6 +5,7 @@
 // sort order are identical across languages.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const BOXES = 16384
 
@@ -32,33 +33,53 @@ function merge_sort(lo_x: [float], idx: [integer], tmp: [integer], start: intege
     let mid = n / 2
     merge_sort(lo_x, idx, tmp, start, mid)
     merge_sort(lo_x, idx, tmp, start + mid, n - mid)
+    // Every slot touched here lies inside [start, start+n) of the two
+    // scratch arrays and every entry is a box index, so the merge runs
+    // unchecked.
     let mut i = 0
     let mut j = mid
     let mut k = 0
     while i < mid and j < n {
-        if lo_x[idx[start + i]] <= lo_x[idx[start + j]] {
-            tmp[start + k] = idx[start + i]
-            i = i + 1
-            k = k + 1
-        } else {
-            tmp[start + k] = idx[start + j]
-            j = j + 1
-            k = k + 1
+        let mut li = 0
+        let mut lj = 0
+        unsafe {
+            li = x_list_get_int_unchecked(idx, start + i)
+            lj = x_list_get_int_unchecked(idx, start + j)
         }
+        let mut xi = 0.0
+        let mut xj = 0.0
+        unsafe {
+            xi = x_list_get_double_unchecked(lo_x, li)
+            xj = x_list_get_double_unchecked(lo_x, lj)
+        }
+        if xi <= xj {
+            unsafe { x_list_set_int_unchecked(tmp, start + k, li) }
+            i = i + 1
+        } else {
+            unsafe { x_list_set_int_unchecked(tmp, start + k, lj) }
+            j = j + 1
+        }
+        k = k + 1
     }
     while i < mid {
-        tmp[start + k] = idx[start + i]
+        let mut v = 0
+        unsafe { v = x_list_get_int_unchecked(idx, start + i) }
+        unsafe { x_list_set_int_unchecked(tmp, start + k, v) }
         i = i + 1
         k = k + 1
     }
     while j < n {
-        tmp[start + k] = idx[start + j]
+        let mut v = 0
+        unsafe { v = x_list_get_int_unchecked(idx, start + j) }
+        unsafe { x_list_set_int_unchecked(tmp, start + k, v) }
         j = j + 1
         k = k + 1
     }
     let mut m = 0
     while m < n {
-        idx[start + m] = tmp[start + m]
+        let mut v = 0
+        unsafe { v = x_list_get_int_unchecked(tmp, start + m) }
+        unsafe { x_list_set_int_unchecked(idx, start + m, v) }
         m = m + 1
     }
 }
@@ -83,15 +104,41 @@ function run(state: SweepState) -> integer {
     let mut overlaps = 0
     let mut a = 0
     while a < BOXES {
-        let ia = order[a]
+        let mut ia = 0
+        unsafe { ia = x_list_get_int_unchecked(order, a) }
         let mut b = a + 1
         let mut cont = true
         while b < BOXES and cont {
-            let ib = order[b]
-            if lo_x[ib] > hi_x[ia] {
+            let mut ib = 0
+            unsafe { ib = x_list_get_int_unchecked(order, b) }
+            let mut ib_lx = 0.0
+            let mut ia_hx = 0.0
+            unsafe {
+                ib_lx = x_list_get_double_unchecked(lo_x, ib)
+                ia_hx = x_list_get_double_unchecked(hi_x, ia)
+            }
+            if ib_lx > ia_hx {
                 cont = false
             } else {
-                if lo_y[ib] <= hi_y[ia] and hi_y[ib] >= lo_y[ia] and lo_z[ib] <= hi_z[ia] and hi_z[ib] >= lo_z[ia] {
+                let mut ly = 0.0
+                let mut hy = 0.0
+                let mut lz = 0.0
+                let mut hz = 0.0
+                let mut ia_ly = 0.0
+                let mut ia_hy = 0.0
+                let mut ia_lz = 0.0
+                let mut ia_hz = 0.0
+                unsafe {
+                    ly = x_list_get_double_unchecked(lo_y, ib)
+                    hy = x_list_get_double_unchecked(hi_y, ib)
+                    lz = x_list_get_double_unchecked(lo_z, ib)
+                    hz = x_list_get_double_unchecked(hi_z, ib)
+                    ia_ly = x_list_get_double_unchecked(lo_y, ia)
+                    ia_hy = x_list_get_double_unchecked(hi_y, ia)
+                    ia_lz = x_list_get_double_unchecked(lo_z, ia)
+                    ia_hz = x_list_get_double_unchecked(hi_z, ia)
+                }
+                if ly <= ia_hy and hy >= ia_ly and lz <= ia_hz and hz >= ia_lz {
                     overlaps = overlaps + 1
                     if (overlaps & 1023) == 0 {
                         h = hash_add(h, (ia << 32) | ib)

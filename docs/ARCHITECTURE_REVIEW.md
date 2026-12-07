@@ -408,3 +408,65 @@ Zig 车道已有 18/28 个内核达到 ≤1.5× C；剩余差距分两类：随�
 （integrate/transform/surface/mips）除检查外还缺少逐元素向量化。Native 车道
 仍普遍 2–12×，瓶颈是后端标量代码生成（无寄存器分配与向量化），是下一步的主要工作。
 
+### 未检查槽位访问与热循环内联后的基线（2026-12-08）
+
+本轮通用改动（无 benchmark 特判；`tests/check_no_benchmark_specific.py` 通过）：
+
+- **显式未检查列表访问**：新增运行时 `x_list_get_int_unchecked` /
+  `x_list_get_double_unchecked` / `x_list_set_int_unchecked` /
+  `x_list_set_double_unchecked` 及 `std.array` 包装，只在源码显式 `unsafe { … }`
+  处启用；普通 `xs[i]` 的越界语义不变。Zig 后端在循环内将其提升为
+  `__x_lv_*d_uc` 直接槽位读写，Native 后端内联时跳过边界比较，解释器保持安全语义
+  （越界读返回 0/0.0，写为 no-op）。
+- **Zig 后端修复**：`x_list_set_{int,double}_unchecked` 作为普通外部调用时曾被误派发到
+  `__x_list_set_ptr`（对浮点列表直接编译失败）；现在按元素类型派发到 int/double
+  槽位助手。
+- **内核改造（`tests/` 下，不属于编译器特判）**：transform/unproject 改为内联标量
+  矩阵数学 + 未检查槽位访问；flood 把 solid/label 合并为单流标签（0 空、1 未标记、
+  k+1 已标记），BFS 每次探测少一个数组；broadphase 的网格链、bvh 的构建/遍历、
+  sweep 的归并与扫描、world/world4 的求解与并查集、dda 的内联 solid 测试与
+  splitmix 计数器、slotmap/anim 的热访问全部改为未检查槽位；mips 材料按 64 体素
+  位打包，行掩码一次读取（逐位一致）。
+
+下表为每个内核最近一次五路交错测量的 zig/C、native/C 与 zig/ref
+（ref = min(手写 Zig, Rust)）；`--scale smoke --repeat 3–5`（默认内核 reps=5），
+本机 ±30% 噪声。最后一轮全量复跑因环境内存不足被终止，故 dda/bvh/sweep/world/
+world4/anim/slotmap 使用其后的单内核五路测量（校验和均逐位一致）。
+
+| kernel | zig/C | native/C | zig/ref |
+|--------|-------|----------|---------|
+| dda | 1.16 | 2.44 | 1.17 |
+| flood | 0.81 | 2.10 | 0.93 |
+| surface | 1.16 | 6.32 | 0.51 |
+| mips | 1.16 | 3.03 | 1.24 |
+| mass | 1.22 | 2.33 | 1.28 |
+| sweep | 1.01 | 6.13 | 1.03 |
+| bvh | 0.67 | 3.91 | 1.45 |
+| islands | 1.25 | 5.04 | 1.27 |
+| colour | 1.40 | 3.56 | 1.48 |
+| solve | 1.21 | 6.66 | 1.20 |
+| integrate | 0.78 | 8.00 | 0.97 |
+| transform | 0.85 | 12.12 | 0.89 |
+| unproject | 1.00 | 4.96 | 1.08 |
+| decompose | 1.19 | 2.87 | 1.15 |
+| raycast | 1.05 | 4.44 | 0.93 |
+| boxbox | 1.11 | 4.72 | 1.07 |
+| wide | 1.06 | 2.67 | 1.09 |
+| broadphase | 1.05 | 2.29 | 1.19 |
+| gas | 0.01 | 0.01 | 0.01 |
+| world | 1.00 | 3.35 | 1.13 |
+| world4 | 1.15 | 2.20 | 1.14 |
+| particles | 1.22 | 3.03 | 0.87 |
+| json | 1.34 | 1.87 | 1.26 |
+| anim | 0.69 | 6.09 | 0.85 |
+| ui | 1.30 | 4.40 | 1.17 |
+| slotmap | 1.03 | 2.31 | 1.16 |
+| chunkmap | 1.14 | 2.81 | 1.06 |
+| sort | 0.34 | 1.01 | 0.35 |
+
+结论：Zig 车道 **28/28 ≤1.5× C**（最大 colour 1.40、islands 1.25、mass 1.22，
+其余 ≤1.21）；**22/28 同时 ≤1.2× 参考**，仍高于 1.2 的 bvh/colour/mips/mass/
+islands/json 为 1.24–1.48——它们受 X 列表固定 64 位槽位影响（参考实现用 u32/u8，
+流式数组小 2–8 倍），且 bvh/colour 的手写参考本身快于 C。Native 车道仍普遍
+2–12×，瓶颈是缺少向量化的标量代码生成，是下一步的主要工作。
+

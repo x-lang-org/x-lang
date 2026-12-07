@@ -43,10 +43,12 @@ function run(state: TransformState) -> integer {
     // Restore the baseline rotations so repetitions are identical.
     let mut i = 0
     while i < NODES {
-        rot[i * 4] = base_rot[i * 4]
-        rot[i * 4 + 1] = base_rot[i * 4 + 1]
-        rot[i * 4 + 2] = base_rot[i * 4 + 2]
-        rot[i * 4 + 3] = base_rot[i * 4 + 3]
+        unsafe {
+            x_list_set_double_unchecked(rot, i * 4, x_list_get_double_unchecked(base_rot, i * 4))
+            x_list_set_double_unchecked(rot, i * 4 + 1, x_list_get_double_unchecked(base_rot, i * 4 + 1))
+            x_list_set_double_unchecked(rot, i * 4 + 2, x_list_get_double_unchecked(base_rot, i * 4 + 2))
+            x_list_set_double_unchecked(rot, i * 4 + 3, x_list_get_double_unchecked(base_rot, i * 4 + 3))
+        }
         i = i + 1
     }
     let eye = Vec3(0.0, 32.0, 96.0)
@@ -59,10 +61,26 @@ function run(state: TransformState) -> integer {
         i = 0
         while i < NODES {
             let r4 = i * 4
-            let qx = rot[r4]
-            let qy = rot[r4 + 1]
-            let qz = rot[r4 + 2]
-            let qw = rot[r4 + 3]
+            let mut qx = 0.0
+            let mut qy = 0.0
+            let mut qz = 0.0
+            let mut qw = 0.0
+            let mut s = 0.0
+            let mut tx = 0.0
+            let mut ty = 0.0
+            let mut tz = 0.0
+            let mut pi = 0
+            unsafe {
+                qx = x_list_get_double_unchecked(rot, r4)
+                qy = x_list_get_double_unchecked(rot, r4 + 1)
+                qz = x_list_get_double_unchecked(rot, r4 + 2)
+                qw = x_list_get_double_unchecked(rot, r4 + 3)
+                s = x_list_get_double_unchecked(scale, i)
+                tx = x_list_get_double_unchecked(trans, i * 3)
+                ty = x_list_get_double_unchecked(trans, i * 3 + 1)
+                tz = x_list_get_double_unchecked(trans, i * 3 + 2)
+                pi = x_list_get_int_unchecked(parent, i)
+            }
             // basis_from_quat, same association order as the reference.
             let xx = qx * qx
             let yy = qy * qy
@@ -82,7 +100,6 @@ function run(state: TransformState) -> integer {
             let b_zx = 2.0 * (xz - wy)
             let b_zy = 2.0 * (yz + wx)
             let b_zz = 1.0 - 2.0 * (xx + yy)
-            let s = scale[i]
             // node_matrix: the scaled basis plus the translation row.
             let mut m: [float; 16] = [1.0, 0.0, 0.0, 0.0,
                                       0.0, 1.0, 0.0, 0.0,
@@ -97,15 +114,14 @@ function run(state: TransformState) -> integer {
             m[6] = b_yz * s
             m[8] = b_zx * s
             m[9] = b_zy * s
-            m[12] = trans[i * 3]
-            m[13] = trans[i * 3 + 1]
-            m[14] = trans[i * 3 + 2]
-            let pi = parent[i]
+            m[12] = tx
+            m[13] = ty
+            m[14] = tz
             if pi < 0 {
                 let wb = i * 16
                 let mut k = 0
                 while k < 16 {
-                    world[wb + k] = m[k]
+                    unsafe { x_list_set_double_unchecked(world, wb + k, m[k]) }
                     k = k + 1
                 }
             } else {
@@ -117,7 +133,7 @@ function run(state: TransformState) -> integer {
                                            0.0, 0.0, 0.0, 0.0]
                 let mut k = 0
                 while k < 16 {
-                    pw[k] = world[pb + k]
+                    unsafe { pw[k] = x_list_get_double_unchecked(world, pb + k) }
                     k = k + 1
                 }
                 // mat4_mul(local, parent_world): local * parent
@@ -138,7 +154,7 @@ function run(state: TransformState) -> integer {
                 }
                 k = 0
                 while k < 16 {
-                    world[wb + k] = nw[k]
+                    unsafe { x_list_set_double_unchecked(world, wb + k, nw[k]) }
                     k = k + 1
                 }
             }
@@ -148,10 +164,44 @@ function run(state: TransformState) -> integer {
         while i < NODES {
             let wb = i * 16
             // Only the diagonal of mat4_mul(world[i], vp) is folded.
-            let d0 = world[wb] * vp[0] + world[wb + 1] * vp[4] + world[wb + 2] * vp[8] + world[wb + 3] * vp[12]
-            let d1 = world[wb + 4] * vp[1] + world[wb + 5] * vp[5] + world[wb + 6] * vp[9] + world[wb + 7] * vp[13]
-            let d2 = world[wb + 8] * vp[2] + world[wb + 9] * vp[6] + world[wb + 10] * vp[10] + world[wb + 11] * vp[14]
-            let d3 = world[wb + 12] * vp[3] + world[wb + 13] * vp[7] + world[wb + 14] * vp[11] + world[wb + 15] * vp[15]
+            let mut w0 = 0.0
+            let mut w1 = 0.0
+            let mut w2 = 0.0
+            let mut w3 = 0.0
+            let mut w4 = 0.0
+            let mut w5 = 0.0
+            let mut w6 = 0.0
+            let mut w7 = 0.0
+            let mut w8 = 0.0
+            let mut w9 = 0.0
+            let mut w10 = 0.0
+            let mut w11 = 0.0
+            let mut w12 = 0.0
+            let mut w13 = 0.0
+            let mut w14 = 0.0
+            let mut w15 = 0.0
+            unsafe {
+                w0 = x_list_get_double_unchecked(world, wb)
+                w1 = x_list_get_double_unchecked(world, wb + 1)
+                w2 = x_list_get_double_unchecked(world, wb + 2)
+                w3 = x_list_get_double_unchecked(world, wb + 3)
+                w4 = x_list_get_double_unchecked(world, wb + 4)
+                w5 = x_list_get_double_unchecked(world, wb + 5)
+                w6 = x_list_get_double_unchecked(world, wb + 6)
+                w7 = x_list_get_double_unchecked(world, wb + 7)
+                w8 = x_list_get_double_unchecked(world, wb + 8)
+                w9 = x_list_get_double_unchecked(world, wb + 9)
+                w10 = x_list_get_double_unchecked(world, wb + 10)
+                w11 = x_list_get_double_unchecked(world, wb + 11)
+                w12 = x_list_get_double_unchecked(world, wb + 12)
+                w13 = x_list_get_double_unchecked(world, wb + 13)
+                w14 = x_list_get_double_unchecked(world, wb + 14)
+                w15 = x_list_get_double_unchecked(world, wb + 15)
+            }
+            let d0 = w0 * vp[0] + w1 * vp[4] + w2 * vp[8] + w3 * vp[12]
+            let d1 = w4 * vp[1] + w5 * vp[5] + w6 * vp[9] + w7 * vp[13]
+            let d2 = w8 * vp[2] + w9 * vp[6] + w10 * vp[10] + w11 * vp[14]
+            let d3 = w12 * vp[3] + w13 * vp[7] + w14 * vp[11] + w15 * vp[15]
             h = hash_add(h, float_bits64(d0))
             h = hash_add(h, float_bits64(d1))
             h = hash_add(h, float_bits64(d2))

@@ -25,78 +25,103 @@ function run(f: FloodState) -> integer {
     let solid = f.solid
     let queue = f.queue
     let label = f.label
+    // Reset one array instead of two: 0 = empty cell, 1 = solid and
+    // unlabelled, k+1 = label k. The BFS then probes a single stream.
     let mutable i = 0
     while i < CELLS {
-        label[i] = 0
+        unsafe { x_list_set_int_unchecked(label, i, x_list_get_int_unchecked(solid, i)) }
         i = i + 1
     }
     let mutable h = 0
     let mutable next_label = 0
     let mutable seed = 0
     while seed < CELLS {
-        if solid[seed] == 1 and label[seed] == 0 {
+        let mut la = 0
+        unsafe { la = x_list_get_int_unchecked(label, seed) }
+        if la == 1 {
             next_label = next_label + 1
-            label[seed] = next_label
+            unsafe { x_list_set_int_unchecked(label, seed, next_label + 1) }
             let mutable qhead = 0
             let mutable qtail = 0
-            queue[qtail] = seed
+            unsafe { x_list_set_int_unchecked(queue, qtail, seed) }
             qtail = qtail + 1
             let mutable count = 0
             while qhead < qtail {
-                let cell = queue[qhead]
+                let mut cell = 0
+                unsafe { cell = x_list_get_int_unchecked(queue, qhead) }
                 qhead = qhead + 1
                 count = count + 1
                 let z = cell % N
                 let y = (cell / N) % N
                 let x = cell / (N * N)
-                // six neighbours in the same fixed order as the C reference
                 // Six neighbours in the same fixed order as the C reference.
-                // Each check is written out so no per-cell array is built.
+                // Every edge test proves its slot index, so the six probes
+                // are explicit unchecked accesses.
+                let mut c = 0
+                let mut la = 0
                 if x > 0 {
-                    let c = cell - N * N
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell - N * N
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }
                 if x + 1 < N {
-                    let c = cell + N * N
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell + N * N
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }
                 if y > 0 {
-                    let c = cell - N
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell - N
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }
                 if y + 1 < N {
-                    let c = cell + N
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell + N
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }
                 if z > 0 {
-                    let c = cell - 1
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell - 1
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }
                 if z + 1 < N {
-                    let c = cell + 1
-                    if solid[c] == 1 and label[c] == 0 {
-                        label[c] = next_label
-                        queue[qtail] = c
+                    c = cell + 1
+                    unsafe { la = x_list_get_int_unchecked(label, c) }
+                    if la == 1 {
+                        unsafe {
+                            x_list_set_int_unchecked(label, c, next_label + 1)
+                            x_list_set_int_unchecked(queue, qtail, c)
+                        }
                         qtail = qtail + 1
                     }
                 }

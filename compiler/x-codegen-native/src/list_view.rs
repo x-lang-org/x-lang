@@ -40,8 +40,8 @@ impl Kind {
 
     fn from_get(name: &str) -> Option<Kind> {
         Some(match name {
-            "x_list_get_int" => Kind::Int,
-            "x_list_get_double" => Kind::F64,
+            "x_list_get_int" | "x_list_get_int_unchecked" => Kind::Int,
+            "x_list_get_double" | "x_list_get_double_unchecked" => Kind::F64,
             "x_list_get_str" => Kind::Str,
             "x_list_get_ptr" => Kind::Ptr,
             _ => return None,
@@ -50,8 +50,8 @@ impl Kind {
 
     fn from_set(name: &str) -> Option<Kind> {
         Some(match name {
-            "x_list_set_int" => Kind::Int,
-            "x_list_set_double" => Kind::F64,
+            "x_list_set_int" | "x_list_set_int_unchecked" => Kind::Int,
+            "x_list_set_double" | "x_list_set_double_unchecked" => Kind::F64,
             "x_list_set_str" => Kind::Str,
             "x_list_set_ptr" => Kind::Ptr,
             _ => return None,
@@ -386,11 +386,7 @@ fn collect_field_aliases(
             }
         }
     }
-    fn scan(
-        stmt: &Statement,
-        writes: &HashMap<String, usize>,
-        out: &mut HashMap<String, String>,
-    ) {
+    fn scan(stmt: &Statement, writes: &HashMap<String, usize>, out: &mut HashMap<String, String>) {
         match stmt {
             Statement::Variable(v) => {
                 if let Some(init) = &v.initializer {
@@ -476,7 +472,9 @@ fn field_reassigned(stmt: &Statement, base: &str) -> bool {
         Statement::Match(m) => expr_scan(&m.scrutinee, base),
         _ => false,
     };
-    own || children(stmt).into_iter().any(|c| field_reassigned(c, base))
+    own || children(stmt)
+        .into_iter()
+        .any(|c| field_reassigned(c, base))
 }
 
 /// Field aliases visible to the whole function (see `collect_field_aliases`).

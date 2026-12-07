@@ -50,8 +50,8 @@ pub(crate) enum ListKind {
 impl ListKind {
     pub(crate) fn from_get(name: &str) -> Option<ListKind> {
         Some(match name {
-            "x_list_get_int" => ListKind::Int,
-            "x_list_get_double" => ListKind::F64,
+            "x_list_get_int" | "x_list_get_int_unchecked" => ListKind::Int,
+            "x_list_get_double" | "x_list_get_double_unchecked" => ListKind::F64,
             "x_list_get_str" => ListKind::Str,
             "x_list_get_ptr" => ListKind::Ptr,
             _ => return None,
@@ -60,8 +60,8 @@ impl ListKind {
 
     pub(crate) fn from_set(name: &str) -> Option<ListKind> {
         Some(match name {
-            "x_list_set_int" => ListKind::Int,
-            "x_list_set_double" => ListKind::F64,
+            "x_list_set_int" | "x_list_set_int_unchecked" => ListKind::Int,
+            "x_list_set_double" | "x_list_set_double_unchecked" => ListKind::F64,
             "x_list_set_str" => ListKind::Str,
             "x_list_set_ptr" => ListKind::Ptr,
             _ => return None,
@@ -431,8 +431,7 @@ fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
                     if ma > 0 && mb > 0 {
                         None
                     } else {
-                        let sum =
-                            Expression::Binary(BinaryOp::Add, Box::new(ba), Box::new(bb));
+                        let sum = Expression::Binary(BinaryOp::Add, Box::new(ba), Box::new(bb));
                         Some((sum, ma.max(mb)))
                     }
                 }
@@ -464,9 +463,9 @@ fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
 
 fn integer_literal(e: &Expression) -> Option<i64> {
     match e {
-        Expression::Literal(
-            Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v),
-        ) => Some(*v),
+        Expression::Literal(Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v)) => {
+            Some(*v)
+        }
         Expression::Literal(
             Literal::UnsignedInteger(v) | Literal::UnsignedLong(v) | Literal::UnsignedLongLong(v),
         ) => i64::try_from(*v).ok(),
@@ -541,9 +540,24 @@ fn range_base_vars(expr: &Expression, out: &mut Vec<String>) {
 fn is_pure_math_extern(name: &str) -> bool {
     matches!(
         name,
-        "sqrt" | "fabs" | "floor" | "ceil" | "pow" | "sin" | "cos" | "tan"
-            | "asin" | "acos" | "atan" | "atan2" | "exp" | "log" | "log2"
-            | "log10" | "round" | "trunc"
+        "sqrt"
+            | "fabs"
+            | "floor"
+            | "ceil"
+            | "pow"
+            | "sin"
+            | "cos"
+            | "tan"
+            | "asin"
+            | "acos"
+            | "atan"
+            | "atan2"
+            | "exp"
+            | "log"
+            | "log2"
+            | "log10"
+            | "round"
+            | "trunc"
     )
 }
 
@@ -567,9 +581,9 @@ fn has_foreign_call(stmt: &Statement) -> bool {
                 }
                 args.iter().any(expr_has) || expr_has(callee)
             }
-            Expression::Binary(_, a, b)
-            | Expression::Index(a, b)
-            | Expression::Assign(a, b) => expr_has(a) || expr_has(b),
+            Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+                expr_has(a) || expr_has(b)
+            }
             Expression::AssignOp(_, _, rhs) => expr_has(rhs),
             Expression::Unary(_, a)
             | Expression::Cast(_, a)
@@ -809,7 +823,15 @@ fn plan_block(
     plans: &mut Vec<Option<LoopPlan>>,
 ) {
     for stmt in &block.statements {
-        plan_stmt(stmt, writes, constructions, field_aliases, facts, next_id, plans);
+        plan_stmt(
+            stmt,
+            writes,
+            constructions,
+            field_aliases,
+            facts,
+            next_id,
+            plans,
+        );
     }
 }
 
@@ -836,7 +858,15 @@ fn plan_stmt(
                 facts,
                 next_id,
             ));
-            plan_stmt(&w.body, writes, constructions, field_aliases, facts, next_id, plans);
+            plan_stmt(
+                &w.body,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+                plans,
+            );
         }
         Statement::DoWhile(d) => {
             plans.push(make_plan(
@@ -848,7 +878,15 @@ fn plan_stmt(
                 facts,
                 next_id,
             ));
-            plan_stmt(&d.body, writes, constructions, field_aliases, facts, next_id, plans);
+            plan_stmt(
+                &d.body,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+                plans,
+            );
         }
         Statement::For(f) => {
             plans.push(make_plan(
@@ -860,37 +898,115 @@ fn plan_stmt(
                 facts,
                 next_id,
             ));
-            plan_stmt(&f.body, writes, constructions, field_aliases, facts, next_id, plans);
+            plan_stmt(
+                &f.body,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+                plans,
+            );
         }
-        Statement::Compound(b) => {
-                plan_block(b, writes, constructions, field_aliases, facts, next_id, plans)
-            }
+        Statement::Compound(b) => plan_block(
+            b,
+            writes,
+            constructions,
+            field_aliases,
+            facts,
+            next_id,
+            plans,
+        ),
         Statement::If(i) => {
-            plan_stmt(&i.then_branch, writes, constructions, field_aliases, facts, next_id, plans);
+            plan_stmt(
+                &i.then_branch,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+                plans,
+            );
             if let Some(e) = &i.else_branch {
-                plan_stmt(e, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_stmt(
+                    e,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
         }
         Statement::Switch(s) => {
             for c in &s.cases {
-                plan_stmt(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_stmt(
+                    &c.body,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
             if let Some(d) = &s.default {
-                plan_stmt(d, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_stmt(
+                    d,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
         }
         Statement::Match(m) => {
             for c in &m.cases {
-                plan_block(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_block(
+                    &c.body,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
         }
         Statement::Try(t) => {
-            plan_block(&t.body, writes, constructions, field_aliases, facts, next_id, plans);
+            plan_block(
+                &t.body,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+                plans,
+            );
             for c in &t.catch_clauses {
-                plan_block(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_block(
+                    &c.body,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
             if let Some(f) = &t.finally_block {
-                plan_block(f, writes, constructions, field_aliases, facts, next_id, plans);
+                plan_block(
+                    f,
+                    writes,
+                    constructions,
+                    field_aliases,
+                    facts,
+                    next_id,
+                    plans,
+                );
             }
         }
         _ => {}
@@ -979,11 +1095,7 @@ fn make_plan(
 ///
 /// The emitted guard is `iv >= 0 and base >= 0 and base + bound < len`, so a
 /// true guard places every access in `[base, base + bound]` inside the list.
-fn analyze_guard(
-    cond: &Expression,
-    bodies: &[&Statement],
-    receiver: &str,
-) -> Option<RangeGuard> {
+fn analyze_guard(cond: &Expression, bodies: &[&Statement], receiver: &str) -> Option<RangeGuard> {
     fn dbg(tag: &str, what: impl std::fmt::Display) {
         if std::env::var_os("X_LV_DEBUG").is_some() {
             eprintln!("lvguard {tag}: {what}");
@@ -1098,17 +1210,16 @@ fn accesses_after_increment(body: &Statement, receiver: &str, iv: &str) -> bool 
         match e {
             Expression::Call(callee, args) => {
                 if let Expression::Variable(f) = callee.as_ref() {
-                    let slot =
-                        ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
+                    let slot = ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
                     if slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
                         return true;
                     }
                 }
                 mentions(callee, receiver) || args.iter().any(|a| mentions(a, receiver))
             }
-            Expression::Binary(_, a, b)
-            | Expression::Index(a, b)
-            | Expression::Assign(a, b) => mentions(a, receiver) || mentions(b, receiver),
+            Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+                mentions(a, receiver) || mentions(b, receiver)
+            }
             Expression::AssignOp(_, _, rhs) => mentions(rhs, receiver),
             Expression::Unary(_, a)
             | Expression::Cast(_, a)
@@ -1127,14 +1238,19 @@ fn accesses_after_increment(body: &Statement, receiver: &str, iv: &str) -> bool 
     fn stmt_mentions(stmt: &Statement, receiver: &str) -> bool {
         let own = match stmt {
             Statement::Expression(e) | Statement::Return(Some(e)) => mentions(e, receiver),
-            Statement::Variable(v) => v.initializer.as_ref().is_some_and(|i| mentions(i, receiver)),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| mentions(i, receiver)),
             Statement::If(i) => mentions(&i.condition, receiver),
             Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => return false,
             Statement::Switch(s) => mentions(&s.expression, receiver),
             Statement::Match(m) => mentions(&m.scrutinee, receiver),
             _ => false,
         };
-        own || children(stmt).into_iter().any(|c| stmt_mentions(c, receiver))
+        own || children(stmt)
+            .into_iter()
+            .any(|c| stmt_mentions(c, receiver))
     }
     let stmts: Vec<&Statement> = match body {
         Statement::Compound(b) => b.statements.iter().collect(),
@@ -1215,9 +1331,7 @@ fn is_increment_stmt(stmt: &Statement, iv: &str) -> bool {
 fn is_literal_one(expr: &Expression) -> bool {
     matches!(
         expr,
-        Expression::Literal(
-            Literal::Integer(1) | Literal::Long(1) | Literal::LongLong(1)
-        )
+        Expression::Literal(Literal::Integer(1) | Literal::Long(1) | Literal::LongLong(1))
     )
 }
 
@@ -1329,7 +1443,11 @@ fn count_writes_init(init: &Initializer, name: &str, count: &mut usize) {
 
 /// Replace single-assignment loop-local aliases with their definitions, so
 /// `t30` (bound to `i * 3` earlier in the body) indexes like `i * 3`.
-fn subst_aliases(expr: &Expression, aliases: &HashMap<String, Expression>, depth: u32) -> Expression {
+fn subst_aliases(
+    expr: &Expression,
+    aliases: &HashMap<String, Expression>,
+    depth: u32,
+) -> Expression {
     if depth > 8 {
         return expr.clone();
     }
@@ -1338,9 +1456,9 @@ fn subst_aliases(expr: &Expression, aliases: &HashMap<String, Expression>, depth
             Some(def) => subst_aliases(def, aliases, depth + 1),
             None => expr.clone(),
         },
-        Expression::Parenthesized(a) => Expression::Parenthesized(Box::new(subst_aliases(
-            a, aliases, depth,
-        ))),
+        Expression::Parenthesized(a) => {
+            Expression::Parenthesized(Box::new(subst_aliases(a, aliases, depth)))
+        }
         Expression::Cast(t, a) => {
             Expression::Cast(t.clone(), Box::new(subst_aliases(a, aliases, depth)))
         }
@@ -1370,7 +1488,9 @@ fn collect_loop_aliases(
 ) -> HashMap<String, Expression> {
     fn stmt_mentions_receiver(stmt: &Statement, receiver: &str) -> bool {
         let own = match stmt {
-            Statement::Expression(e) | Statement::Return(Some(e)) => expr_mentions_receiver(e, receiver),
+            Statement::Expression(e) | Statement::Return(Some(e)) => {
+                expr_mentions_receiver(e, receiver)
+            }
             Statement::Variable(v) => v
                 .initializer
                 .as_ref()
@@ -1385,8 +1505,7 @@ fn collect_loop_aliases(
         match e {
             Expression::Call(callee, args) => {
                 if let Expression::Variable(f) = callee.as_ref() {
-                    let slot =
-                        ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
+                    let slot = ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
                     if slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
                         return true;
                     }
@@ -1394,9 +1513,7 @@ fn collect_loop_aliases(
                 expr_mentions_receiver(callee, receiver)
                     || args.iter().any(|a| expr_mentions_receiver(a, receiver))
             }
-            Expression::Binary(_, a, b)
-            | Expression::Index(a, b)
-            | Expression::Assign(a, b) => {
+            Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
                 expr_mentions_receiver(a, receiver) || expr_mentions_receiver(b, receiver)
             }
             Expression::AssignOp(_, _, rhs) => expr_mentions_receiver(rhs, receiver),
@@ -1412,9 +1529,7 @@ fn collect_loop_aliases(
                     || expr_mentions_receiver(b, receiver)
                     || expr_mentions_receiver(c, receiver)
             }
-            Expression::Comma(items) => items
-                .iter()
-                .any(|i| expr_mentions_receiver(i, receiver)),
+            Expression::Comma(items) => items.iter().any(|i| expr_mentions_receiver(i, receiver)),
             _ => false,
         }
     }
@@ -1469,12 +1584,13 @@ fn scan_guarded_accesses(
         Statement::Expression(e) | Statement::Return(Some(e)) => {
             scan_guarded_expr(e, receiver, iv, aliases, bases, found)
         }
-        Statement::Variable(v) => v
-            .initializer
-            .as_ref()
-            .map_or(true, |i| scan_guarded_expr(i, receiver, iv, aliases, bases, found)),
+        Statement::Variable(v) => v.initializer.as_ref().map_or(true, |i| {
+            scan_guarded_expr(i, receiver, iv, aliases, bases, found)
+        }),
         Statement::If(i) => scan_guarded_expr(&i.condition, receiver, iv, aliases, bases, found),
-        Statement::Switch(s) => scan_guarded_expr(&s.expression, receiver, iv, aliases, bases, found),
+        Statement::Switch(s) => {
+            scan_guarded_expr(&s.expression, receiver, iv, aliases, bases, found)
+        }
         Statement::Match(m) => scan_guarded_expr(&m.scrutinee, receiver, iv, aliases, bases, found),
         // Nested loops are emitted with their own plan; skip their bodies
         // entirely (children() would descend into them).
@@ -1500,7 +1616,11 @@ fn scan_guarded_expr(
             if let Expression::Variable(func) = callee.as_ref() {
                 let is_slot =
                     ListKind::from_get(func).is_some() || ListKind::from_set(func).is_some();
-                if is_slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
+                if is_slot
+                    && !func.ends_with("_unchecked")
+                    && args.len() >= 2
+                    && receiver_matches(&args[0], receiver)
+                {
                     let index_expr = subst_aliases(&args[1], aliases, 0);
                     let Some((base_side, m)) = index_base_offset(&index_expr, iv) else {
                         lv_dbg("access-not-iv-add", format!("{} iv={}", args[1], iv));
@@ -1511,10 +1631,7 @@ fn scan_guarded_expr(
                         return false;
                     }
                     if !bases.iter().any(|b| b.expr == base_side && b.m == m) {
-                        bases.push(BaseRange {
-                            expr: base_side,
-                            m,
-                        });
+                        bases.push(BaseRange { expr: base_side, m });
                     }
                     *found = true;
                 }
@@ -1538,7 +1655,9 @@ fn scan_guarded_expr(
         | Expression::AddressOf(a)
         | Expression::Dereference(a)
         | Expression::Member(a, _)
-        | Expression::PointerMember(a, _) => scan_guarded_expr(a, receiver, iv, aliases, bases, found),
+        | Expression::PointerMember(a, _) => {
+            scan_guarded_expr(a, receiver, iv, aliases, bases, found)
+        }
         Expression::Ternary(a, b, c) => {
             scan_guarded_expr(a, receiver, iv, aliases, bases, found)
                 && scan_guarded_expr(b, receiver, iv, aliases, bases, found)
@@ -2191,11 +2310,7 @@ mod tests {
         assert_eq!(m, 1);
         assert_eq!(b, var("base"));
         // xs[(base + i) - 1] -> (base - 1, m=1)
-        let (b, m) = index_base_offset(
-            &sub(add(var("base"), var("i")), int(1)),
-            "i",
-        )
-        .unwrap();
+        let (b, m) = index_base_offset(&sub(add(var("base"), var("i")), int(1)), "i").unwrap();
         assert_eq!(m, 1);
         assert_eq!(b, sub(var("base"), int(1)));
         // xs[k + i * 3] -> (k, m=3)
@@ -2410,6 +2525,4 @@ fn field_is_reassigned(bodies: &[&Statement], base: &str) -> bool {
 /// (`t<N>`, `arg<N>`, or `arg<N>.<field>`).
 pub(crate) fn receiver_matches(expr: &Expression, receiver: &str) -> bool {
     candidate_receiver(expr).is_some_and(|r| r == receiver)
-
 }
-

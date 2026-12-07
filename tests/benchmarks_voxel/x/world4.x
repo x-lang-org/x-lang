@@ -12,6 +12,7 @@
 // read the global SoA state, so their hot loops are plain element arithmetic.
 import xlib.hash
 import xlib.bench
+import std.array
 import xlib.vecmath
 
 const PILES = 144
@@ -59,9 +60,18 @@ class WorldState {
 
 function find(parent: [integer], x0: integer) -> integer {
     let mut x = x0
-    while parent[x] != x {
-        parent[x] = parent[parent[x]]
-        x = parent[x]
+    while true {
+        let mut px = 0
+        unsafe { px = x_list_get_int_unchecked(parent, x) }
+        if px == x {
+            return x
+        }
+        let mut ppx = 0
+        unsafe {
+            ppx = x_list_get_int_unchecked(parent, px)
+            x_list_set_int_unchecked(parent, x, ppx)
+        }
+        x = ppx
     }
     x
 }
@@ -84,30 +94,63 @@ function solve_colour_chunk(begin: integer, end: integer, data: *()) -> unit {
     let colour = w.colour
     let mut c = begin
     while c < end {
-        if colour[c] == col {
-            let a = contact_a[c]
-            let b = contact_b[c]
-            if awake[a] == 1 or awake[b] == 1 {
-                let nx = contact_n[c * 3]
-                let ny = contact_n[c * 3 + 1]
-                let nz = contact_n[c * 3 + 2]
-                let relx = vel[b * 3] - vel[a * 3]
-                let rely = vel[b * 3 + 1] - vel[a * 3 + 1]
-                let relz = vel[b * 3 + 2] - vel[a * 3 + 2]
+        let mut cc = 0
+        unsafe { cc = x_list_get_int_unchecked(colour, c) }
+        if cc == col {
+            let mut a = 0
+            let mut b = 0
+            let mut aw_a = 0
+            let mut aw_b = 0
+            unsafe {
+                a = x_list_get_int_unchecked(contact_a, c)
+                b = x_list_get_int_unchecked(contact_b, c)
+                aw_a = x_list_get_int_unchecked(awake, a)
+                aw_b = x_list_get_int_unchecked(awake, b)
+            }
+            if aw_a == 1 or aw_b == 1 {
+                let mut nx = 0.0
+                let mut ny = 0.0
+                let mut nz = 0.0
+                let mut vax = 0.0
+                let mut vay = 0.0
+                let mut vaz = 0.0
+                let mut vbx = 0.0
+                let mut vby = 0.0
+                let mut vbz = 0.0
+                unsafe {
+                    nx = x_list_get_double_unchecked(contact_n, c * 3)
+                    ny = x_list_get_double_unchecked(contact_n, c * 3 + 1)
+                    nz = x_list_get_double_unchecked(contact_n, c * 3 + 2)
+                    vax = x_list_get_double_unchecked(vel, a * 3)
+                    vay = x_list_get_double_unchecked(vel, a * 3 + 1)
+                    vaz = x_list_get_double_unchecked(vel, a * 3 + 2)
+                    vbx = x_list_get_double_unchecked(vel, b * 3)
+                    vby = x_list_get_double_unchecked(vel, b * 3 + 1)
+                    vbz = x_list_get_double_unchecked(vel, b * 3 + 2)
+                }
+                let relx = vbx - vax
+                let rely = vby - vay
+                let relz = vbz - vaz
                 let vn = relx * nx + rely * ny + relz * nz
                 if vn < 0.0 {
-                    let j = 0.0 - vn / (inv_mass[a] + inv_mass[b])
+                    let mut ma = 0.0
+                    let mut mb = 0.0
+                    unsafe {
+                        ma = x_list_get_double_unchecked(inv_mass, a)
+                        mb = x_list_get_double_unchecked(inv_mass, b)
+                    }
+                    let j = 0.0 - vn / (ma + mb)
                     let impx = nx * j
                     let impy = ny * j
                     let impz = nz * j
-                    let ma = inv_mass[a]
-                    let mb = inv_mass[b]
-                    vel[a * 3] = vel[a * 3] - impx * ma
-                    vel[a * 3 + 1] = vel[a * 3 + 1] - impy * ma
-                    vel[a * 3 + 2] = vel[a * 3 + 2] - impz * ma
-                    vel[b * 3] = vel[b * 3] + impx * mb
-                    vel[b * 3 + 1] = vel[b * 3 + 1] + impy * mb
-                    vel[b * 3 + 2] = vel[b * 3 + 2] + impz * mb
+                    unsafe {
+                        x_list_set_double_unchecked(vel, a * 3, vax - impx * ma)
+                        x_list_set_double_unchecked(vel, a * 3 + 1, vay - impy * ma)
+                        x_list_set_double_unchecked(vel, a * 3 + 2, vaz - impz * ma)
+                        x_list_set_double_unchecked(vel, b * 3, vbx + impx * mb)
+                        x_list_set_double_unchecked(vel, b * 3 + 1, vby + impy * mb)
+                        x_list_set_double_unchecked(vel, b * 3 + 2, vbz + impz * mb)
+                    }
                 }
             }
         }
@@ -215,11 +258,13 @@ function run(state: WorldState) -> integer {
                 let a = p * PILE_BODIES + k
                 let b = a + 1
                 if ncontacts < MAX_CONTACTS {
-                    contact_a[ncontacts] = a
-                    contact_b[ncontacts] = b
-                    contact_n[ncontacts * 3] = 0.0
-                    contact_n[ncontacts * 3 + 1] = 1.0
-                    contact_n[ncontacts * 3 + 2] = 0.0
+                    unsafe {
+                        x_list_set_int_unchecked(contact_a, ncontacts, a)
+                        x_list_set_int_unchecked(contact_b, ncontacts, b)
+                        x_list_set_double_unchecked(contact_n, ncontacts * 3, 0.0)
+                        x_list_set_double_unchecked(contact_n, ncontacts * 3 + 1, 1.0)
+                        x_list_set_double_unchecked(contact_n, ncontacts * 3 + 2, 0.0)
+                    }
                     ncontacts = ncontacts + 1
                 }
                 k = k + 1
@@ -253,22 +298,32 @@ function run(state: WorldState) -> integer {
         }
         c = 0
         while c < ncontacts {
-            let a = contact_a[c]
-            let b = contact_b[c]
-            let mut used = 0
-            if body_colour[a] >= 0 {
-                used = used | (1 << body_colour[a])
+            let mut a = 0
+            let mut b = 0
+            let mut ca = 0
+            let mut cb = 0
+            unsafe {
+                a = x_list_get_int_unchecked(contact_a, c)
+                b = x_list_get_int_unchecked(contact_b, c)
+                ca = x_list_get_int_unchecked(body_colour, a)
+                cb = x_list_get_int_unchecked(body_colour, b)
             }
-            if body_colour[b] >= 0 {
-                used = used | (1 << body_colour[b])
+            let mut used = 0
+            if ca >= 0 {
+                used = used | (1 << ca)
+            }
+            if cb >= 0 {
+                used = used | (1 << cb)
             }
             let mut col = 0
             while (used & (1 << col)) != 0 {
                 col = col + 1
             }
-            body_colour[a] = col
-            body_colour[b] = col
-            colour[c] = col
+            unsafe {
+                x_list_set_int_unchecked(body_colour, a, col)
+                x_list_set_int_unchecked(body_colour, b, col)
+                x_list_set_int_unchecked(colour, c, col)
+            }
             c = c + 1
         }
         // Parallel colour solve: one colour at a time, each split across the

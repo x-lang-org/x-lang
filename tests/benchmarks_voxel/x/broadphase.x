@@ -11,6 +11,7 @@
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
+import std.array
 
 const BOXES = 4096
 const FRAMES = 16
@@ -185,8 +186,11 @@ function run(state: BroadState) -> integer {
         i = BOXES - 1
         while i >= 0 {
             let c = cell_index(centre[i * 3], centre[i * 3 + 1], centre[i * 3 + 2])
-            next[i] = bucket[c]
-            bucket[c] = i
+            // c is clamped to [0, GRID^3) by cell_index; i is a box index.
+            unsafe {
+                x_list_set_int_unchecked(next, i, x_list_get_int_unchecked(bucket, c))
+                x_list_set_int_unchecked(bucket, c, i)
+            }
             i = i - 1
         }
         // Query each proxy against its cell and the 27 neighbours.
@@ -213,15 +217,32 @@ function run(state: BroadState) -> integer {
                         let nz2 = gz + dz
                         if nx2 >= 0 and ny2 >= 0 and nz2 >= 0 and nx2 < GRID and ny2 < GRID and nz2 < GRID {
                             let nc = (nz2 * GRID + ny2) * GRID + nx2
-                            let mut j = bucket[nc]
+                            // The grid cells are clamped and every chain entry
+                            // is a box index, so the probes need no bounds test.
+                            let mut j = 0
+                            unsafe { j = x_list_get_int_unchecked(bucket, nc) }
                             while j >= 0 {
                                 if j > i {
-                                    if ix <= max_x[j] and iX >= min_x[j] and iy <= max_y[j] and iY >= min_y[j] and iz <= max_z[j] and iZ >= min_z[j] {
+                                    let mut jx0 = 0.0
+                                    let mut jx1 = 0.0
+                                    let mut jy0 = 0.0
+                                    let mut jy1 = 0.0
+                                    let mut jz0 = 0.0
+                                    let mut jz1 = 0.0
+                                    unsafe {
+                                        jx0 = x_list_get_double_unchecked(min_x, j)
+                                        jx1 = x_list_get_double_unchecked(max_x, j)
+                                        jy0 = x_list_get_double_unchecked(min_y, j)
+                                        jy1 = x_list_get_double_unchecked(max_y, j)
+                                        jz0 = x_list_get_double_unchecked(min_z, j)
+                                        jz1 = x_list_get_double_unchecked(max_z, j)
+                                    }
+                                    if ix <= jx1 and iX >= jx0 and iy <= jy1 and iY >= jy0 and iz <= jz1 and iZ >= jz0 {
                                         pairs = pairs + 1
                                         h = hash_add(h, (i << 32) | j)
                                     }
                                 }
-                                j = next[j]
+                                unsafe { j = x_list_get_int_unchecked(next, j) }
                             }
                         }
                         dx = dx + 1

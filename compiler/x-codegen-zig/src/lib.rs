@@ -1013,6 +1013,28 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
 // the index needs no per-element bounds test and the load/store is direct.
 // When it does not, the access falls back to the checked helper above, so the
 // generated code keeps the exact out-of-range semantics in every case.
+// Unchecked slot accessors for the explicit unsafe functions: the caller
+// (an `unsafe` block) guarantees the index is a writable slot.
+fn __x_lv_get_intd_uc(d: *anyopaque, i: i64) i64 {
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)];
+}
+
+fn __x_lv_set_intd_uc(d: *anyopaque, i: i64, x: anytype) void {
+    const s: [*]i64 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_int_arg(x);
+}
+
+fn __x_lv_get_doubled_uc(d: *anyopaque, i: i64) f64 {
+    const s: [*]f64 = @ptrCast(@alignCast(d));
+    return s[@intCast(i)];
+}
+
+fn __x_lv_set_doubled_uc(d: *anyopaque, i: i64, x: anytype) void {
+    const s: [*]f64 = @ptrCast(@alignCast(d));
+    s[@intCast(i)] = __x_f64_arg(x);
+}
+
 fn __x_lv_get_intd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) i64 {
     if (ok) {
         const s: [*]i64 = @ptrCast(@alignCast(d));
@@ -1223,7 +1245,12 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
             // check, raw 8-byte slot) and fall back to the C helper on any
             // representation mismatch. Inside a loop whose list was proven
             // invariant they go through the hoisted slot accessors instead.
-            "x_list_get_int" | "x_list_get_double" | "x_list_get_str" | "x_list_get_ptr"
+            "x_list_get_int"
+            | "x_list_get_double"
+            | "x_list_get_str"
+            | "x_list_get_ptr"
+            | "x_list_get_int_unchecked"
+            | "x_list_get_double_unchecked"
                 if args.len() == 2 =>
             {
                 if let Some(planned) = self.planned_list_call(name, args) {
@@ -1233,19 +1260,26 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
                     "x_list_get_int" => "__x_list_get_int",
                     "x_list_get_double" => "__x_list_get_double",
                     "x_list_get_str" => "__x_list_get_str",
-                    _ => "__x_list_get_ptr",
+                    "x_list_get_ptr" => "__x_list_get_ptr",
+                    // Not in a proven loop: call the runtime directly.
+                    _ => name,
                 };
                 format!("{}({}, {})", inner, args[0], args[1])
             }
-            "x_list_set_int" | "x_list_set_double" | "x_list_set_str" | "x_list_set_ptr"
+            "x_list_set_int"
+            | "x_list_set_double"
+            | "x_list_set_str"
+            | "x_list_set_ptr"
+            | "x_list_set_int_unchecked"
+            | "x_list_set_double_unchecked"
                 if args.len() == 3 =>
             {
                 if let Some(planned) = self.planned_list_call(name, args) {
                     return planned;
                 }
                 let inner = match name {
-                    "x_list_set_int" => "__x_list_set_int",
-                    "x_list_set_double" => "__x_list_set_double",
+                    "x_list_set_int" | "x_list_set_int_unchecked" => "__x_list_set_int",
+                    "x_list_set_double" | "x_list_set_double_unchecked" => "__x_list_set_double",
                     "x_list_set_str" => "__x_list_set_str",
                     _ => "__x_list_set_ptr",
                 };
@@ -2282,7 +2316,15 @@ impl ZigBackend {
             let handle = render_receiver(&v.receiver, &zig_var_name);
             let key = plan.key(&v.receiver);
             self.line(&format!("const {key}_d = __x_list_data({handle});"))?;
-            self.line(&format!("const {key}_l = x_list_len({handle});"))?;
+            // The pinned length is only needed by checked or guarded access;
+            // a loop whose uses are all explicit unchecked accesses must not
+            // declare it (Zig rejects unused constants).
+            let needs_len = bodies
+                .iter()
+                .any(|b| self.stmt_has_checked_slot(b, &v.receiver));
+            if needs_len {
+                self.line(&format!("const {key}_l = x_list_len({handle});"))?;
+            }
         }
         // One loop-invariant range proof per loop: every guarded list's
         // condition is combined into a single boolean so the optimiser
@@ -2419,6 +2461,93 @@ impl ZigBackend {
         }
     }
 
+    /// True when the statement directly contains a *checked* (non-`unsafe`)
+    /// slot-helper call for `lir_name`; unchecked accesses never consult the
+    /// pinned length.
+    fn stmt_has_checked_slot(&self, stmt: &x_lir::Statement, lir_name: &str) -> bool {
+        use x_lir::{Expression, Statement};
+        fn expr_uses(expr: &Expression, lir_name: &str) -> bool {
+            match expr {
+                Expression::Call(callee, args) => {
+                    if let Expression::Variable(func) = callee.as_ref() {
+                        let is_slot = (crate::list_view::ListKind::from_get(func).is_some()
+                            || crate::list_view::ListKind::from_set(func).is_some())
+                            && !func.ends_with("_unchecked");
+                        if is_slot
+                            && args
+                                .first()
+                                .is_some_and(|a| crate::list_view::receiver_matches(a, lir_name))
+                        {
+                            return true;
+                        }
+                    }
+                    args.iter().any(|a| expr_uses(a, lir_name))
+                }
+                Expression::Binary(_, a, b)
+                | Expression::Index(a, b)
+                | Expression::Assign(a, b) => expr_uses(a, lir_name) || expr_uses(b, lir_name),
+                Expression::AssignOp(_, _, rhs) => expr_uses(rhs, lir_name),
+                Expression::Unary(_, a)
+                | Expression::Cast(_, a)
+                | Expression::Parenthesized(a)
+                | Expression::AddressOf(a)
+                | Expression::Dereference(a)
+                | Expression::Member(a, _)
+                | Expression::PointerMember(a, _) => expr_uses(a, lir_name),
+                Expression::Ternary(a, b, c) => {
+                    expr_uses(a, lir_name) || expr_uses(b, lir_name) || expr_uses(c, lir_name)
+                }
+                Expression::Comma(items) => items.iter().any(|i| expr_uses(i, lir_name)),
+                _ => false,
+            }
+        }
+        match stmt {
+            Statement::Expression(e) => expr_uses(e, lir_name),
+            Statement::Return(Some(e)) => expr_uses(e, lir_name),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| expr_uses(i, lir_name)),
+            Statement::Compound(b) => b
+                .statements
+                .iter()
+                .any(|s| self.stmt_has_checked_slot(s, lir_name)),
+            Statement::If(i) => {
+                expr_uses(&i.condition, lir_name)
+                    || self.stmt_has_checked_slot(&i.then_branch, lir_name)
+                    || i.else_branch
+                        .as_ref()
+                        .map(|e| self.stmt_has_checked_slot(e, lir_name))
+                        .unwrap_or(false)
+            }
+            Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => false,
+            Statement::Switch(s) => {
+                expr_uses(&s.expression, lir_name)
+                    || s.cases
+                        .iter()
+                        .any(|c| self.stmt_has_checked_slot(&c.body, lir_name))
+            }
+            Statement::Match(m) => {
+                expr_uses(&m.scrutinee, lir_name)
+                    || m.cases
+                        .iter()
+                        .flat_map(|c| c.body.statements.iter())
+                        .any(|s| self.stmt_has_checked_slot(s, lir_name))
+            }
+            Statement::Try(t) => t
+                .body
+                .statements
+                .iter()
+                .chain(
+                    t.catch_clauses
+                        .iter()
+                        .flat_map(|c| c.body.statements.iter()),
+                )
+                .any(|s| self.stmt_has_checked_slot(s, lir_name)),
+            _ => false,
+        }
+    }
+
     /// Rewrite a slot-helper call to the hoisted form when the receiver is a
     /// proven list of the active loop plan.
     fn planned_list_call(&mut self, name: &str, args: &[String]) -> Option<String> {
@@ -2435,6 +2564,21 @@ impl ZigBackend {
         }
         let key = plan.key(&planned.receiver);
         let suffix = kind.zig_suffix();
+        if name.ends_with("_unchecked") {
+            if ListKind::from_get(name).is_some() {
+                if args.len() != 2 {
+                    return None;
+                }
+                return Some(format!("__x_lv_get_{suffix}d_uc({key}_d, {})", args[1]));
+            }
+            if args.len() != 3 {
+                return None;
+            }
+            return Some(format!(
+                "__x_lv_set_{suffix}d_uc({key}_d, {}, {})",
+                args[1], args[2]
+            ));
+        }
         if ListKind::from_get(name).is_some() {
             if args.len() != 2 {
                 return None;

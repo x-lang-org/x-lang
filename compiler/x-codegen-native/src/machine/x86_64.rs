@@ -2899,6 +2899,7 @@ impl MachineCodeGen {
             return Ok(false);
         }
 
+        let unchecked = name.ends_with("_unchecked");
         let get_kind = match name {
             "x_list_get_int" => Some(XK_INT),
             "x_list_get_double" => Some(XK_FLOAT),
@@ -2961,13 +2962,15 @@ impl MachineCodeGen {
                 emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
                 self.emit_jcc(Condition::NE, &slow);
             }
-            emit!(
-                self,
-                mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
-            );
-            emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
-            // 无符号比较同时覆盖负索引与越界。
-            self.emit_jcc(Condition::AE, &slow);
+            if !unchecked {
+                emit!(
+                    self,
+                    mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
+                );
+                emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
+                // 无符号比较同时覆盖负索引与越界。
+                self.emit_jcc(Condition::AE, &slow);
+            }
             emit!(
                 self,
                 mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_LIST_DATA)
@@ -3053,13 +3056,15 @@ impl MachineCodeGen {
                 emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
                 self.emit_jcc(Condition::NE, &slow);
             }
-            emit!(
-                self,
-                mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
-            );
-            emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
-            // 越界写入在运行时是静默 no-op，直接跳过（含负索引）。
-            self.emit_jcc(Condition::AE, &done);
+            if !unchecked {
+                emit!(
+                    self,
+                    mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
+                );
+                emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
+                // 越界写入在运行时是静默 no-op，直接跳过（含负索引）。
+                self.emit_jcc(Condition::AE, &done);
+            }
             emit!(
                 self,
                 mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_LIST_DATA)
@@ -3193,21 +3198,16 @@ impl MachineCodeGen {
             } else {
                 ArgClass::Int
             };
-            self.emit_named_call_classified(
-                name,
-                &[ArgClass::Int, value_class],
-                false,
-                |s, i| {
-                    if i == 0 {
-                        emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R11));
-                    } else if kind == XK_FLOAT {
-                        emit!(s, movq_gpr_xmm(X86Register::Rax, 0));
-                    } else {
-                        emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R9));
-                    }
-                    Ok(())
-                },
-            )?;
+            self.emit_named_call_classified(name, &[ArgClass::Int, value_class], false, |s, i| {
+                if i == 0 {
+                    emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R11));
+                } else if kind == XK_FLOAT {
+                    emit!(s, movq_gpr_xmm(X86Register::Rax, 0));
+                } else {
+                    emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R9));
+                }
+                Ok(())
+            })?;
             self.define_label(&done);
             return Ok(true);
         }

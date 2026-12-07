@@ -45,8 +45,14 @@ function run(state: ColourState) -> integer {
         // bounds test.
         let end = inc_start[b + 1]
         while e < end {
-            let nb = inc[e]
-            let c = colour[nb]
+            // e and nb are body slots by construction; explicit unchecked
+            // access removes two bounds tests from the hot scan.
+            let mut nb = 0
+            let mut c = 0
+            unsafe {
+                nb = x_list_get_int_unchecked(inc, e)
+                c = x_list_get_int_unchecked(colour, nb)
+            }
             if c != 0 - 1 {
                 if c < 32 {
                     used = used | (1 << c)

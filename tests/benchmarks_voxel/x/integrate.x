@@ -75,46 +75,82 @@ function run(state: IntegrateState) -> integer {
     while step < STEPS {
         i = 0
         while i < BODIES {
-            // Indices are written as `i * stride + k` directly: the access is
-            // affine in the loop variable, so the guard drops the bounds tests.
-            let vx = vel[i * 3] + 0.0
-            let vy = vel[i * 3 + 1] + (0.0 - 9.8 * 0.01)
-            let vz = vel[i * 3 + 2] + 0.0
-            vel[i * 3] = vx
-            vel[i * 3 + 1] = vy
-            vel[i * 3 + 2] = vz
-            pos[i * 3] = pos[i * 3] + vx * 0.01
-            pos[i * 3 + 1] = pos[i * 3 + 1] + vy * 0.01
-            pos[i * 3 + 2] = pos[i * 3 + 2] + vz * 0.01
-
-            let w = angvel[i * 3]
-            let w2 = angvel[i * 3 + 1]
-            let w3 = angvel[i * 3 + 2]
-            let dx = 0.5 * w * 0.01
-            let dy = 0.5 * w2 * 0.01
-            let dz = 0.5 * w3 * 0.01
+            // Explicit unchecked slot access: i < BODIES means every
+            // i*3/4+k slot is inside its list, so the bounds tests are
+            // redundant in this hot loop.
+            let b3 = i * 3
+            let b4 = i * 4
+            let mut v0 = 0.0
+            let mut v1 = 0.0
+            let mut v2 = 0.0
+            let mut w0 = 0.0
+            let mut w1 = 0.0
+            let mut w2 = 0.0
+            let mut qx = 0.0
+            let mut qy = 0.0
+            let mut qz = 0.0
+            let mut qw = 0.0
+            let mut p0 = 0.0
+            let mut p1 = 0.0
+            let mut p2 = 0.0
+            unsafe {
+                v0 = x_list_get_double_unchecked(vel, b3)
+                v1 = x_list_get_double_unchecked(vel, b3 + 1)
+                v2 = x_list_get_double_unchecked(vel, b3 + 2)
+                w0 = x_list_get_double_unchecked(angvel, b3)
+                w1 = x_list_get_double_unchecked(angvel, b3 + 1)
+                w2 = x_list_get_double_unchecked(angvel, b3 + 2)
+                qx = x_list_get_double_unchecked(rot, b4)
+                qy = x_list_get_double_unchecked(rot, b4 + 1)
+                qz = x_list_get_double_unchecked(rot, b4 + 2)
+                qw = x_list_get_double_unchecked(rot, b4 + 3)
+                p0 = x_list_get_double_unchecked(pos, b3)
+                p1 = x_list_get_double_unchecked(pos, b3 + 1)
+                p2 = x_list_get_double_unchecked(pos, b3 + 2)
+            }
+            let nvx = v0 + 0.0
+            let nvy = v1 + (0.0 - 9.8 * 0.01)
+            let nvz = v2 + 0.0
+            let np0 = p0 + nvx * 0.01
+            let np1 = p1 + nvy * 0.01
+            let np2 = p2 + nvz * 0.01
+            let dx = 0.5 * w0 * 0.01
+            let dy = 0.5 * w1 * 0.01
+            let dz = 0.5 * w2 * 0.01
             let dw = 1.0
-            let rx = rot[i * 4]
-            let ry = rot[i * 4 + 1]
-            let rz = rot[i * 4 + 2]
-            let rw = rot[i * 4 + 3]
             // quat_mul(dq, rot), the same association order as the C reference.
-            let nx = dw * rx + dx * rw + dy * rz - dz * ry
-            let ny = dw * ry - dx * rz + dy * rw + dz * rx
-            let nz = dw * rz + dx * ry - dy * rx + dz * rw
-            let nw = dw * rw - dx * rx - dy * ry - dz * rz
+            let nx = dw * qx + dx * qw + dy * qz - dz * qy
+            let ny = dw * qy - dx * qz + dy * qw + dz * qx
+            let nz = dw * qz + dx * qy - dy * qx + dz * qw
+            let nw = dw * qw - dx * qx - dy * qy - dz * qz
             let l = sqrt(nx * nx + ny * ny + nz * nz + nw * nw)
             if l < 1e-9 {
-                rot[i * 4] = 0.0
-                rot[i * 4 + 1] = 0.0
-                rot[i * 4 + 2] = 0.0
-                rot[i * 4 + 3] = 1.0
+                unsafe {
+                    x_list_set_double_unchecked(vel, b3, nvx)
+                    x_list_set_double_unchecked(vel, b3 + 1, nvy)
+                    x_list_set_double_unchecked(vel, b3 + 2, nvz)
+                    x_list_set_double_unchecked(pos, b3, np0)
+                    x_list_set_double_unchecked(pos, b3 + 1, np1)
+                    x_list_set_double_unchecked(pos, b3 + 2, np2)
+                    x_list_set_double_unchecked(rot, b4, 0.0)
+                    x_list_set_double_unchecked(rot, b4 + 1, 0.0)
+                    x_list_set_double_unchecked(rot, b4 + 2, 0.0)
+                    x_list_set_double_unchecked(rot, b4 + 3, 1.0)
+                }
             } else {
                 let inv = 1.0 / l
-                rot[i * 4] = nx * inv
-                rot[i * 4 + 1] = ny * inv
-                rot[i * 4 + 2] = nz * inv
-                rot[i * 4 + 3] = nw * inv
+                unsafe {
+                    x_list_set_double_unchecked(vel, b3, nvx)
+                    x_list_set_double_unchecked(vel, b3 + 1, nvy)
+                    x_list_set_double_unchecked(vel, b3 + 2, nvz)
+                    x_list_set_double_unchecked(pos, b3, np0)
+                    x_list_set_double_unchecked(pos, b3 + 1, np1)
+                    x_list_set_double_unchecked(pos, b3 + 2, np2)
+                    x_list_set_double_unchecked(rot, b4, nx * inv)
+                    x_list_set_double_unchecked(rot, b4 + 1, ny * inv)
+                    x_list_set_double_unchecked(rot, b4 + 2, nz * inv)
+                    x_list_set_double_unchecked(rot, b4 + 3, nw * inv)
+                }
             }
             i = i + 1
         }
@@ -123,7 +159,15 @@ function run(state: IntegrateState) -> integer {
         while i < BODIES {
             // Group the three components first, then accumulate — the same
             // association order as the C reference.
-            let one = pos[i * 3] + pos[i * 3 + 1] + pos[i * 3 + 2]
+            let mut q0 = 0.0
+            let mut q1 = 0.0
+            let mut q2 = 0.0
+            unsafe {
+                q0 = x_list_get_double_unchecked(pos, i * 3)
+                q1 = x_list_get_double_unchecked(pos, i * 3 + 1)
+                q2 = x_list_get_double_unchecked(pos, i * 3 + 2)
+            }
+            let one = q0 + q1 + q2
             psum = psum + one
             i = i + 1
         }

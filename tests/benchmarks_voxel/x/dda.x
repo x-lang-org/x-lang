@@ -5,6 +5,7 @@
 // direction normalisation uses sqrt, which is exact in IEEE-754 arithmetic.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const N = 128
 const RAYS = 100000
@@ -17,24 +18,32 @@ class DdaState {
     }
 }
 
-function solid(words: [integer], x: integer, y: integer, z: integer) -> boolean {
-    let i = (x * N + y) * N + z
-    let w = words[i >> 6]
-    ((w >> (i & 63)) & 1) == 1
-}
-
 function run(state: DdaState) -> integer {
     let words = state.words
-    let rng = Rng(0x1234)
-    let mutable h = 0
-    let mutable r = 0
+    // The splitmix64 stream is a plain integer counter; keeping it in a local
+    // avoids a class method call and field access per sample.
+    let mut rngstate = 0x1234
+    let mut h = 0
+    let mut r = 0
     while r < RAYS {
-        let ox = rng.unit() * (N as float)
-        let oy = rng.unit() * (N as float)
-        let oz = rng.unit() * (N as float)
-        let mutable dx = rng.unit() * 2.0 - 1.0
-        let mutable dy = rng.unit() * 2.0 - 1.0
-        let mutable dz = rng.unit() * 2.0 - 1.0
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        let mutable u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let ox = u * (N as float)
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let oy = u * (N as float)
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let oz = u * (N as float)
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let mutable dx = u * 2.0 - 1.0
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let mutable dy = u * 2.0 - 1.0
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        u = (mix64(rngstate) >> 40) as float * (1.0 / 16777216.0)
+        let mutable dz = u * 2.0 - 1.0
         let mutable len = sqrt(dx * dx + dy * dy + dz * dz)
         if len < 1e-3 {
             dx = 1.0
@@ -74,8 +83,11 @@ function run(state: DdaState) -> integer {
         let mutable steps = 0
         let mutable done = false
         while not done {
-            if solid(words, ix, iy, iz) {
-                let cell = (ix * N + iy) * N + iz
+            // Inline solid test: the DDA only probes in-range cells.
+            let cell = (ix * N + iy) * N + iz
+            let mut w = 0
+            unsafe { w = x_list_get_int_unchecked(words, cell >> 6) }
+            if ((w >> (cell & 63)) & 1) == 1 {
                 h = hash_add(h, cell | (steps << 32))
                 done = true
             } else {

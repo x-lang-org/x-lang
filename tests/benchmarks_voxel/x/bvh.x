@@ -9,6 +9,7 @@
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
+import std.array
 
 const BOXES = 16384
 const RAYS = 20000
@@ -41,31 +42,57 @@ function fill_bounds(state: BvhState, start: integer, count: integer, node: inte
     let order = state.order
     let box = state.box
     let nb = state.node_bounds
+    // Every index comes from the node's own slice of the order array, so
+    // the probes need no bounds test.
     let f = order[start] * 6
-    let mut mn_x = box[f]
-    let mut mn_y = box[f + 1]
-    let mut mn_z = box[f + 2]
-    let mut mx_x = box[f + 3]
-    let mut mx_y = box[f + 4]
-    let mut mx_z = box[f + 5]
+    let mut mn_x = 0.0
+    let mut mn_y = 0.0
+    let mut mn_z = 0.0
+    let mut mx_x = 0.0
+    let mut mx_y = 0.0
+    let mut mx_z = 0.0
+    unsafe {
+        mn_x = x_list_get_double_unchecked(box, f)
+        mn_y = x_list_get_double_unchecked(box, f + 1)
+        mn_z = x_list_get_double_unchecked(box, f + 2)
+        mx_x = x_list_get_double_unchecked(box, f + 3)
+        mx_y = x_list_get_double_unchecked(box, f + 4)
+        mx_z = x_list_get_double_unchecked(box, f + 5)
+    }
     let mut i = 1
     while i < count {
         let c = order[start + i] * 6
-        if box[c] < mn_x { mn_x = box[c] }
-        if box[c + 1] < mn_y { mn_y = box[c + 1] }
-        if box[c + 2] < mn_z { mn_z = box[c + 2] }
-        if box[c + 3] > mx_x { mx_x = box[c + 3] }
-        if box[c + 4] > mx_y { mx_y = box[c + 4] }
-        if box[c + 5] > mx_z { mx_z = box[c + 5] }
+        let mut c0 = 0.0
+        let mut c1 = 0.0
+        let mut c2 = 0.0
+        let mut c3 = 0.0
+        let mut c4 = 0.0
+        let mut c5 = 0.0
+        unsafe {
+            c0 = x_list_get_double_unchecked(box, c)
+            c1 = x_list_get_double_unchecked(box, c + 1)
+            c2 = x_list_get_double_unchecked(box, c + 2)
+            c3 = x_list_get_double_unchecked(box, c + 3)
+            c4 = x_list_get_double_unchecked(box, c + 4)
+            c5 = x_list_get_double_unchecked(box, c + 5)
+        }
+        if c0 < mn_x { mn_x = c0 }
+        if c1 < mn_y { mn_y = c1 }
+        if c2 < mn_z { mn_z = c2 }
+        if c3 > mx_x { mx_x = c3 }
+        if c4 > mx_y { mx_y = c4 }
+        if c5 > mx_z { mx_z = c5 }
         i = i + 1
     }
     let b = node * 6
-    nb[b] = mn_x
-    nb[b + 1] = mn_y
-    nb[b + 2] = mn_z
-    nb[b + 3] = mx_x
-    nb[b + 4] = mx_y
-    nb[b + 5] = mx_z
+    unsafe {
+        x_list_set_double_unchecked(nb, b, mn_x)
+        x_list_set_double_unchecked(nb, b + 1, mn_y)
+        x_list_set_double_unchecked(nb, b + 2, mn_z)
+        x_list_set_double_unchecked(nb, b + 3, mx_x)
+        x_list_set_double_unchecked(nb, b + 4, mx_y)
+        x_list_set_double_unchecked(nb, b + 5, mx_z)
+    }
 }
 
 function build(state: BvhState, start: integer, count: integer) -> integer {
@@ -73,8 +100,10 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
     let centre = state.centre
     let node = state.next_node[0]
     state.next_node[0] = node + 1
-    state.node_start[node] = start
-    state.node_count[node] = count
+    unsafe {
+        x_list_set_int_unchecked(state.node_start, node, start)
+        x_list_set_int_unchecked(state.node_count, node, count)
+    }
     fill_bounds(state, start, count, node)
     if count <= LEAF_SIZE {
         return node
@@ -96,19 +125,27 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
     let mut i = 0
     while i < mid {
         let mut best = start + i
-        let mut best_c = centre[order[best] * 3 + axis]
+        let mut best_c = 0.0
+        unsafe {
+            best_c = x_list_get_double_unchecked(centre, x_list_get_int_unchecked(order, best) * 3 + axis)
+        }
         let mut j = start + i + 1
         while j < start + count {
-            let cj = centre[order[j] * 3 + axis]
+            let mut cj = 0.0
+            unsafe {
+                cj = x_list_get_double_unchecked(centre, x_list_get_int_unchecked(order, j) * 3 + axis)
+            }
             if cj < best_c {
                 best = j
                 best_c = cj
             }
             j = j + 1
         }
-        let t = order[start + i]
-        order[start + i] = order[best]
-        order[best] = t
+        unsafe {
+            let t = x_list_get_int_unchecked(order, start + i)
+            x_list_set_int_unchecked(order, start + i, x_list_get_int_unchecked(order, best))
+            x_list_set_int_unchecked(order, best, t)
+        }
         i = i + 1
     }
     state.child_left[node] = build(state, start, mid)
@@ -116,15 +153,15 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
     node
 }
 
-function slab_hit(bounds: [float], base: integer, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float) -> float {
+function slab_hit(mn_x: float, mn_y: float, mn_z: float, mx_x: float, mx_y: float, mx_z: float, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float) -> float {
     let mut tmin = 0.0 - 1e30
     let mut tmax = 1e30
     let mut k = 0
     while k < 3 {
         let d = if k == 0 { dx } else { if k == 1 { dy } else { dz } }
         let o = if k == 0 { ox } else { if k == 1 { oy } else { oz } }
-        let mn = if k == 0 { bounds[base] } else { if k == 1 { bounds[base + 1] } else { bounds[base + 2] } }
-        let mx = if k == 0 { bounds[base + 3] } else { if k == 1 { bounds[base + 4] } else { bounds[base + 5] } }
+        let mn = if k == 0 { mn_x } else { if k == 1 { mn_y } else { mn_z } }
+        let mx = if k == 0 { mx_x } else { if k == 1 { mx_y } else { mx_z } }
         if d > 0.0 - 1e-12 and d < 1e-12 {
             if o < mn or o > mx {
                 return 0.0 - 1.0
@@ -209,13 +246,48 @@ function run(state: BvhState) -> integer {
         while sp > 0 {
             sp = sp - 1
             let node = stack[sp]
-            let entry = slab_hit(node_bounds, node * 6, ox, oy, oz, dx, dy, dz)
+            let nb0 = node * 6
+            let mut a0 = 0.0
+            let mut a1 = 0.0
+            let mut a2 = 0.0
+            let mut a3 = 0.0
+            let mut a4 = 0.0
+            let mut a5 = 0.0
+            unsafe {
+                a0 = x_list_get_double_unchecked(node_bounds, nb0)
+                a1 = x_list_get_double_unchecked(node_bounds, nb0 + 1)
+                a2 = x_list_get_double_unchecked(node_bounds, nb0 + 2)
+                a3 = x_list_get_double_unchecked(node_bounds, nb0 + 3)
+                a4 = x_list_get_double_unchecked(node_bounds, nb0 + 4)
+                a5 = x_list_get_double_unchecked(node_bounds, nb0 + 5)
+            }
+            let entry = slab_hit(a0, a1, a2, a3, a4, a5, ox, oy, oz, dx, dy, dz)
             if entry >= 0.0 and entry < best {
-                if node_count[node] <= LEAF_SIZE {
+                let mut cnt = 0
+                unsafe { cnt = x_list_get_int_unchecked(node_count, node) }
+                if cnt <= LEAF_SIZE {
                     let mut k = 0
-                    while k < node_count[node] {
-                        let idx = order[node_start[node] + k]
-                        let th = slab_hit(box, idx * 6, ox, oy, oz, dx, dy, dz)
+                    while k < cnt {
+                        let mut idx = 0
+                        unsafe {
+                            idx = x_list_get_int_unchecked(order, x_list_get_int_unchecked(node_start, node) + k)
+                        }
+                        let b6 = idx * 6
+                        let mut b0 = 0.0
+                        let mut b1 = 0.0
+                        let mut b2 = 0.0
+                        let mut b3 = 0.0
+                        let mut b4 = 0.0
+                        let mut b5 = 0.0
+                        unsafe {
+                            b0 = x_list_get_double_unchecked(box, b6)
+                            b1 = x_list_get_double_unchecked(box, b6 + 1)
+                            b2 = x_list_get_double_unchecked(box, b6 + 2)
+                            b3 = x_list_get_double_unchecked(box, b6 + 3)
+                            b4 = x_list_get_double_unchecked(box, b6 + 4)
+                            b5 = x_list_get_double_unchecked(box, b6 + 5)
+                        }
+                        let th = slab_hit(b0, b1, b2, b3, b4, b5, ox, oy, oz, dx, dy, dz)
                         if th >= 0.0 and th < best {
                             best = th
                             best_idx = idx
@@ -223,9 +295,15 @@ function run(state: BvhState) -> integer {
                         k = k + 1
                     }
                 } else {
-                    stack[sp] = child_right[node]
+                    let mut cl = 0
+                    let mut cr = 0
+                    unsafe {
+                        cr = x_list_get_int_unchecked(child_right, node)
+                        cl = x_list_get_int_unchecked(child_left, node)
+                    }
+                    stack[sp] = cr
                     sp = sp + 1
-                    stack[sp] = child_left[node]
+                    stack[sp] = cl
                     sp = sp + 1
                 }
             }

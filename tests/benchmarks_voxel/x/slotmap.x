@@ -7,6 +7,7 @@
 // restores the baseline state so the checksum is deterministic.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const SLOTS = 65536
 const OPS = 1 << 22
@@ -41,23 +42,29 @@ function get(m: SlotMap, key: integer) -> integer {
     let slot = key >> 32
     let gen = key & 4294967295
     if slot >= SLOTS { return 0 }
-    if m.generation[slot] != gen { return 0 }
-    m.value[slot]
+    let mut g = 0
+    unsafe { g = x_list_get_int_unchecked(m.generation, slot) }
+    if g != gen { return 0 }
+    let mut v = 0
+    unsafe { v = x_list_get_int_unchecked(m.value, slot) }
+    v
 }
 
 function insert(m: SlotMap, v: integer) -> integer {
     let mutable slot = 0
     if m.free_top > 0 {
         m.free_top = m.free_top - 1
-        slot = m.free_list[m.free_top]
+        unsafe { slot = x_list_get_int_unchecked(m.free_list, m.free_top) }
     } else if m.used < SLOTS {
         slot = m.used
         m.used = m.used + 1
     } else {
         return 0
     }
-    m.generation[slot] = 1
-    m.value[slot] = v
+    unsafe {
+        x_list_set_int_unchecked(m.generation, slot, 1)
+        x_list_set_int_unchecked(m.value, slot, v)
+    }
     key_of(slot, 1)
 }
 
@@ -65,18 +72,21 @@ function remove_key(m: SlotMap, key: integer) -> unit {
     let slot = key >> 32
     let gen = key & 4294967295
     if slot >= SLOTS { return }
-    if m.generation[slot] != gen { return }
-    m.generation[slot] = gen + 1
-    m.value[slot] = 0
+    let mut g = 0
+    unsafe { g = x_list_get_int_unchecked(m.generation, slot) }
+    if g != gen { return }
+    unsafe {
+        x_list_set_int_unchecked(m.generation, slot, gen + 1)
+        x_list_set_int_unchecked(m.value, slot, 0)
+    }
     if m.free_top < SLOTS {
-        m.free_list[m.free_top] = slot
+        unsafe { x_list_set_int_unchecked(m.free_list, m.free_top, slot) }
         m.free_top = m.free_top + 1
     }
 }
 
 function run(m: SlotMap, rng: Rng) -> integer {
     // Restore the baseline so every repetition performs the same work.
-    rng.state = 0xabcdef
     let mutable k = 0
     while k < SLOTS {
         m.generation[k] = m.base_generation[k]
@@ -100,23 +110,31 @@ function run(m: SlotMap, rng: Rng) -> integer {
         k = k + 1
     }
 
+    // The generator is a plain counter; keeping it local avoids a class
+    // method call per operation.
+    let mut rngstate = 0xabcdef
     let mutable h = 0
     let mutable i = 0
     while i < OPS {
-        let r = rng.next()
+        rngstate = rngstate + 0x9e3779b97f4a7c15
+        let r = mix64(rngstate)
         let op = r & 3
         if op < 2 {
             let key = insert(m, r)
-            live[(r >> 8) & 63] = key
+            unsafe { x_list_set_int_unchecked(live, (r >> 8) & 63, key) }
             h = hash_add(h, key)
         } else if op == 2 {
             let pick = (r >> 8) & 63
-            remove_key(m, live[pick])
-            live[pick] = 0
+            let mut lk = 0
+            unsafe { lk = x_list_get_int_unchecked(live, pick) }
+            remove_key(m, lk)
+            unsafe { x_list_set_int_unchecked(live, pick, 0) }
             h = hash_add(h, 1)
         } else {
             let pick = (r >> 8) & 63
-            h = hash_add(h, get(m, live[pick]))
+            let mut lk = 0
+            unsafe { lk = x_list_get_int_unchecked(live, pick) }
+            h = hash_add(h, get(m, lk))
         }
         i = i + 1
     }

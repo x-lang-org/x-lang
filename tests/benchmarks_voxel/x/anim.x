@@ -9,6 +9,7 @@
 // by index, and the per-track string test is precomputed as a skip flag.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const PLAYERS = 1024
 const CLIPS = 3
@@ -36,20 +37,39 @@ class AnimState {
 
 // Linear scan for the key interval containing `time` (keys are sorted).
 function sample(times: [float], values: [float], base: integer, time: float) -> float {
-    if time <= times[base] {
-        return values[base]
+    // base addresses one track's KEYS entries inside the clip tables, so all
+    // six probes are in range by construction.
+    let mut t0 = 0.0
+    let mut v0 = 0.0
+    unsafe {
+        t0 = x_list_get_double_unchecked(times, base)
+        v0 = x_list_get_double_unchecked(values, base)
+    }
+    if time <= t0 {
+        return v0
     }
     let mut k = 1
-    let mut result = values[base + KEYS - 1]
+    let mut result = 0.0
+    unsafe { result = x_list_get_double_unchecked(values, base + KEYS - 1) }
     let mut found = 0
     while k < KEYS and found == 0 {
-        if time <= times[base + k] {
-            let span = times[base + k] - times[base + k - 1]
+        let mut tk = 0.0
+        unsafe { tk = x_list_get_double_unchecked(times, base + k) }
+        if time <= tk {
+            let mut tk1 = 0.0
+            let mut vk = 0.0
+            let mut vk1 = 0.0
+            unsafe {
+                tk1 = x_list_get_double_unchecked(times, base + k - 1)
+                vk = x_list_get_double_unchecked(values, base + k)
+                vk1 = x_list_get_double_unchecked(values, base + k - 1)
+            }
+            let span = tk - tk1
             let mut u = 0.0
             if span > 0.0 {
-                u = (time - times[base + k - 1]) / span
+                u = (time - tk1) / span
             }
-            result = values[base + k - 1] + (values[base + k] - values[base + k - 1]) * u
+            result = vk1 + (vk - vk1) * u
             found = 1
         } else {
             k = k + 1

@@ -6,6 +6,7 @@
 // checksum folds hit/miss counts plus five sampled slots.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const SLOTS = 1 << 20
 const INSERTS = 200000
@@ -41,11 +42,22 @@ function run(m: ChunkMapState) -> integer {
     while i < INSERTS {
         let k = inserts[i]
         let mut slot = slot_of(k)
-        while key[slot] != EMPTY and key[slot] != k {
-            slot = (slot + 1) & (SLOTS - 1)
+        // slot is masked into the table on every step; explicit unchecked
+        // probing removes the bounds tests from the linear-probe loop.
+        let mut go = 1
+        while go == 1 {
+            let mut kv = 0
+            unsafe { kv = x_list_get_int_unchecked(key, slot) }
+            if kv == EMPTY or kv == k {
+                go = 0
+            } else {
+                slot = (slot + 1) & (SLOTS - 1)
+            }
         }
-        key[slot] = k
-        vals[slot] = i
+        unsafe {
+            x_list_set_int_unchecked(key, slot, k)
+            x_list_set_int_unchecked(vals, slot, i)
+        }
         i = i + 1
     }
     let mut hits = 0
@@ -60,19 +72,27 @@ function run(m: ChunkMapState) -> integer {
         let mut slot = slot_of(probe)
         let mut probes = 0
         let mut found = false
-        while key[slot] != EMPTY and probes < SLOTS {
-            if key[slot] == probe {
-                found = true
+        while probes < SLOTS {
+            let mut kv = 0
+            unsafe { kv = x_list_get_int_unchecked(key, slot) }
+            if kv == EMPTY {
                 probes = SLOTS
             } else {
-                slot = (slot + 1) & (SLOTS - 1)
-                probes = probes + 1
+                if kv == probe {
+                    found = true
+                    probes = SLOTS
+                } else {
+                    slot = (slot + 1) & (SLOTS - 1)
+                    probes = probes + 1
+                }
             }
         }
         if found {
             hits = hits + 1
             if (hits & 4095) == 0 {
-                h = hash_add(h, vals[slot])
+                let mut vv = 0
+                unsafe { vv = x_list_get_int_unchecked(vals, slot) }
+                h = hash_add(h, vv)
             }
         } else {
             misses = misses + 1
@@ -82,7 +102,9 @@ function run(m: ChunkMapState) -> integer {
     h = hash_add(h, (hits << 32) | misses)
     i = 0
     while i < 5 {
-        h = hash_add(h, key[(i * (SLOTS / 5)) % SLOTS])
+        let mut kv = 0
+        unsafe { kv = x_list_get_int_unchecked(key, (i * (SLOTS / 5)) % SLOTS) }
+        h = hash_add(h, kv)
         i = i + 1
     }
     h

@@ -336,6 +336,34 @@ void x_list_push_ptr(XValue *list, long long value) {
                         x_make_ptr((void *)(intptr_t)value));
 }
 
+/* Unchecked typed-list access: no bounds test and no element-kind coercions.
+ * The caller must hold a writable slot index (the `unsafe` contract); the
+ * handle is still tag-checked so a NULL/non-list handle is a no-op instead of
+ * a wild dereference. */
+long long x_list_get_int_unchecked(XValue *list, long long index) {
+    if (!list || list->tag != X_LIST)
+        return 0;
+    return ((long long *)list->u.list->data)[index];
+}
+
+double x_list_get_double_unchecked(XValue *list, long long index) {
+    if (!list || list->tag != X_LIST)
+        return 0.0;
+    return ((double *)list->u.list->data)[index];
+}
+
+void x_list_set_int_unchecked(XValue *list, long long index, long long value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    ((long long *)list->u.list->data)[index] = value;
+}
+
+void x_list_set_double_unchecked(XValue *list, long long index, double value) {
+    if (!list || list->tag != X_LIST)
+        return;
+    ((double *)list->u.list->data)[index] = value;
+}
+
 /* A typed list of `n` copies of one value, allocated and filled in one step.
  * The caller frees nothing (lists live in the runtime arena), and the slots
  * are write-once until the program stores into them. */

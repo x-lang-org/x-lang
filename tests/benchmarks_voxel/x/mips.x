@@ -3,6 +3,8 @@
 //
 // Mirrors c/mips.c: solid = (mix64(i ^ 0x3ea) & 3) == 0; each z,y row becomes
 // a 32-bit word, and a 4^3 mip block is set when any source voxel is solid.
+// The material is bit-packed eight voxels per integer, so rebuilding a row
+// reads one word instead of thirty-two 64-bit slots.
 import xlib.hash
 import xlib.bench
 import std.array
@@ -16,11 +18,9 @@ const MIP_WORDS = MIP_DIM * MIP_DIM * MIP_DIM / 64
 
 class MipsState {
     public let mutable mat: [integer]
-    public let mutable rowbits: [integer]
     public let mutable mip: [integer]
     public new() {
         this.mat = [] as [integer]
-        this.rowbits = [] as [integer]
         this.mip = [] as [integer]
     }
 }
@@ -46,39 +46,43 @@ function popcount64(v0: integer) -> integer {
 
 function run(state: MipsState) -> integer {
     let mat = state.mat
-    let rowbits = state.rowbits
     let mip = state.mip
     let mutable h = 0
     let mutable c = 0
     while c < CHUNKS {
         let base = c * VOXELS
-        let rowbase = c * ROWS
         let mipbase = c * MIP_WORDS
         let mutable mi = 0
         while mi < MIP_WORDS {
             mip[mipbase + mi] = 0
             mi = mi + 1
         }
+        let mut solid = 0
         let mutable z = 0
         while z < DIM {
             let mutable y = 0
             while y < DIM {
                 let row = base + (z * DIM + y) * DIM
-                // The material grid is 0/1, so the mask is built branch-free:
-                // every voxel contributes its low bit at its position.
-                let mutable word = 0
-                let mut x = 0
-                while x < DIM {
-                    word = word | ((mat[row + x] & 1) << x)
-                    x = x + 1
-                }
-                rowbits[rowbase + z * DIM + y] = word
+                // Thirty-two consecutive voxels occupy the low or high 32
+                // bits of one packed word; one load rebuilds the row mask.
+                let iw = row / 64
+                let sh = row & 63
+                let mut pack = 0
+                unsafe { pack = x_list_get_int_unchecked(mat, iw) }
+                let word = ((pack >> sh) & 255) | (((pack >> (sh + 8)) & 255) << 8) | (((pack >> (sh + 16)) & 255) << 16) | (((pack >> (sh + 24)) & 255) << 24)
+                // The row mask feeds the mip below and the solid total here;
+                // no separate row-bitset pass is needed.
+                solid = solid + popcount32(word)
                 if word != 0 {
                     let mutable bx = 0
                     while bx < MIP_DIM {
                         if ((word >> (bx * 4)) & 15) != 0 {
                             let bit = ((z / 4) * MIP_DIM + (y / 4)) * MIP_DIM + bx
-                            mip[mipbase + (bit >> 6)] = mip[mipbase + (bit >> 6)] | (1 << (bit & 63))
+                            let wi = mipbase + (bit >> 6)
+                            // bit is < MIP_DIM^3 and mipbase is a chunk base.
+                            let mut old = 0
+                            unsafe { old = x_list_get_int_unchecked(mip, wi) }
+                            unsafe { x_list_set_int_unchecked(mip, wi, old | (1 << (bit & 63))) }
                         }
                         bx = bx + 1
                     }
@@ -87,14 +91,8 @@ function run(state: MipsState) -> integer {
             }
             z = z + 1
         }
-        let mut solid = 0
         let mut blocks = 0
         let mut i = 0
-        while i < ROWS {
-            solid = solid + popcount32(rowbits[rowbase + i])
-            i = i + 1
-        }
-        i = 0
         while i < MIP_WORDS {
             blocks = blocks + popcount64(mip[mipbase + i])
             i = i + 1
@@ -108,32 +106,31 @@ function run(state: MipsState) -> integer {
 function main() -> integer {
     let state = MipsState()
     let total = CHUNKS * VOXELS
-    // One allocation for the material array, then a straight-line fill: the
-    // index is the loop variable, so the write needs no per-element bounds
-    // test and the hash code below vectorizes.
-    state.mat = array_filled_int(total, 0)
+    // Eight voxels per integer: bit k is voxel 64*w + k of the material grid.
+    let words = total / 64
+    state.mat = array_filled_int(words, 0)
     let mat = state.mat
-    let mut i = 0
-    while i < total {
-        let mut v = i ^ 0x3ea
-        v = v ^ (v >> 30)
-        v = v * 0xbf58476d1ce4e5b9
-        v = v ^ (v >> 27)
-        v = v * 0x94d049bb133111eb
-        v = v ^ (v >> 31)
-        if (v & 3) == 0 {
-            mat[i] = 1
-        } else {
-            mat[i] = 0
+    let mut w = 0
+    while w < words {
+        let wb = w * 64
+        let mut pack = 0
+        let mut k = 0
+        while k < 64 {
+            let mut v = wb + k ^ 0x3ea
+            v = v ^ (v >> 30)
+            v = v * 0xbf58476d1ce4e5b9
+            v = v ^ (v >> 27)
+            v = v * 0x94d049bb133111eb
+            v = v ^ (v >> 31)
+            if (v & 3) == 0 {
+                pack = pack | (1 << k)
+            }
+            k = k + 1
         }
-        i = i + 1
+        mat[w] = pack
+        w = w + 1
     }
-    i = 0
-    while i < CHUNKS * ROWS {
-        state.rowbits.push(0)
-        i = i + 1
-    }
-    i = 0
+    let mut i = 0
     while i < CHUNKS * MIP_WORDS {
         state.mip.push(0)
         i = i + 1
