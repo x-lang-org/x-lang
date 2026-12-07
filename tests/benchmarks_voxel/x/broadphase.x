@@ -4,6 +4,10 @@
 // Mirrors c/broadphase.c: each frame tumbles every box, refits the fat
 // bounds from the rotated extents, rebuilds the proxy grid and queries the
 // 27 neighbouring cells for overlapping AABBs.
+//
+// State is structure-of-arrays over flat [float]/[integer] lists (centre 3N,
+// half 3N, rot 4N, bounds per box), and the quaternion/basis math is inlined
+// so a box step allocates nothing.
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
@@ -14,9 +18,9 @@ const GRID = 32
 const CELL = 8.0
 
 class BroadState {
-    public let mutable centre: [Vec3]
-    public let mutable half: [Vec3]
-    public let mutable rot: [Quat]
+    public let mutable centre: [float]
+    public let mutable half: [float]
+    public let mutable rot: [float]
     public let mutable min_x: [float]
     public let mutable min_y: [float]
     public let mutable min_z: [float]
@@ -26,9 +30,9 @@ class BroadState {
     public let mutable bucket: [integer]
     public let mutable next: [integer]
     public new() {
-        this.centre = [] as [Vec3]
-        this.half = [] as [Vec3]
-        this.rot = [] as [Quat]
+        this.centre = [] as [float]
+        this.half = [] as [float]
+        this.rot = [] as [float]
         this.min_x = [] as [float]
         this.min_y = [] as [float]
         this.min_z = [] as [float]
@@ -54,14 +58,44 @@ function cell_index(cx: float, cy: float, cz: float) -> integer {
 }
 
 function run(state: BroadState) -> integer {
+    let centre = state.centre
+    let half = state.half
+    let rot = state.rot
+    let min_x = state.min_x
+    let min_y = state.min_y
+    let min_z = state.min_z
+    let max_x = state.max_x
+    let max_y = state.max_y
+    let max_z = state.max_z
+    let bucket = state.bucket
+    let next = state.next
     // Restore the initial rotations/centres so repetitions are identical.
     let mut i = 0
     while i < BOXES {
         let hv = mix64(i ^ 0x8a02)
-        state.centre[i] = Vec3((hv & 255) as float * 0.5,
-                               ((hv >> 8) & 255) as float * 0.5,
-                               ((hv >> 16) & 255) as float * 0.5)
-        state.rot[i] = quat_norm(Quat(((hv >> 24) & 63) as float / 63.0 - 0.5, 0.1, 0.2, 0.9))
+        let b3 = i * 3
+        centre[b3] = (hv & 255) as float * 0.5
+        centre[b3 + 1] = ((hv >> 8) & 255) as float * 0.5
+        centre[b3 + 2] = ((hv >> 16) & 255) as float * 0.5
+        // quat_norm(Quat(qx, 0.1, 0.2, 0.9))
+        let qx = ((hv >> 24) & 63) as float / 63.0 - 0.5
+        let qy = 0.1
+        let qz = 0.2
+        let qw = 0.9
+        let l = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+        let b4 = i * 4
+        if l < 1e-9 {
+            rot[b4] = 0.0
+            rot[b4 + 1] = 0.0
+            rot[b4 + 2] = 0.0
+            rot[b4 + 3] = 1.0
+        } else {
+            let inv = 1.0 / l
+            rot[b4] = qx * inv
+            rot[b4 + 1] = qy * inv
+            rot[b4 + 2] = qz * inv
+            rot[b4 + 3] = qw * inv
+        }
         i = i + 1
     }
     let mut h = 0
@@ -70,60 +104,124 @@ function run(state: BroadState) -> integer {
     while frame < FRAMES {
         i = 0
         while i < BOXES {
-            state.rot[i] = quat_norm(quat_mul(state.rot[i], Quat(0.001, 0.002, 0.0015, 0.9999)))
-            state.centre[i] = vec3_add(state.centre[i], Vec3(0.05, 0.0 - 0.02, 0.03))
-            let basis = basis_from_quat(state.rot[i])
-            let ex = state.half[i].x * fabs(basis.xx) + state.half[i].y * fabs(basis.xy) + state.half[i].z * fabs(basis.xz)
-            let ey = state.half[i].x * fabs(basis.yx) + state.half[i].y * fabs(basis.yy) + state.half[i].z * fabs(basis.yz)
-            let ez = state.half[i].x * fabs(basis.zx) + state.half[i].y * fabs(basis.zy) + state.half[i].z * fabs(basis.zz)
-            state.min_x[i] = state.centre[i].x - ex
-            state.max_x[i] = state.centre[i].x + ex
-            state.min_y[i] = state.centre[i].y - ey
-            state.max_y[i] = state.centre[i].y + ey
-            state.min_z[i] = state.centre[i].z - ez
-            state.max_z[i] = state.centre[i].z + ez
+            let b4 = i * 4
+            let ax = rot[b4]
+            let ay = rot[b4 + 1]
+            let az = rot[b4 + 2]
+            let aw = rot[b4 + 3]
+            // quat_mul(rot, Quat(0.001, 0.002, 0.0015, 0.9999))
+            let nx = aw * 0.001 + ax * 0.9999 + ay * 0.0015 - az * 0.002
+            let ny = aw * 0.002 - ax * 0.0015 + ay * 0.9999 + az * 0.001
+            let nz = aw * 0.0015 + ax * 0.002 - ay * 0.001 + az * 0.9999
+            let nw = aw * 0.9999 - ax * 0.001 - ay * 0.002 - az * 0.0015
+            // quat_norm
+            let l = sqrt(nx * nx + ny * ny + nz * nz + nw * nw)
+            let mut rx = nx
+            let mut ry = ny
+            let mut rz = nz
+            let mut rw = nw
+            if l < 1e-9 {
+                rx = 0.0
+                ry = 0.0
+                rz = 0.0
+                rw = 1.0
+            } else {
+                let inv = 1.0 / l
+                rx = nx * inv
+                ry = ny * inv
+                rz = nz * inv
+                rw = nw * inv
+            }
+            rot[b4] = rx
+            rot[b4 + 1] = ry
+            rot[b4 + 2] = rz
+            rot[b4 + 3] = rw
+            let b3 = i * 3
+            let cx = centre[b3] + 0.05
+            let cy = centre[b3 + 1] + (0.0 - 0.02)
+            let cz = centre[b3 + 2] + 0.03
+            centre[b3] = cx
+            centre[b3 + 1] = cy
+            centre[b3 + 2] = cz
+            // basis_from_quat, same association order as the reference.
+            let xx = rx * rx
+            let yy = ry * ry
+            let zz = rz * rz
+            let xy = rx * ry
+            let xz = rx * rz
+            let yz = ry * rz
+            let wx = rw * rx
+            let wy = rw * ry
+            let wz = rw * rz
+            let b_xx = 1.0 - 2.0 * (yy + zz)
+            let b_xy = 2.0 * (xy - wz)
+            let b_xz = 2.0 * (xz + wy)
+            let b_yx = 2.0 * (xy + wz)
+            let b_yy = 1.0 - 2.0 * (xx + zz)
+            let b_yz = 2.0 * (yz - wx)
+            let b_zx = 2.0 * (xz - wy)
+            let b_zy = 2.0 * (yz + wx)
+            let b_zz = 1.0 - 2.0 * (xx + yy)
+            let hx = half[b3]
+            let hy = half[b3 + 1]
+            let hz = half[b3 + 2]
+            let ex = hx * fabs(b_xx) + hy * fabs(b_xy) + hz * fabs(b_xz)
+            let ey = hx * fabs(b_yx) + hy * fabs(b_yy) + hz * fabs(b_yz)
+            let ez = hx * fabs(b_zx) + hy * fabs(b_zy) + hz * fabs(b_zz)
+            min_x[i] = cx - ex
+            max_x[i] = cx + ex
+            min_y[i] = cy - ey
+            max_y[i] = cy + ey
+            min_z[i] = cz - ez
+            max_z[i] = cz + ez
             i = i + 1
         }
         // Rebuild the proxy hash grid.
         i = 0
         while i < GRID * GRID * GRID {
-            state.bucket[i] = 0 - 1
+            bucket[i] = 0 - 1
             i = i + 1
         }
         i = BOXES - 1
         while i >= 0 {
-            let c = cell_index(state.centre[i].x, state.centre[i].y, state.centre[i].z)
-            state.next[i] = state.bucket[c]
-            state.bucket[c] = i
+            let c = cell_index(centre[i * 3], centre[i * 3 + 1], centre[i * 3 + 2])
+            next[i] = bucket[c]
+            bucket[c] = i
             i = i - 1
         }
         // Query each proxy against its cell and the 27 neighbours.
         i = 0
         while i < BOXES {
-            let ci = cell_index(state.centre[i].x, state.centre[i].y, state.centre[i].z)
+            let ci = cell_index(centre[i * 3], centre[i * 3 + 1], centre[i * 3 + 2])
             let gx = ci % GRID
             let gy = (ci / GRID) % GRID
             let gz = ci / (GRID * GRID)
+            let ix = min_x[i]
+            let iX = max_x[i]
+            let iy = min_y[i]
+            let iY = max_y[i]
+            let iz = min_z[i]
+            let iZ = max_z[i]
             let mut dz = 0 - 1
             while dz <= 1 {
                 let mut dy = 0 - 1
                 while dy <= 1 {
                     let mut dx = 0 - 1
                     while dx <= 1 {
-                        let nx = gx + dx
-                        let ny = gy + dy
-                        let nz = gz + dz
-                        if nx >= 0 and ny >= 0 and nz >= 0 and nx < GRID and ny < GRID and nz < GRID {
-                            let nc = (nz * GRID + ny) * GRID + nx
-                            let mut j = state.bucket[nc]
+                        let nx2 = gx + dx
+                        let ny2 = gy + dy
+                        let nz2 = gz + dz
+                        if nx2 >= 0 and ny2 >= 0 and nz2 >= 0 and nx2 < GRID and ny2 < GRID and nz2 < GRID {
+                            let nc = (nz2 * GRID + ny2) * GRID + nx2
+                            let mut j = bucket[nc]
                             while j >= 0 {
                                 if j > i {
-                                    if state.min_x[i] <= state.max_x[j] and state.max_x[i] >= state.min_x[j] and state.min_y[i] <= state.max_y[j] and state.max_y[i] >= state.min_y[j] and state.min_z[i] <= state.max_z[j] and state.max_z[i] >= state.min_z[j] {
+                                    if ix <= max_x[j] and iX >= min_x[j] and iy <= max_y[j] and iY >= min_y[j] and iz <= max_z[j] and iZ >= min_z[j] {
                                         pairs = pairs + 1
                                         h = hash_add(h, (i << 32) | j)
                                     }
                                 }
-                                j = state.next[j]
+                                j = next[j]
                             }
                         }
                         dx = dx + 1
@@ -144,11 +242,27 @@ function main() -> integer {
     let mut i = 0
     while i < BOXES {
         let hv = mix64(i ^ 0x8a02)
-        state.centre.push(Vec3((hv & 255) as float * 0.5,
-                               ((hv >> 8) & 255) as float * 0.5,
-                               ((hv >> 16) & 255) as float * 0.5))
-        state.half.push(Vec3(0.5, 0.75, 1.0))
-        state.rot.push(quat_norm(Quat(((hv >> 24) & 63) as float / 63.0 - 0.5, 0.1, 0.2, 0.9)))
+        state.centre.push((hv & 255) as float * 0.5)
+        state.centre.push(((hv >> 8) & 255) as float * 0.5)
+        state.centre.push(((hv >> 16) & 255) as float * 0.5)
+        state.half.push(0.5)
+        state.half.push(0.75)
+        state.half.push(1.0)
+        // quat_norm(Quat(qx, 0.1, 0.2, 0.9))
+        let qx = ((hv >> 24) & 63) as float / 63.0 - 0.5
+        let l = sqrt(qx * qx + 0.1 * 0.1 + 0.2 * 0.2 + 0.9 * 0.9)
+        if l < 1e-9 {
+            state.rot.push(0.0)
+            state.rot.push(0.0)
+            state.rot.push(0.0)
+            state.rot.push(1.0)
+        } else {
+            let inv = 1.0 / l
+            state.rot.push(qx * inv)
+            state.rot.push(0.1 * inv)
+            state.rot.push(0.2 * inv)
+            state.rot.push(0.9 * inv)
+        }
         state.min_x.push(0.0)
         state.min_y.push(0.0)
         state.min_z.push(0.0)

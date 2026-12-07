@@ -381,43 +381,81 @@ pub(crate) struct RangeGuard {
 #[derive(Debug, Clone)]
 pub(crate) struct BaseRange {
     pub expr: Expression,
-    /// Constant added to the base by every access (`xs[base + iv - 1]` → -1).
-    pub min_k: i64,
-    pub max_k: i64,
+    /// Multiplier of the induction variable: the access is `m * iv + expr`.
+    pub m: i64,
 }
 
-/// Split a slot index into `base + iv + k`. Returns the loop-invariant base
-/// expression and the constant offset.
-fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
-    match idx {
-        // `xs[iv]` is `xs[0 + iv]`.
-        Expression::Variable(n) if n == iv => {
-            return Some((Expression::Literal(Literal::Integer(0)), 0));
+/// The positive literal `m` when `e` is `iv * m` or `m * iv`.
+fn iv_multiplier(e: &Expression, iv: &str) -> Option<i64> {
+    match e {
+        Expression::Variable(n) if n == iv => Some(1),
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => iv_multiplier(inner, iv),
+        Expression::Binary(BinaryOp::Multiply, a, b) => {
+            if let Some(k) = integer_literal(b) {
+                if k > 0 && matches!(a.as_ref(), Expression::Variable(n) if n == iv) {
+                    return Some(k);
+                }
+            }
+            if let Some(k) = integer_literal(a) {
+                if k > 0 && matches!(b.as_ref(), Expression::Variable(n) if n == iv) {
+                    return Some(k);
+                }
+            }
+            None
         }
+        _ => None,
+    }
+}
+
+/// Split a slot index into `m * iv + base` (m > 0, base loop-invariant).
+/// Covers `xs[i]`, `xs[base + i]`, `xs[i * 3 + k]` and nested sums of those.
+fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
+    let zero = || Expression::Literal(Literal::Integer(0));
+    match idx {
+        Expression::Variable(n) if n == iv => Some((zero(), 1)),
         Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
             index_base_offset(inner, iv)
         }
         Expression::Binary(BinaryOp::Add, a, b) => {
-            if matches!(a.as_ref(), Expression::Variable(n) if n == iv) {
-                return Some((b.as_ref().clone(), 0));
+            if let Some(m) = iv_multiplier(a, iv) {
+                return Some((b.as_ref().clone(), m));
             }
-            if matches!(b.as_ref(), Expression::Variable(n) if n == iv) {
-                return Some((a.as_ref().clone(), 0));
+            if let Some(m) = iv_multiplier(b, iv) {
+                return Some((a.as_ref().clone(), m));
             }
-            if let Some(k) = integer_literal(b) {
-                let (base, off) = index_base_offset(a, iv)?;
-                return Some((base, off + k));
+            // Affine terms on both sides: at most one may carry `iv`.
+            let a_aff = index_base_offset(a, iv);
+            let b_aff = index_base_offset(b, iv);
+            match (a_aff, b_aff) {
+                (Some((ba, ma)), Some((bb, mb))) => {
+                    if ma > 0 && mb > 0 {
+                        None
+                    } else {
+                        let sum =
+                            Expression::Binary(BinaryOp::Add, Box::new(ba), Box::new(bb));
+                        Some((sum, ma.max(mb)))
+                    }
+                }
+                (Some((ba, ma)), None) => Some((
+                    Expression::Binary(BinaryOp::Add, Box::new(ba), b.clone()),
+                    ma,
+                )),
+                (None, Some((bb, mb))) => Some((
+                    Expression::Binary(BinaryOp::Add, a.clone(), Box::new(bb)),
+                    mb,
+                )),
+                _ => None,
             }
-            if let Some(k) = integer_literal(a) {
-                let (base, off) = index_base_offset(b, iv)?;
-                return Some((base, off + k));
-            }
-            None
         }
         Expression::Binary(BinaryOp::Subtract, a, b) => {
-            let k = integer_literal(b)?;
-            let (base, off) = index_base_offset(a, iv)?;
-            Some((base, off - k))
+            let (ba, m) = index_base_offset(a, iv)?;
+            if index_base_offset(b, iv).is_some() {
+                return None;
+            }
+            Some((
+                Expression::Binary(BinaryOp::Subtract, Box::new(ba), b.clone()),
+                m,
+            ))
         }
         _ => None,
     }
@@ -1317,7 +1355,7 @@ fn scan_guarded_expr(
                 let is_slot =
                     ListKind::from_get(func).is_some() || ListKind::from_set(func).is_some();
                 if is_slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
-                    let Some((base_side, k)) = index_base_offset(&args[1], iv) else {
+                    let Some((base_side, m)) = index_base_offset(&args[1], iv) else {
                         lv_dbg("access-not-iv-add", &args[1]);
                         return false;
                     };
@@ -1325,14 +1363,10 @@ fn scan_guarded_expr(
                         lv_dbg("base-not-pure", &base_side);
                         return false;
                     }
-                    if let Some(existing) = bases.iter_mut().find(|b| b.expr == base_side) {
-                        existing.min_k = existing.min_k.min(k);
-                        existing.max_k = existing.max_k.max(k);
-                    } else {
+                    if !bases.iter().any(|b| b.expr == base_side && b.m == m) {
                         bases.push(BaseRange {
                             expr: base_side,
-                            min_k: k,
-                            max_k: k,
+                            m,
                         });
                     }
                     *found = true;

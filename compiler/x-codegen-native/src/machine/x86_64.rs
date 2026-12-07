@@ -191,6 +191,8 @@ pub struct MachineCodeGen {
     current_fn_returns_array: bool,
     /// 返回定长数组的 (元素类型, 长度)。
     array_ret_shape: Option<(lir::Type, usize)>,
+    /// 本函数单次赋值、来自类字段的局部（`t = arg0.field`）。
+    hoist_field_aliases: std::collections::HashMap<String, String>,
     /// 本函数循环提升的列表事实（每进入一个循环扫描其循环体）。
     hoist_facts: Option<(
         std::collections::HashMap<String, usize>,
@@ -268,6 +270,7 @@ impl MachineCodeGen {
             array_ret_slot: None,
             current_fn_returns_array: false,
             array_ret_shape: None,
+            hoist_field_aliases: std::collections::HashMap::new(),
             hoist_facts: None,
             hoisted: std::collections::HashMap::new(),
             defined_fn_names: std::collections::HashSet::new(),
@@ -1027,7 +1030,9 @@ impl MachineCodeGen {
         // 热局部提升：分析使用频次，选最多 5 个 8 字节标量放到 callee-saved
         // 寄存器；原值保存在独立帧槽中，入口保存、每次 return 前恢复。
         let module_funcs: Vec<lir::Function> = self.func_defs.values().cloned().collect();
-        self.hoist_facts = Some(crate::list_view::function_facts(func, &module_funcs));
+        let facts = crate::list_view::function_facts(func, &module_funcs);
+        self.hoist_field_aliases = crate::list_view::field_aliases_of(func, &facts.0);
+        self.hoist_facts = Some(facts);
         self.hoisted.clear();
         let (promoted, promoted_xmm) = self.plan_promotion(func);
         self.promoted = promoted;
@@ -1265,9 +1270,14 @@ impl MachineCodeGen {
             return;
         };
         let defined = self.defined_fn_names.clone();
-        let dummy = lir::Function::new("", lir::Type::Void);
-        let lists =
-            crate::list_view::scan_loop(&dummy, body, &defined, &writes, &constructions, &aliases);
+        let lists = crate::list_view::scan_loop(
+            &self.hoist_field_aliases.clone(),
+            body,
+            &defined,
+            &writes,
+            &constructions,
+            &aliases,
+        );
         for l in lists {
             self.hoisted.insert(l.name.clone(), l.kind.code());
         }
@@ -2881,6 +2891,7 @@ impl MachineCodeGen {
         const XRT_VALUE_PAYLOAD: i32 = 8;
         const XRT_LIST_DATA: i32 = 0;
         const XRT_LIST_LEN: i32 = 8;
+        const XRT_LIST_CAP: i32 = 16;
         const XRT_LIST_KIND: i32 = 24;
 
         // 只有运行时 extern 才能内联；用户同名定义优先。
@@ -3076,6 +3087,124 @@ impl MachineCodeGen {
                         _ => X86Register::R9,
                     };
                     emit!(s, mov_reg_reg(X86Register::Rax, src));
+                    Ok(())
+                },
+            )?;
+            self.define_label(&done);
+            return Ok(true);
+        }
+
+        let push_kind = match name {
+            "x_list_push_int" => Some(XK_INT),
+            "x_list_push_double" => Some(XK_FLOAT),
+            "x_list_push_str" => Some(XK_STR),
+            "x_list_push_ptr" => Some(XK_PTR),
+            _ => None,
+        };
+        if let Some(kind) = push_kind {
+            if args.len() != 2 {
+                return Ok(false);
+            }
+            // Fast path: a typed list with spare capacity stores the slot and
+            // bumps the length inline; growth (or any kind mismatch) falls
+            // back to the runtime helper.
+            let mut loaded = false;
+            if kind != XK_FLOAT
+                && self.emit_leaf_to_reg(&args[0], X86Register::R11)?
+                && self.emit_leaf_to_reg(&args[1], X86Register::R9)?
+            {
+                loaded = true;
+            }
+            if !loaded {
+                self.gen_expr(&args[0])?;
+                self.push(X86Register::Rax);
+                if kind == XK_FLOAT {
+                    self.gen_float_to_xmm(&args[1], 0)?;
+                    self.pop(X86Register::R11);
+                } else {
+                    self.gen_expr(&args[1])?;
+                    self.push(X86Register::Rax);
+                    self.pop(X86Register::R9);
+                    self.pop(X86Register::R11);
+                }
+            }
+            let proven = match &args[0] {
+                lir::Expression::Variable(n) => self.hoisted.contains_key(n),
+                _ => false,
+            };
+            let slow = self.new_label("xlist_push_slow");
+            let done = self.new_label("xlist_push_done");
+            emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::R11));
+            if !proven {
+                emit!(self, test_reg_reg(X86Register::Rcx, X86Register::Rcx));
+                self.emit_jcc(Condition::E, &slow);
+                emit!(self, mov_r32_m32(X86Register::Rdx, X86Register::Rcx));
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, X_TAG_LIST));
+                self.emit_jcc(Condition::NE, &slow);
+            }
+            emit!(
+                self,
+                mov_reg_mem(X86Register::R10, X86Register::Rcx, XRT_VALUE_PAYLOAD)
+            );
+            if !proven {
+                emit!(
+                    self,
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::R10, XRT_LIST_KIND)
+                );
+                emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
+                self.emit_jcc(Condition::NE, &slow);
+            }
+            emit!(
+                self,
+                mov_reg_mem(X86Register::R8, X86Register::R10, XRT_LIST_LEN)
+            );
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rdx, X86Register::R10, XRT_LIST_CAP)
+            );
+            emit!(self, cmp_reg_reg(X86Register::R8, X86Register::Rdx));
+            self.emit_jcc(Condition::AE, &slow);
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rcx, X86Register::R10, XRT_LIST_DATA)
+            );
+            if kind == XK_FLOAT {
+                emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
+                emit!(
+                    self,
+                    mov_mem_idx8_reg(X86Register::Rcx, X86Register::R8, X86Register::Rax)
+                );
+            } else {
+                emit!(
+                    self,
+                    mov_mem_idx8_reg(X86Register::Rcx, X86Register::R8, X86Register::R9)
+                );
+            }
+            emit!(self, add_reg_imm32(X86Register::R8, 1));
+            emit!(
+                self,
+                mov_mem_reg(X86Register::R10, XRT_LIST_LEN, X86Register::R8)
+            );
+            self.emit_jmp(&done);
+
+            self.define_label(&slow);
+            let value_class = if kind == XK_FLOAT {
+                ArgClass::Sse
+            } else {
+                ArgClass::Int
+            };
+            self.emit_named_call_classified(
+                name,
+                &[ArgClass::Int, value_class],
+                false,
+                |s, i| {
+                    if i == 0 {
+                        emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R11));
+                    } else if kind == XK_FLOAT {
+                        emit!(s, movq_gpr_xmm(X86Register::Rax, 0));
+                    } else {
+                        emit!(s, mov_reg_reg(X86Register::Rax, X86Register::R9));
+                    }
                     Ok(())
                 },
             )?;

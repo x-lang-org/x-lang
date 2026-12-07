@@ -2298,11 +2298,11 @@ impl ZigBackend {
                 let mut cond = format!("{iv} >= 0");
                 for base in &guard.bases {
                     let rendered = self.emit_lir_expression(&base.expr)?;
-                    let min_k = base.min_k;
-                    let max_k = base.max_k;
+                    let m = base.m;
                     let adjust = guard.upper_adjust;
+                    // Access = m * iv + base with iv <= bound + adjust.
                     cond.push_str(&format!(
-                        " and @as(i128, ({rendered})) + @as(i128, {min_k}) >= 0 and @as(i128, ({rendered})) + @as(i128, {max_k}) + {bound} + @as(i128, {adjust}) < @as(i128, {key}_l)"
+                        " and @as(i128, ({rendered})) >= 0 and @as(i128, {m}) * (@as(i128, {bound}) + @as(i128, {adjust})) + @as(i128, ({rendered})) < @as(i128, {key}_l)"
                     ));
                 }
                 self.line(&format!("const {key}_ok = ({cond});"))?;

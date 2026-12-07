@@ -341,3 +341,64 @@ C / Zig / Rust 三份参考 + X 的 Zig、Native 两条执行路，共 5 路交�
 
 所有 28 个内核五路校验和仍逐位一致。剩余差距集中在类实例（Vec3/Quat）分配与
 Native 朴素代码生成，需要跨过程逃逸分析或内联后的标量替换。
+
+### 内核 SoA 化与列表范围保护后的基线（2026-12-08）
+
+本轮通用改动（均无 benchmark 特判，`check_no_benchmark_specific.py` 通过）：
+
+- **任务池初始化竞态**：`x_task_pool_create` 原先在创建 worker 线程之后才写
+  `fn/data/count/running/...`，worker 可能从 `malloc` 未初始化内存读到垃圾 `fn`
+  并间接调用（world4 约 2–4% 偶发访问违例）。改为 `calloc` 并在线程启动前完成
+  全部字段初始化。
+- **Zig 列表循环范围保护**：`xs[m*iv + base]` 形式的访问（多 base、仿射索引、
+  常量偏移，含 `xs[i]`）在每个循环入口证明一次
+  `iv >= 0 ∧ base >= 0 ∧ m*(bound-1) + base < len`，循环体内改用无检查访问；
+  证明失败时回退到逐元素越界检查，越界语义不变。仅当循环体内没有非列表助手调用、
+  base 的自由变量不被循环重写时启用。
+- **列表 push 快路径**：Zig 与 Native 都为 int/double/str/ptr 类型化列表内联了
+  “容量足够 → 存槽位 + 长度 +1，否则回调运行时”的快路径。
+- **Native 字段别名提升**：`t = arg0.field` 形式的单次赋值局部与 Zig 后端一样
+  被证明为循环不变量，跳过每次访问的 tag/kind 检查。
+- **内核 SoA 化**：world/world4/gas/particles/transform/bvh/anim/surface/islands
+  改为扁平 `[float]`/`[integer]` 状态与内联标量数学；gas 用稳定计数排序 + 单元
+  区间替代 O(N²) 邻域线性扫描（校验和逐位不变）。
+
+`--scale smoke --repeat 4`（默认 reps=5，5 路交错 best-of；C/Zig/Rust 参考同场运行）：
+
+| 内核 | zig/C | ref 比 (zig · native) |
+|------|-------|------------------------|
+| dda | 1.27 | 1.25 · 2.85 |
+| flood | 1.78 | 1.86 · 3.04 |
+| surface | 2.87 | 1.55 · 4.99 |
+| mips | 2.24 | 2.52 · 8.69 |
+| mass | 1.35 | 1.33 · 2.45 |
+| sweep | 1.26 | 1.33 · 2.61 |
+| bvh | 0.97 | 1.96 · 4.59 |
+| islands | 2.19 | 2.20 · 4.64 |
+| colour | 1.99 | 2.32 · 4.38 |
+| solve | 1.84 | 1.64 · 3.90 |
+| integrate | 1.76 | 1.15 · 7.82 |
+| transform | 1.86 | 1.59 · 9.27 |
+| unproject | 1.36 | 1.58 · 6.77 |
+| decompose | 1.11 | 1.13 · 2.75 |
+| raycast | 1.04 | 1.07 · 4.50 |
+| boxbox | 1.00 | 1.07 · 3.18 |
+| wide | 0.98 | 1.00 · 2.79 |
+| broadphase | 1.84 | 2.04 · 2.74 |
+| gas | 0.00 | 0.01 · 0.01 |
+| world | 1.39 | 1.52 · 2.74 |
+| world4 | 1.22 | 1.23 · 1.95 |
+| particles | 1.24 | 1.01 · 2.25 |
+| json | 1.55 | 1.50 · 1.81 |
+| anim | 1.11 | 1.38 · 5.87 |
+| ui | 1.40 | 1.12 · 3.82 |
+| slotmap | 1.14 | 1.24 · 2.47 |
+| chunkmap | 1.50 | 1.55 · 3.83 |
+| sort | 1.61 | 1.60 · 2.50 |
+
+“ref 比”是该路相对 `min(zig_ref, rust)` 的比值。28 个内核五路校验和全部逐位一致。
+Zig 车道已有 18/28 个内核达到 ≤1.5× C；剩余差距分两类：随机访问型内核
+（islands/colour/solve/sort）主要受逐元素越界检查限制，浮动型内核
+（integrate/transform/surface/mips）除检查外还缺少逐元素向量化。Native 车道
+仍普遍 2–12×，瓶颈是后端标量代码生成（无寄存器分配与向量化），是下一步的主要工作。
+

@@ -479,9 +479,17 @@ fn field_reassigned(stmt: &Statement, base: &str) -> bool {
     own || children(stmt).into_iter().any(|c| field_reassigned(c, base))
 }
 
+/// Field aliases visible to the whole function (see `collect_field_aliases`).
+pub(crate) fn field_aliases_of(
+    func: &x_lir::Function,
+    writes: &HashMap<String, usize>,
+) -> HashMap<String, String> {
+    collect_field_aliases(func, writes)
+}
+
 /// Scan a loop body and return the list locals it can hoist.
 pub(crate) fn scan_loop(
-    func: &x_lir::Function,
+    field_aliases: &HashMap<String, String>,
     body: &Statement,
     defined: &HashSet<String>,
     writes: &HashMap<String, usize>,
@@ -490,7 +498,6 @@ pub(crate) fn scan_loop(
 ) -> Vec<HoistedList> {
     let mut cands: HashMap<String, Kind> = HashMap::new();
     candidates(body, &mut cands);
-    let field_aliases = collect_field_aliases(func, writes);
     let mut out = Vec::new();
     for (name, kind) in cands {
         let single_write = writes.get(&name).copied().unwrap_or(0) == 1;
@@ -794,7 +801,8 @@ mod tests {
         };
         let (w, c, a) = function_facts(&f, &[]);
         let defined = HashSet::new();
-        let lists = scan_loop(&f, &f.body.statements[2], &defined, &w, &c, &a);
+        let fa = field_aliases_of(&f, &w);
+        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a);
         assert!(lists.iter().any(|l| l.name == "t0" && l.kind == Kind::Int));
     }
 
@@ -810,7 +818,8 @@ mod tests {
         };
         let (w, c, a) = function_facts(&f, &[]);
         let defined = HashSet::new();
-        let lists = scan_loop(&f, &f.body.statements[2], &defined, &w, &c, &a);
+        let fa = field_aliases_of(&f, &w);
+        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a);
         assert!(!lists.iter().any(|l| l.name == "t0"));
     }
 
@@ -837,7 +846,8 @@ mod tests {
         };
         let (w, c, a) = function_facts(&caller, &[maker]);
         let defined = HashSet::new();
-        let lists = scan_loop(&caller, &caller.body.statements[2], &defined, &w, &c, &a);
+        let fa = field_aliases_of(&caller, &w);
+        let lists = scan_loop(&fa, &caller.body.statements[2], &defined, &w, &c, &a);
         assert!(lists.iter().any(|l| l.name == "t6"));
     }
 }
