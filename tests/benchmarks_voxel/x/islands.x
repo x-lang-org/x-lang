@@ -5,6 +5,7 @@
 // and every component folds its root and member count into the checksum.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const BODIES = 65536
 const CONTACTS = 524288
@@ -82,19 +83,22 @@ function run(state: IslandState) -> integer {
 
 function main() -> integer {
     let state = IslandState()
+    state.pair = array_filled_int(CONTACTS * 2, 0)
+    let pair = state.pair
     let mut i = 0
     while i < CONTACTS {
-        let h = mix64(i ^ 0x15a11)
-        state.pair.push(h & (BODIES - 1))
-        state.pair.push((h >> 32) & (BODIES - 1))
+        let mut v = i ^ 0x15a11
+        v = v ^ (v >> 30)
+        v = v * 0xbf58476d1ce4e5b9
+        v = v ^ (v >> 27)
+        v = v * 0x94d049bb133111eb
+        v = v ^ (v >> 31)
+        pair[i * 2] = v & (BODIES - 1)
+        pair[i * 2 + 1] = (v >> 32) & (BODIES - 1)
         i = i + 1
     }
-    i = 0
-    while i < BODIES {
-        state.parent.push(0)
-        state.size.push(0)
-        i = i + 1
-    }
+    state.parent = array_filled_int(BODIES, 0)
+    state.size = array_filled_int(BODIES, 0)
     let n = reps()
     let mut check = run(state)
     let times = [] as [integer]

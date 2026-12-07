@@ -457,7 +457,8 @@ fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
                 m,
             ))
         }
-        _ => None,
+        // A bare multiple of the induction variable (`xs[i * 3]`).
+        other => iv_multiplier(other, iv).map(|m| (zero(), m)),
     }
 }
 
@@ -535,6 +536,17 @@ fn range_base_vars(expr: &Expression, out: &mut Vec<String>) {
     }
 }
 
+/// libm-style externs that take and return scalars only: they cannot touch an
+/// X list or a global, so they do not invalidate a loop range proof.
+fn is_pure_math_extern(name: &str) -> bool {
+    matches!(
+        name,
+        "sqrt" | "fabs" | "floor" | "ceil" | "pow" | "sin" | "cos" | "tan"
+            | "asin" | "acos" | "atan" | "atan2" | "exp" | "log" | "log2"
+            | "log10" | "round" | "trunc"
+    )
+}
+
 /// True when the statement calls anything other than the pure list helpers the
 /// pass already understands. A call could mutate a global the guard depends on,
 /// so any such call disables the one-shot range proof.
@@ -545,7 +557,8 @@ fn has_foreign_call(stmt: &Statement) -> bool {
                 if let Expression::Variable(name) = callee.as_ref() {
                     let allowed = ListKind::from_get(name).is_some()
                         || ListKind::from_set(name).is_some()
-                        || name == "x_list_len";
+                        || name == "x_list_len"
+                        || is_pure_math_extern(name);
                     if !allowed {
                         return true;
                     }
@@ -2015,6 +2028,112 @@ mod tests {
         let plans = plan_function(&f, &facts, &mut next);
         assert!(plans[0].is_none());
     }
+    fn mul(a: Expression, b: Expression) -> Expression {
+        Expression::Binary(BinaryOp::Multiply, Box::new(a), Box::new(b))
+    }
+    fn add(a: Expression, b: Expression) -> Expression {
+        Expression::Binary(BinaryOp::Add, Box::new(a), Box::new(b))
+    }
+    fn sub(a: Expression, b: Expression) -> Expression {
+        Expression::Binary(BinaryOp::Subtract, Box::new(a), Box::new(b))
+    }
+
+    #[test]
+    fn affine_index_parses_plain_and_multiplied_forms() {
+        // xs[i] -> (0, m=1)
+        let (b, m) = index_base_offset(&var("i"), "i").unwrap();
+        assert_eq!(m, 1);
+        assert_eq!(b, int(0));
+        // xs[i * 3] -> (0, m=3)
+        let (b, m) = index_base_offset(&mul(var("i"), int(3)), "i").unwrap();
+        assert_eq!(m, 3);
+        assert_eq!(b, int(0));
+        // xs[i * 3 + 2] -> (2, m=3)
+        let (b, m) = index_base_offset(&add(mul(var("i"), int(3)), int(2)), "i").unwrap();
+        assert_eq!(m, 3);
+        assert_eq!(b, int(2));
+        // xs[base + i] -> (base, m=1)
+        let (b, m) = index_base_offset(&add(var("base"), var("i")), "i").unwrap();
+        assert_eq!(m, 1);
+        assert_eq!(b, var("base"));
+        // xs[(base + i) - 1] -> (base - 1, m=1)
+        let (b, m) = index_base_offset(
+            &sub(add(var("base"), var("i")), int(1)),
+            "i",
+        )
+        .unwrap();
+        assert_eq!(m, 1);
+        assert_eq!(b, sub(var("base"), int(1)));
+        // xs[k + i * 3] -> (k, m=3)
+        let (b, m) = index_base_offset(&add(var("k"), mul(var("i"), int(3))), "i").unwrap();
+        assert_eq!(m, 3);
+        assert_eq!(b, var("k"));
+        // xs[i - 1] is affine with a negative base: the lower-bound check
+        // (base >= 0) then fails and the access falls back to the checked path.
+        let (b, m) = index_base_offset(&sub(var("i"), int(1)), "i").unwrap();
+        assert_eq!(m, 1);
+        assert_eq!(b, sub(int(0), int(1)));
+        // `i + i` parses as `1 * i + i`, but the guard's free-variable check
+        // rejects it because the base mentions the induction variable.
+        let (b, m) = index_base_offset(&add(var("i"), var("i")), "i").unwrap();
+        assert_eq!(m, 1);
+        assert_eq!(b, var("i"));
+        // Non-affine / unrelated expressions are rejected.
+        assert!(index_base_offset(&var("j"), "i").is_none());
+        assert!(index_base_offset(&mul(var("i"), var("i")), "i").is_none());
+    }
+
+    #[test]
+    fn planner_records_affine_range_guard() {
+        let f = fn_with_body(
+            "fill",
+            vec![("n", Type::Long)],
+            vec![
+                assign("t1", call("x_list_new_kind", vec![int(1)])),
+                assign("t0", var("t1")),
+                assign("t2", int(0)),
+                Statement::While(x_lir::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: loop_body(vec![
+                        Statement::If(x_lir::IfStatement {
+                            condition: Expression::Unary(
+                                x_lir::UnaryOp::Not,
+                                Box::new(Expression::Binary(
+                                    BinaryOp::LessThan,
+                                    Box::new(var("t2")),
+                                    Box::new(int(4)),
+                                )),
+                            ),
+                            then_branch: Box::new(Statement::Break),
+                            else_branch: None,
+                        }),
+                        assign(
+                            "t3",
+                            call(
+                                "x_list_set_int",
+                                vec![var("t0"), mul(var("t2"), int(3)), int(7)],
+                            ),
+                        ),
+                        assign("t2", add(var("t2"), int(1))),
+                    ]),
+                }),
+            ],
+        );
+        let mut id = 0;
+        let facts = HashMap::new();
+        let plans = plan_function(&f, &facts, &mut id);
+        let plan = plans
+            .iter()
+            .flatten()
+            .find(|p| p.vars.iter().any(|v| v.receiver == "t0"))
+            .expect("loop plan for t0");
+        let var = plan.vars.iter().find(|v| v.receiver == "t0").unwrap();
+        let guard = var.guard.as_ref().expect("range guard");
+        assert_eq!(guard.iv, "t2");
+        assert_eq!(guard.bases.len(), 1);
+        assert_eq!(guard.bases[0].m, 3);
+        assert!(matches!(guard.bound, GuardBound::Literal(4)));
+    }
 }
 
 /// A receiver expression the pass may hoist, as its LIR spelling: a local, a
@@ -2157,4 +2276,6 @@ fn field_is_reassigned(bodies: &[&Statement], base: &str) -> bool {
 /// (`t<N>`, `arg<N>`, or `arg<N>.<field>`).
 pub(crate) fn receiver_matches(expr: &Expression, receiver: &str) -> bool {
     candidate_receiver(expr).is_some_and(|r| r == receiver)
+
 }
+

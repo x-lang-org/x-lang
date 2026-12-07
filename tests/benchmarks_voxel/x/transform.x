@@ -11,6 +11,7 @@
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
+import std.array
 
 const NODES = 65536
 const FRAMES = 8
@@ -191,38 +192,59 @@ function run(state: TransformState) -> integer {
 
 function main() -> integer {
     let state = TransformState()
+    // One allocation per array, then a straight-line fill: every write is
+    // indexed by the loop variable, so the range guard removes the per-store
+    // bounds test.
+    state.rot = array_filled_double(NODES * 4, 0.0)
+    state.base_rot = array_filled_double(NODES * 4, 0.0)
+    state.trans = array_filled_double(NODES * 3, 0.0)
+    state.scale = array_filled_double(NODES, 0.0)
+    state.parent = array_filled_int(NODES, 0)
+    state.world = array_filled_double(NODES * 16, 0.0)
+    let rot = state.rot
+    let base_rot = state.base_rot
+    let trans = state.trans
+    let scale = state.scale
+    let parent = state.parent
     let mut i = 0
     while i < NODES {
-        let hv = mix64(i ^ 0x7fa3)
+        let mut hv = i ^ 0x7fa3
+        hv = hv ^ (hv >> 30)
+        hv = hv * 0xbf58476d1ce4e5b9
+        hv = hv ^ (hv >> 27)
+        hv = hv * 0x94d049bb133111eb
+        hv = hv ^ (hv >> 31)
         let qx = (hv & 255) as float / 255.0 - 0.5
         let qy = ((hv >> 8) & 255) as float / 255.0 - 0.5
         let qz = ((hv >> 16) & 255) as float / 255.0 - 0.5
         let qw = ((hv >> 24) & 255) as float / 255.0 - 0.5
         let l = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
+        let r4 = i * 4
         if l < 1e-9 {
-            state.rot.push(0.0)
-            state.rot.push(0.0)
-            state.rot.push(0.0)
-            state.rot.push(1.0)
-            state.base_rot.push(0.0)
-            state.base_rot.push(0.0)
-            state.base_rot.push(0.0)
-            state.base_rot.push(1.0)
+            rot[r4] = 0.0
+            rot[r4 + 1] = 0.0
+            rot[r4 + 2] = 0.0
+            rot[r4 + 3] = 1.0
+            base_rot[r4] = 0.0
+            base_rot[r4 + 1] = 0.0
+            base_rot[r4 + 2] = 0.0
+            base_rot[r4 + 3] = 1.0
         } else {
             let inv = 1.0 / l
-            state.rot.push(qx * inv)
-            state.rot.push(qy * inv)
-            state.rot.push(qz * inv)
-            state.rot.push(qw * inv)
-            state.base_rot.push(qx * inv)
-            state.base_rot.push(qy * inv)
-            state.base_rot.push(qz * inv)
-            state.base_rot.push(qw * inv)
+            rot[r4] = qx * inv
+            rot[r4 + 1] = qy * inv
+            rot[r4 + 2] = qz * inv
+            rot[r4 + 3] = qw * inv
+            base_rot[r4] = qx * inv
+            base_rot[r4 + 1] = qy * inv
+            base_rot[r4 + 2] = qz * inv
+            base_rot[r4 + 3] = qw * inv
         }
-        state.trans.push(((hv >> 32) & 255) as float - 128.0)
-        state.trans.push(((hv >> 40) & 255) as float - 128.0)
-        state.trans.push(((hv >> 48) & 255) as float - 128.0)
-        state.scale.push(1.0 + ((hv >> 56) as float) / 64.0)
+        let b3 = i * 3
+        trans[b3] = ((hv >> 32) & 255) as float - 128.0
+        trans[b3 + 1] = ((hv >> 40) & 255) as float - 128.0
+        trans[b3 + 2] = ((hv >> 48) & 255) as float - 128.0
+        scale[i] = 1.0 + ((hv >> 56) as float) / 64.0
         let mut pi = 0
         if (i % 16) == 0 {
             pi = 0 - 1
@@ -232,12 +254,7 @@ function main() -> integer {
         if pi >= i {
             pi = 0 - 1
         }
-        state.parent.push(pi)
-        let mut k = 0
-        while k < 16 {
-            state.world.push(0.0)
-            k = k + 1
-        }
+        parent[i] = pi
         i = i + 1
     }
     let n = reps()

@@ -6,6 +6,7 @@
 // folds the per-slice face counts and their total.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const N = 128
 const CELLS = N * N * N
@@ -72,12 +73,20 @@ function run(state: SurfaceState) -> integer {
 
 function main() -> integer {
     let state = SurfaceState()
-    let mutable i = 0
+    state.solid = array_filled_int(CELLS, 0)
+    let solid = state.solid
+    let mut i = 0
     while i < CELLS {
-        if (mix64(i) & 3) != 0 {
-            state.solid.push(1)
+        let mut v = i
+        v = v ^ (v >> 30)
+        v = v * 0xbf58476d1ce4e5b9
+        v = v ^ (v >> 27)
+        v = v * 0x94d049bb133111eb
+        v = v ^ (v >> 31)
+        if (v & 3) != 0 {
+            solid[i] = 1
         } else {
-            state.solid.push(0)
+            solid[i] = 0
         }
         i = i + 1
     }

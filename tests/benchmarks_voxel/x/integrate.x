@@ -11,6 +11,7 @@
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
+import std.array
 
 const BODIES = 65536
 const STEPS = 32
@@ -33,10 +34,17 @@ function run(state: IntegrateState) -> integer {
     let vel = state.vel
     let rot = state.rot
     let angvel = state.angvel
-    // Restore the full initial state so repetitions are identical.
+    // Restore the full initial state so repetitions are identical. The hash
+    // is inlined so the loop has no calls: every write is i-scaled (affine),
+    // which lets the range guard drop the per-store bounds test.
     let mut i = 0
     while i < BODIES {
-        let hv = mix64(i ^ 0x1d7)
+        let mut hv = i ^ 0x1d7
+        hv = hv ^ (hv >> 30)
+        hv = hv * 0xbf58476d1ce4e5b9
+        hv = hv ^ (hv >> 27)
+        hv = hv * 0x94d049bb133111eb
+        hv = hv ^ (hv >> 31)
         pos[i * 3] = (hv & 255) as float - 128.0
         pos[i * 3 + 1] = ((hv >> 8) & 255) as float - 128.0
         pos[i * 3 + 2] = ((hv >> 16) & 255) as float - 128.0
@@ -67,29 +75,29 @@ function run(state: IntegrateState) -> integer {
     while step < STEPS {
         i = 0
         while i < BODIES {
-            let b3 = i * 3
-            let vx = vel[b3] + 0.0
-            let vy = vel[b3 + 1] + (0.0 - 9.8 * 0.01)
-            let vz = vel[b3 + 2] + 0.0
-            vel[b3] = vx
-            vel[b3 + 1] = vy
-            vel[b3 + 2] = vz
-            pos[b3] = pos[b3] + vx * 0.01
-            pos[b3 + 1] = pos[b3 + 1] + vy * 0.01
-            pos[b3 + 2] = pos[b3 + 2] + vz * 0.01
+            // Indices are written as `i * stride + k` directly: the access is
+            // affine in the loop variable, so the guard drops the bounds tests.
+            let vx = vel[i * 3] + 0.0
+            let vy = vel[i * 3 + 1] + (0.0 - 9.8 * 0.01)
+            let vz = vel[i * 3 + 2] + 0.0
+            vel[i * 3] = vx
+            vel[i * 3 + 1] = vy
+            vel[i * 3 + 2] = vz
+            pos[i * 3] = pos[i * 3] + vx * 0.01
+            pos[i * 3 + 1] = pos[i * 3 + 1] + vy * 0.01
+            pos[i * 3 + 2] = pos[i * 3 + 2] + vz * 0.01
 
-            let b4 = i * 4
-            let w = angvel[b3]
-            let w2 = angvel[b3 + 1]
-            let w3 = angvel[b3 + 2]
+            let w = angvel[i * 3]
+            let w2 = angvel[i * 3 + 1]
+            let w3 = angvel[i * 3 + 2]
             let dx = 0.5 * w * 0.01
             let dy = 0.5 * w2 * 0.01
             let dz = 0.5 * w3 * 0.01
             let dw = 1.0
-            let rx = rot[b4]
-            let ry = rot[b4 + 1]
-            let rz = rot[b4 + 2]
-            let rw = rot[b4 + 3]
+            let rx = rot[i * 4]
+            let ry = rot[i * 4 + 1]
+            let rz = rot[i * 4 + 2]
+            let rw = rot[i * 4 + 3]
             // quat_mul(dq, rot), the same association order as the C reference.
             let nx = dw * rx + dx * rw + dy * rz - dz * ry
             let ny = dw * ry - dx * rz + dy * rw + dz * rx
@@ -97,16 +105,16 @@ function run(state: IntegrateState) -> integer {
             let nw = dw * rw - dx * rx - dy * ry - dz * rz
             let l = sqrt(nx * nx + ny * ny + nz * nz + nw * nw)
             if l < 1e-9 {
-                rot[b4] = 0.0
-                rot[b4 + 1] = 0.0
-                rot[b4 + 2] = 0.0
-                rot[b4 + 3] = 1.0
+                rot[i * 4] = 0.0
+                rot[i * 4 + 1] = 0.0
+                rot[i * 4 + 2] = 0.0
+                rot[i * 4 + 3] = 1.0
             } else {
                 let inv = 1.0 / l
-                rot[b4] = nx * inv
-                rot[b4 + 1] = ny * inv
-                rot[b4 + 2] = nz * inv
-                rot[b4 + 3] = nw * inv
+                rot[i * 4] = nx * inv
+                rot[i * 4 + 1] = ny * inv
+                rot[i * 4 + 2] = nz * inv
+                rot[i * 4 + 3] = nw * inv
             }
             i = i + 1
         }
@@ -130,35 +138,50 @@ function run(state: IntegrateState) -> integer {
 
 function main() -> integer {
     let state = IntegrateState()
+    state.pos = array_filled_double(BODIES * 3, 0.0)
+    state.vel = array_filled_double(BODIES * 3, 0.0)
+    state.rot = array_filled_double(BODIES * 4, 0.0)
+    state.angvel = array_filled_double(BODIES * 3, 0.0)
+    let pos = state.pos
+    let vel = state.vel
+    let rot = state.rot
+    let angvel = state.angvel
     let mut i = 0
     while i < BODIES {
-        let hv = mix64(i ^ 0x1d7)
-        state.pos.push((hv & 255) as float - 128.0)
-        state.pos.push(((hv >> 8) & 255) as float - 128.0)
-        state.pos.push(((hv >> 16) & 255) as float - 128.0)
-        state.vel.push(((hv >> 24) & 15) as float * 0.125)
-        state.vel.push(((hv >> 28) & 15) as float * 0.125)
-        state.vel.push(((hv >> 32) & 15) as float * 0.125)
+        let mut hv = i ^ 0x1d7
+        hv = hv ^ (hv >> 30)
+        hv = hv * 0xbf58476d1ce4e5b9
+        hv = hv ^ (hv >> 27)
+        hv = hv * 0x94d049bb133111eb
+        hv = hv ^ (hv >> 31)
+        let b3 = i * 3
+        pos[b3] = (hv & 255) as float - 128.0
+        pos[b3 + 1] = ((hv >> 8) & 255) as float - 128.0
+        pos[b3 + 2] = ((hv >> 16) & 255) as float - 128.0
+        vel[b3] = ((hv >> 24) & 15) as float * 0.125
+        vel[b3 + 1] = ((hv >> 28) & 15) as float * 0.125
+        vel[b3 + 2] = ((hv >> 32) & 15) as float * 0.125
+        let b4 = i * 4
         let qx = ((hv >> 40) & 255) as float / 255.0 - 0.5
         let qy = ((hv >> 48) & 255) as float / 255.0 - 0.5
         let qz = ((hv >> 56) & 15) as float / 15.0 - 0.5
         let qw = 0.5
         let l = sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
         if l < 1e-9 {
-            state.rot.push(0.0)
-            state.rot.push(0.0)
-            state.rot.push(0.0)
-            state.rot.push(1.0)
+            rot[b4] = 0.0
+            rot[b4 + 1] = 0.0
+            rot[b4 + 2] = 0.0
+            rot[b4 + 3] = 1.0
         } else {
             let inv = 1.0 / l
-            state.rot.push(qx * inv)
-            state.rot.push(qy * inv)
-            state.rot.push(qz * inv)
-            state.rot.push(qw * inv)
+            rot[b4] = qx * inv
+            rot[b4 + 1] = qy * inv
+            rot[b4 + 2] = qz * inv
+            rot[b4 + 3] = qw * inv
         }
-        state.angvel.push(((hv >> 36) & 7) as float * 0.0625)
-        state.angvel.push(((hv >> 44) & 7) as float * 0.0625)
-        state.angvel.push(((hv >> 52) & 7) as float * 0.0625)
+        angvel[b3] = ((hv >> 36) & 7) as float * 0.0625
+        angvel[b3 + 1] = ((hv >> 44) & 7) as float * 0.0625
+        angvel[b3 + 2] = ((hv >> 52) & 7) as float * 0.0625
         i = i + 1
     }
     let n = reps()

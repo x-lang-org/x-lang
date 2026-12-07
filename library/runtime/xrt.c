@@ -336,6 +336,41 @@ void x_list_push_ptr(XValue *list, long long value) {
                         x_make_ptr((void *)(intptr_t)value));
 }
 
+/* A typed list of `n` copies of one value, allocated and filled in one step.
+ * The caller frees nothing (lists live in the runtime arena), and the slots
+ * are write-once until the program stores into them. */
+XValue *x_list_new_filled_int(long long n, long long value) {
+    if (n < 0)
+        n = 0;
+    XValue *list = x_list_new_kind(XK_INT);
+    if (!list)
+        return list;
+    struct XList *l = list->u.list;
+    x_list_reserve(l, n);
+    long long *data = (long long *)l->data;
+    long long base = l->len;
+    for (long long i = 0; i < n; i++)
+        data[base + i] = value;
+    l->len = base + n;
+    return list;
+}
+
+XValue *x_list_new_filled_double(long long n, double value) {
+    if (n < 0)
+        n = 0;
+    XValue *list = x_list_new_kind(XK_FLOAT);
+    if (!list)
+        return list;
+    struct XList *l = list->u.list;
+    x_list_reserve(l, n);
+    double *data = (double *)l->data;
+    long long base = l->len;
+    for (long long i = 0; i < n; i++)
+        data[base + i] = value;
+    l->len = base + n;
+    return list;
+}
+
 XValue *x_list_get(XValue *list, long long index) {
     if (!list || list->tag != X_LIST)
         return x_from_int(0);

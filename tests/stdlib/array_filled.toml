@@ -1,0 +1,41 @@
+# std.array 一次性填充构造：array_filled_int / array_filled_double
+name = "stdlib_array_filled"
+description = "std.array 的一次性分配填充构造（三条执行路结果一致）"
+category = "stdlib"
+
+source = """
+import std.array
+
+function main() -> integer {
+    let xs = array_filled_int(16, 7)
+    xs[3] = 42
+    let fs = array_filled_double(8, 0.25)
+    fs[1] = 0.5
+    let mut isum = 0
+    let mut i = 0
+    while i < 16 {
+        isum = isum + xs[i]
+        i = i + 1
+    }
+    let mut fsum = 0.0
+    i = 0
+    while i < 8 {
+        fsum = fsum + fs[i]
+        i = i + 1
+    }
+    println(isum as string)
+    println(fsum as string)
+    println((xs.length() as string) + " " + (fs.length() as string))
+    0
+}
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "147\n2.25\n16 8\n"
+
+[expect.backend.native.execute]
+[expect.backend.zig.execute]

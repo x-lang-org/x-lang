@@ -3164,6 +3164,15 @@ impl Interpreter {
                 }
                 Ok(Value::Unit)
             }
+            // A typed list of `n` copies of one value, built in one step.
+            "x_list_new_filled_int" | "x_list_new_filled_double" => {
+                let n = match arg_vals.first() {
+                    Some(Value::Integer(n)) => (*n).max(0) as usize,
+                    _ => 0,
+                };
+                let fill = arg_vals.get(1).cloned().unwrap_or(Value::Unit);
+                Ok(Value::Array(Rc::new(RefCell::new(vec![fill; n]))))
+            }
             "strcpy" | "strcat" => Ok(Value::Pointer(0)),
             // === 标准库 C FFI 绑定 ===
             // prelude: libc functions
@@ -4057,6 +4066,15 @@ impl Interpreter {
                     }
                 }
                 Ok(Value::Unit)
+            }
+            // A typed list of `n` copies of one value, built in one step.
+            "x_list_new_filled_int" | "x_list_new_filled_double" => {
+                let n = match args.first() {
+                    Some(Value::Integer(n)) => (*n).max(0) as usize,
+                    _ => 0,
+                };
+                let fill = args.get(1).cloned().unwrap_or(Value::Unit);
+                Ok(Value::Array(Rc::new(RefCell::new(vec![fill; n]))))
             }
             "puts" => {
                 if let Some(v) = args.first() {

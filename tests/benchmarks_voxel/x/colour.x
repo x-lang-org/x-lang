@@ -7,6 +7,7 @@
 // separately, matching the C overflow path.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const BODIES = 65536
 const CONTACTS = 524288
@@ -83,19 +84,23 @@ function run(state: ColourState) -> integer {
 
 function main() -> integer {
     let state = ColourState()
-    // Contacts first, then the incidence table built from them.
+    // Contacts first, then the incidence table built from them. The bulk
+    // arrays are allocated once and filled through their indices.
+    state.pair = array_filled_int(CONTACTS * 2, 0)
+    let pair = state.pair
     let mut i = 0
     while i < CONTACTS {
-        let hv = mix64(i ^ 0xc0f1e)
-        state.pair.push(hv & (BODIES - 1))
-        state.pair.push((hv >> 32) & (BODIES - 1))
+        let mut v = i ^ 0xc0f1e
+        v = v ^ (v >> 30)
+        v = v * 0xbf58476d1ce4e5b9
+        v = v ^ (v >> 27)
+        v = v * 0x94d049bb133111eb
+        v = v ^ (v >> 31)
+        pair[i * 2] = v & (BODIES - 1)
+        pair[i * 2 + 1] = (v >> 32) & (BODIES - 1)
         i = i + 1
     }
-    i = 0
-    while i <= BODIES {
-        state.inc_start.push(0)
-        i = i + 1
-    }
+    state.inc_start = array_filled_int(BODIES + 1, 0)
     let mut c = 0
     while c < CONTACTS {
         let a = state.pair[c * 2]
@@ -109,17 +114,13 @@ function main() -> integer {
         state.inc_start[i] = state.inc_start[i] + state.inc_start[i - 1]
         i = i + 1
     }
-    let fill = [] as [integer]
+    let fill = array_filled_int(BODIES, 0)
     i = 0
     while i < BODIES {
-        fill.push(state.inc_start[i])
+        fill[i] = state.inc_start[i]
         i = i + 1
     }
-    i = 0
-    while i < CONTACTS * 2 {
-        state.inc.push(0)
-        i = i + 1
-    }
+    state.inc = array_filled_int(CONTACTS * 2, 0)
     c = 0
     while c < CONTACTS {
         let a = state.pair[c * 2]
@@ -130,11 +131,7 @@ function main() -> integer {
         fill[b] = fill[b] + 1
         c = c + 1
     }
-    i = 0
-    while i < BODIES {
-        state.colour.push(0)
-        i = i + 1
-    }
+    state.colour = array_filled_int(BODIES, 0)
     let n = reps()
     let mut check = run(state)
     let times = [] as [integer]

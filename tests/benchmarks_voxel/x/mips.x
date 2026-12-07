@@ -5,6 +5,7 @@
 // a 32-bit word, and a 4^3 mip block is set when any source voxel is solid.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const CHUNKS = 512
 const DIM = 32
@@ -106,13 +107,24 @@ function run(state: MipsState) -> integer {
 
 function main() -> integer {
     let state = MipsState()
-    let mutable i = 0
     let total = CHUNKS * VOXELS
+    // One allocation for the material array, then a straight-line fill: the
+    // index is the loop variable, so the write needs no per-element bounds
+    // test and the hash code below vectorizes.
+    state.mat = array_filled_int(total, 0)
+    let mat = state.mat
+    let mut i = 0
     while i < total {
-        if (mix64(i ^ 0x3ea) & 3) == 0 {
-            state.mat.push(1)
+        let mut v = i ^ 0x3ea
+        v = v ^ (v >> 30)
+        v = v * 0xbf58476d1ce4e5b9
+        v = v ^ (v >> 27)
+        v = v * 0x94d049bb133111eb
+        v = v ^ (v >> 31)
+        if (v & 3) == 0 {
+            mat[i] = 1
         } else {
-            state.mat.push(0)
+            mat[i] = 0
         }
         i = i + 1
     }

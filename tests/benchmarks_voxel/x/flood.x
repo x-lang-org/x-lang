@@ -4,6 +4,7 @@
 // same six-neighbour order, and the same label/count checksum folding.
 import xlib.hash
 import xlib.bench
+import std.array
 
 const N = 128
 const CELLS = N * N * N
@@ -110,16 +111,23 @@ function run(f: FloodState) -> integer {
 
 function main() -> integer {
     let f = FloodState()
-    let mutable i = 0
-    // solid stores 1 for solid, 0 for empty; queue/label pre-sized.
+    // One allocation per array, then straight-line fills whose index is the
+    // loop variable (no per-element bounds test).
+    f.solid = array_filled_int(CELLS, 0)
+    f.queue = array_filled_int(CELLS, 0)
+    f.label = array_filled_int(CELLS, 0)
+    let solid = f.solid
+    let mut i = 0
     while i < CELLS {
-        if (mix64(i) & 255) < 77 {
-            f.solid.push(1)
-        } else {
-            f.solid.push(0)
+        let mut v = i
+        v = v ^ (v >> 30)
+        v = v * 0xbf58476d1ce4e5b9
+        v = v ^ (v >> 27)
+        v = v * 0x94d049bb133111eb
+        v = v ^ (v >> 31)
+        if (v & 255) < 77 {
+            solid[i] = 1
         }
-        f.queue.push(0)
-        f.label.push(0)
         i = i + 1
     }
     let n = reps()

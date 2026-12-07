@@ -665,6 +665,18 @@ m[1] = 10.0
 println(m[0] + m[1])   // 11.0
 ```
 
+`std.array` 还提供一次性分配并填充的构造：
+
+```x
+import std.array
+
+let zeros: [integer] = array_filled_int(1024, 0)      // 1024 个 0
+let ones: [float] = array_filled_double(256, 1.0)     // 256 个 1.0
+```
+
+两个构造都先按长度预留容量、再填入初值，随后可以用下标写入替换元素；
+它们与 `push` 构建的列表完全等价（同一运行时列表表示），区别只是分配一次完成。
+
 ### 定长数组的值语义与逐元素运算
 
 ```x

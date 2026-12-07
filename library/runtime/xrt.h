@@ -95,6 +95,8 @@ void x_list_push_int(XValue *list, long long value);
 void x_list_push_double(XValue *list, double value);
 void x_list_push_str(XValue *list, const char *value);
 void x_list_push_ptr(XValue *list, long long value);
+XValue *x_list_new_filled_int(long long n, long long value);
+XValue *x_list_new_filled_double(long long n, double value);
 long long x_list_len(XValue *list);
 long long x_str_char_at(const char *s, long long index);
 
