@@ -130,7 +130,33 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
             best_c = x_list_get_double_unchecked(centre, x_list_get_int_unchecked(order, best) * 3 + axis)
         }
         let mut j = start + i + 1
-        while j < start + count {
+        // Two candidates per step: their order/centre loads are independent,
+        // and the strict comparison still keeps the earliest minimum.
+        let jend = start + count
+        while j + 1 < jend {
+            let mut o0 = 0
+            let mut o1 = 0
+            unsafe {
+                o0 = x_list_get_int_unchecked(order, j)
+                o1 = x_list_get_int_unchecked(order, j + 1)
+            }
+            let mut c0 = 0.0
+            let mut c1 = 0.0
+            unsafe {
+                c0 = x_list_get_double_unchecked(centre, o0 * 3 + axis)
+                c1 = x_list_get_double_unchecked(centre, o1 * 3 + axis)
+            }
+            if c0 < best_c {
+                best = j
+                best_c = c0
+            }
+            if c1 < best_c {
+                best = j + 1
+                best_c = c1
+            }
+            j = j + 2
+        }
+        while j < jend {
             let mut cj = 0.0
             unsafe {
                 cj = x_list_get_double_unchecked(centre, x_list_get_int_unchecked(order, j) * 3 + axis)
