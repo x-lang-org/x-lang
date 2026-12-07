@@ -47,14 +47,18 @@ function run(state: SurfaceState) -> integer {
                 // Neighbour counts inlined: one bounds check per axis edge,
                 // plain slot reads elsewhere (the C reference inlines the
                 // same helper).
-                if s[base + z] == 1 {
-                    if x == 0 { slice = slice + 1 } else if s[bx0 + z] == 0 { slice = slice + 1 }
-                    if x + 1 == N { slice = slice + 1 } else if s[bx1 + z] == 0 { slice = slice + 1 }
-                    if y == 0 { slice = slice + 1 } else if s[by0 + z] == 0 { slice = slice + 1 }
-                    if y + 1 == N { slice = slice + 1 } else if s[by1 + z] == 0 { slice = slice + 1 }
-                    if z == 0 { slice = slice + 1 } else if s[bz0 + z] == 0 { slice = slice + 1 }
-                    if z + 1 == N { slice = slice + 1 } else if s[bz1 + z] == 0 { slice = slice + 1 }
-                }
+                // Branches only on the edge positions; the solid test rides
+                // the final multiply so the neighbour compares stay
+                // branch-free (and vectorizable).
+                let so = s[base + z]
+                let mut faces = 0
+                if x == 0 { faces = faces + 1 } else if s[bx0 + z] == 0 { faces = faces + 1 }
+                if x + 1 == N { faces = faces + 1 } else if s[bx1 + z] == 0 { faces = faces + 1 }
+                if y == 0 { faces = faces + 1 } else if s[by0 + z] == 0 { faces = faces + 1 }
+                if y + 1 == N { faces = faces + 1 } else if s[by1 + z] == 0 { faces = faces + 1 }
+                if z == 0 { faces = faces + 1 } else if s[bz0 + z] == 0 { faces = faces + 1 }
+                if z + 1 == N { faces = faces + 1 } else if s[bz1 + z] == 0 { faces = faces + 1 }
+                slice = slice + so * faces
                 z = z + 1
             }
             y = y + 1
