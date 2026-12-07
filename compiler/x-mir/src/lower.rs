@@ -1947,13 +1947,11 @@ impl<'ctx> FunctionLowerer<'ctx> {
                                     let item = self.lower_expression(&args[0])?;
                                     let item = self.coerce_for_list_elem(item, &elem);
                                     let func = format!("x_list_push_{}", kind.suffix());
-                                    self.current_block.instructions.push(
-                                        MirInstruction::Call {
-                                            dest: None,
-                                            func: MirOperand::Global(func),
-                                            args: vec![list, item],
-                                        },
-                                    );
+                                    self.current_block.instructions.push(MirInstruction::Call {
+                                        dest: None,
+                                        func: MirOperand::Global(func),
+                                        args: vec![list, item],
+                                    });
                                     return Ok(MirOperand::Constant(MirConstant::Unit));
                                 }
                             }
