@@ -359,9 +359,129 @@ fn ctor_code(expr: &Expression) -> Option<i64> {
     }
 }
 
+fn is_param(name: &str) -> bool {
+    name.strip_prefix("arg")
+        .is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// Locals the function binds once from `base.field` / `base->field` (the MIR
+/// materialises a class field into a temp before indexing it), mapped to the
+/// base variable.
+fn collect_field_aliases(
+    func: &x_lir::Function,
+    writes: &HashMap<String, usize>,
+) -> HashMap<String, String> {
+    fn note(
+        name: &str,
+        rhs: &Expression,
+        writes: &HashMap<String, usize>,
+        out: &mut HashMap<String, String>,
+    ) {
+        if writes.get(name).copied().unwrap_or(0) != 1 {
+            return;
+        }
+        if let Expression::Member(base, _) | Expression::PointerMember(base, _) = rhs {
+            if let Expression::Variable(b) = base.as_ref() {
+                out.insert(name.to_string(), b.clone());
+            }
+        }
+    }
+    fn scan(
+        stmt: &Statement,
+        writes: &HashMap<String, usize>,
+        out: &mut HashMap<String, String>,
+    ) {
+        match stmt {
+            Statement::Variable(v) => {
+                if let Some(init) = &v.initializer {
+                    note(&v.name, init, writes, out);
+                }
+            }
+            Statement::Expression(Expression::Assign(lhs, rhs)) => {
+                if let Expression::Variable(n) = lhs.as_ref() {
+                    note(n, rhs, writes, out);
+                }
+            }
+            _ => {}
+        }
+        for c in children(stmt) {
+            scan(c, writes, out);
+        }
+    }
+    let mut out = HashMap::new();
+    for s in &func.body.statements {
+        scan(s, writes, &mut out);
+    }
+    out
+}
+
+/// True when the loop body assigns a field of `base` or passes `base` to a
+/// call, so the field projection cannot be treated as invariant.
+fn field_reassigned(stmt: &Statement, base: &str) -> bool {
+    fn expr_scan(e: &Expression, base: &str) -> bool {
+        match e {
+            Expression::Assign(lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                expr_scan(lhs, base) || expr_scan(rhs, base)
+            }
+            Expression::AssignOp(_, lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                expr_scan(rhs, base)
+            }
+            Expression::Call(callee, args) => {
+                if args
+                    .iter()
+                    .any(|a| matches!(a, Expression::Variable(n) if n == base))
+                {
+                    return true;
+                }
+                expr_scan(callee, base) || args.iter().any(|a| expr_scan(a, base))
+            }
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+                expr_scan(a, base) || expr_scan(b, base)
+            }
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => expr_scan(a, base),
+            Expression::Ternary(a, b, c) => {
+                expr_scan(a, base) || expr_scan(b, base) || expr_scan(c, base)
+            }
+            Expression::Comma(items) => items.iter().any(|i| expr_scan(i, base)),
+            _ => false,
+        }
+    }
+    let own = match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => expr_scan(e, base),
+        Statement::Variable(v) => v.initializer.as_ref().is_some_and(|i| expr_scan(i, base)),
+        Statement::If(i) => expr_scan(&i.condition, base),
+        Statement::While(w) => expr_scan(&w.condition, base),
+        Statement::DoWhile(d) => expr_scan(&d.condition, base),
+        Statement::For(f) => {
+            f.condition.as_ref().is_some_and(|c| expr_scan(c, base))
+                || f.increment.as_ref().is_some_and(|c| expr_scan(c, base))
+        }
+        Statement::Switch(s) => expr_scan(&s.expression, base),
+        Statement::Match(m) => expr_scan(&m.scrutinee, base),
+        _ => false,
+    };
+    own || children(stmt).into_iter().any(|c| field_reassigned(c, base))
+}
+
 /// Scan a loop body and return the list locals it can hoist.
 pub(crate) fn scan_loop(
-    _func: &x_lir::Function,
+    func: &x_lir::Function,
     body: &Statement,
     defined: &HashSet<String>,
     writes: &HashMap<String, usize>,
@@ -370,13 +490,19 @@ pub(crate) fn scan_loop(
 ) -> Vec<HoistedList> {
     let mut cands: HashMap<String, Kind> = HashMap::new();
     candidates(body, &mut cands);
+    let field_aliases = collect_field_aliases(func, writes);
     let mut out = Vec::new();
     for (name, kind) in cands {
         let single_write = writes.get(&name).copied().unwrap_or(0) == 1;
         let ctor_matches = constructions
             .get(&name)
             .is_some_and(|code| kind.code() == *code);
-        if !single_write || !ctor_matches {
+        // A local bound once from a class field is invariant across the loop
+        // unless the body reassigns that field (or hands the base to a call).
+        let field_matches = field_aliases
+            .get(&name)
+            .is_some_and(|base| !field_reassigned(body, base));
+        if !single_write || !(ctor_matches || field_matches) {
             continue;
         }
         if escapes(body, &name) || grows(body, defined, &name) {
@@ -385,7 +511,7 @@ pub(crate) fn scan_loop(
         out.push(HoistedList { name, kind });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
-    let _ = aliases;
+    let _ = (aliases, is_param);
     out
 }
 

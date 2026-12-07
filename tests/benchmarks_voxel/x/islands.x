@@ -12,9 +12,11 @@ const CONTACTS = 524288
 class IslandState {
     public let mutable parent: [integer]
     public let mutable pair: [integer]
+    public let mutable size: [integer]
     public new() {
         this.parent = [] as [integer]
         this.pair = [] as [integer]
+        this.size = [] as [integer]
     }
 }
 
@@ -53,10 +55,10 @@ function run(state: IslandState) -> integer {
         c = c + 1
     }
     // One pass over every body: count members for each root.
-    let size = [] as [integer]
+    let size = state.size
     i = 0
     while i < BODIES {
-        size.push(0)
+        size[i] = 0
         i = i + 1
     }
     i = 0
@@ -90,6 +92,7 @@ function main() -> integer {
     i = 0
     while i < BODIES {
         state.parent.push(0)
+        state.size.push(0)
         i = i + 1
     }
     let n = reps()

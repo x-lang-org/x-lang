@@ -35,7 +35,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use x_lir::{Block, Expression, Function, Initializer, Statement};
+use x_lir::{BinaryOp, Block, Expression, Function, Initializer, Literal, Statement};
 
 /// Slot helpers the pass rewrites, with their `x_list_new_kind` code and the
 /// Zig type of the stored slot.
@@ -355,6 +355,197 @@ pub(crate) struct PlannedVar {
     /// `arg0.field` for a class field that the method never reassigns.
     pub receiver: String,
     pub kind: ListKind,
+    /// Set when every access to this list in the loop is `xs[base + iv]` for
+    /// the loop's induction variable, so one range check before the loop
+    /// proves all of them within bounds.
+    pub guard: Option<RangeGuard>,
+}
+
+/// A loop-wide range guard: the loop accesses `xs[base + iv]` with `iv`
+/// starting non-negative and advancing by one below `bound`, so checking
+/// `base + bound < len` once before the loop covers every access. The
+/// guarded helpers still fall back to the per-element bounds check when the
+/// guard is false, so the rewrite stays correct for any start value.
+#[derive(Debug, Clone)]
+pub(crate) struct RangeGuard {
+    /// Every distinct loop-invariant base expression of an `xs[base + iv]`
+    /// access in the loop, with the constant offsets added to it.
+    pub bases: Vec<BaseRange>,
+    pub iv: String,
+    pub bound: GuardBound,
+    /// -1 when no access can observe the post-increment value of `iv`, so the
+    /// upper bound is `base + bound - 1`; 0 otherwise.
+    pub upper_adjust: i64,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct BaseRange {
+    pub expr: Expression,
+    /// Constant added to the base by every access (`xs[base + iv - 1]` → -1).
+    pub min_k: i64,
+    pub max_k: i64,
+}
+
+/// Split a slot index into `base + iv + k`. Returns the loop-invariant base
+/// expression and the constant offset.
+fn index_base_offset(idx: &Expression, iv: &str) -> Option<(Expression, i64)> {
+    match idx {
+        // `xs[iv]` is `xs[0 + iv]`.
+        Expression::Variable(n) if n == iv => {
+            return Some((Expression::Literal(Literal::Integer(0)), 0));
+        }
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
+            index_base_offset(inner, iv)
+        }
+        Expression::Binary(BinaryOp::Add, a, b) => {
+            if matches!(a.as_ref(), Expression::Variable(n) if n == iv) {
+                return Some((b.as_ref().clone(), 0));
+            }
+            if matches!(b.as_ref(), Expression::Variable(n) if n == iv) {
+                return Some((a.as_ref().clone(), 0));
+            }
+            if let Some(k) = integer_literal(b) {
+                let (base, off) = index_base_offset(a, iv)?;
+                return Some((base, off + k));
+            }
+            if let Some(k) = integer_literal(a) {
+                let (base, off) = index_base_offset(b, iv)?;
+                return Some((base, off + k));
+            }
+            None
+        }
+        Expression::Binary(BinaryOp::Subtract, a, b) => {
+            let k = integer_literal(b)?;
+            let (base, off) = index_base_offset(a, iv)?;
+            Some((base, off - k))
+        }
+        _ => None,
+    }
+}
+
+fn integer_literal(e: &Expression) -> Option<i64> {
+    match e {
+        Expression::Literal(
+            Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v),
+        ) => Some(*v),
+        Expression::Literal(
+            Literal::UnsignedInteger(v) | Literal::UnsignedLong(v) | Literal::UnsignedLongLong(v),
+        ) => i64::try_from(*v).ok(),
+        _ => None,
+    }
+}
+
+fn lv_dbg(tag: &str, what: impl std::fmt::Display) {
+    if std::env::var_os("X_LV_DEBUG").is_some() {
+        eprintln!("lvguard {tag}: {what}");
+    }
+}
+
+/// Expressions the guard may re-evaluate before the loop: pure integer
+/// arithmetic over variables (the caller checks the variables are not
+/// assigned inside the loop).
+fn is_range_base(expr: &Expression) -> bool {
+    match expr {
+        Expression::Literal(
+            Literal::Integer(_)
+            | Literal::Long(_)
+            | Literal::LongLong(_)
+            | Literal::UnsignedInteger(_)
+            | Literal::UnsignedLong(_)
+            | Literal::UnsignedLongLong(_),
+        ) => true,
+        Expression::Variable(_) => true,
+        Expression::Parenthesized(inner) => is_range_base(inner),
+        Expression::Unary(
+            x_lir::UnaryOp::Plus | x_lir::UnaryOp::Minus | x_lir::UnaryOp::BitNot,
+            inner,
+        ) => is_range_base(inner),
+        Expression::Cast(_, inner) => is_range_base(inner),
+        Expression::Binary(op, a, b) => {
+            matches!(
+                op,
+                BinaryOp::Add
+                    | BinaryOp::Subtract
+                    | BinaryOp::Multiply
+                    | BinaryOp::Divide
+                    | BinaryOp::Modulo
+                    | BinaryOp::LeftShift
+                    | BinaryOp::RightShift
+                    | BinaryOp::RightShiftArithmetic
+                    | BinaryOp::BitAnd
+                    | BinaryOp::BitXor
+                    | BinaryOp::BitOr
+            ) && is_range_base(a)
+                && is_range_base(b)
+        }
+        _ => false,
+    }
+}
+
+/// Names read by a pure expression.
+fn range_base_vars(expr: &Expression, out: &mut Vec<String>) {
+    match expr {
+        Expression::Variable(n) => out.push(n.clone()),
+        Expression::Parenthesized(inner)
+        | Expression::Unary(_, inner)
+        | Expression::Cast(_, inner) => range_base_vars(inner, out),
+        Expression::Binary(_, a, b) => {
+            range_base_vars(a, out);
+            range_base_vars(b, out);
+        }
+        _ => {}
+    }
+}
+
+/// True when the statement calls anything other than the pure list helpers the
+/// pass already understands. A call could mutate a global the guard depends on,
+/// so any such call disables the one-shot range proof.
+fn has_foreign_call(stmt: &Statement) -> bool {
+    fn expr_has(e: &Expression) -> bool {
+        match e {
+            Expression::Call(callee, args) => {
+                if let Expression::Variable(name) = callee.as_ref() {
+                    let allowed = ListKind::from_get(name).is_some()
+                        || ListKind::from_set(name).is_some()
+                        || name == "x_list_len";
+                    if !allowed {
+                        return true;
+                    }
+                } else {
+                    return true;
+                }
+                args.iter().any(expr_has) || expr_has(callee)
+            }
+            Expression::Binary(_, a, b)
+            | Expression::Index(a, b)
+            | Expression::Assign(a, b) => expr_has(a) || expr_has(b),
+            Expression::AssignOp(_, _, rhs) => expr_has(rhs),
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => expr_has(a),
+            Expression::Ternary(a, b, c) => expr_has(a) || expr_has(b) || expr_has(c),
+            Expression::Comma(items) => items.iter().any(expr_has),
+            _ => false,
+        }
+    }
+    let own = match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => expr_has(e),
+        Statement::Variable(v) => v.initializer.as_ref().is_some_and(expr_has),
+        Statement::If(i) => expr_has(&i.condition),
+        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => false,
+        _ => false,
+    };
+    own || children(stmt).into_iter().any(has_foreign_call)
+}
+
+#[derive(Debug, Clone)]
+pub(crate) enum GuardBound {
+    Literal(i64),
+    Var(String),
 }
 
 /// Plans for every loop of one function, in the same DFS order the Zig
@@ -585,15 +776,39 @@ fn plan_stmt(
         // the same DFS order, so a loop is planned before the loops nested in
         // it.
         Statement::While(w) => {
-            plans.push(make_plan(&[&w.body], writes, constructions, field_aliases, facts, next_id));
+            plans.push(make_plan(
+                &[&w.body],
+                Some(&w.condition),
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+            ));
             plan_stmt(&w.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
         Statement::DoWhile(d) => {
-            plans.push(make_plan(&[&d.body], writes, constructions, field_aliases, facts, next_id));
+            plans.push(make_plan(
+                &[&d.body],
+                None,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+            ));
             plan_stmt(&d.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
         Statement::For(f) => {
-            plans.push(make_plan(&[&f.body], writes, constructions, field_aliases, facts, next_id));
+            plans.push(make_plan(
+                &[&f.body],
+                None,
+                writes,
+                constructions,
+                field_aliases,
+                facts,
+                next_id,
+            ));
             plan_stmt(&f.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
         Statement::Compound(b) => {
@@ -633,6 +848,7 @@ fn plan_stmt(
 
 fn make_plan(
     bodies: &[&Statement],
+    cond: Option<&Expression>,
     writes: &HashMap<String, usize>,
     constructions: &HashMap<String, i64>,
     field_aliases: &HashMap<String, String>,
@@ -689,6 +905,7 @@ fn make_plan(
         vars.push(PlannedVar {
             receiver: receiver.clone(),
             kind: *kind,
+            guard: cond.and_then(|c| analyze_guard(c, bodies, receiver)),
         });
     }
     if vars.is_empty() {
@@ -697,6 +914,461 @@ fn make_plan(
     vars.sort_by(|a, b| a.receiver.cmp(&b.receiver));
     *next_id += 1;
     Some(LoopPlan { id: *next_id, vars })
+}
+
+/// Prove the one-check range guard for `receiver` in this `while` loop.
+///
+/// Requirements, all from LIR shape:
+///   * the condition is `iv < bound` with an integer literal or a variable
+///     `bound` the body never writes,
+///   * the body writes `iv` exactly once, at the top level, as `iv = iv + 1`,
+///   * every access to `receiver` in the loop (body and condition, excluding
+///     nested loops planned separately) is `xs[base + iv]` with one `base`
+///     the body never writes.
+///
+/// The emitted guard is `iv >= 0 and base >= 0 and base + bound < len`, so a
+/// true guard places every access in `[base, base + bound]` inside the list.
+fn analyze_guard(
+    cond: &Expression,
+    bodies: &[&Statement],
+    receiver: &str,
+) -> Option<RangeGuard> {
+    fn dbg(tag: &str, what: impl std::fmt::Display) {
+        if std::env::var_os("X_LV_DEBUG").is_some() {
+            eprintln!("lvguard {tag}: {what}");
+        }
+    }
+    // The MIR linearises `while iv < bound` into
+    // `while (true) { if (!(iv < bound)) break; ... }`, so the bound is
+    // usually the body's first statement, not the loop condition.
+    let Some((iv, rhs)) = cond_bound(cond).or_else(|| find_body_bound(bodies)) else {
+        dbg("no-bound", receiver);
+        return None;
+    };
+    let bound = match rhs {
+        Expression::Literal(Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v)) => {
+            if *v <= 0 {
+                dbg("bound-literal", v);
+                return None;
+            }
+            GuardBound::Literal(*v)
+        }
+        Expression::Variable(n) => {
+            if n == &iv || assigned_in_bodies(bodies, n) {
+                dbg("bound-var", n);
+                return None;
+            }
+            GuardBound::Var(n.clone())
+        }
+        _ => {
+            dbg("bound-shape", receiver);
+            return None;
+        }
+    };
+    let mut writes = 0usize;
+    for body in bodies {
+        count_writes(body, &iv, &mut writes);
+    }
+    if writes != 1 {
+        dbg("writes", &writes);
+        return None;
+    }
+    let mut root_increment = false;
+    for body in bodies {
+        match body {
+            Statement::Compound(b) => {
+                if b.statements.iter().any(|s| is_increment_stmt(s, &iv)) {
+                    root_increment = true;
+                }
+            }
+            other => {
+                if is_increment_stmt(other, &iv) {
+                    root_increment = true;
+                }
+            }
+        }
+    }
+    if !root_increment {
+        dbg("root-increment", &iv);
+        return None;
+    }
+    for body in bodies {
+        if has_foreign_call(body) {
+            dbg("foreign-call", receiver);
+            return None;
+        }
+    }
+    let mut bases: Vec<BaseRange> = Vec::new();
+    let mut found = false;
+    if !scan_guarded_expr(cond, receiver, &iv, &mut bases, &mut found) {
+        dbg("cond-access", receiver);
+        return None;
+    }
+    for body in bodies {
+        if !scan_guarded_accesses(body, receiver, &iv, &mut bases, &mut found) {
+            dbg("body-access", receiver);
+            return None;
+        }
+    }
+    if !found {
+        dbg("not-found", receiver);
+        return None;
+    }
+    let mut free = Vec::new();
+    for base in &bases {
+        range_base_vars(&base.expr, &mut free);
+    }
+    for name in &free {
+        if *name == iv || assigned_in_bodies(bodies, name) {
+            dbg("free-assigned", name);
+            return None;
+        }
+    }
+    let uses_after_increment = bodies
+        .iter()
+        .any(|b| accesses_after_increment(b, receiver, &iv));
+    Some(RangeGuard {
+        bases,
+        iv,
+        bound,
+        upper_adjust: if uses_after_increment { 0 } else { -1 },
+    })
+}
+
+/// True when a statement at or after the root-level `iv = iv + 1` mentions a
+/// slot access to `receiver`. When false, every access still sees `iv` below
+/// the loop bound, so the guard can use `bound - 1` as the upper reach.
+fn accesses_after_increment(body: &Statement, receiver: &str, iv: &str) -> bool {
+    fn mentions(e: &Expression, receiver: &str) -> bool {
+        match e {
+            Expression::Call(callee, args) => {
+                if let Expression::Variable(f) = callee.as_ref() {
+                    let slot =
+                        ListKind::from_get(f).is_some() || ListKind::from_set(f).is_some();
+                    if slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
+                        return true;
+                    }
+                }
+                mentions(callee, receiver) || args.iter().any(|a| mentions(a, receiver))
+            }
+            Expression::Binary(_, a, b)
+            | Expression::Index(a, b)
+            | Expression::Assign(a, b) => mentions(a, receiver) || mentions(b, receiver),
+            Expression::AssignOp(_, _, rhs) => mentions(rhs, receiver),
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => mentions(a, receiver),
+            Expression::Ternary(a, b, c) => {
+                mentions(a, receiver) || mentions(b, receiver) || mentions(c, receiver)
+            }
+            Expression::Comma(items) => items.iter().any(|i| mentions(i, receiver)),
+            _ => false,
+        }
+    }
+    fn stmt_mentions(stmt: &Statement, receiver: &str) -> bool {
+        let own = match stmt {
+            Statement::Expression(e) | Statement::Return(Some(e)) => mentions(e, receiver),
+            Statement::Variable(v) => v.initializer.as_ref().is_some_and(|i| mentions(i, receiver)),
+            Statement::If(i) => mentions(&i.condition, receiver),
+            Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => return false,
+            Statement::Switch(s) => mentions(&s.expression, receiver),
+            Statement::Match(m) => mentions(&m.scrutinee, receiver),
+            _ => false,
+        };
+        own || children(stmt).into_iter().any(|c| stmt_mentions(c, receiver))
+    }
+    let stmts: Vec<&Statement> = match body {
+        Statement::Compound(b) => b.statements.iter().collect(),
+        other => vec![other],
+    };
+    let mut after = false;
+    for stmt in stmts {
+        if is_increment_stmt(stmt, iv) {
+            after = true;
+            continue;
+        }
+        if after && stmt_mentions(stmt, receiver) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Bound from an explicit `WhileStatement.condition` (`iv < bound`).
+fn cond_bound(cond: &Expression) -> Option<(String, &Expression)> {
+    let Expression::Binary(BinaryOp::LessThan, lhs, rhs) = cond else {
+        return None;
+    };
+    let Expression::Variable(iv) = lhs.as_ref() else {
+        return None;
+    };
+    Some((iv.clone(), rhs.as_ref()))
+}
+
+/// Bound from the linearised loop guard: the body's first statement is
+/// `if (!(iv < bound)) break;` (or `if (iv >= bound) break;`).
+fn find_body_bound<'a>(bodies: &'a [&'a Statement]) -> Option<(String, &'a Expression)> {
+    for body in bodies {
+        let first = match body {
+            Statement::Compound(b) => b.statements.first(),
+            other => Some(*other),
+        }?;
+        let Statement::If(i) = first else {
+            continue;
+        };
+        if !matches!(i.then_branch.as_ref(), Statement::Break) {
+            continue;
+        }
+        if let Expression::Unary(x_lir::UnaryOp::Not, inner) = &i.condition {
+            if let Expression::Binary(BinaryOp::LessThan, lhs, rhs) = inner.as_ref() {
+                if let Expression::Variable(iv) = lhs.as_ref() {
+                    return Some((iv.clone(), rhs.as_ref()));
+                }
+            }
+        }
+        if let Expression::Binary(BinaryOp::GreaterThanEqual, lhs, rhs) = &i.condition {
+            if let Expression::Variable(iv) = lhs.as_ref() {
+                return Some((iv.clone(), rhs.as_ref()));
+            }
+        }
+    }
+    None
+}
+
+fn is_increment_stmt(stmt: &Statement, iv: &str) -> bool {
+    match stmt {
+        Statement::Expression(Expression::Assign(lhs, rhs)) => {
+            matches!(lhs.as_ref(), Expression::Variable(n) if n == iv)
+                && matches!(
+                    rhs.as_ref(),
+                    Expression::Binary(BinaryOp::Add, a, b)
+                        if matches!(a.as_ref(), Expression::Variable(n) if n == iv)
+                            && is_literal_one(b)
+                )
+        }
+        Statement::Expression(Expression::AssignOp(BinaryOp::Add, lhs, rhs)) => {
+            matches!(lhs.as_ref(), Expression::Variable(n) if n == iv) && is_literal_one(rhs)
+        }
+        _ => false,
+    }
+}
+
+fn is_literal_one(expr: &Expression) -> bool {
+    matches!(
+        expr,
+        Expression::Literal(
+            Literal::Integer(1) | Literal::Long(1) | Literal::LongLong(1)
+        )
+    )
+}
+
+fn assigned_in_bodies(bodies: &[&Statement], name: &str) -> bool {
+    let mut count = 0usize;
+    for body in bodies {
+        count_writes(body, name, &mut count);
+    }
+    count > 0
+}
+
+fn count_writes(stmt: &Statement, name: &str, count: &mut usize) {
+    match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => count_writes_expr(e, name, count),
+        Statement::Variable(v) => {
+            if v.name == name && v.initializer.is_some() {
+                *count += 1;
+            }
+            if let Some(init) = &v.initializer {
+                count_writes_expr(init, name, count);
+            }
+        }
+        Statement::If(i) => count_writes_expr(&i.condition, name, count),
+        Statement::While(w) => count_writes_expr(&w.condition, name, count),
+        Statement::DoWhile(d) => count_writes_expr(&d.condition, name, count),
+        Statement::For(f) => {
+            if let Some(c) = &f.condition {
+                count_writes_expr(c, name, count);
+            }
+            if let Some(i) = &f.increment {
+                count_writes_expr(i, name, count);
+            }
+        }
+        Statement::Switch(s) => count_writes_expr(&s.expression, name, count),
+        Statement::Match(m) => count_writes_expr(&m.scrutinee, name, count),
+        _ => {}
+    }
+    for child in children(stmt) {
+        count_writes(child, name, count);
+    }
+}
+
+fn count_writes_expr(expr: &Expression, name: &str, count: &mut usize) {
+    match expr {
+        Expression::Assign(lhs, rhs) => {
+            if matches!(lhs.as_ref(), Expression::Variable(n) if n == name) {
+                *count += 1;
+            }
+            count_writes_expr(lhs, name, count);
+            count_writes_expr(rhs, name, count);
+        }
+        Expression::AssignOp(_, lhs, rhs) => {
+            if matches!(lhs.as_ref(), Expression::Variable(n) if n == name) {
+                *count += 1;
+            }
+            count_writes_expr(rhs, name, count);
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) => {
+            count_writes_expr(a, name, count);
+            count_writes_expr(b, name, count);
+        }
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => count_writes_expr(a, name, count),
+        Expression::Ternary(a, b, c) => {
+            count_writes_expr(a, name, count);
+            count_writes_expr(b, name, count);
+            count_writes_expr(c, name, count);
+        }
+        Expression::Call(callee, args) => {
+            count_writes_expr(callee, name, count);
+            for a in args {
+                count_writes_expr(a, name, count);
+            }
+        }
+        Expression::Comma(items) => {
+            for i in items {
+                count_writes_expr(i, name, count);
+            }
+        }
+        Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+            for i in items {
+                count_writes_init(i, name, count);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn count_writes_init(init: &Initializer, name: &str, count: &mut usize) {
+    match init {
+        Initializer::Expression(e) => count_writes_expr(e, name, count),
+        Initializer::List(items) => {
+            for i in items {
+                count_writes_init(i, name, count);
+            }
+        }
+        Initializer::Named(_, inner) => count_writes_init(inner, name, count),
+        Initializer::Indexed(idx, inner) => {
+            count_writes_expr(idx, name, count);
+            count_writes_init(inner, name, count);
+        }
+    }
+}
+
+/// True when every slot-helper access to `receiver` in this statement (not
+/// descending into nested loops, which carry their own plan) is `xs[base + iv]`
+/// with the same base seen so far.
+fn scan_guarded_accesses(
+    stmt: &Statement,
+    receiver: &str,
+    iv: &str,
+    bases: &mut Vec<BaseRange>,
+    found: &mut bool,
+) -> bool {
+    let expressions_ok = match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => {
+            scan_guarded_expr(e, receiver, iv, bases, found)
+        }
+        Statement::Variable(v) => v
+            .initializer
+            .as_ref()
+            .map_or(true, |i| scan_guarded_expr(i, receiver, iv, bases, found)),
+        Statement::If(i) => scan_guarded_expr(&i.condition, receiver, iv, bases, found),
+        Statement::Switch(s) => scan_guarded_expr(&s.expression, receiver, iv, bases, found),
+        Statement::Match(m) => scan_guarded_expr(&m.scrutinee, receiver, iv, bases, found),
+        // Nested loops are emitted with their own plan; skip their bodies
+        // entirely (children() would descend into them).
+        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => return true,
+        _ => true,
+    };
+    expressions_ok
+        && children(stmt)
+            .into_iter()
+            .all(|c| scan_guarded_accesses(c, receiver, iv, bases, found))
+}
+
+fn scan_guarded_expr(
+    expr: &Expression,
+    receiver: &str,
+    iv: &str,
+    bases: &mut Vec<BaseRange>,
+    found: &mut bool,
+) -> bool {
+    match expr {
+        Expression::Call(callee, args) => {
+            if let Expression::Variable(func) = callee.as_ref() {
+                let is_slot =
+                    ListKind::from_get(func).is_some() || ListKind::from_set(func).is_some();
+                if is_slot && args.len() >= 2 && receiver_matches(&args[0], receiver) {
+                    let Some((base_side, k)) = index_base_offset(&args[1], iv) else {
+                        lv_dbg("access-not-iv-add", &args[1]);
+                        return false;
+                    };
+                    if !is_range_base(&base_side) {
+                        lv_dbg("base-not-pure", &base_side);
+                        return false;
+                    }
+                    if let Some(existing) = bases.iter_mut().find(|b| b.expr == base_side) {
+                        existing.min_k = existing.min_k.min(k);
+                        existing.max_k = existing.max_k.max(k);
+                    } else {
+                        bases.push(BaseRange {
+                            expr: base_side,
+                            min_k: k,
+                            max_k: k,
+                        });
+                    }
+                    *found = true;
+                }
+            }
+            scan_guarded_expr(callee, receiver, iv, bases, found)
+                && args
+                    .iter()
+                    .all(|a| scan_guarded_expr(a, receiver, iv, bases, found))
+        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
+            scan_guarded_expr(a, receiver, iv, bases, found)
+                && scan_guarded_expr(b, receiver, iv, bases, found)
+        }
+        Expression::AssignOp(_, lhs, rhs) => {
+            scan_guarded_expr(lhs, receiver, iv, bases, found)
+                && scan_guarded_expr(rhs, receiver, iv, bases, found)
+        }
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _) => scan_guarded_expr(a, receiver, iv, bases, found),
+        Expression::Ternary(a, b, c) => {
+            scan_guarded_expr(a, receiver, iv, bases, found)
+                && scan_guarded_expr(b, receiver, iv, bases, found)
+                && scan_guarded_expr(c, receiver, iv, bases, found)
+        }
+        Expression::Comma(items) => items
+            .iter()
+            .all(|i| scan_guarded_expr(i, receiver, iv, bases, found)),
+        Expression::InitializerList(_) | Expression::CompoundLiteral(_, _) => true,
+        _ => true,
+    }
 }
 
 fn collect_candidates(stmt: &Statement, out: &mut HashMap<String, ListKind>) {

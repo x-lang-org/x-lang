@@ -1728,10 +1728,22 @@ void *x_task_pool_create(long long threads) {
         threads = 1;
     if (threads > 64)
         threads = 64;
-    struct XTaskPool *pool = (struct XTaskPool *)malloc(sizeof *pool);
+    /* Zeroed: the worker threads below read the job fields as soon as they
+     * start, so every field they can observe must hold a defined value
+     * before the first CreateThread/pthread_create. */
+    struct XTaskPool *pool = (struct XTaskPool *)calloc(1, sizeof *pool);
     if (!pool)
         return NULL;
     pool->nthreads = (int)threads - 1; /* the caller thread is a worker too */
+    /* Job state: no work pending, and workers may start waiting. */
+    pool->fn = NULL;
+    pool->data = NULL;
+    pool->count = 0;
+    pool->grain = 1;
+    pool->next_chunk = 0;
+    pool->total_chunks = 0;
+    pool->running = 1;
+    pool->done_chunks = 0;
 #if defined(_WIN32)
     InitializeCriticalSection(&pool->lock);
     InitializeConditionVariable(&pool->wake);
@@ -1745,14 +1757,6 @@ void *x_task_pool_create(long long threads) {
     for (int i = 0; i < pool->nthreads; i++)
         pthread_create(&pool->threads[i], NULL, x_task_entry, pool);
 #endif
-    pool->fn = NULL;
-    pool->data = NULL;
-    pool->count = 0;
-    pool->grain = 1;
-    pool->next_chunk = 0;
-    pool->total_chunks = 0;
-    pool->running = 1;
-    pool->done_chunks = 0;
     return pool;
 }
 

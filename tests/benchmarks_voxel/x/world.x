@@ -4,6 +4,9 @@
 // union-find islands, contact colouring, a colour-ordered sequential solver,
 // integration with gravity and a sleep pass. Folds awake/contact counts and
 // sampled poses by float bit pattern.
+//
+// State is structure-of-arrays over flat lists: awake/inv-mass per body,
+// position/velocity 3N, contacts as (a, b, normal 3C).
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
@@ -15,48 +18,27 @@ const MAX_CONTACTS = BODIES * 8
 const STEPS = 64
 const SHOVE_STEP = 45
 
-class Body {
-    public let mutable awake: integer
-    public let mutable pile: integer
-    public let mutable inv_mass: float
-    public new() {
-        this.awake = 1
-        this.pile = 0
-        this.inv_mass = 1.0
-    }
-}
-
-class BodyKin {
-    public let mutable vel: Vec3
-    public let mutable pos: Vec3
-    public new() {
-        this.vel = Vec3(0.0, 0.0, 0.0)
-        this.pos = Vec3(0.0, 0.0, 0.0)
-    }
-}
-
-class Contact {
-    public let mutable a: integer
-    public let mutable b: integer
-    public let mutable normal: Vec3
-    public new() {
-        this.a = 0
-        this.b = 0
-        this.normal = Vec3(0.0, 1.0, 0.0)
-    }
-}
-
 class WorldState {
-    public let mutable bodies: [Body]
-    public let mutable kin: [BodyKin]
-    public let mutable contacts: [Contact]
+    public let mutable awake: [integer]
+    public let mutable pile: [integer]
+    public let mutable inv_mass: [float]
+    public let mutable pos: [float]
+    public let mutable vel: [float]
+    public let mutable contact_a: [integer]
+    public let mutable contact_b: [integer]
+    public let mutable contact_n: [float]
     public let mutable parent: [integer]
     public let mutable colour: [integer]
     public let mutable body_colour: [integer]
     public new() {
-        this.bodies = [] as [Body]
-        this.kin = [] as [BodyKin]
-        this.contacts = [] as [Contact]
+        this.awake = [] as [integer]
+        this.pile = [] as [integer]
+        this.inv_mass = [] as [float]
+        this.pos = [] as [float]
+        this.vel = [] as [float]
+        this.contact_a = [] as [integer]
+        this.contact_b = [] as [integer]
+        this.contact_n = [] as [float]
         this.parent = [] as [integer]
         this.colour = [] as [integer]
         this.body_colour = [] as [integer]
@@ -73,8 +55,9 @@ function find(parent: [integer], x0: integer) -> integer {
 }
 
 function restore(state: WorldState) -> unit {
-    let bodies = state.bodies
-    let kin = state.kin
+    let awake = state.awake
+    let pos = state.pos
+    let vel = state.vel
     let mut p = 0
     while p < PILES {
         let gx = p % 12
@@ -82,9 +65,13 @@ function restore(state: WorldState) -> unit {
         let mut k = 0
         while k < PILE_BODIES {
             let b = p * PILE_BODIES + k
-            bodies[b].awake = 1
-            kin[b].pos = Vec3((gx as float) * 3.0, (k as float) * 1.05, (gy as float) * 3.0)
-            kin[b].vel = Vec3(0.0, 0.0, 0.0)
+            awake[b] = 1
+            pos[b * 3] = (gx as float) * 3.0
+            pos[b * 3 + 1] = (k as float) * 1.05
+            pos[b * 3 + 2] = (gy as float) * 3.0
+            vel[b * 3] = 0.0
+            vel[b * 3 + 1] = 0.0
+            vel[b * 3 + 2] = 0.0
             k = k + 1
         }
         p = p + 1
@@ -92,9 +79,13 @@ function restore(state: WorldState) -> unit {
 }
 
 function run(state: WorldState) -> integer {
-    let bodies = state.bodies
-    let kin = state.kin
-    let contacts = state.contacts
+    let awake = state.awake
+    let inv_mass = state.inv_mass
+    let pos = state.pos
+    let vel = state.vel
+    let contact_a = state.contact_a
+    let contact_b = state.contact_b
+    let contact_n = state.contact_n
     let parent = state.parent
     let colour = state.colour
     let body_colour = state.body_colour
@@ -109,8 +100,10 @@ function run(state: WorldState) -> integer {
                 let mut k = 0
                 while k < PILE_BODIES {
                     let b = p * PILE_BODIES + k
-                    bodies[b].awake = 1
-                    kin[b].vel = vec3_add(kin[b].vel, Vec3(0.5, 0.0, 0.2))
+                    awake[b] = 1
+                    vel[b * 3] = vel[b * 3] + 0.5
+                    vel[b * 3 + 1] = vel[b * 3 + 1] + 0.0
+                    vel[b * 3 + 2] = vel[b * 3 + 2] + 0.2
                     k = k + 1
                 }
                 p = p + 8
@@ -125,9 +118,11 @@ function run(state: WorldState) -> integer {
                 let a = p * PILE_BODIES + k
                 let b = a + 1
                 if ncontacts < MAX_CONTACTS {
-                    contacts[ncontacts].a = a
-                    contacts[ncontacts].b = b
-                    contacts[ncontacts].normal = Vec3(0.0, 1.0, 0.0)
+                    contact_a[ncontacts] = a
+                    contact_b[ncontacts] = b
+                    contact_n[ncontacts * 3] = 0.0
+                    contact_n[ncontacts * 3 + 1] = 1.0
+                    contact_n[ncontacts * 3 + 2] = 0.0
                     ncontacts = ncontacts + 1
                 }
                 k = k + 1
@@ -142,8 +137,8 @@ function run(state: WorldState) -> integer {
         }
         let mut c = 0
         while c < ncontacts {
-            let ra = find(parent, contacts[c].a)
-            let rb = find(parent, contacts[c].b)
+            let ra = find(parent, contact_a[c])
+            let rb = find(parent, contact_b[c])
             if ra != rb {
                 if ra < rb {
                     parent[rb] = ra
@@ -160,8 +155,8 @@ function run(state: WorldState) -> integer {
         }
         c = 0
         while c < ncontacts {
-            let a = contacts[c].a
-            let b = contacts[c].b
+            let a = contact_a[c]
+            let b = contact_b[c]
             let mut used = 0
             if body_colour[a] >= 0 {
                 used = used | (1 << body_colour[a])
@@ -184,16 +179,29 @@ function run(state: WorldState) -> integer {
             c = 0
             while c < ncontacts {
                 if colour[c] == col {
-                    let a = contacts[c].a
-                    let b = contacts[c].b
-                    if bodies[a].awake == 1 or bodies[b].awake == 1 {
-                        let rel = vec3_sub(kin[b].vel, kin[a].vel)
-                        let vn = vec3_dot(rel, contacts[c].normal)
+                    let a = contact_a[c]
+                    let b = contact_b[c]
+                    if awake[a] == 1 or awake[b] == 1 {
+                        let nx = contact_n[c * 3]
+                        let ny = contact_n[c * 3 + 1]
+                        let nz = contact_n[c * 3 + 2]
+                        let relx = vel[b * 3] - vel[a * 3]
+                        let rely = vel[b * 3 + 1] - vel[a * 3 + 1]
+                        let relz = vel[b * 3 + 2] - vel[a * 3 + 2]
+                        let vn = relx * nx + rely * ny + relz * nz
                         if vn < 0.0 {
-                            let j = 0.0 - vn / (bodies[a].inv_mass + bodies[b].inv_mass)
-                            let imp = vec3_scale(contacts[c].normal, j)
-                            kin[a].vel = vec3_sub(kin[a].vel, vec3_scale(imp, bodies[a].inv_mass))
-                            kin[b].vel = vec3_add(kin[b].vel, vec3_scale(imp, bodies[b].inv_mass))
+                            let j = 0.0 - vn / (inv_mass[a] + inv_mass[b])
+                            let impx = nx * j
+                            let impy = ny * j
+                            let impz = nz * j
+                            let ma = inv_mass[a]
+                            let mb = inv_mass[b]
+                            vel[a * 3] = vel[a * 3] - impx * ma
+                            vel[a * 3 + 1] = vel[a * 3 + 1] - impy * ma
+                            vel[a * 3 + 2] = vel[a * 3 + 2] - impz * ma
+                            vel[b * 3] = vel[b * 3] + impx * mb
+                            vel[b * 3 + 1] = vel[b * 3 + 1] + impy * mb
+                            vel[b * 3 + 2] = vel[b * 3 + 2] + impz * mb
                         }
                     }
                 }
@@ -204,34 +212,42 @@ function run(state: WorldState) -> integer {
         // Position integration and gravity.
         i = 0
         while i < BODIES {
-            if bodies[i].awake == 1 {
-                kin[i].vel = vec3_add(kin[i].vel, Vec3(0.0, 0.0 - 0.05, 0.0))
-                kin[i].pos = vec3_add(kin[i].pos, kin[i].vel)
+            if awake[i] == 1 {
+                vel[i * 3] = vel[i * 3] + 0.0
+                vel[i * 3 + 1] = vel[i * 3 + 1] + (0.0 - 0.05)
+                vel[i * 3 + 2] = vel[i * 3 + 2] + 0.0
+                pos[i * 3] = pos[i * 3] + vel[i * 3]
+                pos[i * 3 + 1] = pos[i * 3 + 1] + vel[i * 3 + 1]
+                pos[i * 3 + 2] = pos[i * 3 + 2] + vel[i * 3 + 2]
             }
             i = i + 1
         }
         // Sleep pass: barely-moving bodies stop.
         i = 0
         while i < BODIES {
-            let speed2 = vec3_dot(kin[i].vel, kin[i].vel)
+            let vx = vel[i * 3]
+            let vy = vel[i * 3 + 1]
+            let vz = vel[i * 3 + 2]
+            let speed2 = vx * vx + vy * vy + vz * vz
             if speed2 < 0.0001 {
-                kin[i].vel = Vec3(0.0, 0.0, 0.0)
+                vel[i * 3] = 0.0
+                vel[i * 3 + 1] = 0.0
+                vel[i * 3 + 2] = 0.0
             }
             i = i + 1
         }
-        let mut awake = 0
+        let mut awake_count = 0
         i = 0
         while i < BODIES {
-            if bodies[i].awake == 1 {
-                awake = awake + 1
+            if awake[i] == 1 {
+                awake_count = awake_count + 1
             }
             i = i + 1
         }
-        h = hash_add(h, (awake << 32) | ncontacts)
-        let sy = kin[(step * 512) % BODIES].pos.y
-        let vx = kin[(step * 512) % BODIES].vel.x
-        h = hash_add(h, float_bits64(sy))
-        h = hash_add(h, float_bits64(vx))
+        h = hash_add(h, (awake_count << 32) | ncontacts)
+        let sample = (step * 512) % BODIES
+        h = hash_add(h, float_bits64(pos[sample * 3 + 1]))
+        h = hash_add(h, float_bits64(vel[sample * 3]))
         step = step + 1
     }
     h
@@ -241,17 +257,26 @@ function main() -> integer {
     let state = WorldState()
     let mut i = 0
     while i < BODIES {
-        let b = Body()
-        b.pile = i / PILE_BODIES
-        state.bodies.push(b)
-        state.kin.push(BodyKin())
+        state.awake.push(1)
+        state.pile.push(i / PILE_BODIES)
+        state.inv_mass.push(1.0)
+        state.pos.push(0.0)
+        state.pos.push(0.0)
+        state.pos.push(0.0)
+        state.vel.push(0.0)
+        state.vel.push(0.0)
+        state.vel.push(0.0)
         state.parent.push(0)
         state.body_colour.push(0)
         i = i + 1
     }
     i = 0
     while i < MAX_CONTACTS {
-        state.contacts.push(Contact())
+        state.contact_a.push(0)
+        state.contact_b.push(0)
+        state.contact_n.push(0.0)
+        state.contact_n.push(1.0)
+        state.contact_n.push(0.0)
         state.colour.push(0)
         i = i + 1
     }

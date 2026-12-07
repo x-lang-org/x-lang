@@ -2,6 +2,10 @@
 //
 // Mirrors c/bvh.c: median split on the longest axis, flat node arrays with
 // explicit child slots, DFS traversal with the slab test, closest hit wins.
+//
+// State is structure-of-arrays over flat [float]/[integer] lists: box bounds
+// and node bounds are six floats each, centres are three, so the build's
+// selection sorts and the traversal's slab tests touch no heap objects.
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
@@ -10,85 +14,76 @@ const BOXES = 16384
 const RAYS = 20000
 const LEAF_SIZE = 4
 
-class Aabb {
-    public let mutable min_x: float
-    public let mutable min_y: float
-    public let mutable min_z: float
-    public let mutable max_x: float
-    public let mutable max_y: float
-    public let mutable max_z: float
-    public new() {
-        this.min_x = 0.0
-        this.min_y = 0.0
-        this.min_z = 0.0
-        this.max_x = 0.0
-        this.max_y = 0.0
-        this.max_z = 0.0
-    }
-}
-
 class BvhState {
-    public let mutable box: [Aabb]
-    public let mutable centre: [Vec3]
+    public let mutable box: [float]
+    public let mutable centre: [float]
     public let mutable order: [integer]
     public let mutable node_start: [integer]
     public let mutable node_count: [integer]
-    public let mutable node_bounds: [Aabb]
+    public let mutable node_bounds: [float]
     public let mutable child_left: [integer]
     public let mutable child_right: [integer]
     public let mutable next_node: [integer]
     public new() {
-        this.box = [] as [Aabb]
-        this.centre = [] as [Vec3]
+        this.box = [] as [float]
+        this.centre = [] as [float]
         this.order = [] as [integer]
         this.node_start = [] as [integer]
         this.node_count = [] as [integer]
-        this.node_bounds = [] as [Aabb]
+        this.node_bounds = [] as [float]
         this.child_left = [] as [integer]
         this.child_right = [] as [integer]
         this.next_node = [] as [integer]
     }
 }
 
-function bounds_of(state: BvhState, start: integer, count: integer) -> Aabb {
+function fill_bounds(state: BvhState, start: integer, count: integer, node: integer) -> unit {
     let order = state.order
     let box = state.box
-    let a = Aabb()
-    let first = box[order[start]]
-    a.min_x = first.min_x
-    a.min_y = first.min_y
-    a.min_z = first.min_z
-    a.max_x = first.max_x
-    a.max_y = first.max_y
-    a.max_z = first.max_z
+    let nb = state.node_bounds
+    let f = order[start] * 6
+    let mut mn_x = box[f]
+    let mut mn_y = box[f + 1]
+    let mut mn_z = box[f + 2]
+    let mut mx_x = box[f + 3]
+    let mut mx_y = box[f + 4]
+    let mut mx_z = box[f + 5]
     let mut i = 1
     while i < count {
-        let c = box[order[start + i]]
-        if c.min_x < a.min_x { a.min_x = c.min_x }
-        if c.min_y < a.min_y { a.min_y = c.min_y }
-        if c.min_z < a.min_z { a.min_z = c.min_z }
-        if c.max_x > a.max_x { a.max_x = c.max_x }
-        if c.max_y > a.max_y { a.max_y = c.max_y }
-        if c.max_z > a.max_z { a.max_z = c.max_z }
+        let c = order[start + i] * 6
+        if box[c] < mn_x { mn_x = box[c] }
+        if box[c + 1] < mn_y { mn_y = box[c + 1] }
+        if box[c + 2] < mn_z { mn_z = box[c + 2] }
+        if box[c + 3] > mx_x { mx_x = box[c + 3] }
+        if box[c + 4] > mx_y { mx_y = box[c + 4] }
+        if box[c + 5] > mx_z { mx_z = box[c + 5] }
         i = i + 1
     }
-    a
+    let b = node * 6
+    nb[b] = mn_x
+    nb[b + 1] = mn_y
+    nb[b + 2] = mn_z
+    nb[b + 3] = mx_x
+    nb[b + 4] = mx_y
+    nb[b + 5] = mx_z
 }
 
 function build(state: BvhState, start: integer, count: integer) -> integer {
     let order = state.order
+    let centre = state.centre
     let node = state.next_node[0]
     state.next_node[0] = node + 1
     state.node_start[node] = start
     state.node_count[node] = count
-    state.node_bounds[node] = bounds_of(state, start, count)
+    fill_bounds(state, start, count, node)
     if count <= LEAF_SIZE {
         return node
     }
-    let a = state.node_bounds[node]
-    let ex = a.max_x - a.min_x
-    let ey = a.max_y - a.min_y
-    let ez = a.max_z - a.min_z
+    let nb = state.node_bounds
+    let b = node * 6
+    let ex = nb[b + 3] - nb[b]
+    let ey = nb[b + 4] - nb[b + 1]
+    let ez = nb[b + 5] - nb[b + 2]
     let mut axis = 0
     if ey > ex and ey >= ez {
         axis = 1
@@ -101,12 +96,13 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
     let mut i = 0
     while i < mid {
         let mut best = start + i
+        let mut best_c = centre[order[best] * 3 + axis]
         let mut j = start + i + 1
         while j < start + count {
-            let cj = if axis == 0 { state.centre[order[j]].x } else { if axis == 1 { state.centre[order[j]].y } else { state.centre[order[j]].z } }
-            let cb = if axis == 0 { state.centre[order[best]].x } else { if axis == 1 { state.centre[order[best]].y } else { state.centre[order[best]].z } }
-            if cj < cb {
+            let cj = centre[order[j] * 3 + axis]
+            if cj < best_c {
                 best = j
+                best_c = cj
             }
             j = j + 1
         }
@@ -120,15 +116,15 @@ function build(state: BvhState, start: integer, count: integer) -> integer {
     node
 }
 
-function aabb_hit(origin: Vec3, dir: Vec3, a: Aabb) -> float {
+function slab_hit(bounds: [float], base: integer, ox: float, oy: float, oz: float, dx: float, dy: float, dz: float) -> float {
     let mut tmin = 0.0 - 1e30
     let mut tmax = 1e30
     let mut k = 0
     while k < 3 {
-        let d = if k == 0 { dir.x } else { if k == 1 { dir.y } else { dir.z } }
-        let o = if k == 0 { origin.x } else { if k == 1 { origin.y } else { origin.z } }
-        let mn = if k == 0 { a.min_x } else { if k == 1 { a.min_y } else { a.min_z } }
-        let mx = if k == 0 { a.max_x } else { if k == 1 { a.max_y } else { a.max_z } }
+        let d = if k == 0 { dx } else { if k == 1 { dy } else { dz } }
+        let o = if k == 0 { ox } else { if k == 1 { oy } else { oz } }
+        let mn = if k == 0 { bounds[base] } else { if k == 1 { bounds[base + 1] } else { bounds[base + 2] } }
+        let mx = if k == 0 { bounds[base + 3] } else { if k == 1 { bounds[base + 4] } else { bounds[base + 5] } }
         if d > 0.0 - 1e-12 and d < 1e-12 {
             if o < mn or o > mx {
                 return 0.0 - 1.0
@@ -170,18 +166,39 @@ function run(state: BvhState) -> integer {
     state.next_node[0] = 0
     let root = build(state, 0, BOXES)
     let nodes = state.next_node[0]
+    let node_bounds = state.node_bounds
+    let node_start = state.node_start
+    let node_count = state.node_count
+    let child_left = state.child_left
+    let child_right = state.child_right
+    let box = state.box
     let mut h = 0
     let mut hits = 0
     let mut misses = 0
     let mut r = 0
     while r < RAYS {
         let hh = mix64(r ^ 0xb4a7)
-        let origin = Vec3((hh & 255) as float - 128.0,
-                          ((hh >> 8) & 255) as float - 128.0,
-                          ((hh >> 16) & 255) as float - 128.0)
-        let dir = vec3_norm(Vec3(((hh >> 24) & 255) as float - 128.0,
-                                 ((hh >> 32) & 255) as float - 128.0,
-                                 ((hh >> 40) & 255) as float - 128.0))
+        let ox = (hh & 255) as float - 128.0
+        let oy = ((hh >> 8) & 255) as float - 128.0
+        let oz = ((hh >> 16) & 255) as float - 128.0
+        // vec3_norm of the direction
+        let ddx = ((hh >> 24) & 255) as float - 128.0
+        let ddy = ((hh >> 32) & 255) as float - 128.0
+        let ddz = ((hh >> 40) & 255) as float - 128.0
+        let l = sqrt(ddx * ddx + ddy * ddy + ddz * ddz)
+        let mut dx = ddx
+        let mut dy = ddy
+        let mut dz = ddz
+        if l < 1e-9 {
+            dx = 0.0
+            dy = 0.0
+            dz = 0.0
+        } else {
+            let inv = 1.0 / l
+            dx = ddx * inv
+            dy = ddy * inv
+            dz = ddz * inv
+        }
         let mut best = 1e30
         let mut best_idx = 0 - 1
         // Fixed traversal stack: value storage, no per-ray allocation.
@@ -192,13 +209,13 @@ function run(state: BvhState) -> integer {
         while sp > 0 {
             sp = sp - 1
             let node = stack[sp]
-            let entry = aabb_hit(origin, dir, state.node_bounds[node])
+            let entry = slab_hit(node_bounds, node * 6, ox, oy, oz, dx, dy, dz)
             if entry >= 0.0 and entry < best {
-                if state.node_count[node] <= LEAF_SIZE {
+                if node_count[node] <= LEAF_SIZE {
                     let mut k = 0
-                    while k < state.node_count[node] {
-                        let idx = order[state.node_start[node] + k]
-                        let th = aabb_hit(origin, dir, state.box[idx])
+                    while k < node_count[node] {
+                        let idx = order[node_start[node] + k]
+                        let th = slab_hit(box, idx * 6, ox, oy, oz, dx, dy, dz)
                         if th >= 0.0 and th < best {
                             best = th
                             best_idx = idx
@@ -206,9 +223,9 @@ function run(state: BvhState) -> integer {
                         k = k + 1
                     }
                 } else {
-                    stack[sp] = state.child_right[node]
+                    stack[sp] = child_right[node]
                     sp = sp + 1
-                    stack[sp] = state.child_left[node]
+                    stack[sp] = child_left[node]
                     sp = sp + 1
                 }
             }
@@ -225,8 +242,8 @@ function run(state: BvhState) -> integer {
     h = hash_add(h, (hits << 32) | misses)
     i = 0
     while i < nodes {
-        h = hash_add(h, float_bits64(state.node_bounds[i].min_x))
-        h = hash_add(h, float_bits64(state.node_bounds[i].max_y))
+        h = hash_add(h, float_bits64(node_bounds[i * 6]))
+        h = hash_add(h, float_bits64(node_bounds[i * 6 + 4]))
         i = i + 1
     }
     h
@@ -241,15 +258,15 @@ function main() -> integer {
         let cy = ((hv >> 10) & 1023) as float * 0.125
         let cz = ((hv >> 20) & 1023) as float * 0.125
         let e = 0.125 + ((hv >> 30) & 15) as float * 0.0625
-        state.centre.push(Vec3(cx, cy, cz))
-        let b = Aabb()
-        b.min_x = cx - e
-        b.max_x = cx + e
-        b.min_y = cy - e
-        b.max_y = cy + e
-        b.min_z = cz - e
-        b.max_z = cz + e
-        state.box.push(b)
+        state.centre.push(cx)
+        state.centre.push(cy)
+        state.centre.push(cz)
+        state.box.push(cx - e)
+        state.box.push(cy - e)
+        state.box.push(cz - e)
+        state.box.push(cx + e)
+        state.box.push(cy + e)
+        state.box.push(cz + e)
         state.order.push(0)
         i = i + 1
     }
@@ -260,7 +277,11 @@ function main() -> integer {
         state.node_count.push(0)
         state.child_left.push(0)
         state.child_right.push(0)
-        state.node_bounds.push(Aabb())
+        let mut k = 0
+        while k < 6 {
+            state.node_bounds.push(0.0)
+            k = k + 1
+        }
         i = i + 1
     }
     state.next_node.push(0)

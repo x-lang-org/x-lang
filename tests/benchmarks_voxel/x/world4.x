@@ -6,6 +6,10 @@
 // solver, per-body integration/gravity and the sleep pass run as parallel
 // chunks whose writes are disjoint. The checksum folds the same values as
 // world, so world4 must equal world bit-for-bit.
+//
+// State is structure-of-arrays over flat lists: awake/inv-mass per body,
+// position/velocity 3N, contacts as (a, b, normal 3C). The chunk callbacks
+// read the global SoA state, so their hot loops are plain element arithmetic.
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
@@ -22,55 +26,34 @@ external "c" function x_task_pool_create(threads: integer) -> *()
 external "c" function x_task_pool_parallel_for(pool: *(), count: integer, grain: integer, f: (integer, integer, *()) -> unit, data: *()) -> unit
 external "c" function x_task_pool_destroy(pool: *()) -> unit
 
-class Body {
-    public let mutable awake: integer
-    public let mutable pile: integer
-    public let mutable inv_mass: float
-    public new() {
-        this.awake = 1
-        this.pile = 0
-        this.inv_mass = 1.0
-    }
-}
-
-class BodyKin {
-    public let mutable vel: Vec3
-    public let mutable pos: Vec3
-    public new() {
-        this.vel = Vec3(0.0, 0.0, 0.0)
-        this.pos = Vec3(0.0, 0.0, 0.0)
-    }
-}
-
-class Contact {
-    public let mutable a: integer
-    public let mutable b: integer
-    public let mutable normal: Vec3
-    public new() {
-        this.a = 0
-        this.b = 0
-        this.normal = Vec3(0.0, 1.0, 0.0)
-    }
-}
-
 class WorldState {
-    public let mutable bodies: [Body]
-    public let mutable kin: [BodyKin]
-    public let mutable contacts: [Contact]
+    public let mutable awake: [integer]
+    public let mutable inv_mass: [float]
+    public let mutable pos: [float]
+    public let mutable vel: [float]
+    public let mutable contact_a: [integer]
+    public let mutable contact_b: [integer]
+    public let mutable contact_n: [float]
     public let mutable parent: [integer]
     public let mutable colour: [integer]
     public let mutable body_colour: [integer]
     public let mutable pool: *()
     public let mutable ncontacts: integer
+    public let mutable current_colour: integer
     public new() {
-        this.bodies = [] as [Body]
-        this.kin = [] as [BodyKin]
-        this.contacts = [] as [Contact]
+        this.awake = [] as [integer]
+        this.inv_mass = [] as [float]
+        this.pos = [] as [float]
+        this.vel = [] as [float]
+        this.contact_a = [] as [integer]
+        this.contact_b = [] as [integer]
+        this.contact_n = [] as [float]
         this.parent = [] as [integer]
         this.colour = [] as [integer]
         this.body_colour = [] as [integer]
         this.pool = x_task_pool_create(THREADS)
         this.ncontacts = 0
+        this.current_colour = 0
     }
 }
 
@@ -83,27 +66,49 @@ function find(parent: [integer], x0: integer) -> integer {
     x
 }
 
-// The active world, shared with the task callbacks (the compiled lanes pass
-// the pool handle itself as the opaque data pointer).
+// The active world. The global instance is the state itself (the pool is
+// created with it), shared with the task callbacks.
 let mut world = WorldState()
 
 // Solve one colour's slice of the contact list. Colours touch disjoint body
 // sets, so parallel chunks never write the same body.
 function solve_colour_chunk(begin: integer, end: integer, data: *()) -> unit {
     let w = world
-    let contacts = w.contacts
+    let col = w.current_colour
+    let awake = w.awake
+    let inv_mass = w.inv_mass
+    let vel = w.vel
+    let contact_a = w.contact_a
+    let contact_b = w.contact_b
+    let contact_n = w.contact_n
+    let colour = w.colour
     let mut c = begin
     while c < end {
-        let a = contacts[c].a
-        let b = contacts[c].b
-        if w.bodies[a].awake == 1 or w.bodies[b].awake == 1 {
-            let rel = vec3_sub(w.kin[b].vel, w.kin[a].vel)
-            let vn = vec3_dot(rel, contacts[c].normal)
-            if vn < 0.0 {
-                let j = 0.0 - vn / (w.bodies[a].inv_mass + w.bodies[b].inv_mass)
-                let imp = vec3_scale(contacts[c].normal, j)
-                w.kin[a].vel = vec3_sub(w.kin[a].vel, vec3_scale(imp, w.bodies[a].inv_mass))
-                w.kin[b].vel = vec3_add(w.kin[b].vel, vec3_scale(imp, w.bodies[b].inv_mass))
+        if colour[c] == col {
+            let a = contact_a[c]
+            let b = contact_b[c]
+            if awake[a] == 1 or awake[b] == 1 {
+                let nx = contact_n[c * 3]
+                let ny = contact_n[c * 3 + 1]
+                let nz = contact_n[c * 3 + 2]
+                let relx = vel[b * 3] - vel[a * 3]
+                let rely = vel[b * 3 + 1] - vel[a * 3 + 1]
+                let relz = vel[b * 3 + 2] - vel[a * 3 + 2]
+                let vn = relx * nx + rely * ny + relz * nz
+                if vn < 0.0 {
+                    let j = 0.0 - vn / (inv_mass[a] + inv_mass[b])
+                    let impx = nx * j
+                    let impy = ny * j
+                    let impz = nz * j
+                    let ma = inv_mass[a]
+                    let mb = inv_mass[b]
+                    vel[a * 3] = vel[a * 3] - impx * ma
+                    vel[a * 3 + 1] = vel[a * 3 + 1] - impy * ma
+                    vel[a * 3 + 2] = vel[a * 3 + 2] - impz * ma
+                    vel[b * 3] = vel[b * 3] + impx * mb
+                    vel[b * 3 + 1] = vel[b * 3 + 1] + impy * mb
+                    vel[b * 3 + 2] = vel[b * 3 + 2] + impz * mb
+                }
             }
         }
         c = c + 1
@@ -112,11 +117,18 @@ function solve_colour_chunk(begin: integer, end: integer, data: *()) -> unit {
 
 function integrate_chunk(begin: integer, end: integer, data: *()) -> unit {
     let w = world
+    let awake = w.awake
+    let pos = w.pos
+    let vel = w.vel
     let mut i = begin
     while i < end {
-        if w.bodies[i].awake == 1 {
-            w.kin[i].vel = vec3_add(w.kin[i].vel, Vec3(0.0, 0.0 - 0.05, 0.0))
-            w.kin[i].pos = vec3_add(w.kin[i].pos, w.kin[i].vel)
+        if awake[i] == 1 {
+            vel[i * 3] = vel[i * 3] + 0.0
+            vel[i * 3 + 1] = vel[i * 3 + 1] + (0.0 - 0.05)
+            vel[i * 3 + 2] = vel[i * 3 + 2] + 0.0
+            pos[i * 3] = pos[i * 3] + vel[i * 3]
+            pos[i * 3 + 1] = pos[i * 3 + 1] + vel[i * 3 + 1]
+            pos[i * 3 + 2] = pos[i * 3 + 2] + vel[i * 3 + 2]
         }
         i = i + 1
     }
@@ -124,19 +136,26 @@ function integrate_chunk(begin: integer, end: integer, data: *()) -> unit {
 
 function sleep_chunk(begin: integer, end: integer, data: *()) -> unit {
     let w = world
+    let vel = w.vel
     let mut i = begin
     while i < end {
-        let speed2 = vec3_dot(w.kin[i].vel, w.kin[i].vel)
+        let vx = vel[i * 3]
+        let vy = vel[i * 3 + 1]
+        let vz = vel[i * 3 + 2]
+        let speed2 = vx * vx + vy * vy + vz * vz
         if speed2 < 0.0001 {
-            w.kin[i].vel = Vec3(0.0, 0.0, 0.0)
+            vel[i * 3] = 0.0
+            vel[i * 3 + 1] = 0.0
+            vel[i * 3 + 2] = 0.0
         }
         i = i + 1
     }
 }
 
 function restore(state: WorldState) -> unit {
-    let bodies = state.bodies
-    let kin = state.kin
+    let awake = state.awake
+    let pos = state.pos
+    let vel = state.vel
     let mut p = 0
     while p < PILES {
         let gx = p % 12
@@ -144,9 +163,13 @@ function restore(state: WorldState) -> unit {
         let mut k = 0
         while k < PILE_BODIES {
             let b = p * PILE_BODIES + k
-            bodies[b].awake = 1
-            kin[b].pos = Vec3((gx as float) * 3.0, (k as float) * 1.05, (gy as float) * 3.0)
-            kin[b].vel = Vec3(0.0, 0.0, 0.0)
+            awake[b] = 1
+            pos[b * 3] = (gx as float) * 3.0
+            pos[b * 3 + 1] = (k as float) * 1.05
+            pos[b * 3 + 2] = (gy as float) * 3.0
+            vel[b * 3] = 0.0
+            vel[b * 3 + 1] = 0.0
+            vel[b * 3 + 2] = 0.0
             k = k + 1
         }
         p = p + 1
@@ -154,9 +177,13 @@ function restore(state: WorldState) -> unit {
 }
 
 function run(state: WorldState) -> integer {
-    let bodies = state.bodies
-    let kin = state.kin
-    let contacts = state.contacts
+    let awake = state.awake
+    let inv_mass = state.inv_mass
+    let pos = state.pos
+    let vel = state.vel
+    let contact_a = state.contact_a
+    let contact_b = state.contact_b
+    let contact_n = state.contact_n
     let parent = state.parent
     let colour = state.colour
     let body_colour = state.body_colour
@@ -170,8 +197,10 @@ function run(state: WorldState) -> integer {
                 let mut k = 0
                 while k < PILE_BODIES {
                     let b = p * PILE_BODIES + k
-                    bodies[b].awake = 1
-                    kin[b].vel = vec3_add(kin[b].vel, Vec3(0.5, 0.0, 0.2))
+                    awake[b] = 1
+                    vel[b * 3] = vel[b * 3] + 0.5
+                    vel[b * 3 + 1] = vel[b * 3 + 1] + 0.0
+                    vel[b * 3 + 2] = vel[b * 3 + 2] + 0.2
                     k = k + 1
                 }
                 p = p + 8
@@ -186,9 +215,11 @@ function run(state: WorldState) -> integer {
                 let a = p * PILE_BODIES + k
                 let b = a + 1
                 if ncontacts < MAX_CONTACTS {
-                    contacts[ncontacts].a = a
-                    contacts[ncontacts].b = b
-                    contacts[ncontacts].normal = Vec3(0.0, 1.0, 0.0)
+                    contact_a[ncontacts] = a
+                    contact_b[ncontacts] = b
+                    contact_n[ncontacts * 3] = 0.0
+                    contact_n[ncontacts * 3 + 1] = 1.0
+                    contact_n[ncontacts * 3 + 2] = 0.0
                     ncontacts = ncontacts + 1
                 }
                 k = k + 1
@@ -204,8 +235,8 @@ function run(state: WorldState) -> integer {
         }
         let mut c = 0
         while c < ncontacts {
-            let ra = find(parent, contacts[c].a)
-            let rb = find(parent, contacts[c].b)
+            let ra = find(parent, contact_a[c])
+            let rb = find(parent, contact_b[c])
             if ra != rb {
                 if ra < rb {
                     parent[rb] = ra
@@ -222,8 +253,8 @@ function run(state: WorldState) -> integer {
         }
         c = 0
         while c < ncontacts {
-            let a = contacts[c].a
-            let b = contacts[c].b
+            let a = contact_a[c]
+            let b = contact_b[c]
             let mut used = 0
             if body_colour[a] >= 0 {
                 used = used | (1 << body_colour[a])
@@ -241,51 +272,55 @@ function run(state: WorldState) -> integer {
             c = c + 1
         }
         // Parallel colour solve: one colour at a time, each split across the
-        // pool. Only contacts of this colour touch bodies (a chunk re-checks
-        // `colour[c]` because a band spans all colours).
+        // pool. Colours touch disjoint body sets, so chunks never collide.
         let mut col = 0
         while col < 8 {
-            // Walk the contact list once and solve this colour over disjoint
-            // chunks; the callback sees [begin, end) of the contact list.
+            state.current_colour = col
             x_task_pool_parallel_for(state.pool, ncontacts, 64, solve_colour_chunk, state.pool)
             col = col + 1
         }
         x_task_pool_parallel_for(state.pool, BODIES, 512, integrate_chunk, state.pool)
         x_task_pool_parallel_for(state.pool, BODIES, 512, sleep_chunk, state.pool)
-        let mut awake = 0
+        let mut awake_count = 0
         i = 0
         while i < BODIES {
-            if bodies[i].awake == 1 {
-                awake = awake + 1
+            if awake[i] == 1 {
+                awake_count = awake_count + 1
             }
             i = i + 1
         }
-        h = hash_add(h, (awake << 32) | ncontacts)
-        let sy = kin[(step * 512) % BODIES].pos.y
-        let vx = kin[(step * 512) % BODIES].vel.x
-        h = hash_add(h, float_bits64(sy))
-        h = hash_add(h, float_bits64(vx))
+        h = hash_add(h, (awake_count << 32) | ncontacts)
+        let sample = (step * 512) % BODIES
+        h = hash_add(h, float_bits64(pos[sample * 3 + 1]))
+        h = hash_add(h, float_bits64(vel[sample * 3]))
         step = step + 1
     }
     h
 }
 
 function main() -> integer {
-    let state = WorldState()
-    world = state
+    let state = world
     let mut i = 0
     while i < BODIES {
-        let b = Body()
-        b.pile = i / PILE_BODIES
-        state.bodies.push(b)
-        state.kin.push(BodyKin())
+        state.awake.push(1)
+        state.inv_mass.push(1.0)
+        state.pos.push(0.0)
+        state.pos.push(0.0)
+        state.pos.push(0.0)
+        state.vel.push(0.0)
+        state.vel.push(0.0)
+        state.vel.push(0.0)
         state.parent.push(0)
         state.body_colour.push(0)
         i = i + 1
     }
     i = 0
     while i < MAX_CONTACTS {
-        state.contacts.push(Contact())
+        state.contact_a.push(0)
+        state.contact_b.push(0)
+        state.contact_n.push(0.0)
+        state.contact_n.push(1.0)
+        state.contact_n.push(0.0)
         state.colour.push(0)
         i = i + 1
     }

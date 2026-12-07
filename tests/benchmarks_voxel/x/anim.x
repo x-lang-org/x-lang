@@ -3,6 +3,10 @@
 // Mirrors c/anim.c: sorted key times, linear interpolation, a linear scan
 // for the key interval and a monotonic blend of the sampled tracks. Only
 // + - * / enters the input to the checksum, folded by float bit pattern.
+//
+// State is structure-of-arrays over flat [float]/[integer] lists: key times
+// and values are laid out clip-major, players keep their clip/time/outputs
+// by index, and the per-track string test is precomputed as a skip flag.
 import xlib.hash
 import xlib.bench
 
@@ -11,116 +15,95 @@ const CLIPS = 3
 const TRACKS = 8
 const KEYS = 48
 const FRAMES = 64
+const KEYS_PER_CLIP = TRACKS * KEYS
 
-class Track {
-    public let mutable target: string
+class AnimState {
     public let mutable times: [float]
     public let mutable values: [float]
-    public new(name: string) {
-        this.target = name
-        this.times = [] as [float]
-        this.values = [] as [float]
-    }
-}
-
-class Clip {
-    public let mutable tracks: [Track]
-    public new() {
-        this.tracks = [] as [Track]
-    }
-}
-
-class Player {
-    public let mutable clip: integer
-    public let mutable time: float
+    public let mutable skip: [integer]
+    public let mutable clip: [integer]
+    public let mutable ptime: [float]
     public let mutable out: [float]
     public new() {
-        this.clip = 0
-        this.time = 0.0
+        this.times = [] as [float]
+        this.values = [] as [float]
+        this.skip = [] as [integer]
+        this.clip = [] as [integer]
+        this.ptime = [] as [float]
         this.out = [] as [float]
     }
 }
 
-class AnimState {
-    public let mutable clips: [Clip]
-    public let mutable players: [Player]
-    public new() {
-        this.clips = [] as [Clip]
-        this.players = [] as [Player]
-    }
-}
-
 // Linear scan for the key interval containing `time` (keys are sorted).
-function sample_track(tr: Track, time: float) -> float {
-    let times = tr.times
-    let values = tr.values
-    if times.length() == 0 { 0.0 } else {
-        if time <= times[0] { values[0] } else {
-            let mut k = 1
-            let mut result = values[values.length() - 1]
-            let mut found = 0
-            while k < times.length() and found == 0 {
-                if time <= times[k] {
-                    let span = times[k] - times[k - 1]
-                    let mut u = 0.0
-                    if span > 0.0 { u = (time - times[k - 1]) / span }
-                    result = values[k - 1] + (values[k] - values[k - 1]) * u
-                    found = 1
-                } else {
-                    k = k + 1
-                }
+function sample(times: [float], values: [float], base: integer, time: float) -> float {
+    if time <= times[base] {
+        return values[base]
+    }
+    let mut k = 1
+    let mut result = values[base + KEYS - 1]
+    let mut found = 0
+    while k < KEYS and found == 0 {
+        if time <= times[base + k] {
+            let span = times[base + k] - times[base + k - 1]
+            let mut u = 0.0
+            if span > 0.0 {
+                u = (time - times[base + k - 1]) / span
             }
-            result
-        }
-    }
-}
-
-// Blend every track of the clip into the player's outputs.
-function evaluate(state: AnimState, p: Player) -> unit {
-    let cl = state.clips[p.clip]
-    // Blend straight into the player's output buffer: skipped tracks are
-    // zeroed, exactly like the freshly allocated buffer before.
-    let out = p.out
-    let mut t = 0
-    while t < TRACKS {
-        let tr = cl.tracks[t]
-        let v = sample_track(tr, p.time)
-        // Tracks whose target starts with 'x' are skipped.
-        if tr.target[0] != 'x' {
-            out[t] = v * 0.5
+            result = values[base + k - 1] + (values[base + k] - values[base + k - 1]) * u
+            found = 1
         } else {
-            out[t] = 0.0
+            k = k + 1
         }
-        t = t + 1
     }
+    result
 }
 
 function restore(state: AnimState) -> unit {
+    let ptime = state.ptime
     let mut p = 0
     while p < PLAYERS {
-        state.players[p].time = (mix64(p ^ 0xa9) & 255) as float * 0.125
+        ptime[p] = (mix64(p ^ 0xa9) & 255) as float * 0.125
         p = p + 1
     }
 }
 
 function run(state: AnimState) -> integer {
+    let times = state.times
+    let values = state.values
+    let skip = state.skip
+    let clip = state.clip
+    let ptime = state.ptime
+    let out = state.out
     restore(state)
     let mut h = 0
     let mut frame = 0
     while frame < FRAMES {
         let mut p = 0
         while p < PLAYERS {
-            let pl = state.players[p]
-            evaluate(state, pl)
-            pl.time = pl.time + 0.025
+            let c = clip[p]
+            let tm = ptime[p]
+            let ob = p * TRACKS
+            let tb = c * KEYS_PER_CLIP
+            let mut t = 0
+            while t < TRACKS {
+                let v = sample(times, values, tb + t * KEYS, tm)
+                // Tracks whose target starts with 'x' are skipped.
+                if skip[c * TRACKS + t] == 0 {
+                    out[ob + t] = v * 0.5
+                } else {
+                    out[ob + t] = 0.0
+                }
+                t = t + 1
+            }
+            ptime[p] = tm + 0.025
             p = p + 1
         }
         p = 0
         while p < PLAYERS {
-            let out = state.players[p].out
+            let ob = p * TRACKS
             let mut t = 0
             while t < TRACKS {
-                h = hash_add(h, float_bits64(out[t]))
+                h = hash_add(h, float_bits64(out[ob + t]))
                 t = t + 1
             }
             p = p + 64
@@ -131,7 +114,7 @@ function run(state: AnimState) -> integer {
     let mut fin = 0
     let mut q = 0
     while q < PLAYERS {
-        fin = fin + (state.players[q].out[0] * 1024.0) as integer
+        fin = fin + (out[q * TRACKS] * 1024.0) as integer
         q = q + 1
     }
     hash_add(h, fin)
@@ -141,33 +124,33 @@ function main() -> integer {
     let state = AnimState()
     let mut c = 0
     while c < CLIPS {
-        let cl = Clip()
         let mut t = 0
         while t < TRACKS {
-            let tr = Track("t${(t + c) % TRACKS}")
+            let target = "t${(t + c) % TRACKS}"
+            if target[0] == 'x' {
+                state.skip.push(1)
+            } else {
+                state.skip.push(0)
+            }
             let mut k = 0
             while k < KEYS {
-                tr.times.push((k as float) * 0.5)
-                tr.values.push(((k * (t + 1) + c * 7) % 100) as float * 0.25)
+                state.times.push((k as float) * 0.5)
+                state.values.push(((k * (t + 1) + c * 7) % 100) as float * 0.25)
                 k = k + 1
             }
-            cl.tracks.push(tr)
             t = t + 1
         }
-        state.clips.push(cl)
         c = c + 1
     }
     let mut p = 0
     while p < PLAYERS {
-        let pl = Player()
-        pl.clip = p % CLIPS
-        pl.time = (mix64(p ^ 0xa9) & 255) as float * 0.125
+        state.clip.push(p % CLIPS)
+        state.ptime.push((mix64(p ^ 0xa9) & 255) as float * 0.125)
         let mut i = 0
         while i < TRACKS {
-            pl.out.push(0.0)
+            state.out.push(0.0)
             i = i + 1
         }
-        state.players.push(pl)
         p = p + 1
     }
     let n = reps()

@@ -584,7 +584,7 @@ impl ZigBackend {
         self.line("")?;
 
         // Helper function for equality comparison (handles strings and other types)
-        self.line("fn xEqual(__lhs: anytype, __rhs: @TypeOf(__lhs)) bool {")?;
+        self.line("inline fn xEqual(__lhs: anytype, __rhs: @TypeOf(__lhs)) bool {")?;
         self.line("    const __x_T = @TypeOf(__lhs);")?;
         self.line("    if (comptime (__x_T == [*:0]const u8 or __x_T == [*:0]u8 or __x_T == [*c]u8 or __x_T == [*c]const u8)) {")?;
         self.line("        return std.mem.eql(u8, std.mem.span(__lhs), std.mem.span(__rhs));")?;
@@ -627,14 +627,14 @@ impl ZigBackend {
         // the interpreter. Zig requires the shift amount to be u6 for i64,
         // so mask and truncate explicitly; @bitCast keeps the wrap-around
         // arithmetic well defined.
-        self.line("fn __x_shr_i64(__x_v: i64, __x_s: i64) i64 {")?;
+        self.line("inline fn __x_shr_i64(__x_v: i64, __x_s: i64) i64 {")?;
         self.indent();
         self.line("const __x_n: u6 = @intCast(@as(u64, @bitCast(__x_s)) & 63);")?;
         self.line("return @bitCast(@as(u64, @bitCast(__x_v)) >> __x_n);")?;
         self.dedent();
         self.line("}")?;
         self.line("")?;
-        self.line("fn __x_shl_i64(__x_v: i64, __x_s: i64) i64 {")?;
+        self.line("inline fn __x_shl_i64(__x_v: i64, __x_s: i64) i64 {")?;
         self.indent();
         self.line("const __x_n: u6 = @intCast(@as(u64, @bitCast(__x_s)) & 63);")?;
         self.line("return @bitCast(@as(u64, @bitCast(__x_v)) << __x_n);")?;
@@ -861,6 +861,82 @@ fn __x_list_set_ptr(__x_list: anytype, __x_idx: anytype, __x_value: anytype) voi
     __x_slots[@intCast(__x_i)] = __x_val;
 }
 
+// Push fast paths: the common case (a typed list with spare capacity) stores
+// the slot and bumps the length inline. Anything else — a dynamic list, a
+// different element kind, or a full list that must grow — falls back to the
+// runtime helper with exactly its semantics.
+inline fn __x_list_push_int(__x_list: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_val: i64 = __x_int_arg(__x_value);
+    if (__x_h != 0) {
+        const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+        if (__x_v.tag == 6) {
+            const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+            if (__x_l.kind == 1 and __x_l.len < __x_l.cap and __x_l.data != null) {
+                const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_l.data.?));
+                __x_slots[@intCast(__x_l.len)] = __x_val;
+                __x_l.len += 1;
+                return;
+            }
+        }
+    }
+    x_list_push_int(__x_h, __x_val);
+}
+
+inline fn __x_list_push_double(__x_list: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_val: f64 = __x_f64_arg(__x_value);
+    if (__x_h != 0) {
+        const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+        if (__x_v.tag == 6) {
+            const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+            if (__x_l.kind == 2 and __x_l.len < __x_l.cap and __x_l.data != null) {
+                const __x_slots: [*]f64 = @ptrCast(@alignCast(__x_l.data.?));
+                __x_slots[@intCast(__x_l.len)] = __x_val;
+                __x_l.len += 1;
+                return;
+            }
+        }
+    }
+    x_list_push_double(__x_h, __x_val);
+}
+
+inline fn __x_list_push_str(__x_list: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_val: [*:0]const u8 = __x_str_arg(__x_value);
+    if (__x_h != 0) {
+        const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+        if (__x_v.tag == 6) {
+            const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+            if (__x_l.kind == 3 and __x_l.len < __x_l.cap and __x_l.data != null) {
+                const __x_slots: [*][*:0]const u8 = @ptrCast(@alignCast(__x_l.data.?));
+                __x_slots[@intCast(__x_l.len)] = __x_val;
+                __x_l.len += 1;
+                return;
+            }
+        }
+    }
+    x_list_push_str(__x_h, __x_val);
+}
+
+inline fn __x_list_push_ptr(__x_list: anytype, __x_value: anytype) void {
+    const __x_h: i64 = __x_int_arg(__x_list);
+    const __x_val: i64 = __x_ptr_arg(__x_value);
+    if (__x_h != 0) {
+        const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
+        if (__x_v.tag == 6) {
+            const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
+            if (__x_l.kind == 4 and __x_l.len < __x_l.cap and __x_l.data != null) {
+                const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_l.data.?));
+                __x_slots[@intCast(__x_l.len)] = __x_val;
+                __x_l.len += 1;
+                return;
+            }
+        }
+    }
+    x_list_push_ptr(__x_h, __x_val);
+}
+
 fn __x_list_len(__x_list: anytype) i64 {
     const __x_h: i64 = __x_int_arg(__x_list);
     if (__x_h == 0) return 0;
@@ -930,6 +1006,79 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
     if (i < 0 or i >= l) return;
     const s: [*]i64 = @ptrCast(@alignCast(d));
     s[@intCast(i)] = __x_ptr_arg(x);
+}
+
+// Guarded slot accessors. `ok` is a loop-invariant range proof emitted before
+// the loop (`iv >= 0 and base >= 0 and base + bound < len`); when it holds,
+// the index needs no per-element bounds test and the load/store is direct.
+// When it does not, the access falls back to the checked helper above, so the
+// generated code keeps the exact out-of-range semantics in every case.
+fn __x_lv_get_intd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) i64 {
+    if (ok) {
+        const s: [*]i64 = @ptrCast(@alignCast(d));
+        return s[@intCast(i)];
+    }
+    return __x_lv_get_intd(d, l, i);
+}
+
+fn __x_lv_set_intd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
+    if (ok) {
+        const s: [*]i64 = @ptrCast(@alignCast(d));
+        s[@intCast(i)] = __x_int_arg(x);
+        return;
+    }
+    __x_lv_set_intd(d, l, i, x);
+}
+
+fn __x_lv_get_doubled_ok(d: *anyopaque, l: i64, ok: bool, i: i64) f64 {
+    if (ok) {
+        const s: [*]f64 = @ptrCast(@alignCast(d));
+        return s[@intCast(i)];
+    }
+    return __x_lv_get_doubled(d, l, i);
+}
+
+fn __x_lv_set_doubled_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
+    if (ok) {
+        const s: [*]f64 = @ptrCast(@alignCast(d));
+        s[@intCast(i)] = __x_f64_arg(x);
+        return;
+    }
+    __x_lv_set_doubled(d, l, i, x);
+}
+
+fn __x_lv_get_strd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) [*:0]const u8 {
+    if (ok) {
+        const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
+        return s[@intCast(i)] orelse "";
+    }
+    return __x_lv_get_strd(d, l, i);
+}
+
+fn __x_lv_set_strd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
+    if (ok) {
+        const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
+        s[@intCast(i)] = __x_str_arg(x);
+        return;
+    }
+    __x_lv_set_strd(d, l, i, x);
+}
+
+fn __x_lv_get_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) i64 {
+    if (ok) {
+        const s: [*]i64 = @ptrCast(@alignCast(d));
+        return s[@intCast(i)];
+    }
+    return __x_lv_get_ptrd(d, l, i);
+}
+
+fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
+    if (ok) {
+        const s: [*]i64 = @ptrCast(@alignCast(d));
+        s[@intCast(i)] = __x_ptr_arg(x);
+        return;
+    }
+    __x_lv_set_ptrd(d, l, i, x);
 }
 "#,
         )?;
@@ -1111,7 +1260,23 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
                     let last_idx = a.len() - 1;
                     a[last_idx] = format!("__x_int_arg({})", last);
                 }
-                format!("{}({})", name, a.join(", "))
+                format!("__x_list_push_int({})", a.join(", "))
+            }
+            "x_list_push_double" => {
+                let mut a = args.to_vec();
+                if let Some(last) = a.last().cloned() {
+                    let last_idx = a.len() - 1;
+                    a[last_idx] = format!("__x_f64_arg({})", last);
+                }
+                format!("__x_list_push_double({})", a.join(", "))
+            }
+            "x_list_push_str" => {
+                let mut a = args.to_vec();
+                if let Some(last) = a.last().cloned() {
+                    let last_idx = a.len() - 1;
+                    a[last_idx] = format!("__x_str_arg({})", last);
+                }
+                format!("__x_list_push_str({})", a.join(", "))
             }
             "x_list_push_ptr" => {
                 let mut a = args.to_vec();
@@ -1119,7 +1284,7 @@ fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
                     let last_idx = a.len() - 1;
                     a[last_idx] = format!("__x_ptr_arg({})", last);
                 }
-                format!("{}({})", name, a.join(", "))
+                format!("__x_list_push_ptr({})", a.join(", "))
             }
             "__index__" => {
                 if args.len() == 2 {
@@ -2118,6 +2283,30 @@ impl ZigBackend {
             let key = plan.key(&v.receiver);
             self.line(&format!("const {key}_d = __x_list_data({handle});"))?;
             self.line(&format!("const {key}_l = x_list_len({handle});"))?;
+            if let Some(guard) = &v.guard {
+                // One loop-invariant range proof replaces the per-element
+                // bounds tests: the loop only indexes `base + iv` with
+                // `0 <= iv <= bound`, so `base + bound < len` covers every
+                // access, and each distinct base is checked once.
+                let iv = render_receiver(&guard.iv, &zig_var_name);
+                let bound = match &guard.bound {
+                    crate::list_view::GuardBound::Literal(n) => format!("@as(i128, {n})"),
+                    crate::list_view::GuardBound::Var(name) => {
+                        format!("@as(i128, {})", render_receiver(name, &zig_var_name))
+                    }
+                };
+                let mut cond = format!("{iv} >= 0");
+                for base in &guard.bases {
+                    let rendered = self.emit_lir_expression(&base.expr)?;
+                    let min_k = base.min_k;
+                    let max_k = base.max_k;
+                    let adjust = guard.upper_adjust;
+                    cond.push_str(&format!(
+                        " and @as(i128, ({rendered})) + @as(i128, {min_k}) >= 0 and @as(i128, ({rendered})) + @as(i128, {max_k}) + {bound} + @as(i128, {adjust}) < @as(i128, {key}_l)"
+                    ));
+                }
+                self.line(&format!("const {key}_ok = ({cond});"))?;
+            }
         }
         // A nested loop installs its own plan; restore the enclosing one
         // afterwards so the outer loop's remaining accesses still rewrite.
@@ -2236,6 +2425,12 @@ impl ZigBackend {
             if args.len() != 2 {
                 return None;
             }
+            if planned.guard.is_some() {
+                return Some(format!(
+                    "__x_lv_get_{suffix}d_ok({key}_d, {key}_l, {key}_ok, {})",
+                    args[1]
+                ));
+            }
             Some(format!(
                 "__x_lv_get_{suffix}d({key}_d, {key}_l, {})",
                 args[1]
@@ -2243,6 +2438,12 @@ impl ZigBackend {
         } else {
             if args.len() != 3 {
                 return None;
+            }
+            if planned.guard.is_some() {
+                return Some(format!(
+                    "__x_lv_set_{suffix}d_ok({key}_d, {key}_l, {key}_ok, {}, {})",
+                    args[1], args[2]
+                ));
             }
             Some(format!(
                 "__x_lv_set_{suffix}d({key}_d, {key}_l, {}, {})",

@@ -34,18 +34,26 @@ function run(state: SurfaceState) -> integer {
         let mutable y = 0
         while y < N {
             let base = (x * N + y) * N
+            // Neighbour base addresses, precomputed so the inner loop indexes
+            // them as `neighbour + z`.
+            let bx0 = base - N * N
+            let bx1 = base + N * N
+            let by0 = base - N
+            let by1 = base + N
+            let bz0 = base - 1
+            let bz1 = base + 1
             let mut z = 0
             while z < N {
                 // Neighbour counts inlined: one bounds check per axis edge,
                 // plain slot reads elsewhere (the C reference inlines the
                 // same helper).
                 if s[base + z] == 1 {
-                    if x == 0 { slice = slice + 1 } else if s[base - N * N + z] == 0 { slice = slice + 1 }
-                    if x + 1 == N { slice = slice + 1 } else if s[base + N * N + z] == 0 { slice = slice + 1 }
-                    if y == 0 { slice = slice + 1 } else if s[base - N + z] == 0 { slice = slice + 1 }
-                    if y + 1 == N { slice = slice + 1 } else if s[base + N + z] == 0 { slice = slice + 1 }
-                    if z == 0 { slice = slice + 1 } else if s[base + z - 1] == 0 { slice = slice + 1 }
-                    if z + 1 == N { slice = slice + 1 } else if s[base + z + 1] == 0 { slice = slice + 1 }
+                    if x == 0 { slice = slice + 1 } else if s[bx0 + z] == 0 { slice = slice + 1 }
+                    if x + 1 == N { slice = slice + 1 } else if s[bx1 + z] == 0 { slice = slice + 1 }
+                    if y == 0 { slice = slice + 1 } else if s[by0 + z] == 0 { slice = slice + 1 }
+                    if y + 1 == N { slice = slice + 1 } else if s[by1 + z] == 0 { slice = slice + 1 }
+                    if z == 0 { slice = slice + 1 } else if s[bz0 + z] == 0 { slice = slice + 1 }
+                    if z + 1 == N { slice = slice + 1 } else if s[bz1 + z] == 0 { slice = slice + 1 }
                 }
                 z = z + 1
             }
