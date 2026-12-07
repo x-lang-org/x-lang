@@ -61,12 +61,15 @@ function run(state: SolveState) -> integer {
                 let relz = velocity[b * 3 + 2] - velocity[a * 3 + 2]
                 let vn = relx * nx + rely * ny + relz * nz
                 if vn < 0.0 {
-                    let j = 0.0 - vn / (1.0 / mass[a] + 1.0 / mass[b])
+                    // Reciprocals are computed once: the values are the same
+                    // IEEE divisions the reference repeats, so the result is
+                    // bit-identical.
+                    let ma = 1.0 / mass[a]
+                    let mb = 1.0 / mass[b]
+                    let j = 0.0 - vn / (ma + mb)
                     let impx = nx * j
                     let impy = ny * j
                     let impz = nz * j
-                    let ma = 1.0 / mass[a]
-                    let mb = 1.0 / mass[b]
                     velocity[a * 3] = velocity[a * 3] - impx * ma
                     velocity[a * 3 + 1] = velocity[a * 3 + 1] - impy * ma
                     velocity[a * 3 + 2] = velocity[a * 3 + 2] - impz * ma

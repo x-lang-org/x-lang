@@ -135,24 +135,33 @@ function new_node(state: JDoc, kind: integer) -> integer {
 }
 
 function skip_ws(doc: [integer], cur: [integer], n: integer) -> unit {
-    while cur[0] < n {
-        let c = doc[cur[0]]
+    // Local cursor: the per-character reads index by the loop variable, so
+    // the range guard covers them, and cur[0] is touched once at each end.
+    let mut pos = cur[0]
+    while pos < n {
+        let c = doc[pos]
         if c == 32 or c == 10 or c == 13 or c == 9 {
-            cur[0] = cur[0] + 1
+            pos = pos + 1
         } else {
             break
         }
     }
+    cur[0] = pos
 }
 
 function skip_string(doc: [integer], cur: [integer], n: integer) -> integer {
-    if cur[0] >= n or doc[cur[0]] != 34 { 0 - 1 } else {
-        cur[0] = cur[0] + 1
+    let mut pos = cur[0]
+    if pos >= n or doc[pos] != 34 {
+        cur[0] = pos
+        0 - 1
+    } else {
+        pos = pos + 1
         let mut scan = 1
-        while cur[0] < n and scan == 1 {
-            if doc[cur[0]] == 34 { scan = 0 }
-            cur[0] = cur[0] + 1
+        while pos < n and scan == 1 {
+            if doc[pos] == 34 { scan = 0 }
+            pos = pos + 1
         }
+        cur[0] = pos
         if scan == 1 { 0 - 1 } else {
             0
         }
@@ -160,20 +169,22 @@ function skip_string(doc: [integer], cur: [integer], n: integer) -> integer {
 }
 
 function parse_int(doc: [integer], cur: [integer], n: integer) -> integer {
+    let mut pos = cur[0]
     let mut v = 0
     let mut neg = 0
-    if cur[0] < n and doc[cur[0]] == 45 {
+    if pos < n and doc[pos] == 45 {
         neg = 1
-        cur[0] = cur[0] + 1
+        pos = pos + 1
     }
-    while cur[0] < n {
-        let c = doc[cur[0]]
+    while pos < n {
+        let c = doc[pos]
         if c < 48 or c > 57 {
             break
         }
         v = v * 10 + (c - 48)
-        cur[0] = cur[0] + 1
+        pos = pos + 1
     }
+    cur[0] = pos
     if neg == 1 { 0 - v } else { v }
 }
 
