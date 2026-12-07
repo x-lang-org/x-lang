@@ -56,6 +56,11 @@ XValue *x_from_char(long long v);
 XValue *x_from_str(const char *s);
 XValue *x_from_ptr(void *p);
 
+/* Element-wise double math over fixed arrays (2-wide SSE2 when available). */
+void x_vec_add_d(double *out, const double *a, const double *b, long long n);
+void x_vec_sub_d(double *out, const double *a, const double *b, long long n);
+void x_vec_mul_d(double *out, const double *a, const double *b, long long n);
+
 /* Task pool: create/run/parallel_for/destroy. The callback signature is
  * `void fn(long long begin, long long end, void *data)`; `parallel_for`
  * supplies disjoint [begin, end) ranges of [0, count) in chunks of at most

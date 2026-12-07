@@ -280,6 +280,9 @@ impl ConstantPropagation {
             MirInstruction::InitArray { dest, .. } => {
                 current_values.insert(*dest, ConstantValue::Variable);
             }
+            MirInstruction::ArrayBinOp { dest, .. } => {
+                current_values.insert(*dest, ConstantValue::Variable);
+            }
             MirInstruction::ArrayStore { .. } => {
                 // 元素写入，不产生新值
             }
@@ -496,6 +499,10 @@ impl ConstantPropagation {
                 for elem in elems {
                     self.replace_operand(elem, info);
                 }
+            }
+            MirInstruction::ArrayBinOp { lhs, rhs, .. } => {
+                self.replace_operand(lhs, info);
+                self.replace_operand(rhs, info);
             }
             MirInstruction::Alloc { .. } => {}
             MirInstruction::Load { ptr, .. } => {

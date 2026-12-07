@@ -1,0 +1,53 @@
+# 定长数组 ABI 与逐元素运算（SIMD）
+name = "fixed_array_abi_simd"
+description = "定长数组跨函数按值传递（参数/返回值）与逐元素算术 `+ - *`（后端向量化）"
+category = "types/composites"
+spec = ["spec/docs/02-types.md", "SPEC.md#22-复合类型列表与定长数组"]
+
+source = """
+function sum4(xs: [float; 4]) -> float {
+    return xs[0] + xs[1] + xs[2] + xs[3]
+}
+
+function add_one(xs: [float; 4]) -> [float; 4] {
+    // 形参是值：修改不影响调用方
+    xs[0] = xs[0] + 1.0
+    return xs
+}
+
+function run() -> integer {
+    let a: [float; 4] = [1.0, 2.0, 3.0, 4.0]
+    let b: [float; 4] = [10.0, 20.0, 30.0, 40.0]
+
+    // 参数与返回值 ABI
+    println(sum4(a))
+    let c = add_one(a)
+    println(a[0])
+    println(c[0])
+
+    // 逐元素算术（SIMD）：+ - *
+    let d: [float; 4] = a + b
+    let e: [float; 4] = b - a
+    let f: [float; 4] = a * b
+    println(d[0])
+    println(d[3])
+    println(e[2])
+    println(f[1])
+    return 0
+}
+
+run()
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "10.0\n1.0\n2.0\n11.0\n44.0\n27.0\n40.0\n"
+
+[expect.backend.zig.execute]
+output = "10.0\n1.0\n2.0\n11.0\n44.0\n27.0\n40.0\n"
+
+[expect.backend.native.execute]
+output = "10.0\n1.0\n2.0\n11.0\n44.0\n27.0\n40.0\n"

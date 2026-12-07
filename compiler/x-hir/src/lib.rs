@@ -1704,14 +1704,32 @@ impl<'a> HirConverter<'a> {
             ExpressionKind::Literal(lit) => Ok(HirExpression::Literal(self.convert_literal(lit))),
             ExpressionKind::Variable(name) => {
                 let expr = HirExpression::Variable(name.clone());
-                // 如果有类型环境信息，添加类型注解
-                if let Some(ty) = self.type_env.and_then(|env| env.get_variable(name)) {
-                    Ok(HirExpression::Typed(
-                        Box::new(expr),
-                        HirType::from_x_type(ty),
-                    ))
-                } else {
-                    Ok(expr)
+                // 类型注解沿用类型检查器的全局环境（它带有调用返回类型等
+                // 更精确的信息）。唯一的例外是定长数组：全局环境是平坦
+                // 快照，同名顶层变量会覆盖函数内局部变量的类型（例如顶层
+                // `r` 与函数内 `[float; 16] r`），因此定长数组以转换器的
+                // 作用域表为准。
+                let local_ty = self.variables.get(name).cloned();
+                let env_ty = self
+                    .type_env
+                    .and_then(|env| env.get_variable(name))
+                    .map(HirType::from_x_type);
+                let chosen = match (local_ty, env_ty) {
+                    (Some(l), Some(e))
+                        if matches!(l, HirType::FixedArray(_, _))
+                            && !matches!(e, HirType::FixedArray(_, _)) =>
+                    {
+                        Some(l)
+                    }
+                    (_, Some(e)) => Some(e),
+                    // 环境里没有类型时不新加注解：给被调方（如函数指针变量）
+                    // 包一层 Typed 会让 MIR 的“被调者是否为变量”判定失效。
+                    (Some(l), None) if matches!(l, HirType::FixedArray(_, _)) => Some(l),
+                    (_, None) => None,
+                };
+                match chosen {
+                    Some(ty) => Ok(HirExpression::Typed(Box::new(expr), ty)),
+                    None => Ok(expr),
                 }
             }
             ExpressionKind::Member(obj, member) => Ok(HirExpression::Member(

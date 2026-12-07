@@ -146,6 +146,8 @@ pub struct Interpreter {
     // When `Some`, stdin-reading foreign functions read from here instead of the
     // process stdin. This keeps tests deterministic and prevents blocking on a tty.
     input: Option<RefCell<std::io::Cursor<Vec<u8>>>>,
+    /// 记录“已知是定长数组”的变量名（用于逐元素算术的静态判定）。
+    fixed_array_vars: std::collections::HashSet<String>,
 }
 
 /// Insertion-ordered map with O(1) string-key lookup.  The interpreter
@@ -481,6 +483,7 @@ impl Interpreter {
             async_results: HashMap::new(),
             deferred: Vec::new(),
             input: None,
+            fixed_array_vars: std::collections::HashSet::new(),
         }
     }
 
@@ -802,9 +805,16 @@ impl Interpreter {
                 };
                 // 定长数组是值类型：`let b: [T; N] = a` 必须复制，
                 // 而不是与 `a` 共享底层存储（动态列表 `[T]` 仍按引用）。
-                let val = match &var.type_annot {
-                    Some(Type::FixedArray(_, _)) => Self::copy_fixed_array_value(&val),
-                    _ => val,
+                let is_fixed = matches!(&var.type_annot, Some(Type::FixedArray(_, _)));
+                if is_fixed {
+                    if let x_parser::ast::Pattern::Variable(name) = &var.pattern {
+                        self.fixed_array_vars.insert(name.clone());
+                    }
+                }
+                let val = if is_fixed {
+                    Self::copy_fixed_array_value(&val)
+                } else {
+                    val
                 };
                 // 忽略其余类型注解，因为解释器暂时不支持类型检查
                 self.match_pattern(&var.pattern, &val)?;
@@ -1118,6 +1128,16 @@ impl Interpreter {
                 }
                 let lv = self.eval(l)?;
                 let rv = self.eval(r)?;
+                // 定长数组逐元素算术：两侧都是已知的定长数组变量时，
+                // `+ - *` 按元素计算（与编译后端一致）；动态列表仍按
+                // 原有语义（`+` 为拼接）。
+                let l_fixed = self.expr_is_fixed_array(l);
+                let r_fixed = self.expr_is_fixed_array(r);
+                if l_fixed && r_fixed {
+                    if let Some(v) = Self::fixed_array_binary(op, &lv, &rv)? {
+                        return Ok(v);
+                    }
+                }
                 self.eval_binary(op.clone(), &lv, &rv)
             }
             ExpressionKind::Unary(op, operand) => {
@@ -2879,8 +2899,18 @@ impl Interpreter {
 
         self.variables.begin_scope();
 
-        // 添加函数参数
+        // 添加函数参数。定长数组形参是值类型：复制，保证被调方修改
+        // `xs[i]` 不影响调用方。
         for (p, v) in func.parameters.iter().zip(arg_vals) {
+            let is_fixed = matches!(&p.type_annot, Some(Type::FixedArray(_, _)));
+            if is_fixed {
+                self.fixed_array_vars.insert(p.name.clone());
+            }
+            let v = if is_fixed {
+                Self::copy_fixed_array_value(&v)
+            } else {
+                v
+            };
             self.variables.insert(p.name.clone(), v);
         }
 
@@ -2890,10 +2920,18 @@ impl Interpreter {
 
         let result = result?;
 
+        let returns_fixed = matches!(func.return_type, Some(Type::FixedArray(_, _)));
+        let finish = |v: Value| {
+            if returns_fixed {
+                Self::copy_fixed_array_value(&v)
+            } else {
+                v
+            }
+        };
         match result {
-            ControlFlow::BlockValue(v) => Ok(v),
-            ControlFlow::Return(v) => Ok(v),
-            ControlFlow::Yield(v) => Ok(v),
+            ControlFlow::BlockValue(v) => Ok(finish(v)),
+            ControlFlow::Return(v) => Ok(finish(v)),
+            ControlFlow::Yield(v) => Ok(finish(v)),
             _ => Ok(Value::Unit),
         }
     }
@@ -4085,6 +4123,61 @@ impl Interpreter {
     fn eval_as_string(&mut self, expr: &Expression) -> Result<String, InterpreterError> {
         let v = self.eval(expr)?;
         Ok(self.format_value(&v))
+    }
+
+    /// 表达式静态上是否是定长数组（变量声明为 `[T; N]`，或调用的函数
+    /// 返回 `[T; N]`）。仅用于解释器的逐元素算术判定。
+    fn expr_is_fixed_array(&self, e: &Expression) -> bool {
+        match &e.node {
+            ExpressionKind::Variable(n) => self.fixed_array_vars.contains(n),
+            ExpressionKind::Call(callee, _) => match &callee.node {
+                ExpressionKind::Variable(fname) => self
+                    .functions
+                    .get(fname)
+                    .is_some_and(|f| matches!(f.return_type, Some(Type::FixedArray(_, _)))),
+                _ => false,
+            },
+            ExpressionKind::Parenthesized(inner) => self.expr_is_fixed_array(inner),
+            _ => false,
+        }
+    }
+
+    /// 定长数组逐元素算术（+ - *）；两侧等长且元素均为 float 时返回新数组。
+    fn fixed_array_binary(
+        op: &BinaryOp,
+        left: &Value,
+        right: &Value,
+    ) -> Result<Option<Value>, InterpreterError> {
+        let (Value::Array(a), Value::Array(b)) = (left, right) else {
+            return Ok(None);
+        };
+        let (a, b) = (a.borrow(), b.borrow());
+        if a.len() != b.len() || a.is_empty() {
+            return Ok(None);
+        }
+        let all_float = |v: &Value| matches!(v, Value::Float(_) | Value::Integer(_));
+        if !a.iter().chain(b.iter()).all(all_float) {
+            return Ok(None);
+        }
+        let as_f = |v: &Value| match v {
+            Value::Float(f) => *f,
+            Value::Integer(i) => *i as f64,
+            _ => 0.0,
+        };
+        let out: Vec<Value> = a
+            .iter()
+            .zip(b.iter())
+            .map(|(x, y)| {
+                let (x, y) = (as_f(x), as_f(y));
+                Value::Float(match op {
+                    BinaryOp::Add => x + y,
+                    BinaryOp::Sub => x - y,
+                    BinaryOp::Mul => x * y,
+                    _ => x,
+                })
+            })
+            .collect();
+        Ok(Some(Value::new_array(out)))
     }
 
     fn eval_binary(

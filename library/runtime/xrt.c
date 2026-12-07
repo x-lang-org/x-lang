@@ -11,6 +11,10 @@
  */
 #include "xrt.h"
 
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1541,6 +1545,63 @@ long long x_float_bits(double v) {
     memcpy(&bits, &v, sizeof bits);
     return (long long)bits;
 }
+
+/* ---------------------------------------------------- SIMD array helpers */
+/* Element-wise double math over fixed arrays. Codegen passes the addresses of
+ * stack-resident [float; N] arrays; the loop is 2-wide with SSE2 when the
+ * target has it (x86-64 baseline) and scalar elsewhere. */
+
+#if defined(__SSE2__)
+void x_vec_add_d(double *out, const double *a, const double *b, long long n) {
+    long long i = 0;
+    if (!out || !a || !b || n <= 0)
+        return;
+    for (; i + 1 < n; i += 2) {
+        __m128d va = _mm_loadu_pd(a + i);
+        __m128d vb = _mm_loadu_pd(b + i);
+        _mm_storeu_pd(out + i, _mm_add_pd(va, vb));
+    }
+    for (; i < n; i++)
+        out[i] = a[i] + b[i];
+}
+void x_vec_sub_d(double *out, const double *a, const double *b, long long n) {
+    long long i = 0;
+    if (!out || !a || !b || n <= 0)
+        return;
+    for (; i + 1 < n; i += 2) {
+        __m128d va = _mm_loadu_pd(a + i);
+        __m128d vb = _mm_loadu_pd(b + i);
+        _mm_storeu_pd(out + i, _mm_sub_pd(va, vb));
+    }
+    for (; i < n; i++)
+        out[i] = a[i] - b[i];
+}
+void x_vec_mul_d(double *out, const double *a, const double *b, long long n) {
+    long long i = 0;
+    if (!out || !a || !b || n <= 0)
+        return;
+    for (; i + 1 < n; i += 2) {
+        __m128d va = _mm_loadu_pd(a + i);
+        __m128d vb = _mm_loadu_pd(b + i);
+        _mm_storeu_pd(out + i, _mm_mul_pd(va, vb));
+    }
+    for (; i < n; i++)
+        out[i] = a[i] * b[i];
+}
+#else
+void x_vec_add_d(double *out, const double *a, const double *b, long long n) {
+    for (long long i = 0; i < n; i++)
+        out[i] = a[i] + b[i];
+}
+void x_vec_sub_d(double *out, const double *a, const double *b, long long n) {
+    for (long long i = 0; i < n; i++)
+        out[i] = a[i] - b[i];
+}
+void x_vec_mul_d(double *out, const double *a, const double *b, long long n) {
+    for (long long i = 0; i < n; i++)
+        out[i] = a[i] * b[i];
+}
+#endif
 
 /* Monotonic nanoseconds. Windows uses QPC (frequency is usually a divisor of
  * 1e9, but split the multiplication anyway: counter * 1e9 overflows 64 bits

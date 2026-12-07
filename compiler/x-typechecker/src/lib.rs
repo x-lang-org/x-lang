@@ -5552,6 +5552,20 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                     _ => false,
                 };
 
+            // 定长数组逐元素算术（SIMD）：`[T; N] op [T; N]`，长度与元素
+            // 类型一致、元素为数值类型时，结果仍是 `[T; N]`。
+            let elemwise_fixed = match (&left_type, &right_type) {
+                (Type::FixedArray(le, ln), Type::FixedArray(re, rn)) if ln == rn => {
+                    types_equal(le, re) && matches!(le.as_ref(), Type::Float)
+                }
+                _ => false,
+            } && matches!(
+                op,
+                x_parser::ast::BinaryOp::Add
+                    | x_parser::ast::BinaryOp::Sub
+                    | x_parser::ast::BinaryOp::Mul
+            );
+
             // 检查左右操作数类型是否匹配
             // 对于类型变量，我们尝试进行合一（unification）
             // 如果两边都是类型变量，假设它们可以合一
@@ -5564,6 +5578,7 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                 || is_int_float_mixed
                 || (matches!(op, x_parser::ast::BinaryOp::Add) && is_string_concat)
                 || is_array_concat
+                || elemwise_fixed
                 || (matches!(op, x_parser::ast::BinaryOp::Less)
                     && ((types_equal(&left_type, &Type::Int)
                         && matches!(right_type, Type::UnsignedInt(_)))
@@ -5591,6 +5606,8 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                     if matches!(op, x_parser::ast::BinaryOp::Add) && is_string_concat {
                         Ok(Type::String)
                     } else if is_array_concat {
+                        Ok(left_type)
+                    } else if elemwise_fixed {
                         Ok(left_type)
                     } else if is_int_float_mixed {
                         // Int + Float 混合运算返回 Float

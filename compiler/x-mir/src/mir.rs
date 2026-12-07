@@ -190,6 +190,13 @@ pub enum MirInstruction {
         elem: MirType,
         elems: Vec<MirOperand>,
     },
+    /// 定长数组逐元素算术：dest = lhs op rhs（两个操作数同长同元素类型）。
+    ArrayBinOp {
+        dest: MirLocalId,
+        op: MirBinOp,
+        lhs: MirOperand,
+        rhs: MirOperand,
+    },
     /// 分配内存
     Alloc {
         dest: MirLocalId,
@@ -489,6 +496,7 @@ impl MirFunction {
                     | MirInstruction::FieldAccess { dest, .. }
                     | MirInstruction::ArrayAccess { dest, .. }
                     | MirInstruction::InitArray { dest, .. }
+                    | MirInstruction::ArrayBinOp { dest, .. }
                     | MirInstruction::Alloc { dest, .. }
                     | MirInstruction::Load { dest, .. }
                     | MirInstruction::Cast { dest, .. }

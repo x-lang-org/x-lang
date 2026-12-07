@@ -97,6 +97,9 @@ pub struct ZigBackend {
     /// Active plan while emitting a loop body (reads/writes are rewritten to
     /// the hoisted slot pointer).
     active_plan: Option<crate::list_view::LoopPlan>,
+    /// 定长数组参数的可变副本：Zig 的形参是常量，值语义要求被调方修改
+    /// `xs[i]` 只影响自己的副本，因此在函数入口复制到 `var` 局部。
+    array_param_copies: std::collections::HashMap<String, String>,
 }
 
 pub type ZigResult<T> = Result<T, x_codegen::CodeGenError>;
@@ -375,6 +378,7 @@ impl ZigBackend {
             loop_plans: Vec::new(),
             loop_plan_cursor: 0,
             active_plan: None,
+            array_param_copies: std::collections::HashMap::new(),
         }
     }
 
@@ -389,6 +393,7 @@ impl ZigBackend {
         self.field_type_names.clear();
         self.used_params.clear();
         self.used_type_params.clear();
+        self.array_param_copies.clear();
 
         self.emit_header()?;
 
@@ -523,6 +528,29 @@ impl ZigBackend {
             self.active_plan = None;
             self.emit_lir_function(f)?;
             self.line("")?;
+        }
+
+        // 定长数组逐元素算术（SIMD）：用 @Vector 生成向量化辅助函数。
+        self.line("")?;
+        for (name, opt) in [
+            ("__x_vec_add", "+"),
+            ("__x_vec_sub", "-"),
+            ("__x_vec_mul", "*"),
+        ] {
+            // 形参用 `__x_` 前缀：与用户全局变量同名会让 Zig 报
+            // “function parameter shadows declaration”。
+            self.line(&format!(
+                "fn {}(__x_a: anytype, __x_b: @TypeOf(__x_a)) @TypeOf(__x_a) {{",
+                name
+            ))?;
+            self.indent();
+            self.line("const V = @Vector(__x_a.len, @TypeOf(__x_a[0]));")?;
+            self.line(&format!(
+                "return @bitCast(@as(V, @bitCast(__x_a)) {} @as(V, @bitCast(__x_b)));",
+                opt
+            ))?;
+            self.dedent();
+            self.line("}")?;
         }
 
         // Create output file
@@ -1942,6 +1970,23 @@ impl ZigBackend {
             }
         }
 
+        // 定长数组形参：复制到可变局部（值语义 + Zig 形参不可赋值）。
+        self.array_param_copies.clear();
+        for param in &func.parameters {
+            let is_array = matches!(param.type_, x_lir::Type::Array(_, Some(_)));
+            if !is_array || !self.used_params.contains(&param.name) {
+                continue;
+            }
+            let copy = format!("_xa_{}", param.name);
+            let ty = self.emit_lir_type(&param.type_);
+            // 只在函数体写入该形参时使用 var；否则 Zig 报
+            // "local variable is never mutated"。
+            let mutated = Self::block_writes_variable(&func.body, &param.name);
+            let kw = if mutated { "var" } else { "const" };
+            self.line(&format!("{} {} : {} = {};", kw, copy, ty, param.name))?;
+            self.array_param_copies.insert(param.name.clone(), copy);
+        }
+
         for param in &func.parameters {
             if !self.used_params.contains(&param.name) {
                 self.line(&format!("_ = {};", param.name))?;
@@ -2610,6 +2655,10 @@ impl ZigBackend {
                 } else {
                     name.to_string()
                 };
+                // 定长数组形参引用改写为可变副本。
+                if let Some(copy) = self.array_param_copies.get(&var_name) {
+                    return Ok(copy.clone());
+                }
                 Ok(var_name)
             }
             x_lir::Expression::Unary(op, expr) => {
@@ -3705,6 +3754,88 @@ impl ZigBackend {
                 Self::collect_temp_use_counts_expr(expr, counts);
                 Self::collect_temp_use_counts_initializer(init, counts);
             }
+        }
+    }
+
+    /// 函数体是否写入（赋值或下标写）指定变量。
+    fn block_writes_variable(block: &x_lir::Block, name: &str) -> bool {
+        block
+            .statements
+            .iter()
+            .any(|s| Self::stmt_writes_variable(s, name))
+    }
+
+    fn stmt_writes_variable(stmt: &x_lir::Statement, name: &str) -> bool {
+        use x_lir::Statement;
+        match stmt {
+            Statement::Expression(e) => Self::expr_writes_variable(e, name),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| Self::expr_writes_variable(i, name)),
+            Statement::Return(Some(e)) => Self::expr_writes_variable(e, name),
+            Statement::Return(None) => false,
+            Statement::If(i) => {
+                Self::stmt_writes_variable(&i.then_branch, name)
+                    || i.else_branch
+                        .as_ref()
+                        .is_some_and(|b| Self::stmt_writes_variable(b, name))
+            }
+            Statement::While(w) => Self::stmt_writes_variable(&w.body, name),
+            Statement::DoWhile(w) => Self::stmt_writes_variable(&w.body, name),
+            Statement::For(f) => Self::stmt_writes_variable(&f.body, name),
+            Statement::Compound(b) => Self::block_writes_variable(b, name),
+            _ => false,
+        }
+    }
+
+    fn expr_writes_variable(e: &x_lir::Expression, name: &str) -> bool {
+        use x_lir::Expression;
+        match e {
+            Expression::Assign(t, _) | Expression::AssignOp(_, t, _) => {
+                Self::assigns_variable(t, name)
+            }
+            Expression::Binary(_, a, b) => {
+                Self::expr_writes_variable(a, name) || Self::expr_writes_variable(b, name)
+            }
+            Expression::Unary(_, a) | Expression::Cast(_, a) | Expression::Parenthesized(a) => {
+                Self::expr_writes_variable(a, name)
+            }
+            Expression::Call(f, args) => {
+                Self::expr_writes_variable(f, name)
+                    || args.iter().any(|a| Self::expr_writes_variable(a, name))
+            }
+            Expression::Index(a, i) => {
+                Self::expr_writes_variable(a, name) || Self::expr_writes_variable(i, name)
+            }
+            Expression::Ternary(c, a, b) => {
+                Self::expr_writes_variable(c, name)
+                    || Self::expr_writes_variable(a, name)
+                    || Self::expr_writes_variable(b, name)
+            }
+            Expression::Comma(items) => items.iter().any(|i| Self::expr_writes_variable(i, name)),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::expr_writes_variable(o, name)
+            }
+            Expression::Dereference(p) => Self::expr_writes_variable(p, name),
+            Expression::AddressOf(p) => Self::expr_writes_variable(p, name),
+            _ => false,
+        }
+    }
+
+    /// 赋值目标是否是 `name` 本身或 `name[i]`。
+    fn assigns_variable(target: &x_lir::Expression, name: &str) -> bool {
+        use x_lir::Expression;
+        match target {
+            Expression::Variable(n) => n == name,
+            Expression::Index(a, _) => match a.as_ref() {
+                Expression::Variable(n) => n == name,
+                other => Self::assigns_variable(other, name),
+            },
+            Expression::Member(o, _)
+            | Expression::PointerMember(o, _)
+            | Expression::Dereference(o) => Self::assigns_variable(o, name),
+            _ => false,
         }
     }
 

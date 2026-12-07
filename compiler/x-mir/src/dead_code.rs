@@ -109,6 +109,10 @@ impl DeadCodeElimination {
                     self.collect_used_locals_in_operand(elem, used);
                 }
             }
+            MirInstruction::ArrayBinOp { lhs, rhs, .. } => {
+                self.collect_used_locals_in_operand(lhs, used);
+                self.collect_used_locals_in_operand(rhs, used);
+            }
             MirInstruction::Alloc { .. } => {
                 // Alloc 定义一个新局部变量，这里不收集它自己
             }
@@ -261,6 +265,7 @@ impl DeadCodeElimination {
             | MirInstruction::FieldAccess { dest, .. }
             | MirInstruction::ArrayAccess { dest, .. }
             | MirInstruction::InitArray { dest, .. }
+            | MirInstruction::ArrayBinOp { dest, .. }
             | MirInstruction::Alloc { dest, .. }
             | MirInstruction::Load { dest, .. }
             | MirInstruction::Cast { dest, .. }

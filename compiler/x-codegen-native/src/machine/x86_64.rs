@@ -183,6 +183,14 @@ pub struct MachineCodeGen {
     promoted: HashMap<String, X86Register>,
     /// 被提升寄存器原值的保存槽：(寄存器, [rbp - offset])
     promoted_saves: Vec<(X86Register, i32)>,
+    /// 定长数组参数名（其槽存放指向元素的指针，而非内联数组）。
+    array_params: std::collections::HashSet<String>,
+    /// 当前函数是定长数组返回值：隐藏 sret 指针的参数槽偏移。
+    array_ret_slot: Option<i32>,
+    /// 当前函数是否返回定长数组。
+    current_fn_returns_array: bool,
+    /// 返回定长数组的 (元素类型, 长度)。
+    array_ret_shape: Option<(lir::Type, usize)>,
     /// 本函数循环提升的列表事实（每进入一个循环扫描其循环体）。
     hoist_facts: Option<(
         std::collections::HashMap<String, usize>,
@@ -256,6 +264,10 @@ impl MachineCodeGen {
             promoted: HashMap::new(),
             promoted_saves: Vec::new(),
             promoted_xmm: HashMap::new(),
+            array_params: std::collections::HashSet::new(),
+            array_ret_slot: None,
+            current_fn_returns_array: false,
+            array_ret_shape: None,
             hoist_facts: None,
             hoisted: std::collections::HashMap::new(),
             defined_fn_names: std::collections::HashSet::new(),
@@ -664,15 +676,100 @@ impl MachineCodeGen {
         if let lir::Expression::Variable(name) = arr {
             if let Some(lir::Type::Array(_, Some(_))) = self.local_and_param_types.get(name) {
                 if let Some(&offset) = self.local_offsets.get(name) {
-                    emit!(
-                        self,
-                        lea_reg_mem(X86Register::Rax, X86Register::Rbp, -offset)
-                    );
+                    if self.array_params.contains(name) {
+                        // 形参槽存放指向元素的指针（调用方数组或其副本）。
+                        self.load_local(X86Register::Rax, offset);
+                    } else {
+                        emit!(
+                            self,
+                            lea_reg_mem(X86Register::Rax, X86Register::Rbp, -offset)
+                        );
+                    }
                     return Ok(true);
                 }
             }
         }
         Ok(false)
+    }
+
+    /// 把定长数组实参的地址放入 rax（调用方按地址传参，被调方按需复制）。
+    fn gen_array_arg_address(&mut self, e: &lir::Expression) -> NativeResult<()> {
+        if let lir::Expression::Variable(name) = e {
+            if let Some(lir::Type::Array(_, Some(_))) = self.local_and_param_types.get(name) {
+                if let Some(&offset) = self.local_offsets.get(name) {
+                    if self.array_params.contains(name) {
+                        self.load_local(X86Register::Rax, offset);
+                    } else {
+                        emit!(
+                            self,
+                            lea_reg_mem(X86Register::Rax, X86Register::Rbp, -offset)
+                        );
+                    }
+                    return Ok(());
+                }
+            }
+        }
+        Err(NativeError::Unimplemented(
+            "定长数组实参目前只支持局部变量".to_string(),
+        ))
+    }
+
+    /// 当前被调函数是否（按签名）含定长数组形参 / 返回定长数组。
+    fn array_call_signature(&self, name: &str) -> (Vec<bool>, bool) {
+        match self.func_defs.get(name) {
+            Some(f) => (
+                f.parameters
+                    .iter()
+                    .map(|p| matches!(p.type_, lir::Type::Array(_, Some(_))))
+                    .collect(),
+                matches!(f.return_type, lir::Type::Array(_, Some(_))),
+            ),
+            None => (Vec::new(), false),
+        }
+    }
+
+    /// 生成“返回定长数组”的直接调用：目标槽地址作为隐藏 sret 实参，
+    /// 被调方把结果元素写回该槽。
+    fn gen_array_call(
+        &mut self,
+        name: &str,
+        args: &[lir::Expression],
+        dst_offset: i32,
+    ) -> NativeResult<()> {
+        let nargs = args.len();
+        let mut classes: Vec<ArgClass> = args
+            .iter()
+            .map(|a| {
+                if self.expr_is_float(a) {
+                    ArgClass::Sse
+                } else {
+                    ArgClass::Int
+                }
+            })
+            .collect();
+        classes.push(ArgClass::Int); // hidden sret pointer
+        let (array_params, _) = self.array_call_signature(name);
+        let is_array_arg = |i: usize| array_params.get(i).copied().unwrap_or(false);
+        let all_int = classes.iter().all(|c| *c == ArgClass::Int);
+        let emit_arg = |s: &mut Self, i: usize| -> NativeResult<()> {
+            if i == nargs {
+                emit!(
+                    s,
+                    lea_reg_mem(X86Register::Rax, X86Register::Rbp, -dst_offset)
+                );
+                Ok(())
+            } else if is_array_arg(i) {
+                s.gen_array_arg_address(&args[i])
+            } else {
+                s.gen_expr(&args[i])
+            }
+        };
+        if all_int {
+            self.emit_named_call_values(name, nargs + 1, 0, emit_arg)?;
+        } else {
+            self.emit_named_call_classified(name, &classes, false, emit_arg)?;
+        }
+        Ok(())
     }
 
     /// 把复合字面量逐元素写入定长数组的栈槽（`base_offset` 是数组首元素偏移）。
@@ -715,7 +812,10 @@ impl MachineCodeGen {
             other => {
                 self.gen_expr(other)?;
                 emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
-                emit!(self, lea_reg_mem(X86Register::Rax, X86Register::Rbp, -base_offset));
+                emit!(
+                    self,
+                    lea_reg_mem(X86Register::Rax, X86Register::Rbp, -base_offset)
+                );
                 self.emit_sized_store(elem_size);
                 return Ok(());
             }
@@ -731,6 +831,87 @@ impl MachineCodeGen {
             self.emit_sized_store(elem_size);
         }
         Ok(())
+    }
+
+    /// 函数体是否写入（赋值或下标写）指定变量。
+    fn block_writes_variable(block: &lir::Block, name: &str) -> bool {
+        block
+            .statements
+            .iter()
+            .any(|s| Self::stmt_writes_variable(s, name))
+    }
+
+    fn stmt_writes_variable(stmt: &lir::Statement, name: &str) -> bool {
+        use lir::Statement;
+        match stmt {
+            Statement::Expression(e) => Self::expr_writes_variable(e, name),
+            Statement::Variable(v) => v
+                .initializer
+                .as_ref()
+                .is_some_and(|i| Self::expr_writes_variable(i, name)),
+            Statement::Return(Some(e)) => Self::expr_writes_variable(e, name),
+            Statement::Return(None) => false,
+            Statement::If(i) => {
+                Self::stmt_writes_variable(&i.then_branch, name)
+                    || i.else_branch
+                        .as_ref()
+                        .is_some_and(|b| Self::stmt_writes_variable(b, name))
+            }
+            Statement::While(w) => Self::stmt_writes_variable(&w.body, name),
+            Statement::DoWhile(w) => Self::stmt_writes_variable(&w.body, name),
+            Statement::For(f) => Self::stmt_writes_variable(&f.body, name),
+            Statement::Compound(b) => Self::block_writes_variable(b, name),
+            _ => false,
+        }
+    }
+
+    fn expr_writes_variable(e: &lir::Expression, name: &str) -> bool {
+        use lir::Expression;
+        match e {
+            Expression::Assign(t, _) | Expression::AssignOp(_, t, _) => {
+                Self::assigns_variable(t, name)
+            }
+            Expression::Binary(_, a, b) => {
+                Self::expr_writes_variable(a, name) || Self::expr_writes_variable(b, name)
+            }
+            Expression::Unary(_, a) | Expression::Cast(_, a) | Expression::Parenthesized(a) => {
+                Self::expr_writes_variable(a, name)
+            }
+            Expression::Call(f, args) => {
+                Self::expr_writes_variable(f, name)
+                    || args.iter().any(|a| Self::expr_writes_variable(a, name))
+            }
+            Expression::Index(a, i) => {
+                Self::expr_writes_variable(a, name) || Self::expr_writes_variable(i, name)
+            }
+            Expression::Ternary(c, a, b) => {
+                Self::expr_writes_variable(c, name)
+                    || Self::expr_writes_variable(a, name)
+                    || Self::expr_writes_variable(b, name)
+            }
+            Expression::Comma(items) => items.iter().any(|i| Self::expr_writes_variable(i, name)),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::expr_writes_variable(o, name)
+            }
+            Expression::Dereference(p) => Self::expr_writes_variable(p, name),
+            Expression::AddressOf(p) => Self::expr_writes_variable(p, name),
+            _ => false,
+        }
+    }
+
+    fn assigns_variable(target: &lir::Expression, name: &str) -> bool {
+        use lir::Expression;
+        match target {
+            Expression::Variable(n) => n == name,
+            Expression::Index(a, _) => match a.as_ref() {
+                Expression::Variable(n) => n == name,
+                other => Self::assigns_variable(other, name),
+            },
+            Expression::Member(o, _)
+            | Expression::PointerMember(o, _)
+            | Expression::Dereference(o) => Self::assigns_variable(o, name),
+            _ => false,
+        }
     }
 
     fn store_local(&mut self, offset: i32, src: X86Register) {
@@ -861,6 +1042,80 @@ impl MachineCodeGen {
             } else {
                 gi += 1;
             }
+        }
+
+        // ── 定长数组 ABI ────────────────────────────────────────────────
+        // 形参槽存放指向元素的指针；返回值经隐藏 sret 指针写回调用方。
+        self.array_params.clear();
+        for p in &func.parameters {
+            if matches!(p.type_, lir::Type::Array(_, Some(_))) {
+                self.array_params.insert(p.name.clone());
+            }
+        }
+        self.current_fn_returns_array = matches!(func.return_type, lir::Type::Array(_, Some(_)));
+        self.array_ret_shape = match &func.return_type {
+            lir::Type::Array(e, Some(n)) => Some(((**e).clone(), *n as usize)),
+            _ => None,
+        };
+        self.array_ret_slot = None;
+        if self.current_fn_returns_array {
+            let offset = ((nparams + 1) * 8) as i32;
+            if (offset as usize) > self.stack_size {
+                self.stack_size = offset as usize;
+            }
+            if win64 {
+                if nparams < ARG_REGS_WIN64.len() {
+                    self.store_local(offset, ARG_REGS_WIN64[nparams]);
+                } else {
+                    let src = 48 + 8 * (nparams - ARG_REGS_WIN64.len()) as i32;
+                    emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rbp, src));
+                    self.store_local(offset, X86Register::Rax);
+                }
+            } else if gi < ARG_REGS_SYSV.len() {
+                self.store_local(offset, ARG_REGS_SYSV[gi]);
+            } else {
+                let src = 16 + 8 * stack_args as i32;
+                emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rbp, src));
+                self.store_local(offset, X86Register::Rax);
+            }
+            self.array_ret_slot = Some(offset);
+        }
+
+        // 被调方修改的数组形参：复制到自己的帧槽（值语义）。
+        for param in &func.parameters {
+            let (elem, n) = match &param.type_ {
+                lir::Type::Array(e, Some(n)) => ((**e).clone(), *n as usize),
+                _ => continue,
+            };
+            let esize = self.type_size(&elem);
+            if esize != 8 {
+                return Err(NativeError::Unimplemented(
+                    "定长数组跨函数传递暂只支持 8 字节元素".to_string(),
+                ));
+            }
+            if !Self::block_writes_variable(&func.body, &param.name) {
+                continue;
+            }
+            let size = esize * n;
+            self.stack_size += size;
+            let copy_off = self.stack_size as i32;
+            let Some(&param_off) = self.local_offsets.get(&param.name) else {
+                continue;
+            };
+            self.load_local(X86Register::Rdx, param_off);
+            for k in 0..n {
+                let disp = (k * esize) as i32;
+                emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rdx, disp));
+                emit!(
+                    self,
+                    mov_mem_reg(X86Register::Rbp, -copy_off + disp, X86Register::Rax)
+                );
+            }
+            emit!(
+                self,
+                lea_reg_mem(X86Register::Rax, X86Register::Rbp, -copy_off)
+            );
+            self.store_local(param_off, X86Register::Rax);
         }
 
         // 提升寄存器原值保存槽（帧内，不影响调用对齐）。
@@ -1031,7 +1286,34 @@ impl MachineCodeGen {
                 }
             }
             Statement::Return(Some(expr)) => {
-                if let Some((label, slot)) = self.inline_returns.last().cloned() {
+                if self.current_fn_returns_array && self.inline_returns.is_empty() {
+                    // 定长数组返回：元素写回隐藏 sret 缓冲区，rax 返回其指针。
+                    let (elem, n) = self
+                        .array_ret_shape
+                        .clone()
+                        .expect("array return shape recorded");
+                    let esize = self.type_size(&elem);
+                    if esize != 8 {
+                        return Err(NativeError::Unimplemented(
+                            "定长数组跨函数传递暂只支持 8 字节元素".to_string(),
+                        ));
+                    }
+                    let sret_off = self.array_ret_slot.expect("sret slot recorded");
+                    if !self.gen_fixed_array_base(expr)? {
+                        return Err(NativeError::Unimplemented(
+                            "返回定长数组仅支持返回数组变量".to_string(),
+                        ));
+                    }
+                    emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                    self.load_local(X86Register::Rdx, sret_off);
+                    for k in 0..n {
+                        let disp = (k * esize) as i32;
+                        emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rcx, disp));
+                        emit!(self, mov_mem_reg(X86Register::Rdx, disp, X86Register::Rax));
+                    }
+                    emit!(self, mov_reg_reg(X86Register::Rax, X86Register::Rdx));
+                    self.gen_epilogue();
+                } else if let Some((label, slot)) = self.inline_returns.last().cloned() {
                     self.gen_expr(expr)?;
                     self.store_local(slot, X86Register::Rax);
                     self.emit_jmp(&label);
@@ -2350,6 +2632,55 @@ impl MachineCodeGen {
                     self.local_and_param_types.get(name).cloned()
                 {
                     if let Some(&offset) = self.local_offsets.get(name) {
+                        // 数组返回：把目标槽作为隐藏 sret 指针直接交给被调方。
+                        if let Expression::Call(callee, args) = value {
+                            if let Expression::Variable(fname) = callee.as_ref() {
+                                let (_, returns_array) = self.array_call_signature(fname);
+                                if returns_array {
+                                    return self.gen_array_call(fname, args, offset);
+                                }
+                                // 逐元素算术：调用运行时的 SSE2 辅助函数。
+                                if let Some(cfunc) = match fname.as_str() {
+                                    "__x_vec_add" => Some("x_vec_add_d"),
+                                    "__x_vec_sub" => Some("x_vec_sub_d"),
+                                    "__x_vec_mul" => Some("x_vec_mul_d"),
+                                    _ => None,
+                                } {
+                                    if args.len() == 2 {
+                                        let Some(lir::Type::Array(_, Some(n))) =
+                                            self.local_and_param_types.get(name).cloned()
+                                        else {
+                                            return Err(NativeError::Unimplemented(
+                                                "定长数组元素运算需要已知长度".to_string(),
+                                            ));
+                                        };
+                                        return self.emit_named_call_values(cfunc, 4, 0, |s, i| {
+                                            match i {
+                                                0 => {
+                                                    emit!(
+                                                        s,
+                                                        lea_reg_mem(
+                                                            X86Register::Rax,
+                                                            X86Register::Rbp,
+                                                            -offset
+                                                        )
+                                                    );
+                                                    Ok(())
+                                                }
+                                                1 | 2 => s.gen_array_arg_address(&args[i - 1]),
+                                                _ => {
+                                                    emit!(
+                                                        s,
+                                                        mov_reg_imm(X86Register::Rax, n as i64)
+                                                    );
+                                                    Ok(())
+                                                }
+                                            }
+                                        });
+                                    }
+                                }
+                            }
+                        }
                         self.gen_fixed_array_init(offset, &elem, value)?;
                         return Ok(());
                     }
@@ -3685,13 +4016,23 @@ impl MachineCodeGen {
             if TRY_SB_INLINE && self.try_emit_sb_append(name, args)? {
                 return Ok(());
             }
-            // 单表达式纯函数内联：按 IR 形状（不是函数名）决定。
-            if self.try_inline_pure_call(name, args)? {
-                return Ok(());
+            let (array_params, returns_array) = self.array_call_signature(name);
+            // 定长数组签名：内联会绕过按值复制/隐藏 sret 约定，跳过。
+            let array_sig = returns_array || array_params.iter().any(|b| *b);
+            if !array_sig {
+                // 单表达式纯函数内联：按 IR 形状（不是函数名）决定。
+                if self.try_inline_pure_call(name, args)? {
+                    return Ok(());
+                }
+                // 语句级小函数内联（通用；函数体过大/含匹配与异常时跳过）。
+                if self.try_inline_user_call(name, args)? {
+                    return Ok(());
+                }
             }
-            // 语句级小函数内联（通用；函数体过大/含匹配与异常时跳过）。
-            if self.try_inline_user_call(name, args)? {
-                return Ok(());
+            if returns_array {
+                return Err(NativeError::Unimplemented(
+                    "定长数组返回值必须直接赋给变量".to_string(),
+                ));
             }
         }
 
@@ -3721,12 +4062,24 @@ impl MachineCodeGen {
                     self.func_return_types.get(&name),
                     Some(lir::Type::Float) | Some(lir::Type::Double) | Some(lir::Type::LongDouble)
                 );
+                let (array_params, _) = self.array_call_signature(&name);
+                let is_array_arg = |i: usize| array_params.get(i).copied().unwrap_or(false);
                 if classes.iter().all(|c| *c == ArgClass::Int) {
                     // 纯整型：支持寄存器之外的栈实参
-                    self.emit_named_call_values(&name, nargs, 0, |s, i| s.gen_expr(&args[i]))?;
+                    self.emit_named_call_values(&name, nargs, 0, |s, i| {
+                        if is_array_arg(i) {
+                            s.gen_array_arg_address(&args[i])
+                        } else {
+                            s.gen_expr(&args[i])
+                        }
+                    })?;
                 } else {
                     self.emit_named_call_classified(&name, &classes, variadic, |s, i| {
-                        s.gen_expr(&args[i])
+                        if is_array_arg(i) {
+                            s.gen_array_arg_address(&args[i])
+                        } else {
+                            s.gen_expr(&args[i])
+                        }
                     })?;
                 }
                 if ret_float {

@@ -320,6 +320,10 @@ fn collect_globals_in_instr(instr: &MirInstruction, out: &mut Vec<String>) {
                 collect_globals_in_operand(elem, out);
             }
         }
+        MirInstruction::ArrayBinOp { lhs, rhs, .. } => {
+            collect_globals_in_operand(lhs, out);
+            collect_globals_in_operand(rhs, out);
+        }
         MirInstruction::Alloc { .. } => {}
         MirInstruction::Load { ptr, .. } => collect_globals_in_operand(ptr, out),
         MirInstruction::Store { ptr, value } => {
@@ -935,23 +939,6 @@ impl<'ctx> FunctionLowerer<'ctx> {
         global_names: Option<&[String]>,
         ctx: &'ctx TypeCtx,
     ) -> MirLowerResult<MirFunction> {
-        // 定长数组目前是函数内的栈上值存储：跨调用边界（参数/返回值）需要
-        // 值传递 ABI，尚未实现，明确诊断而不是生成错误代码。
-        if let Some(p) = func
-            .parameters
-            .iter()
-            .find(|p| matches!(p.ty, HirType::FixedArray(_, _)))
-        {
-            return Err(MirLowerError::UnsupportedFeature(format!(
-                "定长数组暂不支持作为函数参数 `{}`（请用 `[T]` 或拆成元素传递）",
-                p.name
-            )));
-        }
-        if matches!(func.return_type, HirType::FixedArray(_, _)) {
-            return Err(MirLowerError::UnsupportedFeature(
-                "定长数组暂不支持作为函数返回值".to_string(),
-            ));
-        }
         let type_params = func
             .type_params
             .iter()
@@ -2570,6 +2557,19 @@ impl<'ctx> FunctionLowerer<'ctx> {
         } else {
             (lhs_op, rhs_op)
         };
+        // 定长数组逐元素算术：生成专用指令（后端可向量化）。
+        if let MirType::Array(_, _) = result_ty {
+            let dest = self.new_local(result_ty);
+            self.current_block
+                .instructions
+                .push(MirInstruction::ArrayBinOp {
+                    dest,
+                    op: lower_binary_op(op)?,
+                    lhs: lhs_op,
+                    rhs: rhs_op,
+                });
+            return Ok(MirOperand::Local(dest));
+        }
         let dest = self.new_local(result_ty);
         self.current_block
             .instructions
@@ -3887,6 +3887,14 @@ fn infer_expr_type(
 /// 二元运算结果类型
 fn binary_result_type(op: &HirBinaryOp, l: &MirType, r: &MirType) -> MirType {
     use HirBinaryOp::*;
+    // 定长数组逐元素算术保持数组类型（SIMD）。
+    if matches!(op, Add | Sub | Mul) {
+        if let (MirType::Array(le, ln), MirType::Array(re, _)) = (l, r) {
+            if le == re {
+                return MirType::Array(le.clone(), *ln);
+            }
+        }
+    }
     match op {
         Equal | NotEqual | Less | LessEqual | Greater | GreaterEqual | And | Or => MirType::Bool,
         Concat => MirType::String,
@@ -4258,7 +4266,7 @@ mod tests {
     }
 
     #[test]
-    fn fixed_array_parameter_is_rejected_with_diagnostic() {
+    fn fixed_array_parameter_and_return_lower_to_array_types() {
         let hir = Hir {
             module_name: "main".to_string(),
             declarations: vec![HirDeclaration::Function(HirFunctionDecl {
@@ -4269,7 +4277,7 @@ mod tests {
                     ty: HirType::FixedArray(Box::new(HirType::Int), 4),
                     default: None,
                 }],
-                return_type: HirType::Int,
+                return_type: HirType::FixedArray(Box::new(HirType::Int), 4),
                 body: HirBlock { statements: vec![] },
                 is_async: false,
                 effects: Vec::new(),
@@ -4278,11 +4286,13 @@ mod tests {
             type_env: empty_env(),
             perceus_info: x_hir::HirPerceusInfo::default(),
         };
-        let err = lower_hir_to_mir(&hir).expect_err("fixed-array params are unsupported");
-        assert!(
-            format!("{err}").contains("定长数组"),
-            "diagnostic should mention fixed arrays: {err}"
+        let mir = lower_hir_to_mir(&hir).expect("fixed-array ABI is supported");
+        let f = &mir.functions[0];
+        assert_eq!(
+            f.parameters[0].ty,
+            MirType::Array(Box::new(MirType::Int(64)), 4)
         );
+        assert_eq!(f.return_type, MirType::Array(Box::new(MirType::Int(64)), 4));
     }
 
     #[test]

@@ -988,6 +988,26 @@ fn lower_instruction_into(instr: &MirInstruction, body: &mut Block) -> LirLowerR
                 Box::new(lower_operand(value)),
             )));
         }
+        // 定长数组逐元素算术：后端以向量指令实现（Zig @Vector / C SSE2）。
+        MirInstruction::ArrayBinOp { dest, op, lhs, rhs } => {
+            let helper = match op {
+                MirBinOp::Add => "__x_vec_add",
+                MirBinOp::Sub => "__x_vec_sub",
+                MirBinOp::Mul => "__x_vec_mul",
+                _ => {
+                    return Err(LirLowerError::UnsupportedFeature(
+                        "定长数组仅支持 + - * 逐元素运算".to_string(),
+                    ))
+                }
+            };
+            body.add(Statement::Expression(Expression::Assign(
+                Box::new(Expression::Variable(local_name(*dest))),
+                Box::new(Expression::Call(
+                    Box::new(Expression::Variable(helper.to_string())),
+                    vec![lower_operand(lhs), lower_operand(rhs)],
+                )),
+            )));
+        }
         // 定长数组构造：局部声明为 [T; N]，赋值为复合字面量。
         MirInstruction::InitArray { dest, elem, elems } => {
             let len = elems.len() as u64;
