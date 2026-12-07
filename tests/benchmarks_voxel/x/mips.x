@@ -64,12 +64,12 @@ function run(state: MipsState) -> integer {
             let mutable y = 0
             while y < DIM {
                 let row = base + (z * DIM + y) * DIM
+                // The material grid is 0/1, so the mask is built branch-free:
+                // every voxel contributes its low bit at its position.
                 let mutable word = 0
-                let mutable x = 0
+                let mut x = 0
                 while x < DIM {
-                    if mat[row + x] != 0 {
-                        word = word | (1 << x)
-                    }
+                    word = word | ((mat[row + x] & 1) << x)
                     x = x + 1
                 }
                 rowbits[rowbase + z * DIM + y] = word
