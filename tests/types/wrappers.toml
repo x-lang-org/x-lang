@@ -1,0 +1,58 @@
+# 引用类型（大写）语义测试
+name = "wrapper_types"
+description = "大写引用类型 Integer/Float/Boolean/Character/String：初始化、隐式装箱/拆箱、函数参数与返回值、转换、UFCS 方法"
+category = "types/wrappers"
+spec = ["SPEC.md#217-类型命名值类型小写与引用类型大写", "spec/docs/02-types.md"]
+
+source = """
+// 初始化：值字面量隐式装箱到引用类型
+let ri: Integer = 42
+let rf: Float = 1.5
+let rb: Boolean = true
+let rc: Character = 'A'
+let rs: String = "hello"
+
+// 拆箱：引用类型可赋给值类型变量
+let vi: integer = ri
+let vf: float = rf
+let vb: boolean = rb
+
+// 算术：包装值参与普通数值运算
+let sum: Float = rf + 2.5
+println(sum)
+println(vi + 1)
+println(vf * 2.0)
+println(vb)
+
+// 转换：目标写大写或小写语义一致
+let f1 = ri as Float
+let f2 = ri as float
+println(f1)
+println(f2)
+
+// 函数参数与返回值使用引用类型
+function scale(v: Float) -> Float = v * 2.0
+function box_int(v: integer) -> Integer = v
+
+println(scale(rf))
+println(box_int(7))
+println(scale(3.0) + 1.0)
+
+// 包装类型的 UFCS 方法按内部值类型解析
+println(rf.sqrt())
+let neg: Integer = -5
+println(neg.abs())
+
+println(ri)
+println(rf)
+println(rb)
+println(rc)
+println(rs)
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "4.0\n43\n3.0\ntrue\n42.0\n42.0\n3.0\n7\n7.0\n1.224744871391589\n5\n42\n1.5\ntrue\nA\nhello\n"
