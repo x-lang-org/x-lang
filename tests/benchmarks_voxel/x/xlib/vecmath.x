@@ -130,23 +130,18 @@ export function basis_mul_vec(b: Basis, v: Vec3) -> Vec3 {
          b.zx * v.x + b.zy * v.y + b.zz * v.z)
 }
 
-// Mat4 is a 16-element row-major float list (m[4*i + j]).
-export function mat4_identity() -> [float] {
-    let m = [] as [float]
-    let mut i = 0
-    while i < 16 {
-        if i == 0 or i == 5 or i == 10 or i == 15 {
-            m.push(1.0)
-        } else {
-            m.push(0.0)
-        }
-        i = i + 1
-    }
-    m
+// Mat4 is a 16-element row-major fixed array (m[4*i + j]) with value
+// semantics, so matrix math stays on the stack.
+export function mat4_identity() -> [float; 16] {
+    let mut m: [float; 16] = [1.0, 0.0, 0.0, 0.0,
+                              0.0, 1.0, 0.0, 0.0,
+                              0.0, 0.0, 1.0, 0.0,
+                              0.0, 0.0, 0.0, 1.0]
+    return m
 }
 
-export function mat4_perspective(aspect: float, fov_tan: float) -> [float] {
-    let m = mat4_identity()
+export function mat4_perspective(aspect: float, fov_tan: float) -> [float; 16] {
+    let mut m = mat4_identity()
     let f = 1.0 / fov_tan
     m[0] = f / aspect
     m[5] = f
@@ -154,14 +149,14 @@ export function mat4_perspective(aspect: float, fov_tan: float) -> [float] {
     m[11] = -1.0
     m[14] = -2.0
     m[15] = 0.0
-    m
+    return m
 }
 
-export function mat4_look_at(eye: Vec3, centre: Vec3, up: Vec3) -> [float] {
+export function mat4_look_at(eye: Vec3, centre: Vec3, up: Vec3) -> [float; 16] {
     let f = vec3_norm(vec3_sub(centre, eye))
     let s = vec3_norm(vec3_cross(f, up))
     let u = vec3_cross(s, f)
-    let m = mat4_identity()
+    let mut m = mat4_identity()
     m[0] = s.x
     m[4] = s.y
     m[8] = s.z
@@ -174,16 +169,12 @@ export function mat4_look_at(eye: Vec3, centre: Vec3, up: Vec3) -> [float] {
     m[12] = 0.0 - vec3_dot(s, eye)
     m[13] = 0.0 - vec3_dot(u, eye)
     m[14] = vec3_dot(f, eye)
-    m
+    return m
 }
 
-export function mat4_mul(a: [float], b: [float]) -> [float] {
-    let r = [] as [float]
-    let mut i = 0
-    while i < 16 {
-        r.push(0.0)
-        i = i + 1
-    }
+export function mat4_mul(a: [float; 16], b: [float; 16]) -> [float; 16] {
+    let mut r: [float; 16] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     let mut row = 0
     while row < 4 {
         let mut col = 0
@@ -194,16 +185,33 @@ export function mat4_mul(a: [float], b: [float]) -> [float] {
         }
         row = row + 1
     }
-    r
+    return r
 }
 
-export function mat4_cofactor_inverse(m: [float]) -> [float] {
-    let inv = [] as [float]
-    let mut i = 0
-    while i < 16 {
-        inv.push(0.0)
-        i = i + 1
+/// Load 16 floats from a flat float list into a fixed matrix.
+export function mat4_load(src: [float], base: integer) -> [float; 16] {
+    let mut m: [float; 16] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                              0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut k = 0
+    while k < 16 {
+        m[k] = src[base + k]
+        k = k + 1
     }
+    return m
+}
+
+/// Store a fixed matrix into a flat float list.
+export function mat4_store(dst: [float], base: integer, m: [float; 16]) -> unit {
+    let mut k = 0
+    while k < 16 {
+        dst[base + k] = m[k]
+        k = k + 1
+    }
+}
+
+export function mat4_cofactor_inverse(m: [float; 16]) -> [float; 16] {
+    let mut inv: [float; 16] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                                0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10]
     inv[4] = 0.0 - m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10]
     inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9]
@@ -221,20 +229,16 @@ export function mat4_cofactor_inverse(m: [float]) -> [float] {
     inv[11] = 0.0 - m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5]
     inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5]
     let det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12]
-    let i0 = [] as [float]
-    let mut k = 0
-    while k < 16 {
-        i0.push(0.0)
-        k = k + 1
-    }
+    let mut i0: [float; 16] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                               0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     if det > -1e-12 and det < 1e-12 {
         return i0
     }
     let inv_det = 1.0 / det
-    k = 0
+    let mut k = 0
     while k < 16 {
         i0[k] = inv[k] * inv_det
         k = k + 1
     }
-    i0
+    return i0
 }

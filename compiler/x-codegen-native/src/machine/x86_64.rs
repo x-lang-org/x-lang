@@ -1351,10 +1351,30 @@ impl MachineCodeGen {
                         ));
                     }
                     let sret_off = self.array_ret_slot.expect("sret slot recorded");
+                    // 直接返回复合字面量：逐元素求值并写入 sret 缓冲区。
+                    if let lir::Expression::CompoundLiteral(_, items)
+                    | lir::Expression::InitializerList(items) = expr
+                    {
+                        for (k, item) in items.iter().enumerate() {
+                            let lir::Initializer::Expression(e) = item else {
+                                continue;
+                            };
+                            self.gen_expr(e)?;
+                            self.load_local(X86Register::Rdx, sret_off);
+                            emit!(
+                                self,
+                                mov_mem_reg(X86Register::Rdx, (k * esize) as i32, X86Register::Rax)
+                            );
+                        }
+                        self.load_local(X86Register::Rax, sret_off);
+                        self.gen_epilogue();
+                        return Ok(());
+                    }
                     if !self.gen_fixed_array_base(expr)? {
-                        return Err(NativeError::Unimplemented(
-                            "返回定长数组仅支持返回数组变量".to_string(),
-                        ));
+                        return Err(NativeError::Unimplemented(format!(
+                            "返回定长数组仅支持返回数组变量或字面量（函数 {}）",
+                            self.current_function
+                        )));
                     }
                     emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
                     self.load_local(X86Register::Rdx, sret_off);

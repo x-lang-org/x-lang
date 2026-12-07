@@ -16,19 +16,19 @@ class TransformState {
     public let mutable trans: [Vec3]
     public let mutable scale: [float]
     public let mutable parent: [integer]
-    public let mutable world: [[float]]
+    public let mutable world: [float]
     public let mutable base_rot: [Quat]
     public new() {
         this.rot = [] as [Quat]
         this.trans = [] as [Vec3]
         this.scale = [] as [float]
         this.parent = [] as [integer]
-        this.world = [] as [[float]]
+        this.world = [] as [float]
         this.base_rot = [] as [Quat]
     }
 }
 
-function node_matrix(rot: Quat, trans: Vec3, scale: float) -> [float] {
+function node_matrix(rot: Quat, trans: Vec3, scale: float) -> [float; 16] {
     let b = basis_from_quat(rot)
     let m = mat4_identity()
     m[0] = b.xx * scale
@@ -43,7 +43,7 @@ function node_matrix(rot: Quat, trans: Vec3, scale: float) -> [float] {
     m[12] = trans.x
     m[13] = trans.y
     m[14] = trans.z
-    m
+    return m
 }
 
 function run(state: TransformState) -> integer {
@@ -65,15 +65,17 @@ function run(state: TransformState) -> integer {
             let local = node_matrix(state.rot[i], state.trans[i], state.scale[i])
             let pi = state.parent[i]
             if pi < 0 {
-                state.world[i] = local
+                mat4_store(state.world, i * 16, local)
             } else {
-                state.world[i] = mat4_mul(local, state.world[pi])
+                let parent_world = mat4_load(state.world, pi * 16)
+                mat4_store(state.world, i * 16, mat4_mul(local, parent_world))
             }
             i = i + 1
         }
         i = 0
         while i < NODES {
-            let mvp = mat4_mul(state.world[i], vp)
+            let node_world = mat4_load(state.world, i * 16)
+            let mvp = mat4_mul(node_world, vp)
             h = hash_add(h, float_bits64(mvp[0]))
             h = hash_add(h, float_bits64(mvp[5]))
             h = hash_add(h, float_bits64(mvp[10]))
@@ -113,8 +115,11 @@ function main() -> integer {
             pi = 0 - 1
         }
         state.parent.push(pi)
-        let m = mat4_identity()
-        state.world.push(m)
+        let mut k = 0
+        while k < 16 {
+            state.world.push(0.0)
+            k = k + 1
+        }
         state.base_rot.push(quat_norm(Quat(0.0, 0.0, 0.0, 1.0)))
         i = i + 1
     }
