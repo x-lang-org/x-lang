@@ -509,7 +509,14 @@ pub(crate) fn scan_loop(
         let field_matches = field_aliases
             .get(&name)
             .is_some_and(|base| !field_reassigned(body, base));
-        if !single_write || !(ctor_matches || field_matches) {
+        // A list parameter's tag/kind are fixed by the caller and by the
+        // typed helper the body uses; the loop only needs the escape/growth
+        // proofs below.
+        let param_matches = is_param(&name);
+        if !param_matches && !single_write {
+            continue;
+        }
+        if !(param_matches || ctor_matches || field_matches) {
             continue;
         }
         if escapes(body, &name) || grows(body, defined, &name) {
@@ -518,7 +525,7 @@ pub(crate) fn scan_loop(
         out.push(HoistedList { name, kind });
     }
     out.sort_by(|a, b| a.name.cmp(&b.name));
-    let _ = (aliases, is_param);
+    let _ = aliases;
     out
 }
 
