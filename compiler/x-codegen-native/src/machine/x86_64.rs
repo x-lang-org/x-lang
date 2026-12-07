@@ -2872,6 +2872,37 @@ impl MachineCodeGen {
         self.gen_assign(target, &binexpr)
     }
 
+    /// Inline scalar math intrinsics (`sqrt`, `fabs`) as SSE2 instructions.
+    /// At expression boundaries a double lives in `rax` as its bit pattern;
+    /// the instruction operates in `xmm0` and the result is moved back.
+    fn try_emit_math_intrinsic(
+        &mut self,
+        name: &str,
+        args: &[lir::Expression],
+    ) -> NativeResult<bool> {
+        if args.len() != 1
+            || self.defined_functions.contains(name)
+            || !matches!(name, "sqrt" | "fabs")
+            || !self.expr_is_float(&args[0])
+        {
+            return Ok(false);
+        }
+        self.gen_expr(&args[0])?;
+        emit!(self, movq_xmm_gpr(0, X86Register::Rax));
+        if name == "sqrt" {
+            emit!(self, sqrtsd(0, 0));
+            emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
+        } else {
+            emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
+            emit!(
+                self,
+                mov_reg_imm64(X86Register::Rcx, 0x7fff_ffff_ffff_ffff)
+            );
+            emit!(self, and_reg_reg(X86Register::Rax, X86Register::Rcx));
+        }
+        Ok(true)
+    }
+
     /// 类型化列表原语（`x_list_get_*` / `x_list_set_*` / `x_list_len`）的
     /// 内联快速路径。这些是运行时导出的通用原语，按运行时列表的 `kind`
     /// 字节直接访问 8 字节元素槽；任何非列表、动态列表（kind=DYN）或
@@ -4209,6 +4240,11 @@ impl MachineCodeGen {
             // (same as Zig's `__x_index` helper).
             if name == "__index__" && args.len() == 2 {
                 return self.gen_index_call(&args[0], &args[1]);
+            }
+            // Scalar math intrinsics: sqrt/fabs lower to SSE2 instead of a
+            // libm call (generic; skipped when the user defines the name).
+            if self.try_emit_math_intrinsic(name, args)? {
+                return Ok(());
             }
             // 类型化容器原语内联（通用表，与 benchmark 无关）。
             let typed_hit = self.try_emit_list_primitive(name, args)?;

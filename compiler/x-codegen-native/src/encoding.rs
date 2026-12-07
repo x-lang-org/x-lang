@@ -876,6 +876,11 @@ impl X86_64Encoder {
         self.sse_rr(Some(0xF2), false, 0x5E, a, b);
         self
     }
+    /// SQRTSD : F2 0F 51 /r
+    pub fn sqrtsd(&mut self, a: u8, b: u8) -> &mut Self {
+        self.sse_rr(Some(0xF2), false, 0x51, a, b);
+        self
+    }
     /// UCOMISD xmm_a, xmm_b : 66 0F 2E /r
     pub fn ucomisd(&mut self, a: u8, b: u8) -> &mut Self {
         self.sse_rr(Some(0x66), false, 0x2E, a, b);
