@@ -692,6 +692,58 @@ impl MachineCodeGen {
         Ok(false)
     }
 
+    /// 表达式是否包含函数调用（调用会破坏调用者保存寄存器，索引重排需回避）。
+    fn expr_has_call(e: &lir::Expression) -> bool {
+        use lir::Expression;
+        match e {
+            Expression::Call(..) => true,
+            Expression::Binary(_, a, b) => Self::expr_has_call(a) || Self::expr_has_call(b),
+            Expression::Unary(_, a) | Expression::Cast(_, a) | Expression::Parenthesized(a) => {
+                Self::expr_has_call(a)
+            }
+            Expression::Index(a, i) => Self::expr_has_call(a) || Self::expr_has_call(i),
+            Expression::Ternary(c, a, b) => {
+                Self::expr_has_call(c) || Self::expr_has_call(a) || Self::expr_has_call(b)
+            }
+            Expression::Assign(a, b) | Expression::AssignOp(_, a, b) => {
+                Self::expr_has_call(a) || Self::expr_has_call(b)
+            }
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => Self::expr_has_call(o),
+            Expression::Dereference(p) => Self::expr_has_call(p),
+            Expression::AddressOf(p) => Self::expr_has_call(p),
+            Expression::Comma(items) => items.iter().any(Self::expr_has_call),
+            _ => false,
+        }
+    }
+
+    /// 定长数组索引的高效地址计算：先算下标（无调用时），再取基址，
+    /// 省去一次 push/pop。返回 true 表示地址已在 rax。
+    fn gen_fixed_array_index_addr(
+        &mut self,
+        arr: &lir::Expression,
+        idx: &lir::Expression,
+        elem_size: usize,
+    ) -> NativeResult<bool> {
+        let lir::Expression::Variable(name) = arr else {
+            return Ok(false);
+        };
+        if !matches!(
+            self.local_and_param_types.get(name),
+            Some(lir::Type::Array(_, Some(_)))
+        ) || Self::expr_has_call(idx)
+        {
+            return Ok(false);
+        }
+        self.gen_expr(idx)?;
+        emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+        self.scale_reg(X86Register::Rcx, elem_size);
+        if !self.gen_fixed_array_base(arr)? {
+            return Ok(false);
+        }
+        emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
+        Ok(true)
+    }
+
     /// 把定长数组实参的地址放入 rax（调用方按地址传参，被调方按需复制）。
     fn gen_array_arg_address(&mut self, e: &lir::Expression) -> NativeResult<()> {
         if let lir::Expression::Variable(name) = e {
@@ -1701,17 +1753,19 @@ impl MachineCodeGen {
             Expression::Index(arr, idx) => {
                 let elem_ty = self.index_elem_type(arr);
                 let elem_size = elem_ty.as_ref().map(|t| self.type_size(t)).unwrap_or(8);
-                if self.gen_fixed_array_base(arr)? {
-                    // base address already in rax; skip loading the value.
-                } else {
-                    self.gen_expr(arr)?;
+                if !self.gen_fixed_array_index_addr(arr, idx, elem_size)? {
+                    if self.gen_fixed_array_base(arr)? {
+                        // base address already in rax; skip loading the value.
+                    } else {
+                        self.gen_expr(arr)?;
+                    }
+                    self.push(X86Register::Rax);
+                    self.gen_expr(idx)?;
+                    emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                    self.pop(X86Register::Rax);
+                    self.scale_reg(X86Register::Rcx, elem_size);
+                    emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
                 }
-                self.push(X86Register::Rax);
-                self.gen_expr(idx)?;
-                emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
-                self.pop(X86Register::Rax);
-                self.scale_reg(X86Register::Rcx, elem_size);
-                emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
                 self.emit_sized_load(elem_ty.as_ref(), elem_size);
                 Ok(())
             }
@@ -2751,17 +2805,22 @@ impl MachineCodeGen {
                 let elem_size = elem_ty.as_ref().map(|t| self.type_size(t)).unwrap_or(8);
                 self.gen_expr(value)?;
                 self.push(X86Register::Rax);
-                if !self.gen_fixed_array_base(arr)? {
-                    self.gen_expr(arr)?;
+                if self.gen_fixed_array_index_addr(arr, idx, elem_size)? {
+                    self.pop(X86Register::Rcx);
+                    self.emit_sized_store(elem_size);
+                } else {
+                    if !self.gen_fixed_array_base(arr)? {
+                        self.gen_expr(arr)?;
+                    }
+                    self.push(X86Register::Rax);
+                    self.gen_expr(idx)?;
+                    self.scale_reg(X86Register::Rax, elem_size);
+                    emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
+                    self.pop(X86Register::Rax);
+                    emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
+                    self.pop(X86Register::Rcx);
+                    self.emit_sized_store(elem_size);
                 }
-                self.push(X86Register::Rax);
-                self.gen_expr(idx)?;
-                self.scale_reg(X86Register::Rax, elem_size);
-                emit!(self, mov_reg_reg(X86Register::Rcx, X86Register::Rax));
-                self.pop(X86Register::Rax);
-                emit!(self, add_reg_reg(X86Register::Rax, X86Register::Rcx));
-                self.pop(X86Register::Rcx);
-                self.emit_sized_store(elem_size);
             }
             _ => {
                 self.gen_expr(value)?;
