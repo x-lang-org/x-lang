@@ -9,7 +9,7 @@ spec = ["SPEC.md"]
 source = """
 // 使用 Result 类型和 ? 运算符需要类型系统支持
 // 当前测试验证语法解析正确
-let x: int = 42
+let x: integer = 42
 println(x)
 """
 

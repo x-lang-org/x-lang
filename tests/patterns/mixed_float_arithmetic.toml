@@ -1,7 +1,7 @@
 # 混合浮点/整数算术的通用代码生成测试（不含 benchmark 特判）：
-# - 类浮点字段与整数参数的混合运算（Zig 侧需按字段类型判定 f64）
-# - [Float] 列表读取参与浮点表达式（typed list helper 返回 f64）
-# - 浮点表达式中的数学函数调用（sqrt 返回 f64）
+# - 类浮点字段与整数参数的混合运算（Zig 侧需按字段类型判定 64-bit float）
+# - [Float] 列表读取参与浮点表达式（typed list helper 返回 64-bit float）
+# - 浮点表达式中的数学函数调用（sqrt 返回 64-bit float）
 # 解释器 / native / Zig 三路输出必须一致。
 name = "mixed_float_arithmetic"
 description = "类字段、类型化列表读取与数学调用参与浮点算术的跨后端测试"

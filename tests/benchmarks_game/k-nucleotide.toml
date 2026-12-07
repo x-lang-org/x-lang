@@ -60,14 +60,14 @@ function format_float_3(x: Float) -> string {
         v = -v
     }
     v = v + 0.0005
-    let ip = v.floor() as Int
+    let ip = v.floor() as integer
     let mutable fp = v - (ip as Float)
     let mutable frac_str = ""
     let mutable temp = fp
     let mutable i = 0
     while i < 3 {
         temp = temp * 10.0
-        let digit = temp.floor() as Int
+        let digit = temp.floor() as integer
         frac_str = frac_str + digit
         temp = temp - (digit as Float)
         i = i + 1

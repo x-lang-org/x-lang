@@ -47,7 +47,7 @@ export fn panic(message: string) -> never {
 external "c" function exit(code: signed 32-bit integer) -> never;
 
 /// 以指定退出码退出程序
-export fn exit_with_code(code: Int) -> never {
+export fn exit_with_code(code: integer) -> never {
     unsafe {
         exit(code as signed 32-bit integer);
     }
@@ -72,14 +72,14 @@ export fn print_stack_trace() -> unit {
 }
 
 /// 检查条件，如果为 false 则 panic
-export fn assert_with_message(condition: Bool, message: string) -> unit {
+export fn assert_with_message(condition: boolean, message: string) -> unit {
     when not condition {
         panic("assertion failed: " ++ message);
     }
 }
 
 /// 检查条件，如果为 false 则 panic（无消息）
-export fn assert(condition: Bool) -> unit {
+export fn assert(condition: boolean) -> unit {
     when not condition {
         panic("assertion failed");
     }
@@ -103,7 +103,7 @@ export fn unwrap_result<T, E>(res: Result<T, E>, msg: string) -> T {
 
 /// 如果条件不为真则恐慌，带有位置信息
 /// 通常由宏展开使用
-export fn assert_with_location(condition: Bool, file: string, line: Int) -> unit {
+export fn assert_with_location(condition: boolean, file: string, line: integer) -> unit {
     when not condition {
         panic("assertion failed at " ++ file ++ ":" ++ line.to_string());
     }

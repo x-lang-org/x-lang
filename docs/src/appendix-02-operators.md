@@ -93,7 +93,7 @@ X 语言的符号和类型设计遵循以下原则（来自 DESIGN_GOALS.md 和 
 4. **基础类型小写，引用类型大写**：
    - 值类型（小写）：`integer`、`float`、`boolean`、`string`、`character`
    - 引用类型（大写）：`Integer`、`Float`、`Boolean`、`String`、`Character`
-5. **固定大小整数类型使用完整短语**：如 `signed 8bit integer`、`unsigned 32bit integer`，不使用 `i8` / `u32` 等缩写
+5. **固定大小整数类型使用完整短语**：如 `signed 8-bit integer`、`unsigned 32-bit integer`，不使用 `i8` / `u32` 等缩写
 6. **main 函数可选**：可以像 Swift 一样直接在文件顶层编写代码，不需要 `main` 函数
 7. **常量使用连字符（kebab-case）**：如 `MAX-RETRY-COUNT`，不使用下划线
 

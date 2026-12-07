@@ -5,7 +5,7 @@ category = "stages/algorithms"
 spec = ["spec/docs/05-functions.md"]
 
 source = """
-function is_prime(n: integer) -> bool {
+function is_prime(n: integer) -> boolean {
     if n <= 1 { return false }
     if n == 2 { return true }
     if n % 2 == 0 { return false }

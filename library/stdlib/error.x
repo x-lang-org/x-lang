@@ -15,7 +15,7 @@ export trait Error {
     function message(self) -> string;
     
     /// 获取错误代码（可选）
-    function code(self) -> Option<Int>;
+    function code(self) -> Option<integer>;
     
     /// 获取错误来源（可选）
     function source(self) -> Option<Error>;
@@ -35,9 +35,9 @@ export record StackFrame {
     /// 文件名
     public file: string,
     /// 行号
-    public line: Int,
+    public line: integer,
     /// 列号
-    public column: Int,
+    public column: integer,
 }
 
 /// 栈回溯信息
@@ -45,7 +45,7 @@ export record StackTrace {
     /// 栈帧列表
     public frames: [StackFrame],
     /// 创建时间戳
-    public timestamp: Int,
+    public timestamp: integer,
 }
 
 /// 创建空栈回溯
@@ -58,7 +58,7 @@ export function empty_stack_trace() -> StackTrace {
 
 /// 获取当前栈回溯
 /// 这是一个外部函数，需要平台特定的实现
-external "c" function __capture_stack_trace(frames: *mut StackFrame, max_frames: Int) -> Int
+external "c" function __capture_stack_trace(frames: *mut StackFrame, max_frames: integer) -> integer
 
 /// 捕获当前栈回溯
 export function capture_stack_trace() -> StackTrace {
@@ -85,9 +85,9 @@ export function format_stack_trace(trace: StackTrace) -> string {
 }
 
 /// 获取当前时间戳（毫秒）
-external "c" function __time_millis() -> Int
+external "c" function __time_millis() -> integer
 
-function current_time_millis() -> Int {
+function current_time_millis() -> integer {
     0
 }
 
@@ -100,7 +100,7 @@ export record ErrorStack {
     /// 错误消息
     public message: string,
     /// 错误代码
-    public error_code: Option<Int>,
+    public error_code: Option<integer>,
     /// 栈回溯
     public trace: Option<StackTrace>,
     /// 来源错误
@@ -108,7 +108,7 @@ export record ErrorStack {
     /// 文件名
     public file: string,
     /// 行号
-    public line: Int,
+    public line: integer,
 }
 
 /// 创建简单错误栈
@@ -124,7 +124,7 @@ export function simple_error(message: string) -> ErrorStack {
 }
 
 /// 创建带位置的错误栈
-export function error_at(message: string, file: string, line: Int) -> ErrorStack {
+export function error_at(message: string, file: string, line: integer) -> ErrorStack {
     ErrorStack {
         message: message,
         error_code: None,
@@ -136,7 +136,7 @@ export function error_at(message: string, file: string, line: Int) -> ErrorStack
 }
 
 /// 创建带错误代码的错误栈
-export function error_with_code(message: string, code: Int) -> ErrorStack {
+export function error_with_code(message: string, code: integer) -> ErrorStack {
     ErrorStack {
         message: message,
         error_code: Some(code),
@@ -150,9 +150,9 @@ export function error_with_code(message: string, code: Int) -> ErrorStack {
 /// 创建完整错误栈
 export function full_error(
     message: string,
-    code: Option<Int>,
+    code: Option<integer>,
     file: string,
-    line: Int,
+    line: integer,
     source: Option<ErrorStack>
 ) -> ErrorStack {
     ErrorStack {
@@ -252,9 +252,9 @@ export function option_to_result<T>(opt: Option<T>, error: ErrorStack) -> Result
 /// 错误链构建器 - 用于逐步构建复杂错误
 export record ErrorBuilder {
     public message: string,
-    public code: Option<Int>,
+    public code: Option<integer>,
     public file: string,
-    public line: Int,
+    public line: integer,
     public source: Option<ErrorStack>,
 }
 
@@ -270,7 +270,7 @@ export function error_builder(message: string) -> ErrorBuilder {
 }
 
 /// 设置错误代码
-export function with_code(self: ErrorBuilder, code: Int) -> ErrorBuilder {
+export function with_code(self: ErrorBuilder, code: integer) -> ErrorBuilder {
     ErrorBuilder {
         message: self.message,
         code: Some(code),
@@ -281,7 +281,7 @@ export function with_code(self: ErrorBuilder, code: Int) -> ErrorBuilder {
 }
 
 /// 设置位置
-export function at(self: ErrorBuilder, file: string, line: Int) -> ErrorBuilder {
+export function at(self: ErrorBuilder, file: string, line: integer) -> ErrorBuilder {
     ErrorBuilder {
         message: self.message,
         code: self.code,

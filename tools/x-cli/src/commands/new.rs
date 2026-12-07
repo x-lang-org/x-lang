@@ -2,7 +2,7 @@ use crate::manifest::Manifest;
 use crate::utils;
 use std::path::Path;
 
-pub const MAIN_TEMPLATE: &str = r#"function main() -> Unit {
+pub const MAIN_TEMPLATE: &str = r#"function main() -> unit {
     println("Hello, X!")
 }
 "#;

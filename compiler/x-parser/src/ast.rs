@@ -121,6 +121,14 @@ impl fmt::Display for Type {
                     .join(", ")
             ),
             Type::Async(inner) => write!(f, "Async<{inner}>"),
+            Type::Wrapper(inner) => match inner.as_ref() {
+                Type::Int | Type::IntSized(_) => write!(f, "Integer"),
+                Type::Float => write!(f, "Float"),
+                Type::Bool => write!(f, "Boolean"),
+                Type::String => write!(f, "String"),
+                Type::Char => write!(f, "Character"),
+                other => write!(f, "{other}"),
+            },
             Type::Generic(name) => write!(f, "{name}"),
             Type::TypeParam(name) => write!(f, "{name}"),
             Type::TypeConstructor(name, args) => write!(
@@ -775,6 +783,12 @@ pub enum Type {
     CSize,
     /// C 字符串类型 (char*)
     CString,
+
+    // 引用类型（大写名）
+    /// 引用类型（大写）：包装值类型的堆上对象。`Integer`、`Float`、
+    /// `Boolean`、`Character`、`String` 分别包装 `integer`、`float`、
+    /// `boolean`、`character`、`string`。与对应值类型之间可隐式装箱/拆箱。
+    Wrapper(Box<Type>),
 
     // 泛型类型
     /// 泛型类型名（如 List, Map）

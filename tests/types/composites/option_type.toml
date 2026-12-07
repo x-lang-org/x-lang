@@ -25,7 +25,7 @@ when a is {
 }
 
 // 测试 Optional 作为函数返回值
-function safe_divide(a: Int, b: Int) -> Optional<Int> {
+function safe_divide(a: integer, b: integer) -> Optional<integer> {
     if b == 0 {
         return Optional.None
     }

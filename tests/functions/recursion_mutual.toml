@@ -6,12 +6,12 @@ spec = ["spec/docs/05-functions.md"]
 
 source = """
 // 相互递归
-function is_even(n: integer) -> bool {
+function is_even(n: integer) -> boolean {
     if n == 0 { return true }
     is_odd(n - 1)
 }
 
-function is_odd(n: integer) -> bool {
+function is_odd(n: integer) -> boolean {
     if n == 0 { return false }
     is_even(n - 1)
 }

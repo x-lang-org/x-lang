@@ -523,10 +523,15 @@ pub enum HirType {
     Function(Vec<HirType>, Box<HirType>),
     Async(Box<HirType>),
 
+    /// 引用类型（大写）：包装对应值类型的堆上对象（DESIGN_GOALS §7）。
+    /// `Integer`/`Float`/`Boolean`/`Character`/`String` 分别包装
+    /// `Int`/`Float`/`Bool`/`Char`/`String`。
+    Wrapper(Box<HirType>),
+
     // 泛型类型
     Generic(String),
     TypeParam(String),
-    /// 类型构造器应用：`List<Int>`、`Map<String, Int>`
+    /// 类型构造器应用：`List<integer>`、`Map<String, Int>`
     TypeConstructor(String, Vec<HirType>),
 
     /// 不可变引用 &T
@@ -610,6 +615,7 @@ impl HirType {
                 Box::new(HirType::from_ast(ret)),
             ),
             Type::Async(inner) => HirType::Async(Box::new(HirType::from_ast(inner))),
+            Type::Wrapper(inner) => HirType::Wrapper(Box::new(HirType::from_ast(inner))),
             Type::Generic(name) => HirType::Generic(name.clone()),
             Type::TypeParam(name) => HirType::TypeParam(name.clone()),
             Type::TypeConstructor(name, type_args) => HirType::TypeConstructor(
@@ -686,6 +692,9 @@ impl HirType {
             ),
             x_typechecker::Type::Async(inner) => {
                 HirType::Async(Box::new(HirType::from_x_type(inner)))
+            }
+            x_typechecker::Type::Wrapper(inner) => {
+                HirType::Wrapper(Box::new(HirType::from_x_type(inner)))
             }
             x_typechecker::Type::Generic(name) => HirType::Generic(name.clone()),
             x_typechecker::Type::TypeParam(name) => HirType::TypeParam(name.clone()),
@@ -853,6 +862,8 @@ impl HirOwnershipInfo {
             HirType::Tuple(types) => types.iter().any(Self::type_needs_drop),
             HirType::Function(_, _) => false, // 函数指针是 Copy
             HirType::Async(_) => true,
+            // 引用类型（大写包装）：堆上对象，需要 drop。
+            HirType::Wrapper(_) => true,
             HirType::Union(_, _) => true,
             HirType::Generic(_) => true, // 保守假设需要 drop
             HirType::TypeParam(_) => true,
@@ -3364,7 +3375,7 @@ mod tests {
 
     #[test]
     fn hir_converter_converts_variable_decl() {
-        let source = "let x: Int = 42;";
+        let source = "let x: integer = 42;";
         let parser = x_parser::parser::XParser::new();
         let program = parser.parse(source).expect("parse");
         let hir = ast_to_hir(&program).expect("ast_to_hir");
@@ -3400,7 +3411,7 @@ mod tests {
 
     #[test]
     fn hir_converter_converts_function_decl() {
-        let source = "function add(a: Int, b: Int) -> Int { return a + b; }";
+        let source = "function add(a: integer, b: integer) -> integer { return a + b; }";
         let parser = x_parser::parser::XParser::new();
         let program = parser.parse(source).expect("parse");
         let hir = ast_to_hir(&program).expect("ast_to_hir");
@@ -3753,7 +3764,7 @@ mod tests {
 
     #[test]
     fn semantic_analysis_detects_defined_variables() {
-        let source = "let x: Int = 1; let y = x + 2;";
+        let source = "let x: integer = 1; let y = x + 2;";
         let parser = x_parser::parser::XParser::new();
         let program = parser.parse(source).expect("parse");
         let hir = ast_to_hir(&program).expect("ast_to_hir");
@@ -3768,7 +3779,7 @@ mod tests {
 
     #[test]
     fn semantic_analysis_detects_defined_functions() {
-        let source = "function add(a: Int, b: Int) -> Int { return a + b; }";
+        let source = "function add(a: integer, b: integer) -> integer { return a + b; }";
         let parser = x_parser::parser::XParser::new();
         let program = parser.parse(source).expect("parse");
         let hir = ast_to_hir(&program).expect("ast_to_hir");

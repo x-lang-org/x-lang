@@ -4,7 +4,7 @@ description = "测试 C# 后端条件语句"
 category = "backends/csharp"
 
 source = """
-function is_positive(n: integer) -> bool {
+function is_positive(n: integer) -> boolean {
     if n > 0 { return true }
     return false
 }

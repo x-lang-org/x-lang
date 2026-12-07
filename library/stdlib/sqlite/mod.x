@@ -8,44 +8,44 @@ import std.prelude
 // ============================================================================
 // SQLite C API Bindings
 // ============================================================================
-// Note: Database and statement handles are passed as Int (pointer values)
+// Note: Database and statement handles are passed as integer (pointer values)
 // since X doesn't have native opaque type support yet.
 
 // Open database
-extern "C" function sqlite3_open(filename: *signed 8-bit integer, ppDb: *Int) -> signed 32-bit integer
+extern "C" function sqlite3_open(filename: *signed 8-bit integer, ppDb: *integer) -> signed 32-bit integer
 
 // Close database
-extern "C" function sqlite3_close(db: Int) -> signed 32-bit integer
+extern "C" function sqlite3_close(db: integer) -> signed 32-bit integer
 
 // Execute SQL (for CREATE, INSERT, UPDATE, DELETE)
-extern "C" function sqlite3_exec(db: Int, sql: *signed 8-bit integer, callback: Int, arg: *Int, errmsg: *(*signed 8-bit integer)) -> signed 32-bit integer
+extern "C" function sqlite3_exec(db: integer, sql: *signed 8-bit integer, callback: integer, arg: *integer, errmsg: *(*signed 8-bit integer)) -> signed 32-bit integer
 
 // Prepare statement
-extern "C" function sqlite3_prepare_v2(db: Int, zSql: *signed 8-bit integer, nByte: signed 32-bit integer, ppStmt: *Int, pzTail: *(*signed 8-bit integer)) -> signed 32-bit integer
+extern "C" function sqlite3_prepare_v2(db: integer, zSql: *signed 8-bit integer, nByte: signed 32-bit integer, ppStmt: *integer, pzTail: *(*signed 8-bit integer)) -> signed 32-bit integer
 
 // Step through query results
-extern "C" function sqlite3_step(stmt: Int) -> signed 32-bit integer
+extern "C" function sqlite3_step(stmt: integer) -> signed 32-bit integer
 
 // Finalize statement
-extern "C" function sqlite3_finalize(stmt: Int) -> signed 32-bit integer
+extern "C" function sqlite3_finalize(stmt: integer) -> signed 32-bit integer
 
 // Get error message
-extern "C" function sqlite3_errmsg(db: Int) -> *signed 8-bit integer
+extern "C" function sqlite3_errmsg(db: integer) -> *signed 8-bit integer
 
 // Free memory
 extern "C" function sqlite3_free(ptr: *signed 8-bit integer) -> unit
 
 // Get number of columns in result
-extern "C" function sqlite3_column_count(stmt: Int) -> signed 32-bit integer
+extern "C" function sqlite3_column_count(stmt: integer) -> signed 32-bit integer
 
 // Get column type
-extern "C" function sqlite3_column_type(stmt: Int, iCol: signed 32-bit integer) -> signed 32-bit integer
+extern "C" function sqlite3_column_type(stmt: integer, iCol: signed 32-bit integer) -> signed 32-bit integer
 
 // Get column values
-extern "C" function sqlite3_column_int64(stmt: Int, iCol: signed 32-bit integer) -> signed 64-bit integer
-extern "C" function sqlite3_column_double(stmt: Int, iCol: signed 32-bit integer) -> float
-extern "C" function sqlite3_column_text(stmt: Int, iCol: signed 32-bit integer) -> *signed 8-bit integer
-extern "C" function sqlite3_column_bytes(stmt: Int, iCol: signed 32-bit integer) -> signed 32-bit integer
+extern "C" function sqlite3_column_int64(stmt: integer, iCol: signed 32-bit integer) -> signed 64-bit integer
+extern "C" function sqlite3_column_double(stmt: integer, iCol: signed 32-bit integer) -> float
+extern "C" function sqlite3_column_text(stmt: integer, iCol: signed 32-bit integer) -> *signed 8-bit integer
+extern "C" function sqlite3_column_bytes(stmt: integer, iCol: signed 32-bit integer) -> signed 32-bit integer
 
 // ============================================================================
 // SQLite Constants
@@ -67,11 +67,11 @@ const SQLITE_NULL: signed 32-bit integer = 5
 
 /// Open or create a SQLite database
 /// Returns database handle (as integer/pointer)
-export function open(path: string) -> Result<Int, string> {
-    let db_handle: Int = 0
+export function open(path: string) -> Result<integer, string> {
+    let db_handle: integer = 0
     let result = sqlite3_open(
         path as *signed 8-bit integer,
-        &db_handle as *Int
+        &db_handle as *integer
     )
 
     if result == SQLITE_OK {
@@ -82,7 +82,7 @@ export function open(path: string) -> Result<Int, string> {
 }
 
 /// Close a database connection
-export function close(db: Int) -> Result<unit, string> {
+export function close(db: integer) -> Result<unit, string> {
     let result = sqlite3_close(db)
     if result == SQLITE_OK {
         Ok(())
@@ -92,15 +92,15 @@ export function close(db: Int) -> Result<unit, string> {
 }
 
 /// Execute SQL (CREATE, INSERT, UPDATE, DELETE)
-export function execute(db: Int, sql: string) -> Result<Int, string> {
-    let errmsg: Int = 0
-    let callback_arg: Int = 0
-    let user_arg: Int = 0
+export function execute(db: integer, sql: string) -> Result<integer, string> {
+    let errmsg: integer = 0
+    let callback_arg: integer = 0
+    let user_arg: integer = 0
     let result = sqlite3_exec(
         db,
         sql as *signed 8-bit integer,
         callback_arg,
-        &user_arg as *Int,
+        &user_arg as *integer,
         &errmsg as *(*signed 8-bit integer)
     )
 
@@ -115,16 +115,16 @@ export function execute(db: Int, sql: string) -> Result<Int, string> {
 }
 
 /// Query data (SELECT) - returns all matching rows
-export function query(db: Int, sql: string) -> Result<[[SqlValue]], string> {
-    let stmt_ptr: Int = 0
-    let tail: Int = 0
+export function query(db: integer, sql: string) -> Result<[[SqlValue]], string> {
+    let stmt_ptr: integer = 0
+    let tail: integer = 0
 
     // Prepare statement
     let prep = sqlite3_prepare_v2(
         db,
         sql as *signed 8-bit integer,
         -1 as signed 32-bit integer,
-        &stmt_ptr as *Int,
+        &stmt_ptr as *integer,
         &tail as *(*signed 8-bit integer)
     )
 
@@ -154,11 +154,11 @@ export function query(db: Int, sql: string) -> Result<[[SqlValue]], string> {
 }
 
 /// Fetch a single row from prepared statement
-function fetch_row(stmt: Int) -> [SqlValue] {
-    let col_count = sqlite3_column_count(stmt) as Int
+function fetch_row(stmt: integer) -> [SqlValue] {
+    let col_count = sqlite3_column_count(stmt) as integer
     let mut row: [SqlValue] = []
 
-    let mut col: Int = 0
+    let mut col: integer = 0
     while col < col_count {
         let col_type = sqlite3_column_type(stmt, col as signed 32-bit integer)
 
@@ -194,7 +194,7 @@ export enum SqlKind {
 
 export record SqlValue {
     kind: SqlKind
-    int_value: Int
+    int_value: integer
     float_value: Float
     text_value: string
 }
@@ -203,7 +203,7 @@ export record SqlValue {
 // Helper Constructors
 // ============================================================================
 
-export function integer(v: Int) -> SqlValue {
+export function integer(v: integer) -> SqlValue {
     SqlValue { kind: SqlKind.Integer, int_value: v, float_value: 0.0, text_value: "" }
 }
 
@@ -224,12 +224,12 @@ export function null_value() -> SqlValue {
 // ============================================================================
 
 /// Run a SELECT query
-export function select(db: Int, sql: string) -> Result<[[SqlValue]], string> {
+export function select(db: integer, sql: string) -> Result<[[SqlValue]], string> {
     query(db, sql)
 }
 
 /// Create a table
-export function create_table(db: Int, sql: string) -> Result<unit, string> {
+export function create_table(db: integer, sql: string) -> Result<unit, string> {
     match execute(db, sql) {
         Ok(_) => Ok(()),
         Err(e) => Err(e)
@@ -237,12 +237,12 @@ export function create_table(db: Int, sql: string) -> Result<unit, string> {
 }
 
 /// Insert a row
-export function insert(db: Int, sql: string) -> Result<Int, string> {
+export function insert(db: integer, sql: string) -> Result<integer, string> {
     execute(db, sql)
 }
 
 /// Get last error message
-export function last_error(db: Int) -> string {
+export function last_error(db: integer) -> string {
     let msg_ptr = sqlite3_errmsg(db)
     ""
 }
@@ -253,7 +253,7 @@ export function last_error(db: Int) -> string {
 
 // Transaction helper - executes SQL within a transaction
 // Note: Simplified implementation for now
-export function with_transaction(db: Int, sql: string) -> Result<unit, string> {
+export function with_transaction(db: integer, sql: string) -> Result<unit, string> {
     execute(db, "BEGIN TRANSACTION")
     execute(db, sql)
     execute(db, "COMMIT")

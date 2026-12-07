@@ -37,28 +37,28 @@ let diff = big - a      // 类型推断为 integer
 
 #### 固定位宽整数：完整英文短语形式
 
-在需要与底层平台或其他语言精确对齐时，X 也提供了 **固定位宽整数类型的内置别名**，并且名称使用**完整英文短语 + 空格**，避免 `i8` / `u64` 这类缩写和符号化命名：
+在需要与底层平台或其他语言精确对齐时，X 也提供了 **固定位宽整数类型的全称形式**，并且名称使用**完整英文短语 + 空格**，避免 `i8` / `u64` 这类缩写和符号化命名：
 
 - 有符号：如  
-  - `signed 8bit integer`  
-  - `signed 16bit integer`  
-  - `signed 32bit integer`  
-  - `signed 64bit integer`
-  - `signed 128bit integer`
+  - `signed 8-bit integer`  
+  - `signed 16-bit integer`  
+  - `signed 32-bit integer`  
+  - `signed 64-bit integer`
+  - `signed 128-bit integer`
 - 无符号：如  
-  - `unsigned 8bit integer`  
-  - `unsigned 16bit integer`  
-  - `unsigned 32bit integer`  
-  - `unsigned 64bit integer`
-  - `unsigned 128bit integer`
+  - `unsigned 8-bit integer`  
+  - `unsigned 16-bit integer`  
+  - `unsigned 32-bit integer`  
+  - `unsigned 64-bit integer`
+  - `unsigned 128-bit integer`
 
 示例：
 
 ```x
-let small: signed 8bit integer    = 127
-let port:  unsigned 16bit integer = 8080
-let size:  unsigned 64bit integer = 1_000_000_000
-let mask:  unsigned 128bit integer = 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF
+let small: signed 8-bit integer    = 127
+let port:  unsigned 16-bit integer = 8080
+let size:  unsigned 64-bit integer = 1_000_000_000
+let mask:  unsigned 128-bit integer = 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF
 ```
 
 这些类型在语义上对应传统意义上的 `int8` / `uint64` / `int128` / `uint128`，只是名字更直观；解析时它们被视为**内置的多词类型名**，不是普通标识符的组合。它们主要用于：
@@ -66,12 +66,12 @@ let mask:  unsigned 128bit integer = 0xFFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF_FFFF
 - 与 C/LLVM 等后端的整数类型一一对应
 - 需要精确控制大小和溢出行为的性能敏感代码
 
-在一般业务逻辑中，推荐优先使用抽象的 **`integer`**（值类型），只在有明确位宽需求时才选用这些别名类型；若需要装箱为对象时，则使用 **`Integer`** 引用类型。
+在一般业务逻辑中，推荐优先使用抽象的 **`integer`**（值类型），只在有明确位宽需求时才选用这些位宽类型；若需要装箱为对象时，则使用 **`Integer`** 引用类型。
 
 #### 设计原因
 
 - 默认的 `integer` 避免 C / Java 风格整型溢出的常见陷阱，特别是在财务、计费和计数场景。
-- 通过完整英文短语别名（`signed 8bit integer` / `unsigned 64bit integer` 等），在 **不牺牲可读性** 的前提下，依然可以精确表达底层位宽与符号信息。
+- 通过完整英文短语（`signed 8-bit integer` / `unsigned 64-bit integer` 等），在 **不牺牲可读性** 的前提下，依然可以精确表达底层位宽与符号信息。
 - 大写形式 `Integer` 作为引用类型存在，方便在需要对象语义（如运行时反射、统一对象容器）时使用，同时保持“首字母大写 = 引用类型”的统一规则。
 
 ---
@@ -95,38 +95,38 @@ let radius: float = 2.5
 let area: float = pi * radius ^ 2
 ```
 
-#### 固定位宽浮点：`32bit float` / `64bit float` 与十进制 decimal
+#### 固定位宽浮点：`32-bit float` / `64-bit float` 与十进制 decimal
 
-类似整数，X 为浮点数提供了使用简洁完整短语的内置别名（值类型），分为二进制浮点和十进制浮点两类：
+类似整数，X 为浮点数提供了使用完整英文短语的位宽形式（值类型），分为二进制浮点和十进制浮点两类：
 
 - **二进制浮点**
-  - `32bit float`：对应 32 位单精度
-  - `64bit float`：对应 64 位双精度
+  - `32-bit float`：对应 32 位单精度
+  - `64-bit float`：对应 64 位双精度
 - **十进制浮点**
-  - `32bit decimal`：32 位十进制浮点
-  - `64bit decimal`：64 位十进制浮点
-  - `128bit decimal`：128 位十进制浮点，适合高精度金融 / 结算场景
+  - `32-bit decimal`：32 位十进制浮点
+  - `64-bit decimal`：64 位十进制浮点
+  - `128-bit decimal`：128 位十进制浮点，适合高精度金融 / 结算场景
 
 示例：
 
 ```x
-let x: 32bit float = 1.0
-let y: 64bit float = 3.1415926535
+let x: 32-bit float = 1.0
+let y: 64-bit float = 3.1415926535
 
-let price: 64bit decimal    = 123.45
-let amount: 128bit decimal  = 1_000_000_000_000.0001
+let price: 64-bit decimal    = 123.45
+let amount: 128-bit decimal  = 1_000_000_000_000.0001
 ```
 
 推荐用法：
 
 - 绝大多数场景使用抽象的 `float`（默认 64 位）
-- 需要与外部系统 / 硬件精确对齐时，显式写出 `32bit float`、`64bit float` 或未来的 `128bit float`，让读者一眼看懂位宽
-- 在金融、价格、计费等对十进制精度敏感的场景，优先使用 `64bit decimal` 或 `128bit decimal`，避免二进制浮点带来的舍入误差
+- 需要与外部系统 / 硬件精确对齐时，显式写出 `32-bit float`、`64-bit float` 或未来的 `128-bit float`，让读者一眼看懂位宽
+- 在金融、价格、计费等对十进制精度敏感的场景，优先使用 `64-bit decimal` 或 `128-bit decimal`，避免二进制浮点带来的舍入误差
 
 #### 设计原因
 
 - 工程实践中，双精度已经覆盖绝大部分需求，因此 `float` 默认指向 64 位浮点。
-- 与其在语言里引入 `f32` / `f64` 等缩写，不如用简洁但语义明确的短语（如 `32bit float`）表达语义，符合 X “可读性优先”的设计哲学。
+- 与其在语言里引入 `f32` / `f64` 等缩写，不如用简洁但语义明确的短语（如 `32-bit float`）表达语义，符合 X “可读性优先”的设计哲学。
 - 大写形式 `Float` 作为引用类型存在，以支持装箱、运行时对象系统等需求，延续“小写值类型 / 大写引用类型”的整体约定。
 
 ---

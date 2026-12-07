@@ -5,14 +5,14 @@ category = "backends/csharp"
 spec = ["spec/docs/01-overview.md"]
 
 source = """
-function is_even(n: integer) -> bool {
+function is_even(n: integer) -> boolean {
     if n == 0 {
         return true
     }
     return is_odd(n - 1)
 }
 
-function is_odd(n: integer) -> bool {
+function is_odd(n: integer) -> boolean {
     if n == 0 {
         return false
     }

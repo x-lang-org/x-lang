@@ -102,7 +102,7 @@ mod tests {
 
     #[test]
     fn format_type_mismatch_error() {
-        let source = "let x: Int = \"hello\";";
+        let source = "let x: integer = \"hello\";";
         let error = TypeError::TypeMismatch {
             expected: "Int".to_string(),
             actual: "String".to_string(),

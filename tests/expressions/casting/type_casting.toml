@@ -1,22 +1,26 @@
 # 类型转换测试 (SPEC.md 规范)
 name = "type_casting"
-description = "测试 as 类型转换运算符"
+description = "测试 as 类型转换运算符（目标可为值类型或大写引用类型；二者语义一致）"
 category = "expressions/casting"
 spec = ["spec/docs/03-expressions.md"]
 
 # SPEC.md 规范: as 类型转换
-# 只允许安全的转换（如 Integer → Float）
+# 只允许安全的转换（如 integer → float）
 source = """
 let i = 42
-let f = i as Float
+let f = i as float
 println(f)
 
+// 大写引用类型作为转换目标：与对应值类型同一转换
+let g = i as Float
+println(g)
+
 let x = 3.7
-let n = x as Int
+let n = x as integer
 println(n)
 
 let flag = true
-let s = flag as String
+let s = flag as string
 println(s)
 """
 
@@ -25,4 +29,4 @@ compile = true
 exit_code = 0
 
 [expect.runtime]
-output = "42.0\n3\ntrue\n"
+output = "42.0\n42.0\n3\ntrue\n"

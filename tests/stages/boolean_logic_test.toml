@@ -5,15 +5,15 @@ category = "stages/booleans"
 spec = ["spec/docs/03-expressions.md"]
 
 source = """
-function is_positive(n: integer) -> bool {
+function is_positive(n: integer) -> boolean {
     return n > 0
 }
 
-function is_even(n: integer) -> bool {
+function is_even(n: integer) -> boolean {
     return n % 2 == 0
 }
 
-function check(n: integer) -> bool {
+function check(n: integer) -> boolean {
     let positive = is_positive(n)
     let even = is_even(n)
     return positive and even

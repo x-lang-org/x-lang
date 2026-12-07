@@ -6,7 +6,7 @@ spec = ["SPEC.md"]
 
 # SPEC.md 规范: yield 关键字用于创建生成器函数
 source = """
-function count_up(max: int) -> int {
+function count_up(max: integer) -> integer {
   let mutable i = 0
   while i < max {
     yield i

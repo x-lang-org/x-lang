@@ -1537,8 +1537,14 @@ impl<'ctx> FunctionLowerer<'ctx> {
             }
             HirExpression::Cast(e, ty) => {
                 use x_parser::ast::Type as AstType;
+                // 引用类型（大写包装）的转换目标按内部值类型处理（`i as Float`
+                // 与 `i as float` 是同一个转换）。
+                let ty_inner: &AstType = match ty {
+                    AstType::Wrapper(inner) => inner.as_ref(),
+                    other => other,
+                };
                 // 转换为字符串：装箱后调用运行时 x_to_str（处理 Int/Float/Bool -> string）。
-                if matches!(ty, AstType::String) {
+                if matches!(ty_inner, AstType::String) {
                     return self.as_cstr(e);
                 }
                 // Array cast supplies the element type for list construction;
@@ -1555,7 +1561,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     }
                     return self.lower_expression(e);
                 }
-                let target = match ty {
+                let target = match ty_inner {
                     AstType::Int | AstType::UnsignedInt(_) | AstType::IntSized(_) => {
                         Some(MirType::Int(64))
                     }
@@ -3533,6 +3539,11 @@ fn infer_expr_type(
         }
         HirExpression::Cast(inner, ty) => {
             use x_parser::ast::Type as AstType;
+            // 引用类型（大写包装）按内部值类型求值（转换结果不带对象身份）。
+            let ty: &AstType = match ty {
+                AstType::Wrapper(inner_ty) => inner_ty.as_ref(),
+                other => other,
+            };
             match ty {
                 AstType::String => MirType::String,
                 AstType::Int | AstType::UnsignedInt(_) | AstType::IntSized(_) => MirType::Int(64),
@@ -3845,6 +3856,8 @@ fn lower_ast_type_opt(ty: &x_parser::ast::Type, ctx: &TypeCtx) -> Option<MirType
         AstType::Char | AstType::CChar => MirType::Char,
         AstType::Unit | AstType::Void => MirType::Unit,
         AstType::Dynamic => xvalue_ty(),
+        // 引用类型（大写包装）：擦除为内部值类型（见 lower_type 的说明）。
+        AstType::Wrapper(inner) => lower_ast_type_opt(inner, ctx)?,
         AstType::Array(elem) => {
             let inner = match elem.as_ref() {
                 AstType::Dynamic => MirType::Unknown,
@@ -3905,6 +3918,12 @@ fn lower_type(ty: &HirType) -> MirType {
             Box::new(lower_type(ret)),
         ),
         HirType::Async(inner) => lower_type(inner),
+
+        // 引用类型（大写包装）：语义上是堆上对象，但 X 目前没有任何可观察的
+        // 对象标识（无引用相等、无可变共享别名），因此 lowering 把包装类型
+        // 擦除为对应的值类型。这样 `Float`/`Integer` 与 `float`/`integer` 的
+        // 运行时行为一致；装箱表示可作为后续优化引入，不影响语义。
+        HirType::Wrapper(inner) => lower_type(inner),
 
         // 命名（可能带类型参数）的类型，如 Result<T,E>/Option<T>/用户记录。
         // 表示为命名结构体，使枚举/记录识别（enum_of_expr 等）得以工作。

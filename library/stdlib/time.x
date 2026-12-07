@@ -10,26 +10,26 @@ export type Instant = Float;
 /// 持续时间
 export record Duration {
     /// 纳秒数
-    nanos: Int,
+    nanos: integer,
 }
 
 /// 创建秒级持续时间
-export fn seconds(s: Int) -> Duration {
+export fn seconds(s: integer) -> Duration {
     Duration { nanos: s * 1_000_000_000 }
 }
 
 /// 创建毫秒级持续时间
-export fn milliseconds(ms: Int) -> Duration {
+export fn milliseconds(ms: integer) -> Duration {
     Duration { nanos: ms * 1_000_000 }
 }
 
 /// 创建微秒级持续时间
-export fn microseconds(us: Int) -> Duration {
+export fn microseconds(us: integer) -> Duration {
     Duration { nanos: us * 1_000 }
 }
 
 /// 创建纳秒级持续时间
-export fn nanoseconds(ns: Int) -> Duration {
+export fn nanoseconds(ns: integer) -> Duration {
     Duration { nanos: ns }
 }
 
@@ -39,17 +39,17 @@ export fn as_seconds(self: Duration) -> Float {
 }
 
 /// 获取持续时间的总毫秒数
-export fn as_milliseconds(self: Duration) -> Int {
+export fn as_milliseconds(self: Duration) -> integer {
     self.nanos / 1_000_000
 }
 
 /// 获取持续时间的总微秒数
-export fn as_microseconds(self: Duration) -> Int {
+export fn as_microseconds(self: Duration) -> integer {
     self.nanos / 1_000
 }
 
 /// 获取持续时间的纳秒数
-export fn as_nanoseconds(self: Duration) -> Int {
+export fn as_nanoseconds(self: Duration) -> integer {
     self.nanos
 }
 
@@ -65,17 +65,17 @@ export fn subtract(self: Duration, other: Duration) -> Duration {
 
 /// 日期
 export record Date {
-    year: Int,
-    month: Int,   // 1-12
-    day: Int,     // 1-31
+    year: integer,
+    month: integer,   // 1-12
+    day: integer,     // 1-31
 }
 
 /// 时间
 export record Time {
-    hour: Int,    // 0-23
-    minute: Int,  // 0-59
-    second: Int,  // 0-59
-    nanosecond: Int, // 0-999999999
+    hour: integer,    // 0-23
+    minute: integer,  // 0-59
+    second: integer,  // 0-59
+    nanosecond: integer, // 0-999999999
 }
 
 /// 日期时间
@@ -100,9 +100,9 @@ const CLOCK_REALTIME: signed 32-bit integer = 0;
 const CLOCK_MONOTONIC: signed 32-bit integer = 1;
 
 /// 获取当前 UNIX 时间戳（秒）
-export fn now() -> Int {
+export fn now() -> integer {
     unsafe {
-        time(null) as Int
+        time(null) as integer
     }
 }
 
@@ -112,11 +112,11 @@ export fn now_float() -> Float {
 }
 
 /// 获取当前高精度时间戳（纳秒）
-export fn now_ns() -> Int {
+export fn now_ns() -> integer {
     // 使用 clock_gettime 获得更高精度
     unsafe {
         // 这里简化处理
-        (now() * 1_000_000_000) as Int
+        (now() * 1_000_000_000) as integer
     }
 }
 
@@ -137,7 +137,7 @@ export fn sleep(duration: Duration) -> unit {
 }
 
 /// 睡眠指定秒数
-export fn sleep_sec(seconds: Int) -> unit {
+export fn sleep_sec(seconds: integer) -> unit {
     unsafe {
         sleep(seconds as signed 32-bit integer);
     }
@@ -151,15 +151,15 @@ export fn now_local() -> DateTime {
     // 布局: tm_sec, tm_min, tm_hour, tm_mday, tm_mon, tm_year, ...
     unsafe {
         // 我们在栈上分配足够空间
-        let mut buffer: [Int] = [0; 12];
+        let mut buffer: [integer] = [0; 12];
         let result = localtime_r(&t, buffer as *());
         // 读取字段
-        let second = buffer[0] as Int;
-        let minute = buffer[1] as Int;
-        let hour = buffer[2] as Int;
-        let day = buffer[3] as Int;
-        let month = buffer[4] as Int + 1; // C 中 0-11
-        let year = buffer[5] as Int + 1900; // C 中是 1900 年偏移
+        let second = buffer[0] as integer;
+        let minute = buffer[1] as integer;
+        let hour = buffer[2] as integer;
+        let day = buffer[3] as integer;
+        let month = buffer[4] as integer + 1; // C 中 0-11
+        let year = buffer[5] as integer + 1900; // C 中是 1900 年偏移
         DateTime {
             date: Date { year: year, month: month, day: day },
             time: Time { hour: hour, minute: minute, second: second, nanosecond: 0 },
@@ -171,14 +171,14 @@ export fn now_local() -> DateTime {
 export fn now_utc() -> DateTime {
     let t = now() as signed 32-bit integer;
     unsafe {
-        let mut buffer: [Int] = [0; 12];
+        let mut buffer: [integer] = [0; 12];
         let result = gmtime_r(&t, buffer as *());
-        let second = buffer[0] as Int;
-        let minute = buffer[1] as Int;
-        let hour = buffer[2] as Int;
-        let day = buffer[3] as Int;
-        let month = buffer[4] as Int + 1;
-        let year = buffer[5] as Int + 1900;
+        let second = buffer[0] as integer;
+        let minute = buffer[1] as integer;
+        let hour = buffer[2] as integer;
+        let day = buffer[3] as integer;
+        let month = buffer[4] as integer + 1;
+        let year = buffer[5] as integer + 1900;
         DateTime {
             date: Date { year: year, month: month, day: day },
             time: Time { hour: hour, minute: minute, second: second, nanosecond: 0 },
@@ -187,27 +187,27 @@ export fn now_utc() -> DateTime {
 }
 
 /// 转换 DateTime 为 UNIX 时间戳
-export fn to_timestamp(dt: DateTime) -> Int {
+export fn to_timestamp(dt: DateTime) -> integer {
     unsafe {
-        let mut buffer: [Int] = [0; 12];
-        buffer[0] = dt.time.second as Int;
-        buffer[1] = dt.time.minute as Int;
-        buffer[2] = dt.time.hour as Int;
-        buffer[3] = dt.date.day as Int;
-        buffer[4] = (dt.date.month - 1) as Int;
-        buffer[5] = (dt.date.year - 1900) as Int;
-        mktime(buffer as *()) as Int
+        let mut buffer: [integer] = [0; 12];
+        buffer[0] = dt.time.second as integer;
+        buffer[1] = dt.time.minute as integer;
+        buffer[2] = dt.time.hour as integer;
+        buffer[3] = dt.date.day as integer;
+        buffer[4] = (dt.date.month - 1) as integer;
+        buffer[5] = (dt.date.year - 1900) as integer;
+        mktime(buffer as *()) as integer
     }
 }
 
 /// 计算两个时间点之差（单位 Duration）
 export fn duration_between(start: Instant, end: Instant) -> Duration {
     let diff_seconds = end - start;
-    seconds(diff_seconds as Int)
+    seconds(diff_seconds as integer)
 }
 
 /// 判断闰年
-export fn is_leap_year(year: Int) -> Bool {
+export fn is_leap_year(year: integer) -> boolean {
     when (year % 4 != 0) {
         false
     } else when (year % 100 != 0) {
@@ -218,7 +218,7 @@ export fn is_leap_year(year: Int) -> Bool {
 }
 
 /// 获取月份天数
-export fn days_in_month(year: Int, month: Int) -> Int {
+export fn days_in_month(year: integer, month: integer) -> integer {
     match month {
         1 => 31,
         2 => when is_leap_year(year) { 29 } else { 28 },
@@ -258,7 +258,7 @@ export fn format_datetime(dt: DateTime) -> string {
 }
 
 /// 补零到两位
-private fn pad_two_digits(n: Int) -> string {
+private fn pad_two_digits(n: integer) -> string {
     when n < 10 {
         "0" ++ n.to_string()
     } else {
@@ -271,7 +271,7 @@ export fn measure<F>(f: F) -> Duration where F: function() -> unit -> Duration {
     let start = now_float();
     f();
     let end = now_float();
-    seconds((end - start) as Int)
+    seconds((end - start) as integer)
 }
 
 /// 测量并打印函数执行时间
@@ -279,7 +279,7 @@ export fn measure_and_print<F>(name: string, f: F) -> Duration where F: function
     let start = now_float();
     f();
     let end = now_float();
-    let dur = seconds(((end - start) * 1000.0) as Int);
+    let dur = seconds(((end - start) * 1000.0) as integer);
     println(name ++ ": " ++ dur.as_milliseconds().to_string() ++ "ms");
     dur
 }

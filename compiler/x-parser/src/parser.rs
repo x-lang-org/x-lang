@@ -2792,65 +2792,49 @@ impl XParser {
                     .map_err(|_| self.err("无效二进制整数", ti))?;
                 Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
             }
-            // 带后缀的整数字面量 (如 255u8, 100u64)
+            // 带后缀的整数字面量：英文全称（如 `255 unsigned 8-bit integer`）
             Token::SuffixInt(s, suffix) => {
                 let s = strip_digit_separators(&s);
+                let make_int = |bits: u64, width: UnsignedWidth| {
+                    ExpressionKind::Literal(Literal::UnsignedInteger(bits, width))
+                };
+                let make_signed = |n: i64| ExpressionKind::Literal(Literal::Integer(n));
                 match suffix.as_str() {
-                    "u8" => {
-                        let n: u8 = s.parse().map_err(|_| self.err("无效 u8 整数", ti))?;
-                        Ok(self.mk_expr(
-                            ti,
-                            ExpressionKind::Literal(Literal::UnsignedInteger(
-                                n as u64,
-                                UnsignedWidth::W8,
-                            )),
-                        ))
+                    "unsigned 8-bit integer" => {
+                        let n: u8 = s.parse().map_err(|_| self.err("无效无符号 8 位整数", ti))?;
+                        Ok(self.mk_expr(ti, make_int(n as u64, UnsignedWidth::W8)))
                     }
-                    "u16" => {
-                        let n: u16 = s.parse().map_err(|_| self.err("无效 u16 整数", ti))?;
-                        Ok(self.mk_expr(
-                            ti,
-                            ExpressionKind::Literal(Literal::UnsignedInteger(
-                                n as u64,
-                                UnsignedWidth::W16,
-                            )),
-                        ))
+                    "unsigned 16-bit integer" => {
+                        let n: u16 = s
+                            .parse()
+                            .map_err(|_| self.err("无效无符号 16 位整数", ti))?;
+                        Ok(self.mk_expr(ti, make_int(n as u64, UnsignedWidth::W16)))
                     }
-                    "u32" => {
-                        let n: u32 = s.parse().map_err(|_| self.err("无效 u32 整数", ti))?;
-                        Ok(self.mk_expr(
-                            ti,
-                            ExpressionKind::Literal(Literal::UnsignedInteger(
-                                n as u64,
-                                UnsignedWidth::W32,
-                            )),
-                        ))
+                    "unsigned 32-bit integer" => {
+                        let n: u32 = s
+                            .parse()
+                            .map_err(|_| self.err("无效无符号 32 位整数", ti))?;
+                        Ok(self.mk_expr(ti, make_int(n as u64, UnsignedWidth::W32)))
                     }
-                    "u64" => {
-                        let n: u64 = s.parse().map_err(|_| self.err("无效 u64 整数", ti))?;
-                        Ok(self.mk_expr(
-                            ti,
-                            ExpressionKind::Literal(Literal::UnsignedInteger(
-                                n,
-                                UnsignedWidth::W64,
-                            )),
-                        ))
+                    "unsigned 64-bit integer" => {
+                        let n: u64 = s
+                            .parse()
+                            .map_err(|_| self.err("无效无符号 64 位整数", ti))?;
+                        Ok(self.mk_expr(ti, make_int(n, UnsignedWidth::W64)))
                     }
-                    "i8" | "i16" | "i32" | "i64" | "i128" => {
-                        // 有符号整数后缀，按 i64 处理
-                        let n: i64 = s.parse().map_err(|_| self.err("无效整数", ti))?;
-                        Ok(self.mk_expr(ti, ExpressionKind::Literal(Literal::Integer(n))))
+                    "unsigned 128-bit integer" => {
+                        let n: u64 = s
+                            .parse()
+                            .map_err(|_| self.err("无效无符号 128 位整数", ti))?;
+                        Ok(self.mk_expr(ti, make_int(n, UnsignedWidth::W64)))
                     }
-                    "u128" => {
-                        // u128 超出 i64 范围，暂按 u64 处理
-                        let n: u64 = s.parse().map_err(|_| self.err("无效 u128 整数", ti))?;
-                        Ok(self.mk_expr(
-                            ti,
-                            ExpressionKind::Literal(Literal::UnsignedInteger(
-                                n,
-                                UnsignedWidth::W64,
-                            )),
-                        ))
+                    "signed 8-bit integer"
+                    | "signed 16-bit integer"
+                    | "signed 32-bit integer"
+                    | "signed 64-bit integer"
+                    | "signed 128-bit integer" => {
+                        let n: i64 = s.parse().map_err(|_| self.err("无效有符号整数", ti))?;
+                        Ok(self.mk_expr(ti, make_signed(n)))
                     }
                     _ => Err(self.err(format!("未知的整数后缀: {}", suffix), ti)),
                 }
@@ -3707,6 +3691,26 @@ impl XParser {
     }
 
     fn parse_type(&self, ti: &mut TokenIterator) -> Result<Type, ParseError> {
+        // 全称浮点位宽：`N-bit float`（SPEC §2.1.2）。位宽本身不进入 AST：
+        // 所有后端当前都用 64 位 double 求值。
+        if matches!(ti.peek(), Some(&Ok((Token::DecimalInt(_), _)))) {
+            let n = self.expect_token(ti, "位宽")?;
+            if let Token::DecimalInt(ref digits) = n {
+                let width: u32 = strip_digit_separators(digits).parse().unwrap_or(0);
+                if matches!(width, 16 | 32 | 64 | 128) {
+                    self.expect_token(ti, "'-' 分隔符")?;
+                    match self.expect_token(ti, "'bit'")? {
+                        Token::Ident(ref b) if b == "bit" => {}
+                        t => return Err(self.err(format!("期望 bit，但得到 {:?}", t), ti)),
+                    }
+                    match self.expect_token(ti, "float")? {
+                        Token::Ident(ref name) if name == "float" => return Ok(Type::Float),
+                        t => return Err(self.err(format!("期望 float，但得到 {:?}", t), ti)),
+                    }
+                }
+            }
+            return Err(self.err(format!("期望类型名，但得到 {:?}", n), ti));
+        }
         if matches!(ti.peek(), Some(&Ok((Token::Function, _)))) {
             ti.next(); // consume function
             match self.expect_token(ti, "(")? {
@@ -3935,42 +3939,54 @@ impl XParser {
             }
         }
 
+        // 全称浮点位宽：`float` 后紧跟 `N-bit float` 时，位宽由后端决定
+        // （当前所有后端统一按 64 位求值；与 SPEC §2.1.2 的写法一致）。
+        // `N-bit float` 的前置形式在 parse_type 入口已处理。
+        if base_type_name == "float" && matches!(ti.peek(), Some(&Ok((Token::DecimalInt(_), _)))) {
+            let _ = self.expect_token(ti, "位宽")?;
+            return Err(self.err("浮点位宽写法应为 `N-bit float`".to_string(), ti));
+        }
+
         // 处理内置类型
         // 小写：值类型 (integer, float, boolean, string, character)
         // 大写：引用类型 (Integer, Float, Boolean, String, Character)
+        // 值类型（小写英文全称）与引用类型（大写英文全称）。
+        // 不做缩写别名（int/i32/i64/f32/f64/u8/… 均不再接受）。
         let base_type = match base_type_name.as_str() {
-            // 值类型（小写）- 包括别名
-            "integer" | "int" | "Int" | "Int32" | "i32" | "Int64" | "i64" | "Int16" | "i16"
-            | "Int8" | "i8" | "Int128" | "i128" => Type::Int,
-            "float" | "Float" | "Float32" | "f32" | "Float64" | "f64" | "Float16" | "f16"
-            | "Float128" | "f128" => Type::Float,
-            "boolean" | "bool" | "Bool" => Type::Bool,
-            "string" | "String" => Type::String,
-            "character" | "char" | "Character" => Type::Char,
-            "unit" | "Unit" => Type::Unit,
-            "never" | "Never" => Type::Never,
-            "any" | "Any" | "dynamic" | "Dynamic" => Type::Dynamic,
-            // 无符号整数
-            "unsigned" | "uint" | "UnsignedInt" | "usize" => Type::UnsignedInt(None),
-            "Uint8" | "u8" | "Byte" | "byte" => Type::UnsignedInt(Some(UnsignedWidth::W8)),
-            "Uint16" | "u16" => Type::UnsignedInt(Some(UnsignedWidth::W16)),
-            "Uint32" | "u32" => Type::UnsignedInt(Some(UnsignedWidth::W32)),
-            "Uint64" | "u64" => Type::UnsignedInt(Some(UnsignedWidth::W64)),
-            "Uint128" | "u128" => Type::UnsignedInt(Some(UnsignedWidth::W128)),
-            // FFI 类型
-            "void" | "Void" => Type::Void,
-            // C FFI 类型
-            "CInt" | "c_int" => Type::CInt,
-            "CUInt" | "c_uint" => Type::CUInt,
-            "CLong" | "c_long" => Type::CLong,
-            "CULong" | "c_ulong" => Type::CULong,
-            "CLongLong" | "c_longlong" => Type::CLongLong,
-            "CULongLong" | "c_ulonglong" => Type::CULongLong,
-            "CFloat" | "c_float" => Type::CFloat,
-            "CDouble" | "c_double" => Type::CDouble,
-            "CChar" | "c_char" => Type::CChar,
-            "CSize" | "c_size_t" | "c_size" => Type::CSize,
-            "CString" | "c_string" => Type::CString,
+            // 值类型（小写）
+            "integer" => Type::Int,
+            "float" => Type::Float,
+            "boolean" => Type::Bool,
+            "string" => Type::String,
+            "character" => Type::Char,
+            "unit" => Type::Unit,
+            "never" => Type::Never,
+            "dynamic" | "any" => Type::Dynamic,
+            "unsigned" => Type::UnsignedInt(None),
+            "signed" => Type::IntSized(None),
+            // 引用类型（大写）：包装对应值类型的堆上对象（DESIGN_GOALS §7）。
+            "Integer" => Type::Wrapper(Box::new(Type::Int)),
+            "Float" => Type::Wrapper(Box::new(Type::Float)),
+            "Boolean" => Type::Wrapper(Box::new(Type::Bool)),
+            "String" => Type::Wrapper(Box::new(Type::String)),
+            "Character" => Type::Wrapper(Box::new(Type::Char)),
+            // FFI 类型（保留 C 名称，规范明确）
+            "void" => Type::Void,
+            "CInt" => Type::CInt,
+            "CUInt" => Type::CUInt,
+            "CLong" => Type::CLong,
+            "CULong" => Type::CULong,
+            "CLongLong" => Type::CLongLong,
+            "CULongLong" => Type::CULongLong,
+            "CFloat" => Type::CFloat,
+            "CDouble" => Type::CDouble,
+            "CChar" => Type::CChar,
+            "CSize" => Type::CSize,
+            "CString" => Type::CString,
+            // 复合类型构造器
+            "Pointer" | "Option" | "Result" | "Array" | "Dictionary" => {
+                Type::Generic(base_type_name.clone())
+            }
             _ => Type::Generic(base_type_name.clone()),
         };
 

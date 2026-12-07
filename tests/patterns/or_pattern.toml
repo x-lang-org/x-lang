@@ -6,7 +6,7 @@ spec = ["spec/docs/09-patterns.md"]
 
 source = """
 // 或模式匹配多个分支
-function is_vowel(c: string) -> bool {
+function is_vowel(c: string) -> boolean {
     when c is {
         "a" | "e" | "i" | "o" | "u" => true
         "A" | "E" | "I" | "O" | "U" => true
@@ -24,7 +24,7 @@ enum Color {
     Magenta
 }
 
-function is_primary(color: Color) -> bool {
+function is_primary(color: Color) -> boolean {
     when color is {
         Color.Red | Color.Green | Color.Blue => true
         _ => false

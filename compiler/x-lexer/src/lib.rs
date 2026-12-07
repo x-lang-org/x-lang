@@ -883,54 +883,33 @@ impl<'a> Lexer<'a> {
         Ok(Token::DecimalInt(num_str))
     }
 
-    /// 解析整数字面量后缀
-    /// 支持: u8, u16, u32, u64, u128, i8, i16, i32, i64, i128
+    /// 解析整数字面量后缀（英文全称，无缩写别名）。
+    /// signed 8/16/32/64/128-bit integer, unsigned 8/16/32/64/128-bit integer
     fn parse_int_suffix(&mut self) -> String {
-        let mut suffix = String::new();
-
-        // 检查后缀的第一个字符
-        let first = match self.current_char() {
-            Some('u') | Some('U') => 'u',
-            Some('i') | Some('I') => 'i',
-            _ => return suffix,
-        };
-
-        // 尝试读取后缀
-        let mut chars = String::new();
-        chars.push(first);
-        let mut probe = self.chars.clone();
-        probe.next(); // 跳过第一个字符
-
-        // 读取后续数字
-        while let Some(&ch) = probe.peek() {
-            if ch.is_ascii_digit() {
-                chars.push(ch);
-                probe.next();
-            } else {
-                break;
+        let rest = &self.input[self.position..];
+        for (word, prefix) in [("signed", "signed "), ("unsigned", "unsigned ")] {
+            let Some(after) = rest.strip_prefix(word) else {
+                continue;
+            };
+            // one space, then the width digits
+            let Some(after) = after.strip_prefix(' ') else {
+                continue;
+            };
+            let digits: String = after.chars().take_while(|c| c.is_ascii_digit()).collect();
+            if !matches!(digits.as_str(), "8" | "16" | "32" | "64" | "128") {
+                continue;
             }
-        }
-
-        // 验证是否是合法后缀
-        let valid_suffixes = [
-            "u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128",
-        ];
-
-        let suffix_lower = chars.to_lowercase();
-        if valid_suffixes.contains(&suffix_lower.as_str()) {
-            // 消费字符
-            self.next_char(); // 消费第一个字符
-            for _ in 1..chars.len() {
+            let tail = format!("{}-bit integer", digits);
+            let Some(_) = after.strip_prefix(&tail) else {
+                continue;
+            };
+            let total = word.len() + 1 + tail.len();
+            for _ in 0..total {
                 self.next_char();
             }
-            // 更新缓存
-            let mut cloned = self.chars.clone();
-            cloned.next();
-            self.cached_next = cloned.peek().copied();
-            suffix = suffix_lower;
+            return format!("{}{}-bit integer", prefix, digits);
         }
-
-        suffix
+        String::new()
     }
 
     /// 解析原始字符串（反引号包围）
@@ -1617,62 +1596,36 @@ mod tests {
         assert!(matches!(&tokens[1], Token::HexInt(s) if s == "1_a"));
     }
 
-    // ----- 整数后缀 (u8, u16, u32, u64, i8, i16, i32, i64) -----
+    // ----- 整数后缀（英文全称；不做缩写兼容） -----
     #[test]
     fn test_lex_integer_suffix_unsigned() {
-        let input = "255u8 65535u16 4294967295u32 18446744073709551615u64";
+        let input = "255unsigned 8-bit integer";
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
-        assert_eq!(tokens.len(), 4);
-        assert!(
-            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
-        );
-        assert!(
-            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "65535" && suffix == "u16")
-        );
-        assert!(
-            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "4294967295" && suffix == "u32")
-        );
-        assert!(
-            matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "18446744073709551615" && suffix == "u64")
-        );
+        assert_eq!(tokens.len(), 1);
+        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix)
+            if val == "255" && suffix == "unsigned 8-bit integer"));
     }
 
     #[test]
     fn test_lex_integer_suffix_signed() {
-        let input = "127i8 32767i16 2147483647i32 9223372036854775807i64";
+        let input = "127signed 8-bit integer";
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
-        assert_eq!(tokens.len(), 4);
-        assert!(
-            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8")
-        );
-        assert!(
-            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "32767" && suffix == "i16")
-        );
-        assert!(
-            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "2147483647" && suffix == "i32")
-        );
-        assert!(
-            matches!(&tokens[3], Token::SuffixInt(val, suffix) if val == "9223372036854775807" && suffix == "i64")
-        );
+        assert_eq!(tokens.len(), 1);
+        assert!(matches!(&tokens[0], Token::SuffixInt(val, suffix)
+            if val == "127" && suffix == "signed 8-bit integer"));
     }
 
     #[test]
-    fn test_lex_integer_suffix_case_insensitive() {
-        let input = "255U8 100U64 127I8";
+    fn test_lex_integer_short_suffix_is_ident_infix() {
+        // 缩写后缀不再识别：`255u8` 是数字 255 后跟标识符 u8。
+        let input = "255u8";
         let iter = new_lexer(input);
         let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
-        assert_eq!(tokens.len(), 3);
-        assert!(
-            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
-        );
-        assert!(
-            matches!(&tokens[1], Token::SuffixInt(val, suffix) if val == "100" && suffix == "u64")
-        );
-        assert!(
-            matches!(&tokens[2], Token::SuffixInt(val, suffix) if val == "127" && suffix == "i8")
-        );
+        assert_eq!(tokens.len(), 2);
+        assert!(matches!(&tokens[0], Token::DecimalInt(s) if s == "255"));
+        assert!(matches!(&tokens[1], Token::Ident(s) if s == "u8"));
     }
 
     #[test]
@@ -1685,19 +1638,6 @@ mod tests {
         assert!(matches!(&tokens[0], Token::DecimalInt(s) if s == "42"));
         assert!(matches!(&tokens[1], Token::DecimalInt(s) if s == "100"));
         assert!(matches!(&tokens[2], Token::DecimalInt(s) if s == "0"));
-    }
-
-    #[test]
-    fn test_lex_integer_suffix_with_identifier() {
-        // 确保后缀后跟标识符能正确分割
-        let input = "255u8foo";
-        let iter = new_lexer(input);
-        let tokens: Vec<_> = iter.filter_map(Result::ok).map(|(t, _)| t).collect();
-        assert_eq!(tokens.len(), 2);
-        assert!(
-            matches!(&tokens[0], Token::SuffixInt(val, suffix) if val == "255" && suffix == "u8")
-        );
-        assert!(matches!(&tokens[1], Token::Ident(s) if s == "foo"));
     }
 
     // ----- 多行字符串 -----

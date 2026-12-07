@@ -20,11 +20,11 @@ const HEX_CHARS_UPPER: [character] = [
 ];
 
 /// 字节编码为十六进制字符串（小写）
-export fn hex_encode(bytes: [u8]) -> string {
+export fn hex_encode(bytes: [unsigned 8-bit integer]) -> string {
     let mut result = "";
     for b in bytes {
-        let high = ((b >> 4) & 0xF) as Int;
-        let low = (b & 0xF) as Int;
+        let high = ((b >> 4) & 0xF) as integer;
+        let low = (b & 0xF) as integer;
         result = result ++ HEX_CHARS_LOWER[high];
         result = result ++ HEX_CHARS_LOWER[low];
     }
@@ -32,11 +32,11 @@ export fn hex_encode(bytes: [u8]) -> string {
 }
 
 /// 字节编码为十六进制字符串（大写）
-export fn hex_encode_upper(bytes: [u8]) -> string {
+export fn hex_encode_upper(bytes: [unsigned 8-bit integer]) -> string {
     let mut result = "";
     for b in bytes {
-        let high = ((b >> 4) & 0xF) as Int;
-        let low = (b & 0xF) as Int;
+        let high = ((b >> 4) & 0xF) as integer;
+        let low = (b & 0xF) as integer;
         result = result ++ HEX_CHARS_UPPER[high];
         result = result ++ HEX_CHARS_UPPER[low];
     }
@@ -44,21 +44,21 @@ export fn hex_encode_upper(bytes: [u8]) -> string {
 }
 
 /// 解析十六进制字符为数值
-private fn hex_char_value(c: character) -> Option<u8> {
+private fn hex_char_value(c: character) -> Option<unsigned 8-bit integer> {
     when c >= '0' && c <= '9' {
-        Some((c as u8) - ('0' as u8))
+        Some((c as unsigned 8-bit integer) - ('0' as unsigned 8-bit integer))
     } else when c >= 'a' && c <= 'f' {
-        Some(10 + ((c as u8) - ('a' as u8)))
+        Some(10 + ((c as unsigned 8-bit integer) - ('a' as unsigned 8-bit integer)))
     } else when c >= 'A' && c <= 'F' {
-        Some(10 + ((c as u8) - ('A' as u8)))
+        Some(10 + ((c as unsigned 8-bit integer) - ('A' as unsigned 8-bit integer)))
     } else {
         None
     }
 }
 
 /// 十六进制字符串解码为字节数组
-export fn hex_decode(hex: string) -> Result<[u8], string> {
-    let mut bytes: [u8] = [];
+export fn hex_decode(hex: string) -> Result<[unsigned 8-bit integer], string> {
+    let mut bytes: [unsigned 8-bit integer] = [];
     let mut i = 0;
     let len = hex.len();
     // 处理奇数长度
@@ -107,13 +107,13 @@ const BASE64_URL_CHARS: [character] = [
 ];
 
 /// 查找 Base64 字符值
-private fn base64_char_value(c: character) -> Option<u8> {
+private fn base64_char_value(c: character) -> Option<unsigned 8-bit integer> {
     when c >= 'A' && c <= 'Z' {
-        Some((c as u8) - ('A' as u8))
+        Some((c as unsigned 8-bit integer) - ('A' as unsigned 8-bit integer))
     } else when c >= 'a' && c <= 'z' {
-        Some(26 + ((c as u8) - ('a' as u8)))
+        Some(26 + ((c as unsigned 8-bit integer) - ('a' as unsigned 8-bit integer)))
     } else when c >= '0' && c <= '9' {
-        Some(52 + ((c as u8) - ('0' as u8)))
+        Some(52 + ((c as unsigned 8-bit integer) - ('0' as unsigned 8-bit integer)))
     } else when c == '+' || c == '-' {
         Some(62)
     } else when c == '/' || c == '_' {
@@ -127,33 +127,33 @@ private fn base64_char_value(c: character) -> Option<u8> {
 }
 
 /// 字节数组编码为标准 Base64 字符串
-export fn base64_encode(bytes: [u8]) -> string {
+export fn base64_encode(bytes: [unsigned 8-bit integer]) -> string {
     let mut result = "";
     let n = bytes.len();
     let mut i = 0;
     while i < n {
         // 每 3 字节 = 4 字符
-        let mut chunk: u32 = 0;
+        let mut chunk: unsigned 32-bit integer = 0;
         let remaining = n - i;
 
-        chunk = chunk | ((bytes[i] as u32) << 16);
+        chunk = chunk | ((bytes[i] as unsigned 32-bit integer) << 16);
         when remaining > 1 {
-            chunk = chunk | ((bytes[i + 1] as u32) << 8);
+            chunk = chunk | ((bytes[i + 1] as unsigned 32-bit integer) << 8);
         }
         when remaining > 2 {
-            chunk = chunk | (bytes[i + 2] as u32);
+            chunk = chunk | (bytes[i + 2] as unsigned 32-bit integer);
         }
 
-        let c1 = BASE64_CHARS[((chunk >> 18) & 0x3F) as Int];
-        let c2 = BASE64_CHARS[((chunk >> 12) & 0x3F) as Int];
+        let c1 = BASE64_CHARS[((chunk >> 18) & 0x3F) as integer];
+        let c2 = BASE64_CHARS[((chunk >> 12) & 0x3F) as integer];
         result = result ++ c1 ++ c2;
 
         when remaining > 1 {
-            let c3 = BASE64_CHARS[((chunk >> 6) & 0x3F) as Int];
+            let c3 = BASE64_CHARS[((chunk >> 6) & 0x3F) as integer];
             result = result ++ c3;
         }
         when remaining > 2 {
-            let c4 = BASE64_CHARS[((chunk >> 0) & 0x3F) as Int];
+            let c4 = BASE64_CHARS[((chunk >> 0) & 0x3F) as integer];
             result = result ++ c4;
         }
 
@@ -170,32 +170,32 @@ export fn base64_encode(bytes: [u8]) -> string {
 }
 
 /// 字节数组编码为 URL 安全 Base64 字符串（无填充）
-export fn base64url_encode(bytes: [u8]) -> string {
+export fn base64url_encode(bytes: [unsigned 8-bit integer]) -> string {
     let mut result = "";
     let n = bytes.len();
     let mut i = 0;
     while i < n {
-        let mut chunk: u32 = 0;
+        let mut chunk: unsigned 32-bit integer = 0;
         let remaining = n - i;
 
-        chunk = chunk | ((bytes[i] as u32) << 16);
+        chunk = chunk | ((bytes[i] as unsigned 32-bit integer) << 16);
         when remaining > 1 {
-            chunk = chunk | ((bytes[i + 1] as u32) << 8);
+            chunk = chunk | ((bytes[i + 1] as unsigned 32-bit integer) << 8);
         }
         when remaining > 2 {
-            chunk = chunk | (bytes[i + 2] as u32);
+            chunk = chunk | (bytes[i + 2] as unsigned 32-bit integer);
         }
 
-        let c1 = BASE64_URL_CHARS[((chunk >> 18) & 0x3F) as Int];
-        let c2 = BASE64_URL_CHARS[((chunk >> 12) & 0x3F) as Int];
+        let c1 = BASE64_URL_CHARS[((chunk >> 18) & 0x3F) as integer];
+        let c2 = BASE64_URL_CHARS[((chunk >> 12) & 0x3F) as integer];
         result = result ++ c1 ++ c2;
 
         when remaining > 1 {
-            let c3 = BASE64_URL_CHARS[((chunk >> 6) & 0x3F) as Int];
+            let c3 = BASE64_URL_CHARS[((chunk >> 6) & 0x3F) as integer];
             result = result ++ c3;
         }
         when remaining > 2 {
-            let c4 = BASE64_URL_CHARS[((chunk >> 0) & 0x3F) as Int];
+            let c4 = BASE64_URL_CHARS[((chunk >> 0) & 0x3F) as integer];
             result = result ++ c4;
         }
 
@@ -207,15 +207,15 @@ export fn base64url_encode(bytes: [u8]) -> string {
 }
 
 /// Base64 字符串解码为字节数组
-export fn base64_decode(encoded: string) -> Result<[u8], string> {
-    let mut bytes: [u8] = [];
+export fn base64_decode(encoded: string) -> Result<[unsigned 8-bit integer], string> {
+    let mut bytes: [unsigned 8-bit integer] = [];
     let len = encoded.len();
     if len % 4 != 0 {
         // 允许没有 padding，有些实现不添加
         // 我们继续尝试解码
     }
 
-    let mut acc: u32 = 0;
+    let mut acc: unsigned 32-bit integer = 0;
     let mut bits = 0;
 
     let mut i = 0;
@@ -234,11 +234,11 @@ export fn base64_decode(encoded: string) -> Result<[u8], string> {
         match val {
             None => return Err("invalid base64 character: '" ++ c.to_string() ++ "'"),
             Some(v) => {
-                acc = (acc << 6) | (v as u32);
+                acc = (acc << 6) | (v as unsigned 32-bit integer);
                 bits = bits + 6;
                 when bits >= 8 {
                     bits = bits - 8;
-                    let byte = (acc >> bits) as u8;
+                    let byte = (acc >> bits) as unsigned 8-bit integer;
                     bytes.push(byte);
                 }
             },
@@ -250,14 +250,14 @@ export fn base64_decode(encoded: string) -> Result<[u8], string> {
 }
 
 /// URL 安全 Base64 解码（和标准解码相同）
-export fn base64url_decode(encoded: string) -> Result<[u8], string> {
+export fn base64url_decode(encoded: string) -> Result<[unsigned 8-bit integer], string> {
     base64_decode(encoded)
 }
 
 // === UTF-8 编码辅助 ===
 
 /// 验证字节数组是否为合法 UTF-8
-export fn validate_utf8(bytes: [u8]) -> Bool {
+export fn validate_utf8(bytes: [unsigned 8-bit integer]) -> boolean {
     let mut i = 0;
     let n = bytes.len();
     while i < n {

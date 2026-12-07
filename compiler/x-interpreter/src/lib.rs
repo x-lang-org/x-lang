@@ -1215,7 +1215,7 @@ impl Interpreter {
                     if self.classes.contains_key(name) {
                         return self.instantiate_class(name, args);
                     }
-                    // 检查是否是类型构造器调用（如 Pointer(Void), Option(Int) 等）
+                    // 检查是否是类型构造器调用（如 Pointer(Void), Option(integer) 等）
                     if let Some(type_val) = self.try_type_constructor(name, args)? {
                         return Ok(type_val);
                     }
@@ -1333,8 +1333,14 @@ impl Interpreter {
             ExpressionKind::Parenthesized(inner) => self.eval(inner),
             ExpressionKind::Cast(expr, ty) => {
                 let val = self.eval(expr)?;
+                // 引用类型（大写包装）的转换目标按内部值类型处理：
+                // `i as Float` 与 `i as float` 是同一个转换。
+                let ty_inner: &Type = match ty {
+                    Type::Wrapper(inner) => inner.as_ref(),
+                    other => other,
+                };
                 // Type casting: convert between compatible types
-                match ty {
+                match ty_inner {
                     Type::Float => match val {
                         Value::Integer(n) => Ok(Value::Float(n as f64)),
                         Value::Float(f) => Ok(Value::Float(f)),
@@ -5133,7 +5139,7 @@ mod tests {
             external "c" function getline(line: **character, capacity: *CSize, stream: *()) -> CLong
             external "c" variable stdin: *();
 
-            function main() -> Unit {
+            function main() -> unit {
                 let buffer = "";
                 let capacity = 0;
                 let result = getline(&buffer as **character, &capacity as *CSize, stdin);
@@ -5173,7 +5179,7 @@ mod tests {
                 }
             }
 
-            function main() -> Unit {
+            function main() -> unit {
                 println(choose())
             }
         "#;

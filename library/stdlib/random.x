@@ -9,18 +9,18 @@ import std.time;
 
 /// XorShift 随机数生成器
 export record Rng {
-    state: u64,
+    state: unsigned 64-bit integer,
 }
 
 /// 初始化生成器，使用时间作为种子
 export fn new() -> Rng {
     // 使用当前时间作为种子
     let now = time.now_ns();
-    seed(now as u64)
+    seed(now as unsigned 64-bit integer)
 }
 
 /// 使用给定种子初始化生成器
-export fn seed(seed: u64) -> Rng {
+export fn seed(seed: unsigned 64-bit integer) -> Rng {
     // 如果种子为 0，使用一个默认值
     when seed == 0 {
         Rng { state: 1234567890987654321 }
@@ -29,8 +29,8 @@ export fn seed(seed: u64) -> Rng {
     }
 }
 
-/// 生成下一个 u64
-export fn next_u64(self: &mut Rng) -> u64 {
+/// 生成下一个 unsigned 64-bit integer
+export fn next_u64(self: &mut Rng) -> unsigned 64-bit integer {
     let mut x = self.state;
     x ^= x << 13;
     x ^= x >> 7;
@@ -39,9 +39,9 @@ export fn next_u64(self: &mut Rng) -> u64 {
     x
 }
 
-/// 生成下一个 u32
-export fn next_u32(self: &mut Rng) -> u32 {
-    (self.next_u64() >> 32) as u32
+/// 生成下一个 unsigned 32-bit integer
+export fn next_u32(self: &mut Rng) -> unsigned 32-bit integer {
+    (self.next_u64() >> 32) as unsigned 32-bit integer
 }
 
 /// 生成下一个 0..1 范围的浮点数
@@ -52,20 +52,20 @@ export fn next_float(self: &mut Rng) -> Float {
 }
 
 /// 生成下一个布尔值（均匀概率）
-export fn next_bool(self: &mut Rng) -> Bool {
+export fn next_bool(self: &mut Rng) -> boolean {
     (self.next_u32() & 1) == 1
 }
 
-/// 生成 [0..max) 范围的 Int
-export fn next_int(self: &mut Rng, max: Int) -> Int {
+/// 生成 [0..max) 范围的 integer
+export fn next_int(self: &mut Rng, max: integer) -> integer {
     when max <= 0 {
         panic("next_int: max must be positive")
     }
     // 计算需要比特数
-    let bits = (max as u64).bit_length();
-    let mut result: Int;
+    let bits = (max as unsigned 64-bit integer).bit_length();
+    let mut result: integer;
     loop {
-        result = (self.next_u64() >> (64 - bits)) as Int;
+        result = (self.next_u64() >> (64 - bits)) as integer;
         when result < max {
             break;
         }
@@ -73,8 +73,8 @@ export fn next_int(self: &mut Rng, max: Int) -> Int {
     result
 }
 
-/// 生成 [min..max) 范围的 Int
-export fn range_int(self: &mut Rng, min: Int, max: Int) -> Int {
+/// 生成 [min..max) 范围的 integer
+export fn range_int(self: &mut Rng, min: integer, max: integer) -> integer {
     when min >= max {
         panic("range_int: min must be less than max")
     }
@@ -144,7 +144,7 @@ export fn shuffle_list<T>(self: &mut Rng, list: &mut List<T>) -> unit {
 
 /// 带权重的随机选择，权重之和应为 1
 /// 返回选中项的索引
-export fn choose_weighted(self: &mut Rng, weights: [Float]) -> Int {
+export fn choose_weighted(self: &mut Rng, weights: [Float]) -> integer {
     let r = self.next_float();
     let mut cumulative = 0.0;
     for (i, w) in enumerate(weights) {
@@ -186,28 +186,28 @@ export fn init_global() -> unit {
 }
 
 /// 使用种子初始化全局生成器
-export fn init_global_seed(seed: u64) -> unit {
+export fn init_global_seed(seed: unsigned 64-bit integer) -> unit {
     unsafe {
         global_rng = seed(seed);
     }
 }
 
-/// 使用全局生成器生成 u64
-export fn random_u64() -> u64 {
+/// 使用全局生成器生成 unsigned 64-bit integer
+export fn random_u64() -> unsigned 64-bit integer {
     unsafe {
         global_rng.next_u64()
     }
 }
 
-/// 使用全局生成器生成 Int
-export fn random_int(max: Int) -> Int {
+/// 使用全局生成器生成 integer
+export fn random_int(max: integer) -> integer {
     unsafe {
         global_rng.next_int(max)
     }
 }
 
-/// 使用全局生成器生成 [min..max) Int
-public fn random_range_int(min: Int, max: Int) -> Int {
+/// 使用全局生成器生成 [min..max) integer
+public fn random_range_int(min: integer, max: integer) -> integer {
     unsafe {
         global_rng.range_int(min, max)
     }
@@ -228,7 +228,7 @@ export fn random_range_float(min: Float, max: Float) -> Float {
 }
 
 /// 使用全局生成器生成布尔
-export fn random_bool() -> Bool {
+export fn random_bool() -> boolean {
     unsafe {
         global_rng.next_bool()
     }

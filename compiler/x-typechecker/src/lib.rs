@@ -2143,6 +2143,8 @@ fn is_valid_type_with_params(
 
         // 复合类型需要检查内部类型
         Type::Array(inner) => is_valid_type_with_params(inner, env, type_params),
+        // 引用类型（大写包装）：包装对应值类型，内部必须是可装箱的值类型。
+        Type::Wrapper(inner) => is_valid_type_with_params(inner, env, type_params),
         Type::Dictionary(key, value) => {
             is_valid_type_with_params(key, env, type_params)
                 && is_valid_type_with_params(value, env, type_params)
@@ -2174,7 +2176,7 @@ fn is_valid_type_with_params(
                 || env.get_type_alias(name).is_some()
         }
 
-        // 类型构造器应用：List<Int>, Map<String, Int>
+        // 类型构造器应用：List<integer>, Map<String, integer>
         Type::TypeConstructor(name, type_args) => {
             if (name == "List" || name == "list") && type_args.len() == 1 {
                 return is_valid_type_with_params(&type_args[0], env, type_params);
@@ -2463,6 +2465,7 @@ fn is_valid_type(ty: &Type, env: &TypeEnv) -> bool {
 
         // 复合类型需要检查内部类型
         Type::Array(inner) => is_valid_type(inner, env),
+        Type::Wrapper(inner) => is_valid_type(inner, env),
         Type::Dictionary(key, value) => is_valid_type(key, env) && is_valid_type(value, env),
         Type::Tuple(types) => types.iter().all(|t| is_valid_type(t, env)),
         Type::Async(inner) => is_valid_type(inner, env),
@@ -2481,7 +2484,7 @@ fn is_valid_type(ty: &Type, env: &TypeEnv) -> bool {
                 || env.get_type_alias(name).is_some()
         }
 
-        // 类型构造器应用：List<Int>, Map<String, Int>
+        // 类型构造器应用：List<integer>, Map<String, integer>
         Type::TypeConstructor(name, type_args) => {
             if (name == "List" || name == "list") && type_args.len() == 1 {
                 return is_valid_type(&type_args[0], env);
@@ -2624,6 +2627,8 @@ fn check_recursive_type_definition(
         Type::Array(inner) => {
             check_recursive_type_definition(current_type_name, is_class, inner, visited, env)
         }
+        // 包装类型（引用语义）内部递归是允许的：对象在堆上，大小固定。
+        Type::Wrapper(_inner) => false,
         Type::Dictionary(key, value) => {
             check_recursive_type_definition(current_type_name, is_class, key, visited, env)
                 || check_recursive_type_definition(current_type_name, is_class, value, visited, env)
@@ -2697,6 +2702,7 @@ pub fn apply_type_substitution(ty: &Type, subst: &HashMap<String, Type>) -> Type
 
         // 复合类型：递归替换
         Type::Array(inner) => Type::Array(Box::new(apply_type_substitution(inner, subst))),
+        Type::Wrapper(inner) => Type::Wrapper(Box::new(apply_type_substitution(inner, subst))),
         Type::Async(inner) => Type::Async(Box::new(apply_type_substitution(inner, subst))),
         Type::Function(params, ret) => {
             let new_params: Vec<Box<Type>> = params
@@ -3070,6 +3076,7 @@ pub fn occurs_in(var_name: &str, ty: &Type) -> bool {
         Type::Var(name) | Type::TypeParam(name) => name == var_name,
 
         Type::Array(inner) => occurs_in(var_name, inner),
+        Type::Wrapper(inner) => occurs_in(var_name, inner),
         Type::Async(inner) => occurs_in(var_name, inner),
         Type::Function(params, ret) => {
             params.iter().any(|p| occurs_in(var_name, p)) || occurs_in(var_name, ret)
@@ -3171,6 +3178,7 @@ fn collect_free_vars(ty: &Type, vars: &mut Vec<String>) {
         Type::Var(name) => vars.push(name.clone()),
 
         Type::Array(inner) => collect_free_vars(inner, vars),
+        Type::Wrapper(inner) => collect_free_vars(inner, vars),
         Type::Async(inner) => collect_free_vars(inner, vars),
         Type::Function(params, ret) => {
             for p in params {
@@ -5039,19 +5047,11 @@ fn is_builtin_type_name(name: &str) -> bool {
         "CChar" | "c_char" |
         "CSize" | "c_size_t" | "c_size" |
         "CString" | "c_string" |
-        // 标准类型别名
-        "Int" | "int" | "Int64" | "i64" | "Int32" | "i32" |
-        "Int16" | "i16" | "Int8" | "i8" |
-        "Int128" | "i128" |
-        "UnsignedInt" | "uint" | "Uint64" | "u64" | "Uint32" | "u32" |
-        "Uint16" | "u16" | "Uint8" | "u8" | "Byte" | "byte" |
-        "Uint128" | "u128" |
-        "Float" | "float" | "Float64" | "f64" | "Float32" | "f32" |
-        "Float16" | "f16" | "Float128" | "f128" |
-        "Bool" | "bool" | "Boolean" |
-        "String" | "string" |
-        "Char" | "char" | "Character" |
-        "Unit" |
+        // 值类型（小写英文全称）与引用类型（大写英文全称）。
+        // 缩写别名（int/i32/f64/bool/char/usize/…）已移除：不再接受。
+        "integer" | "float" | "boolean" | "string" | "character" |
+        "Integer" | "Float" | "Boolean" | "String" | "Character" |
+        "unit" |
         "Option" |
         "Result" |
         "Array" |
@@ -5223,7 +5223,7 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                         if matches!(class_name.as_str(), "Int" | "Int64" | "i32" | "i64")
                             && member == "parse"
                         {
-                            // parse(s: String) -> Option<Int>
+                            // parse(s: string) -> Option<integer>
                             return Ok(Type::Function(
                                 vec![Box::new(Type::String)],
                                 Box::new(Type::TypeConstructor(
@@ -5321,6 +5321,19 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                 _ => {
                     // 使用 match 避免双重模式匹配 (TOCTOU 优化)
                     match &obj_type {
+                        // 引用类型（大写包装）：成员访问先按内部值类型解析
+                        // （`Float.sqrt()`、`Integer.abs()` 与对应小写一致），
+                        // 仍无解时按包装类型自身处理。
+                        Type::Wrapper(inner) => {
+                            let inner_member = infer_member_on_type(inner, member, env, span);
+                            if let Some(ty) = inner_member {
+                                return Ok(ty);
+                            }
+                            return Err(TypeError::InvalidMemberAccess {
+                                message: format!("无法访问类型 {:?} 的成员", obj_type),
+                                span,
+                            });
+                        }
                         Type::TypeConstructor(type_name, type_args) if type_name == "Option" => {
                             let inner = type_args[0].clone();
                             match member.as_str() {
@@ -6208,6 +6221,11 @@ fn infer_expression_type_with_hint(
 /// Colliding method names (`length` on string vs array) map to distinct prelude APIs.
 /// Prefer this over inventing types in the compiler.
 fn stdlib_method_free_function(receiver_type: &Type, method_name: &str) -> Option<&'static str> {
+    // 引用类型（大写包装）的方法按内部值类型解析：`Float.sqrt()` 与
+    // `float.sqrt()` 是同一个运行时操作（包装在 lowering 中擦除）。
+    if let Type::Wrapper(inner) = receiver_type {
+        return stdlib_method_free_function(inner, method_name);
+    }
     match receiver_type {
         Type::String => match method_name {
             "length" => Some("string_length"),
@@ -6242,6 +6260,22 @@ fn stdlib_method_free_function(receiver_type: &Type, method_name: &str) -> Optio
         },
         _ => None,
     }
+}
+
+/// Resolve `inner.member` when the receiver is a value type: UFCS/自由函数优先，
+/// 其次内置数值方法。用于引用类型（大写包装）的成员访问按内部类型解析。
+fn infer_member_on_type(inner: &Type, member: &str, env: &TypeEnv, _span: Span) -> Option<Type> {
+    if let Some(Type::Function(params, ret)) = resolve_stdlib_method_type(inner, member, env) {
+        if params.is_empty() {
+            return Some((*ret).clone());
+        }
+    }
+    if let Some(free_name) = stdlib_method_free_function(inner, member) {
+        if let Some(Type::Function(_params, ret)) = env.get_function(free_name) {
+            return Some(*ret.clone());
+        }
+    }
+    None
 }
 
 /// Resolve `recv.method` as a bound free function from the environment (UFCS / prelude).
@@ -6716,6 +6750,11 @@ fn types_equal(ty1: &Type, ty2: &Type) -> bool {
         (Type::Char, Type::Char) => true,
         (Type::Unit, Type::Unit) => true,
         (Type::Never, Type::Never) => true,
+        // 引用类型（大写包装）：包装内部相等，且包装类型之间可由对应
+        // 值类型隐式装箱得到（`Float` 与 `Float`、`float` 与 `Float`）。
+        (Type::Wrapper(a), Type::Wrapper(b)) => types_equal(a, b),
+        (Type::Wrapper(inner), other) => types_equal(inner, other),
+        (other, Type::Wrapper(inner)) => types_equal(other, inner),
         // Dynamic 可以与任何类型匹配（用于动态类型）
         (Type::Dynamic, _) | (_, Type::Dynamic) => true,
 
@@ -6837,6 +6876,10 @@ fn is_type_compatible(source: &Type, target: &Type) -> bool {
         // Never 是所有类型的子类型
         // 注意：(Never, Never) 已在 types_equal 中处理
         (Type::Never, _) => true,
+
+        // 引用类型（大写包装）：与对应值类型之间双向隐式装箱/拆箱。
+        (Type::Wrapper(inner), other) => is_type_compatible(inner, other),
+        (other, Type::Wrapper(inner)) => is_type_compatible(other, inner),
 
         // Int 可以隐式转换为 Float
         (Type::Int, Type::Float) => true,
@@ -6965,8 +7008,8 @@ mod tests {
     #[test]
     fn type_check_ok_variable_and_binary() {
         let src = r#"
-let x: Int = 1;
-let y: Int = x + 2;
+let x: integer = 1;
+let y: integer = x + 2;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -6975,7 +7018,7 @@ let y: Int = x + 2;
     #[test]
     fn type_check_undefined_variable() {
         let src = r#"
-let y: Int = x + 1;
+let y: integer = x + 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         let err = type_check(&program).unwrap_err();
@@ -6985,8 +7028,8 @@ let y: Int = x + 1;
     #[test]
     fn type_check_duplicate_declaration_same_scope() {
         let src = r#"
-let x: Int = 1;
-let x: Int = 2;
+let x: integer = 1;
+let x: integer = 2;
 "#;
         let program = parse_program(src).expect("parse ok");
         let err = type_check(&program).unwrap_err();
@@ -6996,12 +7039,12 @@ let x: Int = 2;
     #[test]
     fn type_check_user_function_can_override_seeded_builtin() {
         let src = r#"
-function abs(x: Int) -> Int {
+function abs(x: integer) -> integer {
     if x < 0 { return -x; }
     return x;
 }
 
-function main() -> Unit {
+function main() -> unit {
     // println comes from std.prelude in the CLI; unit tests declare a stub.
 }
 "#;
@@ -7012,11 +7055,11 @@ function main() -> Unit {
     #[test]
     fn type_check_duplicate_user_function_still_fails_after_builtin_override() {
         let src = r#"
-function pow(base: Int, exp: Int) -> Int {
+function pow(base: integer, exp: integer) -> integer {
     return base;
 }
 
-function pow(base: Int, exp: Int) -> Int {
+function pow(base: integer, exp: integer) -> integer {
     return exp;
 }
 "#;
@@ -7028,8 +7071,8 @@ function pow(base: Int, exp: Int) -> Int {
     #[test]
     fn type_check_function_call_parameter_count_mismatch() {
         let src = r#"
-function add(a: Int, b: Int) -> Int { return a + b; }
-let x: Int = add(1);
+function add(a: integer, b: integer) -> integer { return a + b; }
+let x: integer = add(1);
 "#;
         let program = parse_program(src).expect("parse ok");
         let err = type_check(&program).unwrap_err();
@@ -7046,8 +7089,8 @@ let x: Int = add(1);
     #[test]
     fn type_check_function_call_parameter_type_mismatch() {
         let src = r#"
-function id(a: Int) -> Int { return a; }
-let x: Int = id(true);
+function id(a: integer) -> integer { return a; }
+let x: integer = id(true);
 "#;
         let program = parse_program(src).expect("parse ok");
         let err = type_check(&program).unwrap_err();
@@ -7068,7 +7111,7 @@ if 1 { return; }
     fn type_check_array_type_inference() {
         // x-parser 当前对数组字面量的解析尚未完成；此处保留为后续用例
         let src = r#"
-let a: Int = 1;
+let a: integer = 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7088,7 +7131,7 @@ let a;
     #[test]
     fn type_check_match_guard_bool() {
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 match x {
   _ when 1 { return; }
 }
@@ -7115,7 +7158,7 @@ function unwrap_or_empty() -> String {
     #[test]
     fn type_check_try_catch_finally_scopes() {
         let src = r#"
-try { let x: Int = 1; return x; }
+try { let x: integer = 1; return x; }
 catch (Exception e) { return e; }
 finally { return; }
 "#;
@@ -7128,7 +7171,7 @@ finally { return; }
     fn type_check_option_type() {
         // Option 类型测试 - 使用基本类型验证
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7137,7 +7180,7 @@ let x: Int = 1;
     #[test]
     fn type_check_tuple_type() {
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 let y: String = "hello";
 "#;
         let program = parse_program(src).expect("parse ok");
@@ -7156,9 +7199,9 @@ let buffer: *character = null;
     #[test]
     fn type_check_function_as_value() {
         let src = r#"
-function add(a: Int, b: Int) -> Int { return a + b; }
+function add(a: integer, b: integer) -> integer { return a + b; }
 let f = add;
-let result: Int = f(1, 2);
+let result: integer = f(1, 2);
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7167,9 +7210,9 @@ let result: Int = f(1, 2);
     #[test]
     fn type_check_nested_function_calls() {
         let src = r#"
-function double(x: Int) -> Int { return x + x; }
-function quadruple(x: Int) -> Int { return double(double(x)); }
-let result: Int = quadruple(5);
+function double(x: integer) -> integer { return x + x; }
+function quadruple(x: integer) -> integer { return double(double(x)); }
+let result: integer = quadruple(5);
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7179,7 +7222,7 @@ let result: Int = quadruple(5);
     fn type_check_lambda_simple() {
         // Lambda 测试（当前 parser 可能不支持完整语法）
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7189,7 +7232,7 @@ let x: Int = 1;
     fn type_check_record_type() {
         // 记录类型测试（当前可能不支持）
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7257,14 +7300,14 @@ trait Error {
     #[test]
     fn type_check_unsafe_block_can_return_function_typed_global() {
         let src = r#"
-type PanicHandler = function(String) -> Never;
+type PanicHandler = function(string) -> never;
 let panic_handler: PanicHandler = default_panic_handler;
 
-function default_panic_handler(message: String) -> Never {
+function default_panic_handler(message: string) -> never {
     panic(message);
 }
 
-function panic(message: String) -> Never {
+function panic(message: string) -> never {
     let handler = get_handler();
     handler(message);
 }
@@ -7282,9 +7325,9 @@ function get_handler() -> PanicHandler {
     #[test]
     fn type_check_unsafe_block_with_trailing_variable_declaration_is_unit() {
         let src = r#"
-function log_value() -> Unit {
+function log_value() -> unit {
     unsafe {
-        let result: Int = 1;
+        let result: integer = 1;
     }
 }
 "#;
@@ -7296,15 +7339,15 @@ function log_value() -> Unit {
     #[test]
     fn type_check_unsafe_block_with_trailing_assignment_is_unit() {
         let src = r#"
-type Callback = function(Int) -> Int;
+type Callback = function(integer) -> integer;
 
-function identity(x: Int) -> Int {
+function identity(x: integer) -> integer {
     x
 }
 
 let current: Callback = identity;
 
-function set_current(next: Callback) -> Unit {
+function set_current(next: Callback) -> unit {
     unsafe {
         current = next;
     }
@@ -7338,7 +7381,7 @@ frames.push("x");
     fn type_check_pipe_operator() {
         // 管道操作测试（当前可能不支持）
         let src = r#"
-let x: Int = 1;
+let x: integer = 1;
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("type_check ok");
@@ -7527,10 +7570,10 @@ trait Serializable {
 }
 
 class Point implement Serializable {
-    let x: Int
-    let y: Int
+    let x: integer
+    let y: integer
 
-    new(a: Int, b: Int) {
+    new(a: integer, b: integer) {
         this.x = a
         this.y = b
     }
@@ -7947,7 +7990,7 @@ let x = 1 + 2;
     #[test]
     fn type_inference_function_call() {
         let src = r#"
-function add(a: Int, b: Int) -> Int { return a + b; }
+function add(a: integer, b: integer) -> integer { return a + b; }
 let x = add(1, 2);
 "#;
         let program = parse_program(src).expect("parse ok");
@@ -7973,7 +8016,7 @@ let x = 2;
     fn nested_scope_variable_access() {
         let src = r#"
 let x = 1;
-function foo() -> Int {
+function foo() -> integer {
     return x;
 }
 "#;
@@ -7985,7 +8028,7 @@ function foo() -> Int {
     #[test]
     fn function_parameter_scope() {
         let src = r#"
-function add(a: Int, b: Int) -> Int {
+function add(a: integer, b: integer) -> integer {
     return a + b;
 }
 "#;
@@ -8050,11 +8093,11 @@ class Container<T> {
     fn option_type_annotation() {
         // Option<T> 类型注解仍然可用（作为内置语法）
         let src = r#"
-let x: Option<Int> = None;
+let x: Option<integer> = None;
 "#;
         let program = parse_program(src).expect("parse ok");
         let _ = type_check(&program);
-        // 应该能通过，因为 Option<Int> 语法仍然有效
+        // 应该能通过，因为 Option<integer> 语法仍然有效
         // 但 Some(42) 需要用户自己定义或从标准库导入
     }
 
@@ -8062,7 +8105,7 @@ let x: Option<Int> = None;
     fn result_type_annotation() {
         // Result<T, E> 类型注解仍然可用（作为内置语法）
         let src = r#"
-let x: Result<Int, String> = Ok(42);
+let x: Result<integer, string> = Ok(42);
 "#;
         let program = parse_program(src).expect("parse ok");
         let _ = type_check(&program);
@@ -8089,7 +8132,7 @@ let y = match x {
     fn match_expression_type_mismatch() {
         let src = r#"
 let x = 1;
-let y: Int = match x {
+let y: integer = match x {
     1 { "one" }
     _ { "other" }
 };
@@ -8106,10 +8149,10 @@ let y: Int = match x {
     fn class_field_access() {
         let src = r#"
 class Point {
-    let x: Int
-    let y: Int
+    let x: integer
+    let y: integer
 }
-function get_x(p: Point) -> Int {
+function get_x(p: Point) -> integer {
     return p.x;
 }
 "#;
@@ -8122,9 +8165,9 @@ function get_x(p: Point) -> Int {
     fn class_method_call() {
         let src = r#"
 class Counter {
-    let count: Int
+    let count: integer
 
-    function increment() -> Int {
+    function increment() -> integer {
         return this.count + 1;
     }
 }
@@ -8254,7 +8297,7 @@ let add = (a, b) -> a + b;
     #[test]
     fn lambda_as_argument() {
         let src = r#"
-function apply(f: (Int, Int) -> Int, a: Int, b: Int) -> Int {
+function apply(f: (integer, integer) -> integer, a: integer, b: integer) -> integer {
     return f(a, b);
 }
 "#;
@@ -8297,10 +8340,10 @@ async function main() -> String {
     #[test]
     fn error_propagation_operator() {
         let src = r#"
-function parse_int(s: String) -> Int with Throws<ParseError> {
+function parse_int(s: String) -> integer with Throws<ParseError> {
     return 42;
 }
-function main() -> Int with Throws<ParseError> {
+function main() -> integer with Throws<ParseError> {
     return parse_int("42")?;
 }
 "#;
@@ -8378,7 +8421,7 @@ extern function puts(s: CString) -> CInt;
     #[test]
     fn type_alias_definition() {
         let src = r#"
-type UserID = Int;
+type UserID = integer;
 let id: UserID = 42;
 "#;
         let program = parse_program(src).expect("parse ok");
@@ -8389,7 +8432,7 @@ let id: UserID = 42;
     #[test]
     fn type_alias_function_signature() {
         let src = r#"
-type UserID = Int;
+type UserID = integer;
 function add_one(id: UserID) -> UserID { return id + 1; }
 let next: UserID = add_one(41);
 "#;
@@ -8449,7 +8492,7 @@ let x = arr[0];
     #[test]
     fn list_type_constructor_is_accepted_as_array_annotation() {
         let src = r#"
-function sum_array(nums: List<Int>) -> Int {
+function sum_array(nums: List<integer>) -> integer {
     let total = 0;
     for n in nums {
         total = total + n;
@@ -8457,8 +8500,8 @@ function sum_array(nums: List<Int>) -> Int {
     return total;
 }
 
-let nums: List<Int> = [1, 2, 3];
-let total: Int = sum_array(nums);
+let nums: List<integer> = [1, 2, 3];
+let total: integer = sum_array(nums);
 "#;
         let program = parse_program(src).expect("parse ok");
         type_check(&program).expect("List<T> should behave like array annotations");
@@ -8467,7 +8510,7 @@ let total: Int = sum_array(nums);
     #[test]
     fn lowercase_list_type_constructor_is_accepted_as_array_annotation() {
         let src = r#"
-function sum_array(nums: list<Int>) -> Int {
+function sum_array(nums: list<integer>) -> integer {
     let total = 0;
     for n in nums {
         total = total + n;

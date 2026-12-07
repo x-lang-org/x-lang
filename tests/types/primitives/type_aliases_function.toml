@@ -1,17 +1,23 @@
-# 类型别名函数参数测试
+# 类型名全称（函数参数与返回值）
 name = "type_aliases_function"
-description = "测试函数参数中的类型别名使用"
+description = "函数签名使用英文全称类型（integer/boolean 与大写引用类型 Float）；缩写 int/bool 不再合法"
 category = "types/primitives"
-spec = ["spec/docs/02-types.md"]
+spec = ["spec/docs/02-types.md", "SPEC.md#217-类型命名值类型小写与引用类型大写"]
 
 source = """
-function add(a: int, b: int) -> int = a + b
+function add(a: integer, b: integer) -> integer = a + b
 function greet(name: string) -> string = "Hello, " + name
-function is_even(n: i64) -> bool = n % 2 == 0
+function is_even(n: signed 64-bit integer) -> boolean = n % 2 == 0
+
+// 引用类型（大写包装）作为参数与返回值
+function scale(v: Float) -> Float = v * 2.0
+function box(v: integer) -> Integer = v
 
 println(add(10, 20))
 println(greet("Alice"))
 println(is_even(42))
+println(scale(1.25))
+println(box(9))
 """
 
 [expect]
@@ -19,4 +25,4 @@ compile = true
 exit_code = 0
 
 [expect.runtime]
-output = "30\nHello, Alice\ntrue\n"
+output = "30\nHello, Alice\ntrue\n2.5\n9\n"

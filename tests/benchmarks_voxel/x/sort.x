@@ -1,4 +1,4 @@
-// sort Kernel — deterministic introsort over 2^19 u64 keys.
+// sort Kernel — deterministic introsort over 2^19 unsigned 64-bit integer keys.
 //
 // Same algorithm and comparison order as c/sort.c so the checksums agree:
 // insertion sort below 16 elements, median-of-three pivot, heapsort fallback

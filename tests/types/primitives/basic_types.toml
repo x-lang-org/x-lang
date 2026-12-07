@@ -1,6 +1,6 @@
 # 基本类型测试
 name = "basic_types"
-description = "测试基本类型: Int, Float, Bool, String"
+description = "测试基本类型: integer, Float, boolean, String"
 category = "types/primitives"
 spec = ["spec/docs/02-types.md"]
 

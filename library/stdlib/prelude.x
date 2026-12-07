@@ -69,7 +69,7 @@ export function max(a: integer, b: integer) -> integer {
 
 /// Convert an integer to its decimal string representation.
 export function int_to_string(n: integer) -> string {
-    // i64::MIN cannot be negated; handle it explicitly to avoid overflow.
+    // signed 64-bit integer::MIN cannot be negated; handle it explicitly to avoid overflow.
     if n < -9223372036854775807 {
         return "-9223372036854775808"
     }
@@ -267,11 +267,11 @@ export function string_split(s: string, delimiter: string) -> [string] {
     result
 }
 
-export function enumerate<T>(items: [T]) -> [(Int, T)] {
-    let mut result: [(Int, T)] = [];
+export function enumerate<T>(items: [T]) -> [(integer, T)] {
+    let mut result: [(integer, T)] = [];
     let mut index = 0;
     for item in items {
-        result.push((index as Int, item));
+        result.push((index as integer, item));
         index = index + 1;
     }
     result

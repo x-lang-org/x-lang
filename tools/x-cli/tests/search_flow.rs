@@ -37,7 +37,7 @@ fn write_project(dir: &std::path::Path, name: &str, description: &str) {
     .expect("write manifest");
     std::fs::write(
         dir.join("src/main.x"),
-        format!("function main() -> Unit {{ println(\"{name} works\") }}\n"),
+        format!("function main() -> unit {{ println(\"{name} works\") }}\n"),
     )
     .expect("write main");
 }
@@ -53,7 +53,7 @@ fn write_versioned_project(dir: &std::path::Path, name: &str, version: &str, des
     .expect("write manifest");
     std::fs::write(
         dir.join("src/main.x"),
-        format!("function main() -> Unit {{ println(\"{name} {version} works\") }}\n"),
+        format!("function main() -> unit {{ println(\"{name} {version} works\") }}\n"),
     )
     .expect("write main");
 }

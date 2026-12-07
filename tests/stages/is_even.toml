@@ -4,7 +4,7 @@ description = "测试判断偶数"
 category = "stages/functions"
 
 source = """
-function is_even(n: integer) -> bool = n % 2 == 0
+function is_even(n: integer) -> boolean = n % 2 == 0
 
 function main() {
     println(is_even(4))

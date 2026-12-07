@@ -157,15 +157,15 @@ do { x = 1; } while (true);
     fn parse_class_basic() {
         let src = r#"
 class Point {
-    let x: Int
-    let y: Int
+    let x: integer
+    let y: integer
 
-    new(x: Int, y: Int) {
+    new(x: integer, y: integer) {
         this.x = x
         this.y = y
     }
 
-    function getX() -> Int {
+    function getX() -> integer {
         return this.x
     }
 }
@@ -223,8 +223,8 @@ class MyHandler implement Runnable, Serializable {
     fn parse_trait_basic() {
         let src = r#"
 trait Drawable {
-    function draw() -> Unit;
-    function move(x: Int, y: Int) -> Unit;
+    function draw() -> unit;
+    function move(x: integer, y: integer) -> unit;
 }
 "#;
         let program = parse_program(src).expect("parse should succeed");
@@ -242,7 +242,7 @@ trait Drawable {
     fn parse_trait_with_function_bodies() {
         let src = r#"
 trait Logger {
-    function log(msg: String) -> Unit {
+    function log(msg: String) -> unit {
         print(msg);
     }
 }
@@ -261,7 +261,7 @@ trait Logger {
     #[test]
     fn parse_async_function() {
         let src = r#"
-async function fetchData(id: Int) -> Async<String> {
+async function fetchData(id: integer) -> Async<String> {
     return "data";
 }
 "#;
@@ -351,10 +351,10 @@ function main() {
     fn parse_class_with_constructor() {
         let src = r#"
 class Point {
-    let x: Int
-    let y: Int
+    let x: integer
+    let y: integer
 
-    new(x: Int, y: Int) {
+    new(x: integer, y: integer) {
         this.x = x
         this.y = y
     }
@@ -547,7 +547,7 @@ when x > 0 {
         // SPEC.md: yield statement for generators
         let src = r#"
 function count_up(max: integer) -> Generator<integer> {
-    let mutable i = 0
+    let pending i = 0
     while i < max {
         yield i
         i = i + 1
@@ -718,7 +718,7 @@ function read_data() -> String with IO {
     #[test]
     fn parse_function_with_multiple_effects() {
         let src = r#"
-function fetch_user(id: Int) -> User with Async, IO, Throws<NetworkError> {
+function fetch_user(id: integer) -> User with Async, IO, Throws<NetworkError> {
     User { name: "test" }
 }
 "#;
@@ -734,7 +734,7 @@ function fetch_user(id: Int) -> User with Async, IO, Throws<NetworkError> {
     #[test]
     fn parse_function_with_throws_effect() {
         let src = r#"
-function parse_int(s: String) -> Int with Throws<ParseError> {
+function parse_int(s: String) -> integer with Throws<ParseError> {
     42
 }
 "#;
@@ -750,7 +750,7 @@ function parse_int(s: String) -> Int with Throws<ParseError> {
     #[test]
     fn parse_function_with_state_effect() {
         let src = r#"
-function counter() -> Int with State<Int> {
+function counter() -> integer with State<Int> {
     0
 }
 "#;
@@ -930,7 +930,7 @@ static mut panic_handler: PanicHandler = default_panic_handler;
     #[test]
     fn parse_top_level_fn_alias() {
         let src = r#"
-fn helper() -> Unit {}
+fn helper() -> unit {}
 "#;
         let program = parse_program(src).expect("parse should succeed");
         match &program.declarations[0] {
@@ -942,7 +942,7 @@ fn helper() -> Unit {}
     #[test]
     fn parse_export_fn_alias() {
         let src = r#"
-export fn helper() -> Unit {}
+export fn helper() -> unit {}
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert!(matches!(program.declarations[0], Declaration::Function(_)));
@@ -952,7 +952,7 @@ export fn helper() -> Unit {}
     #[test]
     fn parse_private_fn_alias() {
         let src = r#"
-private fn helper() -> Unit {}
+private fn helper() -> unit {}
 "#;
         let program = parse_program(src).expect("parse should succeed");
         match &program.declarations[0] {
@@ -1024,7 +1024,7 @@ let result = when x == 0 {
     #[test]
     fn parse_export_simple() {
         let src = r#"
-export function helper() -> Int { 42 }
+export function helper() -> integer { 42 }
 "#;
         let program = parse_program(src).expect("parse should succeed");
         // export function creates two declarations: Function + Export
@@ -1071,7 +1071,7 @@ let x = Some(42);
     #[test]
     fn parse_option_none() {
         let src = r#"
-let x: Option<Int> = None;
+let x: Option<integer> = None;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1098,7 +1098,7 @@ let x = Err("error message");
     #[test]
     fn parse_error_propagation() {
         let src = r#"
-function fetch() -> Int with Throws<Error> {
+function fetch() -> integer with Throws<Error> {
     let x = parse()? ;
     x
 }
@@ -1214,7 +1214,7 @@ class Container<T> {
     #[test]
     fn parse_tuple_type() {
         let src = r#"
-let pair: (Int, String) = (1, "hello");
+let pair: (integer, string) = (1, "hello");
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1232,7 +1232,7 @@ let tests: [(string, function() -> Bool)] = [];
     #[test]
     fn parse_function_type() {
         let src = r#"
-let f: (Int, Int) -> Int = add;
+let f: (integer, integer) -> integer = add;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1242,7 +1242,7 @@ let f: (Int, Int) -> Int = add;
     #[ignore = "union type annotation not yet implemented"]
     fn parse_union_type() {
         let src = r#"
-let x: Int | String = 42;
+let x: integer | String = 42;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1319,7 +1319,7 @@ let add = (a, b) -> a + b;
     #[test]
     fn parse_lambda_with_type() {
         let src = r#"
-let add: (Int, Int) -> Int = (a: Int, b: Int) -> a + b;
+let add: (integer, integer) -> integer = (a: integer, b: integer) -> a + b;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1491,7 +1491,7 @@ external "c" variable stdin: *();
     fn parse_decorator() {
         let src = r#"
 @deprecated
-function old_api() -> Int { 0 }
+function old_api() -> integer { 0 }
 "#;
         let program = parse_program(src).expect("parse should succeed");
         match &program.declarations[0] {
@@ -1507,7 +1507,7 @@ function old_api() -> Int { 0 }
         let src = r#"
 @inline
 @deprecated("use new_api instead")
-function old_api() -> Int { 0 }
+function old_api() -> integer { 0 }
 "#;
         let program = parse_program(src).expect("parse should succeed");
         match &program.declarations[0] {
@@ -1523,7 +1523,7 @@ function old_api() -> Int { 0 }
     #[test]
     fn parse_nested_generic_type() {
         let src = r#"
-let x: Option<Option<Int>> = Some(Some(42));
+let x: Option<Option<integer>> = Some(Some(42));
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1532,7 +1532,7 @@ let x: Option<Option<Int>> = Some(Some(42));
     #[test]
     fn parse_list_of_option() {
         let src = r#"
-let items: List<Option<Int>> = empty();
+let items: List<Option<integer>> = empty();
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1541,7 +1541,7 @@ let items: List<Option<Int>> = empty();
     #[test]
     fn parse_deeply_nested_generics() {
         let src = r#"
-let x: Result<Option<List<Int>>, String> = Ok(Some(empty()));
+let x: Result<Option<List<integer>>, String> = Ok(Some(empty()));
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1579,7 +1579,7 @@ for each item in [1, 2, 3] {
     #[test]
     fn parse_simple_function_type() {
         let src = r#"
-let f: () -> Int = get_value;
+let f: () -> integer = get_value;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1588,7 +1588,7 @@ let f: () -> Int = get_value;
     #[test]
     fn parse_function_type_single_param() {
         let src = r#"
-let f: (Int) -> Int = double;
+let f: (integer) -> integer = double;
 "#;
         let program = parse_program(src).expect("parse should succeed");
         assert_eq!(program.declarations.len(), 1);
@@ -1799,6 +1799,68 @@ let greeting = "Hello, $name!";
                 }
             }
             _ => panic!("expected variable declaration"),
+        }
+    }
+
+    #[test]
+    fn parse_uppercase_names_are_reference_types() {
+        // DESIGN_GOALS §7: 大写名是引用类型（包装对应值类型），不是泛型/别名。
+        let src = r#"
+let a: Integer = 1;
+let b: Float = 1.5;
+let c: Boolean = true;
+let d: Character = 'x';
+let e: String = "s";
+"#;
+        let program = parse_program(src).expect("parse should succeed");
+        let expected = [
+            Type::Wrapper(Box::new(Type::Int)),
+            Type::Wrapper(Box::new(Type::Float)),
+            Type::Wrapper(Box::new(Type::Bool)),
+            Type::Wrapper(Box::new(Type::Char)),
+            Type::Wrapper(Box::new(Type::String)),
+        ];
+        for (decl, want) in program.declarations.iter().zip(expected.iter()) {
+            match decl {
+                Declaration::Variable(v) => {
+                    let ty = v.type_annot.as_ref().expect("type annotation");
+                    assert_eq!(ty, want, "wrapper type mismatch for {ty:?}");
+                }
+                other => panic!("expected variable declaration, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn parse_rejects_abbreviated_type_names() {
+        // 全称规则：`int`/`i64`/`bool` 等缩写不再被解析为类型，
+        // 而是成为未定义的泛型名（由类型检查器报 UndefinedType）。
+        let src = "let x: int = 1;";
+        let program = parse_program(src).expect("parse should succeed");
+        match &program.declarations[0] {
+            Declaration::Variable(v) => {
+                let ty = v.type_annot.as_ref().expect("type annotation");
+                assert_eq!(
+                    ty,
+                    &Type::Generic("int".to_string()),
+                    "abbreviations must not resolve to builtin types"
+                );
+            }
+            other => panic!("expected variable declaration, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parse_bit_width_float_type() {
+        // SPEC §2.1.2 全称位宽浮点：`64-bit float` 与 `float` 同义（当前后端统一 64 位）。
+        let src = "let z: 64-bit float = 3.14;";
+        let program = parse_program(src).expect("parse should succeed");
+        match &program.declarations[0] {
+            Declaration::Variable(v) => {
+                let ty = v.type_annot.as_ref().expect("type annotation");
+                assert_eq!(ty, &Type::Float);
+            }
+            other => panic!("expected variable declaration, got {other:?}"),
         }
     }
 }

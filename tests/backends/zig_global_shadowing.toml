@@ -6,7 +6,7 @@ category = "backends/zig"
 source = """
 let n = 3
 println(n as integer)
-println(65 as char)
+println(65 as character)
 """
 
 [expect]
