@@ -35,32 +35,54 @@ function run(state: SurfaceState) -> integer {
         let mutable y = 0
         while y < N {
             let base = (x * N + y) * N
-            // Neighbour base addresses, precomputed so the inner loop indexes
-            // them as `neighbour + z`.
-            let bx0 = base - N * N
-            let bx1 = base + N * N
-            let by0 = base - N
-            let by1 = base + N
-            let bz0 = base - 1
-            let bz1 = base + 1
-            let mut z = 0
-            while z < N {
-                // Neighbour counts inlined: one bounds check per axis edge,
-                // plain slot reads elsewhere (the C reference inlines the
-                // same helper).
-                // Branches only on the edge positions; the solid test rides
-                // the final multiply so the neighbour compares stay
-                // branch-free (and vectorizable).
-                let so = s[base + z]
-                let mut faces = 0
-                if x == 0 { faces = faces + 1 } else if s[bx0 + z] == 0 { faces = faces + 1 }
-                if x + 1 == N { faces = faces + 1 } else if s[bx1 + z] == 0 { faces = faces + 1 }
-                if y == 0 { faces = faces + 1 } else if s[by0 + z] == 0 { faces = faces + 1 }
-                if y + 1 == N { faces = faces + 1 } else if s[by1 + z] == 0 { faces = faces + 1 }
-                if z == 0 { faces = faces + 1 } else if s[bz0 + z] == 0 { faces = faces + 1 }
-                if z + 1 == N { faces = faces + 1 } else if s[bz1 + z] == 0 { faces = faces + 1 }
-                slice = slice + so * faces
-                z = z + 1
+            if x == 0 or x + 1 == N or y == 0 or y + 1 == N {
+                // Boundary row: the branchless scalar form handles the
+                // outside-as-empty edges through the checked reads.
+                let bx0 = base - N * N
+                let bx1 = base + N * N
+                let by0 = base - N
+                let by1 = base + N
+                let bz0 = base - 1
+                let bz1 = base + 1
+                let mut z = 0
+                while z < N {
+                    let so = s[base + z]
+                    let mut faces = 0
+                    if x == 0 { faces = faces + 1 } else if s[bx0 + z] == 0 { faces = faces + 1 }
+                    if x + 1 == N { faces = faces + 1 } else if s[bx1 + z] == 0 { faces = faces + 1 }
+                    if y == 0 { faces = faces + 1 } else if s[by0 + z] == 0 { faces = faces + 1 }
+                    if y + 1 == N { faces = faces + 1 } else if s[by1 + z] == 0 { faces = faces + 1 }
+                    if z == 0 { faces = faces + 1 } else if s[bz0 + z] == 0 { faces = faces + 1 }
+                    if z + 1 == N { faces = faces + 1 } else if s[bz1 + z] == 0 { faces = faces + 1 }
+                    slice = slice + so * faces
+                    z = z + 1
+                }
+            } else {
+                // Interior row: every neighbour is inside the grid, so the
+                // z-range loop is a straight line of loads and adds. All
+                // bases are loop-invariant, which lets the range guard drop
+                // the bounds tests and the arithmetic vectorize.
+                let bx0 = base - N * N
+                let bx1 = base + N * N
+                let by0 = base - N
+                let by1 = base + N
+                let bz0 = base - 1
+                let bz1 = base + 1
+                // z == 0 (the -z face counts as outside).
+                let f0 = (1 - s[bx0]) + (1 - s[bx1]) + (1 - s[by0]) + (1 - s[by1]) + 1 + (1 - s[bz1])
+                slice = slice + s[base] * f0
+                let zend = N - 1
+                let mut z = 1
+                while z < zend {
+                    let so = s[base + z]
+                    let faces = (1 - s[bx0 + z]) + (1 - s[bx1 + z]) + (1 - s[by0 + z]) + (1 - s[by1 + z]) + (1 - s[bz0 + z]) + (1 - s[bz1 + z])
+                    slice = slice + so * faces
+                    z = z + 1
+                }
+                // z == N - 1 (the +z face counts as outside).
+                let zl = N - 1
+                let fN = (1 - s[bx0 + zl]) + (1 - s[bx1 + zl]) + (1 - s[by0 + zl]) + (1 - s[by1 + zl]) + (1 - s[bz0 + zl]) + 1
+                slice = slice + s[base + zl] * fN
             }
             y = y + 1
         }
