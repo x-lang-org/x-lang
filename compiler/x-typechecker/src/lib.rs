@@ -5357,6 +5357,23 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                                 _ => {}
                             }
                         }
+                        // 记录类型：字段访问（`p.id`、`err.message` 等）。
+                        Type::Record(record_name, fields) => {
+                            if let Some((_, field_ty)) = fields.iter().find(|(n, _)| n == member) {
+                                return Ok((**field_ty).clone());
+                            }
+                            // 回退到记录声明（含 public 字段的声明）。
+                            if let Some(decl) = env.get_record(record_name) {
+                                if let Some((_, ty)) = decl.fields.iter().find(|(n, _)| n == member)
+                                {
+                                    return Ok(resolve_type_aliases(ty, env));
+                                }
+                            }
+                            return Err(TypeError::UndefinedMember {
+                                name: member.clone(),
+                                span,
+                            });
+                        }
                         _ => {}
                     }
                     Err(TypeError::InvalidMemberAccess {

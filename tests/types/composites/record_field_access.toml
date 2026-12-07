@@ -1,0 +1,46 @@
+# 记录字段访问测试
+name = "record_field_access"
+description = "record 实例的字段读取（解释器 / Zig / Native 一致）；记录值在运行时是堆指针"
+category = "types/composites"
+spec = ["spec/docs/02-types.md"]
+
+source = """
+record Point {
+    x: integer,
+    y: integer,
+}
+
+record Named {
+    id: integer,
+    label: string,
+}
+
+let p = Point { x: 3, y: 4 }
+let n = Named { id: 7, label: "seven" }
+println(p.x)
+println(p.y)
+println(p.x + p.y)
+println(n.id)
+println(n.label)
+
+function make(q: integer) -> Point {
+    Point { x: q, y: q * 2 }
+}
+
+let m = make(5)
+println(m.x)
+println(m.y)
+"""
+
+[expect]
+compile = true
+exit_code = 0
+
+[expect.runtime]
+output = "3\n4\n7\n7\nseven\n5\n10\n"
+
+[expect.backend.zig.execute]
+output = "3\n4\n7\n7\nseven\n5\n10\n"
+
+[expect.backend.native.execute]
+output = "3\n4\n7\n7\nseven\n5\n10\n"

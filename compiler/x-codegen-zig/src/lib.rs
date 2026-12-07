@@ -448,6 +448,15 @@ impl ZigBackend {
                 .collect::<std::collections::HashMap<_, _>>();
             self.field_type_names.insert(c.name.clone(), fields);
         }
+        // Newtypes are emitted as type aliases; keep their names so they are
+        // never mistaken for opaque boxed handles.
+        for nt in &newtypes {
+            self.field_type_names.entry(nt.name.clone()).or_default();
+        }
+        // Enums are real Zig enum types: record their names as well.
+        for e in &enums {
+            self.field_type_names.entry(e.name.clone()).or_default();
+        }
 
         let mut seen_ext: std::collections::HashSet<String> = std::collections::HashSet::new();
         for f in &extern_funcs {
@@ -3072,9 +3081,13 @@ impl ZigBackend {
             x_lir::Type::Named(name) => {
                 // XValue is an opaque boxed handle (i64 on 64-bit). User/ADT structs
                 // (Result, Option, Entry, …) keep their Zig struct names so
-                // `.tag` / field access type-check.
+                // `.tag` / field access type-check. Any type declared as a
+                // struct/class in this module is a real Zig type, regardless
+                // of its name's length (single-letter class names included).
                 if name == "XValue"
-                    || (name.len() == 1 && name.chars().next().is_some_and(|ch| ch.is_uppercase()))
+                    || (!self.field_type_names.contains_key(name)
+                        && name.len() == 1
+                        && name.chars().next().is_some_and(|ch| ch.is_uppercase()))
                 {
                     "i64".to_string()
                 } else {

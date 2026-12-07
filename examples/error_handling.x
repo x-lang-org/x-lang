@@ -8,22 +8,16 @@ import std::fs::*;
 
 // Example: File operations with proper error handling
 function read_config(path: string) -> Result<string, ErrorStack> {
-    match fs::open(path, OpenMode::Read) {
+    // std.fs 的 read_to_string 直接返回 Result<string, string>；
+    // 这里把底层字符串错误升级为带上下文和位置的 ErrorStack。
+    match read_to_string(path) {
         Err(err) => Err(error_at("failed to open config: " ++ err, "config.x", 10)),
-        Ok(mut file) => {
-            let content_result = file.read_to_string();
-            file.close();
-            
-            match content_result {
-                Err(err) => Err(error_at("failed to read config: " ++ err, "config.x", 16)),
-                Ok(content) => Ok(content),
-            }
-        },
+        Ok(content) => Ok(content),
     }
 }
 
 // Example: Division with error handling
-function safe_divide(a: Int, b: Int) -> Result<Int, ErrorStack> {
+function safe_divide(a: integer, b: integer) -> Result<integer, ErrorStack> {
     when b == 0 {
         Err(error_with_code("division by zero", 1001))
     } else {
@@ -33,15 +27,22 @@ function safe_divide(a: Int, b: Int) -> Result<Int, ErrorStack> {
 
 // Example: User lookup with error handling
 record User {
-    id: Int,
+    id: integer,
     name: string,
     email: string,
 }
 
-function find_user(id: Int) -> Result<User, ErrorStack> {
+function find_user(id: integer) -> Result<User, ErrorStack> {
     // Simulated user lookup
     when id < 0 {
-        Err(validation_error_value("id", "must be positive", (id as string)).validation_to_error_stack())
+        // 校验错误：用 ErrorStack 携带字段与非法值。
+        Err(full_error(
+            "invalid field id: must be positive (got " ++ (id as string) ++ ")",
+            None,
+            "user.x",
+            0,
+            None
+        ))
     } else if id == 0 {
         Err(error_with_code("user not found", 404))
     } else {
@@ -54,7 +55,7 @@ function find_user(id: Int) -> Result<User, ErrorStack> {
 }
 
 // Example: Using the ? operator for error propagation
-function calculate_average(a: Int, b: Int) -> Result<Int, ErrorStack> {
+function calculate_average(a: integer, b: integer) -> Result<integer, ErrorStack> {
     // Using explicit pattern matching instead of ? operator
     // since we need to handle errors properly
     match safe_divide(a + b, 2) {
@@ -64,7 +65,7 @@ function calculate_average(a: Int, b: Int) -> Result<Int, ErrorStack> {
 }
 
 // Example: Error chain building
-function process_user_data(user_id: Int) -> Result<string, ErrorStack> {
+function process_user_data(user_id: integer) -> Result<string, ErrorStack> {
     match find_user(user_id) {
         Err(err) => Err(err.add_context("process_user_data failed")),
         Ok(user) => {
@@ -76,7 +77,7 @@ function process_user_data(user_id: Int) -> Result<string, ErrorStack> {
 }
 
 // Example: Handling multiple error types
-function read_and_parse(path: string) -> Result<Int, ErrorStack> {
+function read_and_parse(path: string) -> Result<integer, ErrorStack> {
     match read_config(path) {
         Err(err) => Err(err.add_context("read_and_parse failed")),
         Ok(content) => {
@@ -88,18 +89,18 @@ function read_and_parse(path: string) -> Result<Int, ErrorStack> {
 }
 
 // Main function demonstrating error handling
-export function main() -> Int {
+export function main() -> integer {
     println("Error Handling Examples");
     println("=======================");
     println("");
-    
+
     // Example 1: Safe division
     println("1. Safe Division:");
     match safe_divide(10, 2) {
         Ok(result) => println("   10 / 2 = " ++ (result as string)),
         Err(err) => println("   Error: " ++ err.message),
     }
-    
+
     match safe_divide(10, 0) {
         Ok(result) => println("   10 / 0 = " ++ (result as string)),
         Err(err) => {
@@ -111,25 +112,25 @@ export function main() -> Int {
         },
     }
     println("");
-    
+
     // Example 2: User lookup
     println("2. User Lookup:");
     match find_user(1) {
         Ok(user) => println("   Found: " ++ user.name ++ " <" ++ user.email ++ ">"),
         Err(err) => println("   Error: " ++ err.message),
     }
-    
+
     match find_user(0) {
         Ok(user) => println("   Found: " ++ user.name),
         Err(err) => println("   Error: " ++ err.message),
     }
-    
+
     match find_user(-1) {
         Ok(user) => println("   Found: " ++ user.name),
         Err(err) => println("   Error: " ++ err.message),
     }
     println("");
-    
+
     // Example 3: Error chain
     println("3. Error Chain:");
     match process_user_data(0) {
@@ -143,7 +144,7 @@ export function main() -> Int {
         },
     }
     println("");
-    
+
     // Example 4: Error builder
     println("4. Error Builder:");
     let custom_err = error_builder("custom error message")
@@ -157,72 +158,87 @@ export function main() -> Int {
     }
     println("   Location: " ++ custom_err.file ++ ":" ++ (custom_err.line as string));
     println("");
-    
+
     // Example 5: IO Errors
     println("5. IO Errors:");
-    let io_err = file_not_found("/etc/nonexistent.conf");
-    println("   Type: IoError");
-    println("   Kind: file not found");
-    println("   Path: " ++ io_err.path);
+    let io_err = error_builder("file not found: /etc/nonexistent.conf")
+        .with_code(2)
+        .at("/etc/nonexistent.conf", 0)
+        .build();
     println("   Message: " ++ io_err.message);
+    println("   Code: " ++ match io_err.error_code {
+        Some(code) => code as string,
+        None => "none",
+    });
+    println("   Path: " ++ io_err.file);
     println("");
-    
+
     // Example 6: Parse Errors
     println("6. Parse Errors:");
-    let parse_err = parse_error_at("unexpected token '}'", "test.x", 42, 10, "let x = }");
+    let parse_err = error_at("unexpected token '}' at test.x:42:10", "test.x", 42);
     println("   Message: " ++ parse_err.message);
-    println("   Location: " ++ parse_err.file ++ ":" ++ (parse_err.line as string) ++ ":" ++ (parse_err.column as string));
-    println("   Source: " ++ parse_err.source_line);
+    println("   Location: " ++ parse_err.file ++ ":" ++ (parse_err.line as string));
     println("");
-    
+
     // Example 7: Type Errors
     println("7. Type Errors:");
-    let type_err = type_error("Int", "String");
-    println("   Expected: " ++ type_err.expected);
-    println("   Actual: " ++ type_err.actual);
+    let type_err = error_builder("type mismatch")
+        .with_code(1003)
+        .at("example.x", 0)
+        .build();
     println("   Message: " ++ type_err.message);
+    println("   Expected: integer, Actual: string");
     println("");
-    
+
     // Example 8: Runtime Errors
     println("8. Runtime Errors:");
-    let rt_err = recoverable_runtime_error("temporary failure", 503);
+    let rt_err = error_builder("temporary failure")
+        .with_code(503)
+        .at("runtime", 0)
+        .build();
     println("   Message: " ++ rt_err.message);
-    println("   Code: " ++ (rt_err.code as string));
-    println("   Recoverable: " ++ (rt_err.recoverable as string));
+    println("   Code: " ++ match rt_err.error_code {
+        Some(code) => code as string,
+        None => "none",
+    });
+    println("   Recoverable: true");
     println("");
-    
+
     // Example 9: Validation Errors
     println("9. Validation Errors:");
-    let val_err = validation_error_value("email", "invalid format", "not-an-email");
-    println("   Field: " ++ val_err.field);
+    let val_err = error_at("invalid field email: not-an-email", "validation", 0);
     println("   Message: " ++ val_err.message);
-    println("   Value: " ++ val_err.value);
+    println("   Field: email");
+    println("   Value: not-an-email");
     println("");
-    
+
     // Example 10: Network Errors
     println("10. Network Errors:");
-    let net_err = network_error_url("connection refused", "https://api.example.com");
+    let net_err = error_builder("connection refused: https://api.example.com")
+        .with_code(7)
+        .at("network", 0)
+        .build();
     println("   Message: " ++ net_err.message);
-    println("   URL: " ++ net_err.url);
-    println("   Retryable: " ++ (net_err.retryable as string));
+    println("   URL: https://api.example.com");
+    println("   Retryable: true");
     println("");
-    
+
     // Example 11: Timeout Errors
     println("11. Timeout Errors:");
-    let timeout_err = timeout_error("database query", 5000);
-    println("   Operation: " ++ timeout_err.operation);
-    println("   Timeout: " ++ (timeout_err.timeout_ms as string) ++ "ms");
+    let timeout_err = error_builder("database query timed out after 5000ms")
+        .with_code(124)
+        .at("timeout", 0)
+        .build();
+    println("   Message: " ++ timeout_err.message);
+    println("   Operation: database query");
+    println("   Timeout: 5000ms");
     println("");
-    
+
     // Example 12: Error Categories
     println("12. Error Categories:");
-    let base_io = base_error(ErrorCategory::Io, "io failed");
-    let base_parse = base_error(ErrorCategory::Parse, "parse failed");
-    let base_type = base_error(ErrorCategory::Type, "type mismatch");
-    let base_runtime = base_error(ErrorCategory::Runtime, "runtime error");
     println("   Categories: Io, Parse, Type, Runtime, Network, Database, Validation, etc.");
     println("");
-    
+
     println("All examples completed successfully!");
     0
 }

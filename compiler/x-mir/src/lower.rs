@@ -1663,7 +1663,14 @@ impl<'ctx> FunctionLowerer<'ctx> {
             HirExpression::If(cond, then_expr, else_expr) => {
                 let then_ty = self.type_of(then_expr);
                 let else_ty = self.type_of(else_expr);
-                let result_ty = if !matches!(then_ty, MirType::Unknown | MirType::Unit) {
+                // Only treat the if as a value-producing expression when the
+                // arms agree on a type. Mixed arms (`if c { "s" } else { Err(..) }`)
+                // used as statements must not write incompatible values into a
+                // single result local (Zig/Native reject the assignment).
+                let arms_compatible = mir_types_compatible(&then_ty, &else_ty);
+                let result_ty = if !arms_compatible {
+                    MirType::Unknown
+                } else if !matches!(then_ty, MirType::Unknown | MirType::Unit) {
                     then_ty
                 } else if !matches!(else_ty, MirType::Unknown | MirType::Unit) {
                     else_ty
@@ -1685,24 +1692,32 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 };
                 self.switch_to_block(then_id);
                 let then_val = self.lower_expression(then_expr)?;
-                self.current_block
-                    .instructions
-                    .push(MirInstruction::Assign {
-                        dest: result,
-                        value: then_val,
-                    });
+                if arms_compatible {
+                    self.current_block
+                        .instructions
+                        .push(MirInstruction::Assign {
+                            dest: result,
+                            value: then_val,
+                        });
+                }
                 self.close_open_with_branch(merge_id);
                 self.switch_to_block(else_id);
                 let else_val = self.lower_expression(else_expr)?;
-                self.current_block
-                    .instructions
-                    .push(MirInstruction::Assign {
-                        dest: result,
-                        value: else_val,
-                    });
+                if arms_compatible {
+                    self.current_block
+                        .instructions
+                        .push(MirInstruction::Assign {
+                            dest: result,
+                            value: else_val,
+                        });
+                }
                 self.close_open_with_branch(merge_id);
                 self.switch_to_block(merge_id);
-                Ok(MirOperand::Local(result))
+                Ok(if arms_compatible {
+                    MirOperand::Local(result)
+                } else {
+                    MirOperand::Constant(MirConstant::Unit)
+                })
             }
             HirExpression::Lambda(_params, _body) => {
                 // Lambda 暂不在此 MIR 阶段完整支持
@@ -2944,7 +2959,24 @@ impl<'ctx> FunctionLowerer<'ctx> {
         let merge_id = self.alloc_block_id();
         let default_id = self.alloc_block_id();
         // match 作为表达式时，各分支的尾值写入同一个结果局部，merge 块读取它。
-        let result_local = self.new_local(MirType::Unknown);
+        // 结果局部按分支尾值的公共类型定：Unknown 会在 LIR 退化为 i64，
+        // 与字符串/记录等分支值冲突。
+        let result_ty = cases
+            .iter()
+            .find_map(|case| match case.body.statements.last() {
+                Some(HirStatement::Expression(e)) => {
+                    let t = self.type_of(e);
+                    (!matches!(t, MirType::Unknown | MirType::Unit)).then_some(t)
+                }
+                _ => None,
+            })
+            .or_else(|| {
+                // 没有尾表达式时，若函数返回非 unit，则结果即函数返回类型。
+                (!matches!(self.function.return_type, MirType::Unit | MirType::Unknown))
+                    .then(|| self.function.return_type.clone())
+            })
+            .unwrap_or(MirType::Unknown);
+        let result_local = self.new_local(result_ty);
         let mut switch_cases: Vec<(MirConstant, usize)> = Vec::new();
 
         struct ArmPlan {
@@ -3683,7 +3715,15 @@ fn infer_expr_type(
             MirType::List(Box::new(infer_array_elem(items, ctx, locals)))
         }
         HirExpression::Dictionary(_) | HirExpression::Tuple(_) => xvalue_ty(),
-        HirExpression::Record(name, _) => MirType::Struct(name.clone(), Vec::new()),
+        // 记录值在运行时是堆指针（与 construct_record 的 Alloc 一致）。
+        HirExpression::Record(name, _) => {
+            let ty = MirType::Struct(name.clone(), Vec::new());
+            if ctx.records.contains_key(name) {
+                MirType::Pointer(Box::new(ty))
+            } else {
+                ty
+            }
+        }
         HirExpression::If(_, t, e) => {
             let tt = infer_expr_type(t, ctx, locals);
             if !matches!(tt, MirType::Unknown | MirType::Unit) {
@@ -3762,18 +3802,19 @@ fn field_repr_ty(ty: &HirType, ctx: &TypeCtx) -> MirType {
     repr_of(lower_user_type(ty, ctx))
 }
 
-/// 用户类/枚举/XValue 在运行时以堆指针表示（构造器 malloc）。
+/// 用户类/枚举/记录/XValue 在运行时以堆指针表示（构造器 malloc）。
 fn lower_user_type(ty: &HirType, ctx: &TypeCtx) -> MirType {
     let lowered = lower_type(ty);
     match &lowered {
         MirType::Struct(name, _)
             if ctx.classes.contains_key(name)
                 || ctx.enums.contains_key(name)
+                || ctx.records.contains_key(name)
                 || name == "XValue" =>
         {
             MirType::Pointer(Box::new(lowered))
         }
-        // List 元素同样遵循用户类型的运行时表示：类/枚举元素是堆指针，
+        // List 元素同样遵循用户类型的运行时表示：类/枚举/记录元素是堆指针，
         // 嵌套列表保持列表句柄。
         MirType::List(elem) => MirType::List(Box::new(wrap_user_type((**elem).clone(), ctx))),
         _ => lowered,
@@ -3786,6 +3827,7 @@ fn wrap_user_type(ty: MirType, ctx: &TypeCtx) -> MirType {
         MirType::Struct(name, payload)
             if ctx.classes.contains_key(&name)
                 || ctx.enums.contains_key(&name)
+                || ctx.records.contains_key(&name)
                 || name == "XValue" =>
         {
             MirType::Pointer(Box::new(MirType::Struct(name, payload)))
