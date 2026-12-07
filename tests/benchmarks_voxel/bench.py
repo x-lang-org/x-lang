@@ -78,6 +78,12 @@ SCALES: dict[str, dict] = {
             "zig": [("const N: usize = 128;", "const N: usize = 64;")],
             "rust": [("const FN: usize = 128;", "const FN: usize = 64;")],
         },
+        "surface": {
+            "x": [("const N = 128", "const N = 64")],
+            "c": ["X_N=64"],
+            "zig": [("const N: usize = 128;", "const N: usize = 64;")],
+            "rust": [("const SURF_N: usize = 128;", "const SURF_N: usize = 64;")],
+        },
         "mips": {},
         "world": {},
         "world4": {},

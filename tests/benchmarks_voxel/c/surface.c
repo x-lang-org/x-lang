@@ -7,9 +7,13 @@
  */
 #include "voxel.h"
 
+#ifndef X_N
+#define X_N 128
+#endif
+
 #include <stdlib.h>
 
-enum { N = 128, CELLS = N * N * N };
+enum { N = X_N, CELLS = N * N * N };
 
 typedef struct { uint8_t *solid; } Surface;
 

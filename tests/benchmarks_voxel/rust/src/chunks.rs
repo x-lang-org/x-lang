@@ -473,13 +473,16 @@ fn flood_teardown(state: Box<dyn crate::common::KernelState>) {
 
 // ============================================================== surface
 
+const SURF_N: usize = 128;
+const SURF_CELLS: usize = SURF_N * SURF_N * SURF_N;
+
 struct Surface {
     solid: Vec<u8>,
 }
 
 fn surface_setup() -> Box<dyn crate::common::KernelState> {
-    let mut solid = vec![0u8; FCELLS];
-    for i in 0..FCELLS {
+    let mut solid = vec![0u8; SURF_CELLS];
+    for i in 0..SURF_CELLS {
         solid[i] = ((mix64(i as u64) & 3) != 0) as u8;
     }
     Box::new(Surface { solid })
@@ -487,20 +490,20 @@ fn surface_setup() -> Box<dyn crate::common::KernelState> {
 
 #[inline]
 fn surf_solid(s: &Surface, x: i32, y: i32, z: i32) -> bool {
-    if x < 0 || y < 0 || z < 0 || x >= FN as i32 || y >= FN as i32 || z >= FN as i32 {
+    if x < 0 || y < 0 || z < 0 || x >= SURF_N as i32 || y >= SURF_N as i32 || z >= SURF_N as i32 {
         return false;
     }
-    s.solid[((x as usize) * FN + y as usize) * FN + z as usize] != 0
+    s.solid[((x as usize) * SURF_N + y as usize) * SURF_N + z as usize] != 0
 }
 
 fn surface_run(state: &mut dyn crate::common::KernelState) -> u64 {
     let s = state.as_any_mut().downcast_mut::<Surface>().unwrap();
     let mut h = 0u64;
     let mut total = 0u64;
-    for x in 0..FN as i32 {
+    for x in 0..SURF_N as i32 {
         let mut slice = 0u64;
-        for y in 0..FN as i32 {
-            for z in 0..FN as i32 {
+        for y in 0..SURF_N as i32 {
+            for z in 0..SURF_N as i32 {
                 if !surf_solid(s, x, y, z) {
                     continue;
                 }
