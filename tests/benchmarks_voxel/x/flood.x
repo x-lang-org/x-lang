@@ -49,31 +49,55 @@ function run(f: FloodState) -> integer {
                 let y = (cell / N) % N
                 let x = cell / (N * N)
                 // six neighbours in the same fixed order as the C reference
-                let singleton = CELLS
-                let nb0 = if x > 0 { cell - N * N } else { singleton }
-                let nb1 = if x + 1 < N { cell + N * N } else { singleton }
-                let nb2 = if y > 0 { cell - N } else { singleton }
-                let nb3 = if y + 1 < N { cell + N } else { singleton }
-                let nb4 = if z > 0 { cell - 1 } else { singleton }
-                let nb5 = if z + 1 < N { cell + 1 } else { singleton }
-                let nbs = [] as [integer]
-                nbs.push(nb0)
-                nbs.push(nb1)
-                nbs.push(nb2)
-                nbs.push(nb3)
-                nbs.push(nb4)
-                nbs.push(nb5)
-                let mutable k = 0
-                while k < 6 {
-                    let c = nbs[k]
-                    if c < CELLS {
-                        if solid[c] == 1 and label[c] == 0 {
-                            label[c] = next_label
-                            queue[qtail] = c
-                            qtail = qtail + 1
-                        }
+                // Six neighbours in the same fixed order as the C reference.
+                // Each check is written out so no per-cell array is built.
+                if x > 0 {
+                    let c = cell - N * N
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
                     }
-                    k = k + 1
+                }
+                if x + 1 < N {
+                    let c = cell + N * N
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
+                    }
+                }
+                if y > 0 {
+                    let c = cell - N
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
+                    }
+                }
+                if y + 1 < N {
+                    let c = cell + N
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
+                    }
+                }
+                if z > 0 {
+                    let c = cell - 1
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
+                    }
+                }
+                if z + 1 < N {
+                    let c = cell + 1
+                    if solid[c] == 1 and label[c] == 0 {
+                        label[c] = next_label
+                        queue[qtail] = c
+                        qtail = qtail + 1
+                    }
                 }
             }
             let hi = next_label << 32

@@ -23,42 +23,125 @@ class BoxBoxState {
     }
 }
 
-// Separting-axis test; returns the manifold depth (negative when separated).
+// Separating-axis test; returns the manifold depth (negative when separated).
+// The two bases and the 15 candidate axes are kept in scalars / a fixed
+// array, so a pair test allocates nothing.
 function sat_depth(ra: Quat, pa: Vec3, rb: Quat, pb: Vec3, half: Vec3) -> float {
-    let ba = basis_from_quat(ra)
-    let bb = basis_from_quat(rb)
-    let axes = [] as [Vec3]
-    axes.push(Vec3(ba.xx, ba.xy, ba.xz))
-    axes.push(Vec3(ba.yx, ba.yy, ba.yz))
-    axes.push(Vec3(ba.zx, ba.zy, ba.zz))
-    axes.push(Vec3(bb.xx, bb.xy, bb.xz))
-    axes.push(Vec3(bb.yx, bb.yy, bb.yz))
-    axes.push(Vec3(bb.zx, bb.zy, bb.zz))
+    // basis_from_quat(ra) / basis_from_quat(rb), same association order as C.
+    let rax = ra.x
+    let ray = ra.y
+    let raz = ra.z
+    let raw = ra.w
+    let axx = rax * rax
+    let ayy = ray * ray
+    let azz = raz * raz
+    let axy = rax * ray
+    let axz = rax * raz
+    let ayz = ray * raz
+    let awx = raw * rax
+    let awy = raw * ray
+    let awz = raw * raz
+    let ba_xx = 1.0 - 2.0 * (ayy + azz)
+    let ba_xy = 2.0 * (axy - awz)
+    let ba_xz = 2.0 * (axz + awy)
+    let ba_yx = 2.0 * (axy + awz)
+    let ba_yy = 1.0 - 2.0 * (axx + azz)
+    let ba_yz = 2.0 * (ayz - awx)
+    let ba_zx = 2.0 * (axz - awy)
+    let ba_zy = 2.0 * (ayz + awx)
+    let ba_zz = 1.0 - 2.0 * (axx + ayy)
+
+    let rbx = rb.x
+    let rby = rb.y
+    let rbz = rb.z
+    let rbw = rb.w
+    let bxx = rbx * rbx
+    let byy = rby * rby
+    let bzz = rbz * rbz
+    let bxy = rbx * rby
+    let bxz = rbx * rbz
+    let byz = rby * rbz
+    let bwx = rbw * rbx
+    let bwy = rbw * rby
+    let bwz = rbw * rbz
+    let bb_xx = 1.0 - 2.0 * (byy + bzz)
+    let bb_xy = 2.0 * (bxy - bwz)
+    let bb_xz = 2.0 * (bxz + bwy)
+    let bb_yx = 2.0 * (bxy + bwz)
+    let bb_yy = 1.0 - 2.0 * (bxx + bzz)
+    let bb_yz = 2.0 * (byz - bwx)
+    let bb_zx = 2.0 * (bxz - bwy)
+    let bb_zy = 2.0 * (byz + bwx)
+    let bb_zz = 1.0 - 2.0 * (bxx + byy)
+
+    // 6 face axes followed by the 9 edge crosses, in the C order.
+    let mut axes: [float; 45]
+    axes[0] = ba_xx
+    axes[1] = ba_xy
+    axes[2] = ba_xz
+    axes[3] = ba_yx
+    axes[4] = ba_yy
+    axes[5] = ba_yz
+    axes[6] = ba_zx
+    axes[7] = ba_zy
+    axes[8] = ba_zz
+    axes[9] = bb_xx
+    axes[10] = bb_xy
+    axes[11] = bb_xz
+    axes[12] = bb_yx
+    axes[13] = bb_yy
+    axes[14] = bb_yz
+    axes[15] = bb_zx
+    axes[16] = bb_zy
+    axes[17] = bb_zz
     let mut i = 0
     while i < 3 {
         let mut j = 0
         while j < 3 {
-            axes.push(vec3_cross(axes[i], axes[3 + j]))
+            let ax = axes[i * 3]
+            let ay = axes[i * 3 + 1]
+            let az = axes[i * 3 + 2]
+            let bx = axes[9 + j * 3]
+            let by = axes[9 + j * 3 + 1]
+            let bz = axes[9 + j * 3 + 2]
+            let slot = 18 + (i * 3 + j) * 3
+            axes[slot] = ay * bz - az * by
+            axes[slot + 1] = az * bx - ax * bz
+            axes[slot + 2] = ax * by - ay * bx
             j = j + 1
         }
         i = i + 1
     }
+    let pax = pa.x
+    let pay = pa.y
+    let paz = pa.z
+    let pbx = pb.x
+    let pby = pb.y
+    let pbz = pb.z
+    let hx = half.x
+    let hy = half.y
+    let hz = half.z
     let mut best = 1e30
     let mut a = 0
     while a < 15 {
-        let n0 = axes[a]
-        let len = vec3_len(n0)
+        let nx0 = axes[a * 3]
+        let ny0 = axes[a * 3 + 1]
+        let nz0 = axes[a * 3 + 2]
+        let len = sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0)
         if len >= 1e-9 {
-            let n = vec3_scale(n0, 1.0 / len)
-            let ea_x = half.x * (ba.xx * n.x + ba.xy * n.y + ba.xz * n.z)
-            let ea_y = half.y * (ba.yx * n.x + ba.yy * n.y + ba.yz * n.z)
-            let ea_z = half.z * (ba.zx * n.x + ba.zy * n.y + ba.zz * n.z)
+            let inv = 1.0 / len
+            let nx = nx0 * inv
+            let ny = ny0 * inv
+            let nz = nz0 * inv
+            let ea_x = hx * (ba_xx * nx + ba_xy * ny + ba_xz * nz)
+            let ea_y = hy * (ba_yx * nx + ba_yy * ny + ba_yz * nz)
+            let ea_z = hz * (ba_zx * nx + ba_zy * ny + ba_zz * nz)
             let ea = fabs(ea_x) + fabs(ea_y) + fabs(ea_z)
-            let eb_x = half.x * (bb.xx * n.x + bb.xy * n.y + bb.xz * n.z)
-            let eb_y = half.y * (bb.yx * n.x + bb.yy * n.y + bb.yz * n.z)
-            let eb_z = half.z * (bb.zx * n.x + bb.zy * n.y + bb.zz * n.z)
+            let eb_x = hx * (bb_xx * nx + bb_xy * ny + bb_xz * nz)
+            let eb_y = hy * (bb_yx * nx + bb_yy * ny + bb_yz * nz)
+            let eb_z = hz * (bb_zx * nx + bb_zy * ny + bb_zz * nz)
             let eb = fabs(eb_x) + fabs(eb_y) + fabs(eb_z)
-            let dist0 = n.x * (pb.x - pa.x) + n.y * (pb.y - pa.y) + n.z * (pb.z - pa.z)
+            let dist0 = nx * (pbx - pax) + ny * (pby - pay) + nz * (pbz - paz)
             let dist = fabs(dist0)
             let overlap = ea + eb - dist
             if overlap < 0.0 {

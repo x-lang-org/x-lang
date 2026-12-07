@@ -4,6 +4,9 @@
 // Mirrors c/solve.c: Gauss-Seidel impulse passes over contacts with combined
 // inverse masses, implicit anchor integration, and per-frame velocity sums
 // folded by float bit pattern.
+//
+// State is structure-of-arrays over flat [float]/[integer] lists, so the
+// contact and anchor loops are plain element arithmetic.
 import xlib.hash
 import xlib.bench
 import xlib.vecmath
@@ -14,17 +17,17 @@ const FRAMES = 8
 const SUBSTEPS = 4
 
 class SolveState {
-    public let mutable velocity: [Vec3]
+    public let mutable velocity: [float]
     public let mutable mass: [float]
-    public let mutable normal: [Vec3]
+    public let mutable normal: [float]
     public let mutable pair: [integer]
-    public let mutable anchor: [Vec3]
+    public let mutable anchor: [float]
     public new() {
-        this.velocity = [] as [Vec3]
+        this.velocity = [] as [float]
         this.mass = [] as [float]
-        this.normal = [] as [Vec3]
+        this.normal = [] as [float]
         this.pair = [] as [integer]
-        this.anchor = [] as [Vec3]
+        this.anchor = [] as [float]
     }
 }
 
@@ -36,7 +39,9 @@ function run(state: SolveState) -> integer {
     let anchor = state.anchor
     let mut i = 0
     while i < BODIES {
-        velocity[i] = Vec3(0.0, 0.0, 0.0)
+        velocity[i * 3] = 0.0
+        velocity[i * 3 + 1] = 0.0
+        velocity[i * 3 + 2] = 0.0
         i = i + 1
     }
     let mut h = 0
@@ -48,20 +53,35 @@ function run(state: SolveState) -> integer {
             while c < CONTACTS {
                 let a = pair[c * 2]
                 let b = pair[c * 2 + 1]
-                let n = normal[c]
-                let rel = vec3_sub(velocity[b], velocity[a])
-                let vn = vec3_dot(rel, n)
+                let nx = normal[c * 3]
+                let ny = normal[c * 3 + 1]
+                let nz = normal[c * 3 + 2]
+                let relx = velocity[b * 3] - velocity[a * 3]
+                let rely = velocity[b * 3 + 1] - velocity[a * 3 + 1]
+                let relz = velocity[b * 3 + 2] - velocity[a * 3 + 2]
+                let vn = relx * nx + rely * ny + relz * nz
                 if vn < 0.0 {
                     let j = 0.0 - vn / (1.0 / mass[a] + 1.0 / mass[b])
-                    let imp = vec3_scale(n, j)
-                    velocity[a] = vec3_sub(velocity[a], vec3_scale(imp, 1.0 / mass[a]))
-                    velocity[b] = vec3_add(velocity[b], vec3_scale(imp, 1.0 / mass[b]))
+                    let impx = nx * j
+                    let impy = ny * j
+                    let impz = nz * j
+                    let ma = 1.0 / mass[a]
+                    let mb = 1.0 / mass[b]
+                    velocity[a * 3] = velocity[a * 3] - impx * ma
+                    velocity[a * 3 + 1] = velocity[a * 3 + 1] - impy * ma
+                    velocity[a * 3 + 2] = velocity[a * 3 + 2] - impz * ma
+                    velocity[b * 3] = velocity[b * 3] + impx * mb
+                    velocity[b * 3 + 1] = velocity[b * 3 + 1] + impy * mb
+                    velocity[b * 3 + 2] = velocity[b * 3 + 2] + impz * mb
                 }
                 c = c + 1
             }
             i = 0
             while i < BODIES {
-                anchor[i] = vec3_add(anchor[i], vec3_scale(velocity[i], 0.25 / SUBSTEPS))
+                let step = 0.25 / SUBSTEPS
+                anchor[i * 3] = anchor[i * 3] + velocity[i * 3] * step
+                anchor[i * 3 + 1] = anchor[i * 3 + 1] + velocity[i * 3 + 1] * step
+                anchor[i * 3 + 2] = anchor[i * 3 + 2] + velocity[i * 3 + 2] * step
                 i = i + 1
             }
             sub = sub + 1
@@ -69,13 +89,16 @@ function run(state: SolveState) -> integer {
         let mut vsum = 0.0
         i = 0
         while i < BODIES {
-            vsum = vsum + vec3_dot(velocity[i], velocity[i])
+            let vx = velocity[i * 3]
+            let vy = velocity[i * 3 + 1]
+            let vz = velocity[i * 3 + 2]
+            vsum = vsum + (vx * vx + vy * vy + vz * vz)
             i = i + 1
         }
         h = hash_add(h, float_bits64(vsum))
-        let v = velocity[frame % BODIES]
-        h = hash_add(h, float_bits64(v.x))
-        h = hash_add(h, float_bits64(anchor[frame % BODIES].y))
+        let sampled = frame % BODIES
+        h = hash_add(h, float_bits64(velocity[sampled * 3]))
+        h = hash_add(h, float_bits64(anchor[sampled * 3 + 1]))
         frame = frame + 1
     }
     h
@@ -86,11 +109,13 @@ function main() -> integer {
     let mut i = 0
     while i < BODIES {
         let hv = mix64(i ^ 0x501e)
-        state.velocity.push(Vec3(0.0, 0.0, 0.0))
+        state.velocity.push(0.0)
+        state.velocity.push(0.0)
+        state.velocity.push(0.0)
         state.mass.push(1.0 + (hv & 15) as float * 0.125)
-        state.anchor.push(Vec3((hv & 63) as float * 0.5,
-                               ((hv >> 6) & 63) as float * 0.5,
-                               ((hv >> 12) & 63) as float * 0.5))
+        state.anchor.push((hv & 63) as float * 0.5)
+        state.anchor.push(((hv >> 6) & 63) as float * 0.5)
+        state.anchor.push(((hv >> 12) & 63) as float * 0.5)
         i = i + 1
     }
     let mut c = 0
@@ -98,9 +123,22 @@ function main() -> integer {
         let hv = mix64(c ^ 0xc07)
         state.pair.push(hv & (BODIES - 1))
         state.pair.push((hv >> 12) & (BODIES - 1))
-        state.normal.push(vec3_norm(Vec3(((hv >> 24) & 255) as float - 128.0,
-                                         ((hv >> 32) & 255) as float - 128.0,
-                                         ((hv >> 40) & 255) as float - 128.0)))
+        // vec3_norm of (((hv >> 24) & 255) - 128, ((hv >> 32) & 255) - 128,
+        //               ((hv >> 40) & 255) - 128)
+        let nx = ((hv >> 24) & 255) as float - 128.0
+        let ny = ((hv >> 32) & 255) as float - 128.0
+        let nz = ((hv >> 40) & 255) as float - 128.0
+        let l = sqrt(nx * nx + ny * ny + nz * nz)
+        if l < 1e-9 {
+            state.normal.push(0.0)
+            state.normal.push(0.0)
+            state.normal.push(0.0)
+        } else {
+            let inv = 1.0 / l
+            state.normal.push(nx * inv)
+            state.normal.push(ny * inv)
+            state.normal.push(nz * inv)
+        }
         c = c + 1
     }
     let n = reps()

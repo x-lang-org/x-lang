@@ -33,15 +33,19 @@ function run(state: SurfaceState) -> integer {
         let mutable slice = 0
         let mutable y = 0
         while y < N {
-            let mutable z = 0
+            let base = (x * N + y) * N
+            let mut z = 0
             while z < N {
-                if solid_at(s, x, y, z) == 1 {
-                    if solid_at(s, x - 1, y, z) == 0 { slice = slice + 1 }
-                    if solid_at(s, x + 1, y, z) == 0 { slice = slice + 1 }
-                    if solid_at(s, x, y - 1, z) == 0 { slice = slice + 1 }
-                    if solid_at(s, x, y + 1, z) == 0 { slice = slice + 1 }
-                    if solid_at(s, x, y, z - 1) == 0 { slice = slice + 1 }
-                    if solid_at(s, x, y, z + 1) == 0 { slice = slice + 1 }
+                // Neighbour counts inlined: one bounds check per axis edge,
+                // plain slot reads elsewhere (the C reference inlines the
+                // same helper).
+                if s[base + z] == 1 {
+                    if x == 0 { slice = slice + 1 } else if s[base - N * N + z] == 0 { slice = slice + 1 }
+                    if x + 1 == N { slice = slice + 1 } else if s[base + N * N + z] == 0 { slice = slice + 1 }
+                    if y == 0 { slice = slice + 1 } else if s[base - N + z] == 0 { slice = slice + 1 }
+                    if y + 1 == N { slice = slice + 1 } else if s[base + N + z] == 0 { slice = slice + 1 }
+                    if z == 0 { slice = slice + 1 } else if s[base + z - 1] == 0 { slice = slice + 1 }
+                    if z + 1 == N { slice = slice + 1 } else if s[base + z + 1] == 0 { slice = slice + 1 }
                 }
                 z = z + 1
             }

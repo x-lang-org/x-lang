@@ -78,24 +78,21 @@ function sample_track(tr: Track, time: float) -> float {
 // Blend every track of the clip into the player's outputs.
 function evaluate(state: AnimState, p: Player) -> unit {
     let cl = state.clips[p.clip]
-    let out = [] as [float]
-    let mut i = 0
-    while i < TRACKS {
-        out.push(0.0)
-        i = i + 1
-    }
+    // Blend straight into the player's output buffer: skipped tracks are
+    // zeroed, exactly like the freshly allocated buffer before.
+    let out = p.out
     let mut t = 0
     while t < TRACKS {
         let tr = cl.tracks[t]
         let v = sample_track(tr, p.time)
         // Tracks whose target starts with 'x' are skipped.
-        let c0 = tr.target.substring(0, 1)
-        if c0 != "x" {
+        if tr.target[0] != 'x' {
             out[t] = v * 0.5
+        } else {
+            out[t] = 0.0
         }
         t = t + 1
     }
-    p.out = out
 }
 
 function restore(state: AnimState) -> unit {

@@ -184,12 +184,8 @@ function run(state: BvhState) -> integer {
                                  ((hh >> 40) & 255) as float - 128.0))
         let mut best = 1e30
         let mut best_idx = 0 - 1
-        let stack = [] as [integer]
-        let mut count = 0
-        while count < 256 {
-            stack.push(0)
-            count = count + 1
-        }
+        // Fixed traversal stack: value storage, no per-ray allocation.
+        let mut stack: [integer; 256]
         let mut sp = 0
         stack[sp] = root
         sp = sp + 1

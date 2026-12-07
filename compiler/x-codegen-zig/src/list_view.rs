@@ -386,11 +386,22 @@ pub(crate) fn plan_function(
     // Propagate construction kinds through single-assignment aliases: the MIR
     // often binds the handle twice (`t0 = t1 = x_list_new_kind(..)`).
     propagate_aliases(&mut constructions, &aliases, &writes);
+    // Function-wide field aliases: locals the MIR binds once from
+    // `base.field` before indexing them.
+    let mut field_aliases: HashMap<String, String> = HashMap::new();
+    collect_field_aliases(
+        &Statement::Compound(Block {
+            statements: func.body.statements.clone(),
+        }),
+        &writes,
+        &mut field_aliases,
+    );
     let mut plans = Vec::new();
     plan_block(
         &func.body,
         &writes,
         &constructions,
+        &field_aliases,
         facts,
         next_id,
         &mut plans,
@@ -550,12 +561,13 @@ fn plan_block(
     block: &Block,
     writes: &HashMap<String, usize>,
     constructions: &HashMap<String, i64>,
+    field_aliases: &HashMap<String, String>,
     facts: &HashMap<String, CalleeFact>,
     next_id: &mut usize,
     plans: &mut Vec<Option<LoopPlan>>,
 ) {
     for stmt in &block.statements {
-        plan_stmt(stmt, writes, constructions, facts, next_id, plans);
+        plan_stmt(stmt, writes, constructions, field_aliases, facts, next_id, plans);
     }
 }
 
@@ -563,6 +575,7 @@ fn plan_stmt(
     stmt: &Statement,
     writes: &HashMap<String, usize>,
     constructions: &HashMap<String, i64>,
+    field_aliases: &HashMap<String, String>,
     facts: &HashMap<String, CalleeFact>,
     next_id: &mut usize,
     plans: &mut Vec<Option<LoopPlan>>,
@@ -572,44 +585,46 @@ fn plan_stmt(
         // the same DFS order, so a loop is planned before the loops nested in
         // it.
         Statement::While(w) => {
-            plans.push(make_plan(&[&w.body], writes, constructions, facts, next_id));
-            plan_stmt(&w.body, writes, constructions, facts, next_id, plans);
+            plans.push(make_plan(&[&w.body], writes, constructions, field_aliases, facts, next_id));
+            plan_stmt(&w.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
         Statement::DoWhile(d) => {
-            plans.push(make_plan(&[&d.body], writes, constructions, facts, next_id));
-            plan_stmt(&d.body, writes, constructions, facts, next_id, plans);
+            plans.push(make_plan(&[&d.body], writes, constructions, field_aliases, facts, next_id));
+            plan_stmt(&d.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
         Statement::For(f) => {
-            plans.push(make_plan(&[&f.body], writes, constructions, facts, next_id));
-            plan_stmt(&f.body, writes, constructions, facts, next_id, plans);
+            plans.push(make_plan(&[&f.body], writes, constructions, field_aliases, facts, next_id));
+            plan_stmt(&f.body, writes, constructions, field_aliases, facts, next_id, plans);
         }
-        Statement::Compound(b) => plan_block(b, writes, constructions, facts, next_id, plans),
+        Statement::Compound(b) => {
+                plan_block(b, writes, constructions, field_aliases, facts, next_id, plans)
+            }
         Statement::If(i) => {
-            plan_stmt(&i.then_branch, writes, constructions, facts, next_id, plans);
+            plan_stmt(&i.then_branch, writes, constructions, field_aliases, facts, next_id, plans);
             if let Some(e) = &i.else_branch {
-                plan_stmt(e, writes, constructions, facts, next_id, plans);
+                plan_stmt(e, writes, constructions, field_aliases, facts, next_id, plans);
             }
         }
         Statement::Switch(s) => {
             for c in &s.cases {
-                plan_stmt(&c.body, writes, constructions, facts, next_id, plans);
+                plan_stmt(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
             }
             if let Some(d) = &s.default {
-                plan_stmt(d, writes, constructions, facts, next_id, plans);
+                plan_stmt(d, writes, constructions, field_aliases, facts, next_id, plans);
             }
         }
         Statement::Match(m) => {
             for c in &m.cases {
-                plan_block(&c.body, writes, constructions, facts, next_id, plans);
+                plan_block(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
             }
         }
         Statement::Try(t) => {
-            plan_block(&t.body, writes, constructions, facts, next_id, plans);
+            plan_block(&t.body, writes, constructions, field_aliases, facts, next_id, plans);
             for c in &t.catch_clauses {
-                plan_block(&c.body, writes, constructions, facts, next_id, plans);
+                plan_block(&c.body, writes, constructions, field_aliases, facts, next_id, plans);
             }
             if let Some(f) = &t.finally_block {
-                plan_block(f, writes, constructions, facts, next_id, plans);
+                plan_block(f, writes, constructions, field_aliases, facts, next_id, plans);
             }
         }
         _ => {}
@@ -620,6 +635,7 @@ fn make_plan(
     bodies: &[&Statement],
     writes: &HashMap<String, usize>,
     constructions: &HashMap<String, i64>,
+    field_aliases: &HashMap<String, String>,
     facts: &HashMap<String, CalleeFact>,
     next_id: &mut usize,
 ) -> Option<LoopPlan> {
@@ -632,12 +648,17 @@ fn make_plan(
     if candidates.is_empty() {
         return None;
     }
+    // Locals that are single-assignment aliases of a class field
+    // (`t0 = arg0.items`): the MIR materialises the field into a temp before
+    // indexing it, so treat them like the field itself.
     let mut vars = Vec::new();
     for (receiver, kind) in &candidates {
         let proven = if let Some(field_of) = field_receiver_base(receiver) {
             // A class field: sound when the method never reassigns it. The
             // element kind still comes from the typed helper the MIR chose.
             !field_is_reassigned(bodies, field_of.0)
+        } else if let Some(base) = field_aliases.get(receiver) {
+            !field_is_reassigned(bodies, base)
         } else if is_param(receiver) {
             // The kind comes from the typed helper the MIR chose for this
             // parameter; there is no construction to check.
@@ -1309,6 +1330,52 @@ fn candidate_receiver(expr: &Expression) -> Option<String> {
 }
 
 /// For `argN.field`, return `(argN, field)`.
+/// Collect single-assignment locals initialised from `base.field` /
+/// `base->field` (the MIR materialises a class field into a temp before
+/// indexing it).
+fn collect_field_aliases(
+    stmt: &Statement,
+    writes: &HashMap<String, usize>,
+    out: &mut HashMap<String, String>,
+) {
+    fn note(
+        name: &str,
+        rhs: &Expression,
+        writes: &HashMap<String, usize>,
+        out: &mut HashMap<String, String>,
+    ) {
+        if writes.get(name).copied().unwrap_or(0) != 1 {
+            return;
+        }
+        match rhs {
+            Expression::Member(base, _) | Expression::PointerMember(base, _) => {
+                if let Expression::Variable(b) = base.as_ref() {
+                    out.insert(name.to_string(), b.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    match stmt {
+        Statement::Variable(v) => {
+            if let Some(init) = &v.initializer {
+                note(&v.name, init, writes, out);
+            }
+        }
+        Statement::Expression(e) => {
+            if let Expression::Assign(lhs, rhs) = e {
+                if let Expression::Variable(name) = lhs.as_ref() {
+                    note(name, rhs, writes, out);
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in children(stmt) {
+        collect_field_aliases(child, writes, out);
+    }
+}
+
 fn field_receiver_base(recv: &str) -> Option<(&str, &str)> {
     let (base, field) = recv.split_once('.')?;
     if is_param(base) {
