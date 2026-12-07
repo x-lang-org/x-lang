@@ -2283,11 +2283,21 @@ impl ZigBackend {
             let key = plan.key(&v.receiver);
             self.line(&format!("const {key}_d = __x_list_data({handle});"))?;
             self.line(&format!("const {key}_l = x_list_len({handle});"))?;
-            if let Some(guard) = &v.guard {
-                // One loop-invariant range proof replaces the per-element
-                // bounds tests: the loop only indexes `base + iv` with
-                // `0 <= iv <= bound`, so `base + bound < len` covers every
-                // access, and each distinct base is checked once.
+        }
+        // One loop-invariant range proof per loop: every guarded list's
+        // condition is combined into a single boolean so the optimiser
+        // unswitches on one branch instead of per list (guarded helpers fall
+        // back to their checked form when it is false).
+        let guarded: Vec<&crate::list_view::PlannedVar> = plan
+            .vars
+            .iter()
+            .filter(|v| used.contains(&v.receiver) && v.guard.is_some())
+            .collect();
+        if !guarded.is_empty() {
+            let mut conds: Vec<String> = Vec::new();
+            for v in &guarded {
+                let guard = v.guard.as_ref().expect("guarded");
+                let key = plan.key(&v.receiver);
                 let iv = render_receiver(&guard.iv, &zig_var_name);
                 let bound = match &guard.bound {
                     crate::list_view::GuardBound::Literal(n) => format!("@as(i128, {n})"),
@@ -2300,13 +2310,17 @@ impl ZigBackend {
                     let rendered = self.emit_lir_expression(&base.expr)?;
                     let m = base.m;
                     let adjust = guard.upper_adjust;
-                    // Access = m * iv + base with iv <= bound + adjust.
                     cond.push_str(&format!(
                         " and @as(i128, ({rendered})) >= 0 and @as(i128, {m}) * (@as(i128, {bound}) + @as(i128, {adjust})) + @as(i128, ({rendered})) < @as(i128, {key}_l)"
                     ));
                 }
-                self.line(&format!("const {key}_ok = ({cond});"))?;
+                conds.push(format!("({cond})"));
             }
+            self.line(&format!(
+                "const __xl{}_ok = {};",
+                plan.id,
+                conds.join(" and ")
+            ))?;
         }
         // A nested loop installs its own plan; restore the enclosing one
         // afterwards so the outer loop's remaining accesses still rewrite.
@@ -2427,8 +2441,8 @@ impl ZigBackend {
             }
             if planned.guard.is_some() {
                 return Some(format!(
-                    "__x_lv_get_{suffix}d_ok({key}_d, {key}_l, {key}_ok, {})",
-                    args[1]
+                    "__x_lv_get_{suffix}d_ok({key}_d, {key}_l, __xl{}_ok, {})",
+                    plan.id, args[1]
                 ));
             }
             Some(format!(
@@ -2441,8 +2455,8 @@ impl ZigBackend {
             }
             if planned.guard.is_some() {
                 return Some(format!(
-                    "__x_lv_set_{suffix}d_ok({key}_d, {key}_l, {key}_ok, {}, {})",
-                    args[1], args[2]
+                    "__x_lv_set_{suffix}d_ok({key}_d, {key}_l, __xl{}_ok, {}, {})",
+                    plan.id, args[1], args[2]
                 ));
             }
             Some(format!(
