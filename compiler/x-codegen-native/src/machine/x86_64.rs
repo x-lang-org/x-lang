@@ -2901,15 +2901,15 @@ impl MachineCodeGen {
 
         let unchecked = name.ends_with("_unchecked");
         let get_kind = match name {
-            "x_list_get_int" => Some(XK_INT),
-            "x_list_get_double" => Some(XK_FLOAT),
+            "x_list_get_int" | "x_list_get_int_unchecked" => Some(XK_INT),
+            "x_list_get_double" | "x_list_get_double_unchecked" => Some(XK_FLOAT),
             "x_list_get_str" => Some(XK_STR),
             "x_list_get_ptr" => Some(XK_PTR),
             _ => None,
         };
         let set_kind = match name {
-            "x_list_set_int" => Some(XK_INT),
-            "x_list_set_double" => Some(XK_FLOAT),
+            "x_list_set_int" | "x_list_set_int_unchecked" => Some(XK_INT),
+            "x_list_set_double" | "x_list_set_double_unchecked" => Some(XK_FLOAT),
             "x_list_set_str" => Some(XK_STR),
             "x_list_set_ptr" => Some(XK_PTR),
             _ => None,
