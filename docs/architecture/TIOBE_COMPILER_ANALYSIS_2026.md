@@ -3,6 +3,7 @@
 > 本文是 [COMPILER_ARCHITECTURE_2026.md](./COMPILER_ARCHITECTURE_2026.md) 的第 3 章与附录。
 > 数据时点：TIOBE Index for December 2026，抓取于 2026-12-08。
 > 本文只做架构分析，不评价语言优劣；TIOBE 是搜索热度指标，不代表编译器工程质量。
+> 第二轮以 GitHub Star 为信号的实现分析见 [GITHUB_TOP100_LANGUAGE_IMPLEMENTATIONS_2026.md](./GITHUB_TOP100_LANGUAGE_IMPLEMENTATIONS_2026.md)；两轮排名口径不同，不可直接比较。
 
 ---
 
