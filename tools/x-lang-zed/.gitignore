@@ -1,0 +1,8 @@
+# Zed dev-extension build artifacts (cloned grammar repo + compiled wasm)
+grammars/
+
+# tree-sitter CLI build artifacts
+tree-sitter-x/node_modules/
+tree-sitter-x/parser.obj
+tree-sitter-x/parser.lib
+tree-sitter-x/parser.exp

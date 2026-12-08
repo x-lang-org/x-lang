@@ -1,0 +1,11 @@
+id = "x-lang"
+name = "X Language"
+description = "Syntax highlighting for the X programming language."
+version = "0.1.0"
+schema_version = 1
+authors = ["X Language Team"]
+repository = "https://github.com/xiongdi/x-lang"
+
+[grammars.x]
+repository = "file:///C:/Users/ixion/workspace/x-lang/tools/x-lang-zed/tree-sitter-x"
+rev = "1c91758e671b58a0e5b47c1cdd6c8ee06497568b"

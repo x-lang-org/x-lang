@@ -1,0 +1,14 @@
+(line_comment) @comment
+(block_comment) @comment
+(string) @string
+(char) @string
+(number) @number
+(boolean) @boolean
+(null) @constant.builtin
+(self) @variable.special
+(keyword) @keyword
+(word_operator) @keyword.operator
+(builtin_type) @type.builtin
+(type_identifier) @type
+(operator) @operator
+(punctuation) @punctuation.delimiter
