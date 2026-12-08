@@ -18,14 +18,17 @@
 //! 该变换只依赖 IR 形状，不依赖函数名或输入数据；对任何前端产生的 LIR
 //! 都适用。
 
-use crate::{Block, Declaration, Expression, Initializer, Program, Statement, UnaryOp};
+use crate::{Block, Declaration, Expression, Initializer, Program, Statement, Type, UnaryOp};
 use std::collections::{HashMap, HashSet};
 
 /// 对整个程序执行局部临时量前送。
 pub fn forward_single_use_temporaries(program: &mut Program) {
     for decl in &mut program.declarations {
         if let Declaration::Function(func) = decl {
-            let info = FunctionInfo::collect(&func.body);
+            let mut info = FunctionInfo::collect(&func.body);
+            for p in &func.parameters {
+                info.declared.insert(p.name.clone());
+            }
             forward_block(&mut func.body, &info);
         }
     }
@@ -256,16 +259,39 @@ fn forward_list(stmts: &mut Vec<Statement>, info: &FunctionInfo) {
     while i + 1 < stmts.len() {
         let def = def_of(&stmts[i]);
         if let Some((name, rhs)) = def {
-            if info.eligible(&name)
-                && expr_pure(&rhs)
-                && expr_reads(&rhs, &name) == 0
-                && stmt_replace_in_next(&mut stmts[i + 1], &name, &rhs)
-            {
-                stmts.remove(i);
-                if i > 0 {
-                    i -= 1;
+            if info.eligible(&name) && expr_reads(&rhs, &name) == 0 {
+                // 定义与其唯一读取之间可能隔着若干条互不相关的纯语句
+                // （典型：连续的一批临时量声明）。纯右值越过无副作用语句
+                // 前移不改变可观察结果，所以继续向后寻找唯一的读取点。
+                let movable = expr_pure(&rhs) || local_pure(&rhs, info);
+                let mut j = i + 1;
+                let mut replaced = false;
+                while j < stmts.len() {
+                    if movable {
+                        if stmt_replace_in_next(&mut stmts[j], &name, &rhs, info) {
+                            replaced = true;
+                            break;
+                        }
+                    } else if j == i + 1
+                        && stmt_replace_whole_value(&mut stmts[j], &name, &rhs)
+                    {
+                        // 相邻语句整值使用：右值即使含调用也可以前送——使用
+                        // 位置没有其它操作数，求值顺序与原来的相邻语句一致。
+                        replaced = true;
+                        break;
+                    }
+                    if !movable || !stmt_reorder_safe(&stmts[j], &rhs, info) {
+                        break;
+                    }
+                    j += 1;
                 }
-                continue;
+                if replaced {
+                    stmts.remove(i);
+                    if i > 0 {
+                        i -= 1;
+                    }
+                    continue;
+                }
             }
         }
         i += 1;
@@ -275,9 +301,78 @@ fn forward_list(stmts: &mut Vec<Statement>, info: &FunctionInfo) {
     }
 }
 
+/// 可以被纯右值 `rhs` 安全跨越的语句。
+///
+/// 纯语句自不必说；对中间临时量的纯右值赋值也算安全——写入的是未取地址
+/// 的局部量，且该名字不出现在 `rhs` 的读取集合里（否则跨越会改变观察值）。
+/// 其余（调用语句、控制流、返回等）一律阻断扫描。
+fn stmt_reorder_safe(stmt: &Statement, rhs: &Expression, info: &FunctionInfo) -> bool {
+    match stmt {
+        Statement::Empty => true,
+        Statement::Expression(e) => match e {
+            Expression::Assign(target, value) => match target.as_ref() {
+                Expression::Variable(n) => {
+                    info.declared.contains(n)
+                        && !info.address_taken.contains(n)
+                        && expr_pure(value)
+                        && expr_reads(rhs, n) == 0
+                }
+                _ => false,
+            },
+            Expression::AssignOp(_, target, value) => match target.as_ref() {
+                Expression::Variable(n) => {
+                    info.declared.contains(n)
+                        && !info.address_taken.contains(n)
+                        && expr_pure(value)
+                        && expr_reads(rhs, n) == 0
+                }
+                _ => false,
+            },
+            _ => expr_pure(e),
+        },
+        Statement::Variable(v) => match &v.initializer {
+            Some(e) => expr_pure(e),
+            None => true,
+        },
+        _ => false,
+    }
+}
+
+/// 相邻语句的“整值使用”替换：使用语句完全由该变量构成（`return v`、
+/// `x = v`、`x 初始化 = v`），替换后右值的求值位置没有其它操作数，因此
+/// 右值含调用等副作用时也不会改变可观察顺序。
+fn stmt_replace_whole_value(stmt: &mut Statement, name: &str, rhs: &Expression) -> bool {
+    fn is_var(e: &Expression, name: &str) -> bool {
+        matches!(e, Expression::Variable(n) if n == name)
+    }
+    match stmt {
+        Statement::Return(Some(e)) if is_var(e, name) => {
+            *e = rhs.clone();
+            true
+        }
+        Statement::Expression(Expression::Assign(_, value)) if is_var(value, name) => {
+            **value = rhs.clone();
+            true
+        }
+        Statement::Variable(v) => match &mut v.initializer {
+            Some(e) if is_var(e, name) => {
+                *e = rhs.clone();
+                true
+            }
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
 /// 尝试把 `name` 的唯一读取替换到后继语句中。仅当下一条语句在执行该读取前
 /// 没有可观察副作用（赋值语句的读取侧、return、条件表达式）时允许。
-fn stmt_replace_in_next(stmt: &mut Statement, name: &str, rhs: &Expression) -> bool {
+fn stmt_replace_in_next(
+    stmt: &mut Statement,
+    name: &str,
+    rhs: &Expression,
+    info: &FunctionInfo,
+) -> bool {
     match stmt {
         Statement::Expression(e) => {
             if expr_reads(e, name) != 1 {
@@ -293,10 +388,26 @@ fn stmt_replace_in_next(stmt: &mut Statement, name: &str, rhs: &Expression) -> b
                 }
                 return false;
             }
-            expr_pure(e) && expr_replace_read(e, name, rhs)
+            if expr_pure(e) {
+                return expr_replace_read(e, name, rhs);
+            }
+            // 不纯语句（典型是 `x_list_set_*(...)` 调用语句）：右侧只是
+            // “仅读未取地址局部量的纯表达式”时，可以把它移入该语句的
+            // 实参。实参全部在调用的副作用之前求值；且语句内没有对局部
+            // 量的赋值/自增，所以移动不改变可观察结果。
+            if local_pure(rhs, info) && expr_has_no_assignment(e) {
+                return expr_replace_read(e, name, rhs);
+            }
+            false
         }
         Statement::Return(Some(e)) => {
-            expr_reads(e, name) == 1 && expr_pure(e) && expr_replace_read(e, name, rhs)
+            if expr_reads(e, name) != 1 {
+                return false;
+            }
+            if expr_pure(e) {
+                return expr_replace_read(e, name, rhs);
+            }
+            local_pure(rhs, info) && expr_has_no_assignment(e) && expr_replace_read(e, name, rhs)
         }
         Statement::Variable(v) => match &mut v.initializer {
             Some(e) => expr_reads(e, name) == 1 && expr_pure(e) && expr_replace_read(e, name, rhs),
@@ -310,6 +421,80 @@ fn stmt_replace_in_next(stmt: &mut Statement, name: &str, rhs: &Expression) -> b
         }
         Statement::Empty => false,
         _ => false,
+    }
+}
+
+/// 只读取未取地址局部量/字面量的纯表达式：值不会被调用或指针写入改变，
+/// 因此可以安全移入下一条语句的实参（该语句本身不再赋值局部量）。
+fn local_pure(e: &Expression, info: &FunctionInfo) -> bool {
+    match e {
+        Expression::Literal(_) => true,
+        Expression::Variable(n) => {
+            info.declared.contains(n) && !info.address_taken.contains(n)
+        }
+        Expression::Unary(op, inner) => {
+            !matches!(
+                op,
+                UnaryOp::PreIncrement
+                    | UnaryOp::PreDecrement
+                    | UnaryOp::PostIncrement
+                    | UnaryOp::PostDecrement
+            ) && local_pure(inner, info)
+        }
+        Expression::Binary(_, l, r) => local_pure(l, info) && local_pure(r, info),
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
+            local_pure(inner, info)
+        }
+        Expression::SizeOf(_) | Expression::AlignOf(_) => true,
+        _ => false,
+    }
+}
+
+/// 表达式内没有任何赋值/自增自减（调用本身允许）。
+fn expr_has_no_assignment(e: &Expression) -> bool {
+    match e {
+        Expression::Assign(_, _) | Expression::AssignOp(_, _, _) => false,
+        Expression::Unary(op, inner) => {
+            !matches!(
+                op,
+                UnaryOp::PreIncrement
+                    | UnaryOp::PreDecrement
+                    | UnaryOp::PostIncrement
+                    | UnaryOp::PostDecrement
+            ) && expr_has_no_assignment(inner)
+        }
+        Expression::Literal(_) | Expression::Variable(_) => true,
+        Expression::Binary(_, l, r) => {
+            expr_has_no_assignment(l) && expr_has_no_assignment(r)
+        }
+        Expression::Ternary(c, t, f) => {
+            expr_has_no_assignment(c) && expr_has_no_assignment(t) && expr_has_no_assignment(f)
+        }
+        Expression::Call(f, args) => {
+            expr_has_no_assignment(f) && args.iter().all(expr_has_no_assignment)
+        }
+        Expression::Index(a, i) => expr_has_no_assignment(a) && expr_has_no_assignment(i),
+        Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+            expr_has_no_assignment(o)
+        }
+        Expression::AddressOf(inner) | Expression::Dereference(inner) => {
+            expr_has_no_assignment(inner)
+        }
+        Expression::Cast(_, inner) => expr_has_no_assignment(inner),
+        Expression::SizeOf(_) | Expression::AlignOf(_) => true,
+        Expression::SizeOfExpr(inner) => expr_has_no_assignment(inner),
+        Expression::Comma(items) => items.iter().all(expr_has_no_assignment),
+        Expression::Parenthesized(inner) => expr_has_no_assignment(inner),
+        Expression::InitializerList(inits) | Expression::CompoundLiteral(_, inits) => {
+            inits.iter().all(|init| match init {
+                Initializer::Expression(e) => expr_has_no_assignment(e),
+                Initializer::List(items) => items.iter().all(|i| match i {
+                    Initializer::Expression(e) => expr_has_no_assignment(e),
+                    _ => false,
+                }),
+                _ => false,
+            })
+        }
     }
 }
 
@@ -550,17 +735,267 @@ fn init_pure(init: &Initializer) -> bool {
 }
 
 /// 运行时只读助手：只读取已分配对象/内存并返回标量或内部指针，不修改
-/// 任何可观察状态，因此可安全前送与重排。
+/// 任何可观察状态，因此可安全前送与重排。`_unchecked` 变体省去边界/kind
+/// 检查，但仍只是读内存（非列表句柄返回 0），同样可前送。
 fn is_pure_runtime_read(name: &str) -> bool {
     matches!(
         name,
         "x_list_get_int"
+            | "x_list_get_int_unchecked"
             | "x_list_get_double"
+            | "x_list_get_double_unchecked"
             | "x_list_get_str"
             | "x_list_get_ptr"
             | "x_str_char_at"
             | "strlen"
+            // 数学内建函数只读参数、无全局状态，后端会内联为单条指令。
+            | "sqrt"
+            | "fabs"
     )
+}
+
+/// 直线代码里在再次写入前从未被读取的纯局部标量赋值。典型来源是
+/// `let mut x = 0;` 紧跟一个 `unsafe { x = load(...) }` 块：MIR 把声明
+/// 初始化降成普通赋值，值为零的写在第一次真实写入前是死写。删除它只
+/// 依赖语句顺序与“局部量未取地址”（取地址的局部量不参与），与函数名/
+/// 输入无关。
+///
+/// 只删除**纯**右值：带调用的定义即使结果没人读，调用自身的副作用仍须
+/// 保留。控制流语句（`if`/`while`/`goto`/标签……）之间不做跨块推断，
+/// 保守停止，因此删除不会跨越任何分支。
+pub fn eliminate_dead_local_stores(program: &mut Program) {
+    for decl in &mut program.declarations {
+        if let Declaration::Function(func) = decl {
+            let info = FunctionInfo::collect(&func.body);
+            let mut scalars = HashSet::new();
+            for p in &func.parameters {
+                if is_scalar_type(&p.type_) {
+                    scalars.insert(p.name.clone());
+                }
+            }
+            collect_scalar_locals(&func.body, &mut scalars);
+            clean_block(&mut func.body, &info, &scalars);
+        }
+    }
+}
+
+fn is_scalar_type(ty: &Type) -> bool {
+    match ty {
+        Type::Qualified(_, inner) => is_scalar_type(inner),
+        Type::Bool
+        | Type::Char
+        | Type::Schar
+        | Type::Uchar
+        | Type::Short
+        | Type::Ushort
+        | Type::Int
+        | Type::Uint
+        | Type::CInt
+        | Type::Long
+        | Type::Ulong
+        | Type::LongLong
+        | Type::UlongLong
+        | Type::Float
+        | Type::Double
+        | Type::LongDouble
+        | Type::Size
+        | Type::Ptrdiff
+        | Type::Intptr
+        | Type::Uintptr
+        | Type::Pointer(_)
+        | Type::FunctionPointer(_, _) => true,
+        _ => false,
+    }
+}
+
+fn collect_scalar_locals(block: &Block, out: &mut HashSet<String>) {
+    for stmt in &block.statements {
+        collect_scalar_locals_stmt(stmt, out);
+    }
+}
+
+fn collect_scalar_locals_stmt(stmt: &Statement, out: &mut HashSet<String>) {
+    match stmt {
+        Statement::Variable(v) => {
+            if is_scalar_type(&v.type_) {
+                out.insert(v.name.clone());
+            }
+        }
+        Statement::If(i) => {
+            collect_scalar_locals_stmt(&i.then_branch, out);
+            if let Some(e) = &i.else_branch {
+                collect_scalar_locals_stmt(e, out);
+            }
+        }
+        Statement::While(w) => collect_scalar_locals_stmt(&w.body, out),
+        Statement::DoWhile(w) => collect_scalar_locals_stmt(&w.body, out),
+        Statement::For(f) => {
+            if let Some(init) = &f.initializer {
+                collect_scalar_locals_stmt(init, out);
+            }
+            collect_scalar_locals_stmt(&f.body, out);
+        }
+        Statement::Switch(s) => {
+            for case in &s.cases {
+                collect_scalar_locals_stmt(&case.body, out);
+            }
+            if let Some(default) = &s.default {
+                collect_scalar_locals_stmt(default, out);
+            }
+        }
+        Statement::Match(m) => {
+            for case in &m.cases {
+                collect_scalar_locals(&case.body, out);
+            }
+        }
+        Statement::Try(t) => {
+            collect_scalar_locals(&t.body, out);
+            for catch in &t.catch_clauses {
+                collect_scalar_locals(&catch.body, out);
+            }
+            if let Some(finally) = &t.finally_block {
+                collect_scalar_locals(finally, out);
+            }
+        }
+        Statement::Compound(b) => collect_scalar_locals(b, out),
+        _ => {}
+    }
+}
+
+fn clean_block(block: &mut Block, info: &FunctionInfo, scalars: &HashSet<String>) {
+    clean_list(&mut block.statements, info, scalars);
+}
+
+fn clean_list(stmts: &mut Vec<Statement>, info: &FunctionInfo, scalars: &HashSet<String>) {
+    let mut i = 0usize;
+    while i < stmts.len() {
+        let dead = match def_of(&stmts[i]) {
+            Some((name, rhs)) => {
+                info.declared.contains(&name)
+                    && scalars.contains(&name)
+                    && !info.address_taken.contains(&name)
+                    && expr_pure(&rhs)
+                    && overwritten_before_read(&stmts[i + 1..], &name)
+            }
+            None => false,
+        };
+        if dead {
+            if let Statement::Variable(v) = &mut stmts[i] {
+                // 声明本身要保留（后续写入需要槽位），只丢弃初值。
+                v.initializer = None;
+                i += 1;
+            } else {
+                stmts.remove(i);
+                continue;
+            }
+        } else {
+            i += 1;
+        }
+    }
+    for stmt in stmts.iter_mut() {
+        clean_nested(stmt, info, scalars);
+    }
+}
+
+/// 从 `rest` 开始，`name` 的第一次访问是否为一次不读取旧值的写入。
+fn overwritten_before_read(rest: &[Statement], name: &str) -> bool {
+    for stmt in rest {
+        match stmt {
+            Statement::Empty => {}
+            Statement::Variable(v) if v.name == name => {
+                // 同名声明：初值不读旧值才算覆盖写（LIR 名字通常唯一）。
+                return v.initializer.as_ref().map_or(true, |e| expr_reads(e, name) == 0);
+            }
+            Statement::Variable(v) => {
+                if v.initializer.as_ref().is_some_and(|e| expr_reads(e, name) > 0) {
+                    return false;
+                }
+            }
+            Statement::Expression(Expression::Assign(target, value)) => {
+                if matches!(target.as_ref(), Expression::Variable(n) if n == name) {
+                    return expr_reads(value, name) == 0;
+                }
+                if expr_reads(target, name) > 0 || expr_reads(value, name) > 0 {
+                    return false;
+                }
+            }
+            Statement::Expression(Expression::AssignOp(_, target, value)) => {
+                if expr_reads(target, name) > 0 || expr_reads(value, name) > 0 {
+                    return false;
+                }
+            }
+            Statement::Expression(e) => {
+                if expr_reads(e, name) > 0 {
+                    return false;
+                }
+            }
+            Statement::Return(Some(e)) => {
+                if expr_reads(e, name) > 0 {
+                    return false;
+                }
+            }
+            Statement::Return(None) => {}
+            // 分支/循环/标签/跳转让“下一条直线语句”不再是唯一的后继，
+            // 无法确认旧值一定在读取前被覆盖，保守停止。
+            _ => return false,
+        }
+    }
+    false
+}
+
+fn clean_nested(stmt: &mut Statement, info: &FunctionInfo, scalars: &HashSet<String>) {
+    match stmt {
+        Statement::If(i) => {
+            clean_stmt_body(&mut i.then_branch, info, scalars);
+            if let Some(e) = &mut i.else_branch {
+                clean_stmt_body(e, info, scalars);
+            }
+        }
+        Statement::While(w) => clean_stmt_body(&mut w.body, info, scalars),
+        Statement::DoWhile(w) => clean_stmt_body(&mut w.body, info, scalars),
+        Statement::For(f) => {
+            if let Some(init) = &mut f.initializer {
+                clean_nested(init, info, scalars);
+            }
+            clean_stmt_body(&mut f.body, info, scalars);
+        }
+        Statement::Switch(s) => {
+            for case in &mut s.cases {
+                clean_stmt_body(&mut case.body, info, scalars);
+            }
+            if let Some(default) = &mut s.default {
+                clean_stmt_body(default, info, scalars);
+            }
+        }
+        Statement::Match(m) => {
+            for case in &mut m.cases {
+                clean_block(&mut case.body, info, scalars);
+            }
+        }
+        Statement::Try(t) => {
+            clean_block(&mut t.body, info, scalars);
+            for catch in &mut t.catch_clauses {
+                clean_block(&mut catch.body, info, scalars);
+            }
+            if let Some(finally) = &mut t.finally_block {
+                clean_block(finally, info, scalars);
+            }
+        }
+        Statement::Compound(b) => clean_block(b, info, scalars),
+        _ => {}
+    }
+}
+
+fn clean_stmt_body(
+    stmt: &mut Box<Statement>,
+    info: &FunctionInfo,
+    scalars: &HashSet<String>,
+) {
+    if let Statement::Compound(b) = stmt.as_mut() {
+        clean_block(b, info, scalars);
+    } else {
+        clean_nested(stmt, info, scalars);
+    }
 }
 
 #[cfg(test)]
@@ -660,10 +1095,12 @@ mod tests {
     }
 
     #[test]
-    fn keeps_temporary_used_by_call() {
+    fn keeps_memory_read_used_by_call() {
+        // 读内存的纯表达式不能移入不纯调用语句：调用可能写那块内存，
+        // 移动会改变读到的值（局部量则不可能被调用改写）。
         let body = vec![
             decl("t0"),
-            assign("t0", add(int(1), int(2))),
+            assign("t0", Expression::Dereference(Box::new(var("p")))),
             Statement::Expression(Expression::Call(Box::new(var("g")), vec![var("t0")])),
             Statement::Return(None),
         ];
@@ -731,6 +1168,38 @@ mod tests {
             ),
             "{block:?}"
         );
+    }
+
+    #[test]
+    fn forwards_call_into_adjacent_return() {
+        // 定义与唯一读取相邻：右值含调用也直接前送，求值位置不变。
+        let body = vec![
+            decl("t0"),
+            assign("t0", Expression::Call(Box::new(var("compute")), vec![])),
+            Statement::Return(Some(var("t0"))),
+        ];
+        let block = run(body);
+        assert!(!has_assign_to(&block, "t0"), "{block:?}");
+        assert!(
+            matches!(
+                block.statements.last(),
+                Some(Statement::Return(Some(Expression::Call(_, _))))
+            ),
+            "{block:?}"
+        );
+    }
+
+    #[test]
+    fn keeps_call_behind_intervening_statement() {
+        // 中间隔着读取全局的语句：调用可能改写它，不能把调用挪到后面。
+        let body = vec![
+            decl("t0"),
+            assign("t0", Expression::Call(Box::new(var("compute")), vec![])),
+            assign("x", add(var("g"), int(1))),
+            Statement::Return(Some(var("t0"))),
+        ];
+        let block = run(body);
+        assert!(has_assign_to(&block, "t0"), "{block:?}");
     }
 
     #[test]
@@ -802,5 +1271,193 @@ mod tests {
             )),
             "{block:?}"
         );
+    }
+
+    #[test]
+    fn forwards_unchecked_list_read() {
+        let read = Expression::Call(
+            Box::new(var("x_list_get_double_unchecked")),
+            vec![var("u"), var("j")],
+        );
+        let body = vec![
+            decl("t0"),
+            assign("t0", read.clone()),
+            assign("x", mul(var("t0"), int(2))),
+            Statement::Return(None),
+        ];
+        let block = run(body);
+        assert!(!has_assign_to(&block, "t0"), "{block:?}");
+        let expected = mul(read, int(2));
+        assert!(
+            block.statements.iter().any(|s| matches!(
+                s,
+                Statement::Expression(Expression::Assign(t, v))
+                    if matches!(t.as_ref(), Expression::Variable(n) if n == "x") && **v == expected
+            )),
+            "{block:?}"
+        );
+    }
+
+    #[test]
+    fn forwards_local_expr_into_impure_call() {
+        let sum = add(var("i"), int(1));
+        let body = vec![
+            decl("t0"),
+            decl("i"),
+            decl("u"),
+            decl("v"),
+            assign("t0", sum.clone()),
+            Statement::Expression(Expression::Call(
+                Box::new(var("x_list_set_double_unchecked")),
+                vec![var("u"), var("t0"), var("v")],
+            )),
+            Statement::Return(None),
+        ];
+        let block = run(body);
+        assert!(!has_assign_to(&block, "t0"), "{block:?}");
+        assert!(
+            block.statements.iter().any(|s| matches!(
+                s,
+                Statement::Expression(Expression::Call(_, args))
+                    if args.len() == 3 && args[1] == sum
+            )),
+            "{block:?}"
+        );
+    }
+
+    #[test]
+    fn keeps_call_argument_when_call_statement_assigns() {
+        // 语句内部有赋值时，移动会改变读写顺序，保守保留定义。
+        let body = vec![
+            decl("t0"),
+            decl("i"),
+            decl("u"),
+            assign("t0", add(var("i"), int(1))),
+            Statement::Expression(Expression::Call(
+                Box::new(var("g")),
+                vec![
+                    var("t0"),
+                    Expression::Assign(Box::new(var("i")), Box::new(int(9))),
+                ],
+            )),
+            Statement::Return(None),
+        ];
+        let block = run(body);
+        assert!(has_assign_to(&block, "t0"), "{block:?}");
+    }
+
+    fn run_dse(body: Vec<Statement>) -> Block {
+        let mut program = Program {
+            declarations: vec![Declaration::Function(Function {
+                name: "f".to_string(),
+                type_params: vec![],
+                parameters: vec![],
+                return_type: Type::Int,
+                body: Block { statements: body },
+                is_static: false,
+                is_inline: false,
+            })],
+        };
+        eliminate_dead_local_stores(&mut program);
+        match program.declarations.pop() {
+            Some(Declaration::Function(f)) => f.body,
+            _ => unreachable!(),
+        }
+    }
+
+    #[test]
+    fn drops_zero_init_overwritten_before_read() {
+        let block = run_dse(vec![
+            decl("x"),
+            assign("x", int(0)),
+            assign("x", int(7)),
+            Statement::Return(Some(var("x"))),
+        ]);
+        assert_eq!(block.statements.len(), 3, "{block:?}");
+        assert!(
+            block.statements.iter().any(|s| matches!(
+                s,
+                Statement::Expression(Expression::Assign(t, v))
+                    if matches!(t.as_ref(), Expression::Variable(n) if n == "x") && **v == int(7)
+            )),
+            "{block:?}"
+        );
+    }
+
+    #[test]
+    fn keeps_init_read_before_overwrite() {
+        let block = run_dse(vec![
+            decl("x"),
+            decl("y"),
+            assign("x", int(0)),
+            assign("y", add(var("x"), int(1))),
+            assign("x", int(7)),
+            Statement::Return(Some(var("y"))),
+        ]);
+        assert_eq!(block.statements.len(), 6, "{block:?}");
+    }
+
+    #[test]
+    fn keeps_impure_definition() {
+        let block = run_dse(vec![
+            decl("x"),
+            assign("x", Expression::Call(Box::new(var("g")), vec![])),
+            assign("x", int(7)),
+            Statement::Return(Some(var("x"))),
+        ]);
+        assert_eq!(block.statements.len(), 4, "{block:?}");
+    }
+
+    #[test]
+    fn keeps_store_across_control_flow() {
+        let block = run_dse(vec![
+            decl("x"),
+            assign("x", int(0)),
+            Statement::If(crate::IfStatement {
+                condition: var("c"),
+                then_branch: Box::new(Statement::Break),
+                else_branch: None,
+            }),
+            assign("x", int(7)),
+            Statement::Return(Some(var("x"))),
+        ]);
+        assert_eq!(block.statements.len(), 5, "{block:?}");
+    }
+
+    #[test]
+    fn drops_store_inside_loop_body() {
+        let body = Statement::While(crate::WhileStatement {
+            condition: Expression::Literal(crate::Literal::Bool(true)),
+            body: Box::new(Statement::Compound(Block {
+                statements: vec![
+                    assign("x", int(0)),
+                    assign("x", int(7)),
+                    Statement::Return(Some(var("x"))),
+                ],
+            })),
+        });
+        let block = run_dse(vec![decl("x"), body, Statement::Return(None)]);
+        let Statement::While(w) = &block.statements[1] else {
+            panic!("{block:?}");
+        };
+        let Statement::Compound(b) = w.body.as_ref() else {
+            panic!("{block:?}");
+        };
+        assert_eq!(b.statements.len(), 2, "{block:?}");
+    }
+
+    #[test]
+    fn keeps_init_when_next_statement_calls_with_address() {
+        let block = run_dse(vec![
+            decl("x"),
+            assign("x", int(0)),
+            Statement::Expression(Expression::Call(
+                Box::new(var("g")),
+                vec![Expression::AddressOf(Box::new(var("x")))],
+            )),
+            assign("x", int(7)),
+            Statement::Return(Some(var("x"))),
+        ]);
+        assert_eq!(block.statements.len(), 5, "{block:?}");
     }
 }

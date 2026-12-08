@@ -280,6 +280,116 @@ impl X86_64Encoder {
         self
     }
 
+    /// MOV r64, [base + index*8 + disp32]：REX.W + 8B /r，SIB scale=8，mod=10。
+    ///
+    /// 把 `idx + k` 的下标常量折进寻址位移：编译器生成的下标通常是
+    /// `i*3 + 1` 这样的形式，省去每次访问的 add。
+    pub fn mov_reg_mem_idx8_disp(
+        &mut self,
+        dest: X86Register,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.set_rex(true, dest_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x8B);
+        self.emit_byte(self.modrm(2, dest_num & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOV [base + index*8 + disp32], r64：REX.W + 89 /r，SIB scale=8，mod=10。
+    pub fn mov_mem_idx8_disp_reg(
+        &mut self,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+        src: X86Register,
+    ) -> &mut Self {
+        let (src_num, _) = Self::reg_number(src);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.set_rex(true, src_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x89);
+        self.emit_byte(self.modrm(2, src_num & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOVSD xmm, [base + index*8 + disp32] : F2 0F 10 /r，SIB scale=8，mod=10。
+    ///
+    /// 类型化双精度列表的无检查读取可以直接落进 XMM，避免 rax 中转。
+    pub fn movsd_xmm_mem_idx8_disp(
+        &mut self,
+        xmm: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.emit_byte(0xF2);
+        if xmm >= 8 || index_num >= 8 || base_num >= 8 {
+            self.set_rex(false, xmm >= 8, index_num >= 8, base_num >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x10);
+        self.emit_byte(self.modrm(2, xmm & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOVSD [base + index*8 + disp32], xmm : F2 0F 11 /r，SIB scale=8，mod=10。
+    ///
+    /// 类型化双精度列表的存储可以直接从 XMM（提升寄存器或暂存）写入，
+    /// 省去 `movq r64,xmm` + GPR 存储的位模式搬运。
+    pub fn movsd_mem_idx8_disp_xmm(
+        &mut self,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+        xmm: u8,
+    ) -> &mut Self {
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.emit_byte(0xF2);
+        if xmm >= 8 || index_num >= 8 || base_num >= 8 {
+            self.set_rex(false, xmm >= 8, index_num >= 8, base_num >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x11);
+        self.emit_byte(self.modrm(2, xmm & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOVSD xmm, [rip + disp32] : F2 0F 10 /r，mod=00，r/m=101。
+    ///
+    /// disp 由调用方登记 .rodata 的 PC32 重定位（常量池）。
+    pub fn movsd_xmm_rip(&mut self, xmm: u8, disp: i32) -> &mut Self {
+        self.emit_byte(0xF2);
+        if xmm >= 8 {
+            self.set_rex(false, xmm >= 8, false, false);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x10);
+        self.emit_byte(self.modrm(0, xmm & 0x07, 5));
+        self.emit_dword(disp as u32);
+        self
+    }
+
     /// MOV [base + index*8], r64：REX.W + 89 /r，SIB scale=8。
     pub fn mov_mem_idx8_reg(
         &mut self,
@@ -495,6 +605,48 @@ impl X86_64Encoder {
         self
     }
 
+    /// LEA r64, [base + index] : REX.W 8D /r，SIB scale=1，disp32=0。
+    /// 两个寄存器相加一次完成（定长栈数组的双寄存器下标等）。
+    pub fn lea_reg_base_idx(
+        &mut self,
+        dest: X86Register,
+        base: X86Register,
+        index: X86Register,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.set_rex(true, dest_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x8D);
+        self.emit_byte(self.modrm(2, dest_num & 0x07, 4));
+        self.emit_byte(self.sib(1, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(0);
+        self
+    }
+
+    /// LEA r64, [base + index*2^scale + disp32]：REX.W 8D /r，SIB 显式给出
+    /// 缩放因子。用于 `元素指针 + 下标*8` 一步求出块拷贝起址。
+    pub fn lea_reg_base_idx_scaled(
+        &mut self,
+        dest: X86Register,
+        base: X86Register,
+        index: X86Register,
+        scale: u8,
+        disp: i32,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.set_rex(true, dest_num >= 8, index_num >= 8, base_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x8D);
+        self.emit_byte(self.modrm(2, dest_num & 0x07, 4));
+        self.emit_byte(self.sib(scale, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
     /// 编码条件跳转 (Jcc)
     ///
     /// 操作码: 0F 8x cd
@@ -526,6 +678,25 @@ impl X86_64Encoder {
         self.emit_byte(0x0F);
         self.emit_byte(0x90 | (cond as u8));
         self.emit_byte(self.modrm(3, 0, num & 0x07));
+        self
+    }
+
+    /// 编码 CMOVcc r64, r64
+    ///
+    /// 操作码: REX.W + 0F 4x /r
+    pub fn cmovcc_reg_reg(
+        &mut self,
+        cond: Condition,
+        dest: X86Register,
+        src: X86Register,
+    ) -> &mut Self {
+        let (dest_num, _) = Self::reg_number(dest);
+        let (src_num, _) = Self::reg_number(src);
+        self.set_rex(true, dest_num >= 8, false, src_num >= 8);
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x40 | (cond as u8));
+        self.emit_byte(self.modrm(3, dest_num & 0x07, src_num & 0x07));
         self
     }
 
@@ -886,6 +1057,44 @@ impl X86_64Encoder {
         self.sse_rr(Some(0x66), false, 0x2E, a, b);
         self
     }
+    /// UCOMISD xmm, m64 : 66 0F 2E /r —— 右操作数直接取自帧槽/静态内存，
+    /// 省去装入 GPR 再移回 XMM 的位模式往返。
+    pub fn ucomisd_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.emit_byte(0x66);
+        if xmm >= 8 || b >= 8 {
+            self.set_rex(false, xmm >= 8, false, b >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x2E);
+        self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+    /// UCOMISD xmm, [base + index*8 + disp32] : 66 0F 2E /r，SIB scale=8。
+    pub fn ucomisd_mem_idx8(
+        &mut self,
+        xmm: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (base_num, _) = Self::reg_number(base);
+        let (index_num, _) = Self::reg_number(index);
+        self.emit_byte(0x66);
+        if xmm >= 8 || index_num >= 8 || base_num >= 8 {
+            self.set_rex(false, xmm >= 8, index_num >= 8, base_num >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x2E);
+        self.emit_byte(self.modrm(2, xmm & 0x07, 4));
+        self.emit_byte(self.sib(8, index_num & 0x07, base_num & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
     /// XORPS xmm_a, xmm_b : 0F 57 /r （清零）
     pub fn xorps(&mut self, a: u8, b: u8) -> &mut Self {
         self.sse_rr(None, false, 0x57, a, b);
@@ -952,6 +1161,392 @@ impl X86_64Encoder {
         self.emit_byte(0x0F);
         self.emit_byte(0x11);
         self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOVUPD xmm, [base+disp] : 66 0F 10 /r（未对齐 16 字节载入）
+    pub fn movupd_xmm_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.emit_byte(0x66);
+        if xmm >= 8 || b >= 8 {
+            self.set_rex(false, xmm >= 8, false, b >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x10);
+        self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// MOVUPD [base+disp], xmm : 66 0F 11 /r（未对齐 16 字节存储）
+    pub fn movupd_mem_xmm(&mut self, base: X86Register, disp: i32, xmm: u8) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.emit_byte(0x66);
+        if xmm >= 8 || b >= 8 {
+            self.set_rex(false, xmm >= 8, false, b >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(0x11);
+        self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// 双精度算术的寄存器-内存形式：`op xmm, m64`（操作数顺序与 reg-reg
+    /// 形式一致，源在内存）。用于浮点表达式深度超过暂存寄存器预算的
+    /// 回退路径。
+    fn sse_rm(&mut self, opcode: u8, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.emit_byte(0xF2);
+        if xmm >= 8 || b >= 8 {
+            self.set_rex(false, xmm >= 8, false, b >= 8);
+        }
+        self.emit_prefixes();
+        self.emit_byte(0x0F);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(2, xmm & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// ADDSD xmm, m64 : F2 0F 58 /r
+    pub fn addsd_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.sse_rm(0x58, xmm, base, disp)
+    }
+    /// SUBSD xmm, m64 : F2 0F 5C /r
+    pub fn subsd_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.sse_rm(0x5C, xmm, base, disp)
+    }
+    /// MULSD xmm, m64 : F2 0F 59 /r
+    pub fn mulsd_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.sse_rm(0x59, xmm, base, disp)
+    }
+    /// DIVSD xmm, m64 : F2 0F 5E /r
+    pub fn divsd_mem(&mut self, xmm: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.sse_rm(0x5E, xmm, base, disp)
+    }
+
+    // ---- AVX（VEX）标量双精度编码 ----
+    //
+    // 三段式 VEX 前缀：`v<op>sd dest, src1, src2`。src1 经 vvvv 字段编码
+    // （只能来自寄存器），src2 可以是寄存器或内存操作数，因此同一条指令
+    // 可以完成「拷贝 + 运算」，避免 SSE 两操作数形式为保护源操作数而额外
+    // 发出的 movapd。
+
+    /// 写 VEX3 前缀。`r/x/b` 为 REX 语义位（寄存器编号 ≥8 时为 true），
+    /// `vvvv` 是第一个源寄存器编号（未使用时传 0 → 字段全 1），`pp` 为
+    /// 隐含前缀：0 无、1=66、2=F3、3=F2。`l` 置 1 表示 256 位操作数，
+    /// `map` 为 opcode map：1=0F、2=0F38、3=0F3A。
+    fn vex3_full(
+        &mut self,
+        r: bool,
+        x: bool,
+        b: bool,
+        w: bool,
+        l: bool,
+        map: u8,
+        vvvv: u8,
+        pp: u8,
+    ) {
+        self.emit_byte(0xC4);
+        let r_bit = if r { 0 } else { 1 };
+        let x_bit = if x { 0 } else { 1 };
+        let b_bit = if b { 0 } else { 1 };
+        self.emit_byte((r_bit << 7) | (x_bit << 6) | (b_bit << 5) | (map & 0x1F));
+        let w_bit = if w { 1 } else { 0 };
+        let l_bit = if l { 1 } else { 0 };
+        self.emit_byte((w_bit << 7) | (((!vvvv) & 0x0F) << 3) | (l_bit << 2) | (pp & 0x03));
+    }
+
+    fn vex3(&mut self, r: bool, x: bool, b: bool, w: bool, vvvv: u8, pp: u8) {
+        self.vex3_full(r, x, b, w, false, 1, vvvv, pp)
+    }
+
+    fn vex_sd_rr(&mut self, opcode: u8, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex3(dest >= 8, false, src2 >= 8, false, src1, 3);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(3, dest & 0x07, src2 & 0x07));
+        self
+    }
+
+    fn vex_sd_rm(&mut self, opcode: u8, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.vex3(dest >= 8, false, b >= 8, false, src1, 3);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(2, dest & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// `v<op>sd xmm, xmm, [base + index*8 + disp]`：SIB scale=8 的 VEX 形式。
+    /// 定长栈数组按下标读取时可作为单条算术指令的内存操作数。
+    fn vex_sd_rm_idx8(
+        &mut self,
+        opcode: u8,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        let (x, _) = Self::reg_number(index);
+        self.vex3(dest >= 8, x >= 8, b >= 8, false, src1, 3);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(2, dest & 0x07, 4));
+        self.emit_byte(self.sib(8, x & 0x07, b & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// `v<op>sd xmm, xmm, [rip+disp]`：常量池操作数。
+    fn vex_sd_rip(&mut self, opcode: u8, dest: u8, src1: u8, disp: i32) -> &mut Self {
+        self.vex3(dest >= 8, false, false, false, src1, 3);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(0, dest & 0x07, 0x05));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// VADDSD dest, src1, src2 : C4 .. F2 0F 58 /r
+    pub fn vaddsd_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_sd_rr(0x58, dest, src1, src2)
+    }
+    /// VSUBSD
+    pub fn vsubsd_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_sd_rr(0x5C, dest, src1, src2)
+    }
+    /// VMULSD
+    pub fn vmulsd_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_sd_rr(0x59, dest, src1, src2)
+    }
+    /// VDIVSD
+    pub fn vdivsd_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_sd_rr(0x5E, dest, src1, src2)
+    }
+    /// VADDSD dest, src1, [base+disp]
+    pub fn vaddsd_rm(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_sd_rm(0x58, dest, src1, base, disp)
+    }
+    /// VSUBSD dest, src1, [base+disp]
+    pub fn vsubsd_rm(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_sd_rm(0x5C, dest, src1, base, disp)
+    }
+    /// VMULSD dest, src1, [base+disp]
+    pub fn vmulsd_rm(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_sd_rm(0x59, dest, src1, base, disp)
+    }
+    /// VDIVSD dest, src1, [base+disp]
+    pub fn vdivsd_rm(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_sd_rm(0x5E, dest, src1, base, disp)
+    }
+    /// VADDSD dest, src1, [base + index*8 + disp]
+    pub fn vaddsd_rm_idx8(
+        &mut self,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        self.vex_sd_rm_idx8(0x58, dest, src1, base, index, disp)
+    }
+    /// VSUBSD dest, src1, [base + index*8 + disp]
+    pub fn vsubsd_rm_idx8(
+        &mut self,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        self.vex_sd_rm_idx8(0x5C, dest, src1, base, index, disp)
+    }
+    /// VMULSD dest, src1, [base + index*8 + disp]
+    pub fn vmulsd_rm_idx8(
+        &mut self,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        self.vex_sd_rm_idx8(0x59, dest, src1, base, index, disp)
+    }
+    /// VDIVSD dest, src1, [base + index*8 + disp]
+    pub fn vdivsd_rm_idx8(
+        &mut self,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        self.vex_sd_rm_idx8(0x5E, dest, src1, base, index, disp)
+    }
+    /// VADDSD dest, src1, [rip+disp]
+    pub fn vaddsd_rip(&mut self, dest: u8, src1: u8, disp: i32) -> &mut Self {
+        self.vex_sd_rip(0x58, dest, src1, disp)
+    }
+    /// VSUBSD dest, src1, [rip+disp]
+    pub fn vsubsd_rip(&mut self, dest: u8, src1: u8, disp: i32) -> &mut Self {
+        self.vex_sd_rip(0x5C, dest, src1, disp)
+    }
+    /// VMULSD dest, src1, [rip+disp]
+    pub fn vmulsd_rip(&mut self, dest: u8, src1: u8, disp: i32) -> &mut Self {
+        self.vex_sd_rip(0x59, dest, src1, disp)
+    }
+    /// VDIVSD dest, src1, [rip+disp]
+    pub fn vdivsd_rip(&mut self, dest: u8, src1: u8, disp: i32) -> &mut Self {
+        self.vex_sd_rip(0x5E, dest, src1, disp)
+    }
+    /// VSQRTSD dest, src1, src2 : C4 .. F2 0F 51 /r
+    pub fn vsqrtsd_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_sd_rr(0x51, dest, src1, src2)
+    }
+    /// VCVTSI2SD xmm, xmm_merge, r64 : C4 .. F2 0F 2A /r
+    pub fn vcvtsi2sd(&mut self, xmm: u8, merge: u8, gpr: X86Register) -> &mut Self {
+        let (g, _) = Self::reg_number(gpr);
+        self.vex3(xmm >= 8, false, g >= 8, true, merge, 3);
+        self.emit_byte(0x2A);
+        self.emit_byte(self.modrm(3, xmm & 0x07, g & 0x07));
+        self
+    }
+    /// VUCOMISD xmm, [rip+disp] : C4 .. 66 0F 2E /r
+    pub fn vucomisd_rip(&mut self, xmm: u8, disp: i32) -> &mut Self {
+        self.vex3(xmm >= 8, false, false, false, 0, 1);
+        self.emit_byte(0x2E);
+        self.emit_byte(self.modrm(0, xmm & 0x07, 0x05));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// VZEROUPPER : VEX.128.0F.WIG 77，清空 ymm 上半状态，
+    /// 避免随后执行的传统 SSE 指令触发 AVX-SSE 过渡惩罚。
+    pub fn vzeroupper(&mut self) -> &mut Self {
+        self.emit_byte(0xC5);
+        self.emit_byte(0xF8);
+        self.emit_byte(0x77);
+        self
+    }
+
+    /// VBROADCASTSD ymm, m64 : VEX.256.66.0F38.W0 19 /r，`[base+index*8+disp]`
+    pub fn vbroadcastsd_ymm_idx8(
+        &mut self,
+        dest: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        let (x, _) = Self::reg_number(index);
+        self.vex3_full(dest >= 8, x >= 8, b >= 8, false, true, 2, 0, 1);
+        self.emit_byte(0x19);
+        self.emit_byte(self.modrm(2, dest & 0x07, 4));
+        self.emit_byte(self.sib(8, x & 0x07, b & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// VBROADCASTSD ymm, m64 : VEX.256.66.0F38.W0 19 /r，`[base+disp]`
+    pub fn vbroadcastsd_ymm_mem(&mut self, dest: u8, base: X86Register, disp: i32) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.vex3_full(dest >= 8, false, b >= 8, false, true, 2, 0, 1);
+        self.emit_byte(0x19);
+        self.emit_byte(self.modrm(2, dest & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// 256 位 packed-double 的寄存器-寄存器算术：`op ymm, ymm, ymm`。
+    fn vex_pd_rr(&mut self, opcode: u8, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex3_full(dest >= 8, false, src2 >= 8, false, true, 1, src1, 1);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(3, dest & 0x07, src2 & 0x07));
+        self
+    }
+
+    /// VADDPD ymm, ymm, ymm : VEX.256.66.0F.WIG 58 /r
+    pub fn vaddpd_ymm_rr(&mut self, dest: u8, src1: u8, src2: u8) -> &mut Self {
+        self.vex_pd_rr(0x58, dest, src1, src2)
+    }
+
+    /// 256 位 packed-double 的寄存器-内存算术：`op ymm, ymm, m256`。
+    fn vex_pd_rm(        &mut self,
+        opcode: u8,
+        dest: u8,
+        src1: u8,
+        base: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.vex3_full(dest >= 8, false, b >= 8, false, true, 1, src1, 1);
+        self.emit_byte(opcode);
+        self.emit_byte(self.modrm(2, dest & 0x07, b & 0x07));
+        self.emit_base_sib(b);
+        self.emit_dword(disp as u32);
+        self
+    }
+    /// VMULPD ymm, ymm, m256 : VEX.256.66.0F.WIG 59 /r
+    pub fn vmulpd_ymm_mem(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_pd_rm(0x59, dest, src1, base, disp)
+    }
+    /// VADDPD ymm, ymm, m256 : VEX.256.66.0F.WIG 58 /r
+    pub fn vaddpd_ymm_mem(&mut self, dest: u8, src1: u8, base: X86Register, disp: i32) -> &mut Self {
+        self.vex_pd_rm(0x58, dest, src1, base, disp)
+    }
+
+    /// VMOVUPD ymm, [base+index*8+disp] : VEX.256.66.0F.WIG 10 /r
+    pub fn vmovupd_ymm_idx8(
+        &mut self,
+        dest: u8,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+    ) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        let (x, _) = Self::reg_number(index);
+        self.vex3_full(dest >= 8, x >= 8, b >= 8, false, true, 1, 0, 1);
+        self.emit_byte(0x10);
+        self.emit_byte(self.modrm(2, dest & 0x07, 4));
+        self.emit_byte(self.sib(8, x & 0x07, b & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// VMOVUPD [base+index*8+disp], ymm : VEX.256.66.0F.WIG 11 /r
+    pub fn vmovupd_idx8_ymm(
+        &mut self,
+        base: X86Register,
+        index: X86Register,
+        disp: i32,
+        src: u8,
+    ) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        let (x, _) = Self::reg_number(index);
+        self.vex3_full(src >= 8, x >= 8, b >= 8, false, true, 1, 0, 1);
+        self.emit_byte(0x11);
+        self.emit_byte(self.modrm(2, src & 0x07, 4));
+        self.emit_byte(self.sib(8, x & 0x07, b & 0x07));
+        self.emit_dword(disp as u32);
+        self
+    }
+
+    /// VMOVUPD [base+disp32], ymm : VEX.256.66.0F.WIG 11 /r
+    pub fn vmovupd_ymm_mem(&mut self, base: X86Register, disp: i32, src: u8) -> &mut Self {
+        let (b, _) = Self::reg_number(base);
+        self.vex3_full(src >= 8, false, b >= 8, false, true, 1, 0, 1);
+        self.emit_byte(0x11);
+        self.emit_byte(self.modrm(2, src & 0x07, b & 0x07));
         self.emit_base_sib(b);
         self.emit_dword(disp as u32);
         self
@@ -1506,6 +2101,19 @@ mod tests {
 
         assert_eq!(result[0], 0x0F);
         assert_eq!(result[1], 0x94); // SETE opcode
+    }
+
+    #[test]
+    fn test_cmovcc_reg_reg() {
+        // CMOVNE rbx, rax: REX.W + 0F 45 /r（reg=rbx=3, rm=rax=0）
+        let mut encoder = X86_64Encoder::new();
+        encoder.cmovcc_reg_reg(Condition::NE, X86Register::Rbx, X86Register::Rax);
+        assert_eq!(encoder.result(), &[0x48, 0x0F, 0x45, 0xD8]);
+
+        // CMOVE r14, rcx: REX.W + REX.R/B + 0F 44 F1
+        let mut encoder = X86_64Encoder::new();
+        encoder.cmovcc_reg_reg(Condition::E, X86Register::R14, X86Register::Rcx);
+        assert_eq!(encoder.result(), &[0x4C, 0x0F, 0x44, 0xF1]);
     }
 
     #[test]

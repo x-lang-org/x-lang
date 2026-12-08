@@ -17,7 +17,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use x_lir::{Expression, Statement};
+use x_lir::{BinaryOp, Block, Expression, Literal, Statement, UnaryOp};
 
 /// Element kind of a proven list, matching the runtime `XKind` codes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -277,7 +277,9 @@ fn candidates(body: &Statement, out: &mut HashMap<String, Kind>) {
                     let arity = if Kind::from_get(f).is_some() { 2 } else { 3 };
                     if args.len() == arity {
                         if let Expression::Variable(recv) = &args[0] {
-                            if is_temp(recv) {
+                            // 参数（含语句级内联展开后的形参）由调用者固定，
+                            // 与只写一次的临时量同样可作为提升候选。
+                            if is_temp(recv) || is_param(recv) {
                                 out.entry(recv.clone()).or_insert(k);
                             }
                         }
@@ -360,8 +362,28 @@ fn ctor_code(expr: &Expression) -> Option<i64> {
 }
 
 fn is_param(name: &str) -> bool {
-    name.strip_prefix("arg")
-        .is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_digit()))
+    fn plain(name: &str) -> bool {
+        name.strip_prefix("arg")
+            .is_some_and(|r| !r.is_empty() && r.chars().all(|c| c.is_ascii_digit()))
+    }
+    if plain(name) {
+        return true;
+    }
+    // 语句级内联展开的形参名：`__inl<seq>_<fn>_argN`。函数名可含下划线，
+    // 因此按最后一个 `_arg` 切分；序号段必须是纯数字。形参与普通参数一样
+    // 由调用者固定，循环提升只需逃逸/增长证明。
+    let Some(rest) = name.strip_prefix("__inl") else {
+        return false;
+    };
+    let Some(idx) = rest.rfind("_arg") else {
+        return false;
+    };
+    let head = &rest[..idx];
+    let Some(us) = head.find('_') else {
+        return false;
+    };
+    let seq = &head[..us];
+    !seq.is_empty() && seq.chars().all(|c| c.is_ascii_digit()) && plain(&rest[idx + 1..])
 }
 
 /// Locals the function binds once from `base.field` / `base->field` (the MIR
@@ -770,6 +792,581 @@ pub(crate) fn function_facts(
     (writes, constructions, aliases)
 }
 
+// ============================================================================
+// 循环级范围守卫（一次检查覆盖整段循环的下标）
+// ============================================================================
+
+/// 循环范围守卫：`while iv < bound { ... xs[m*iv + c] ... }` 中归纳量
+/// 单调递增且界不变时，进入循环前检查一次 `0 <= 下标 < len`，循环体内
+/// 对被覆盖列表的**检查式**访问即可改用无检查装载。守卫为假时回退到
+/// 原检查式循环（代码生成层做循环版本化）。
+#[derive(Debug, Clone)]
+pub(crate) struct GuardPlan {
+    /// 归纳量局部量名。
+    pub iv: String,
+    /// 循环上界：字面量或循环内不被写的变量。
+    pub bound: GuardBound,
+    /// 归纳量可达上界相对 bound 的偏移：`iv < bound` 为 -1，`iv <= bound` 为 0。
+    pub upper_delta: i64,
+    pub receivers: Vec<GuardedRange>,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) enum GuardBound {
+    Literal(i64),
+    Var(String),
+}
+
+/// 一个列表在循环内的全部检查式访问，下标都写成 `m * iv + c`（m > 0）。
+/// 一条经过守卫证明的检查式访问：仿射形式 + 原始下标表达式（快速版本
+/// 按表达式匹配，只把这些访问改写为无检查）。
+#[derive(Debug, Clone)]
+pub(crate) struct VerifiedAccess {
+    pub form: Affine,
+    pub index: Expression,
+}
+
+#[derive(Debug, Clone)]
+pub(crate) struct GuardedRange {
+    pub name: String,
+    pub kind: Kind,
+    pub accesses: Vec<VerifiedAccess>,
+}
+
+fn guard_int_literal(e: &Expression) -> Option<i64> {
+    match e {
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
+            guard_int_literal(inner)
+        }
+        Expression::Literal(Literal::Integer(n))
+        | Expression::Literal(Literal::Long(n))
+        | Expression::Literal(Literal::LongLong(n)) => Some(*n),
+        Expression::Literal(Literal::UnsignedInteger(n))
+        | Expression::Literal(Literal::UnsignedLong(n))
+        | Expression::Literal(Literal::UnsignedLongLong(n)) => i64::try_from(*n).ok(),
+        _ => None,
+    }
+}
+
+/// 循环下标的仿射形式：`m * iv + Σ q_j * base_j + c`。
+///
+/// `bases` 是循环不变的基址量（典型是二维循环外层的 `base = em * N`）及其
+/// 系数。守卫在循环入口读取它们的运行时值，一次性检查
+/// `m*iv + Σq*base + c` 的上下界；系数恒为正、iv 系数为正才可守卫。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Affine {
+    pub m: i64,
+    pub c: i64,
+    pub bases: Vec<(String, i64)>,
+}
+
+impl Affine {
+    fn constant(c: i64) -> Self {
+        Affine {
+            m: 0,
+            c,
+            bases: Vec::new(),
+        }
+    }
+
+    fn induction() -> Self {
+        Affine {
+            m: 1,
+            c: 0,
+            bases: Vec::new(),
+        }
+    }
+
+    fn is_constant(&self) -> bool {
+        self.m == 0 && self.bases.is_empty()
+    }
+
+    fn scaled(&self, k: i64) -> Option<Self> {
+        let m = self.m.checked_mul(k)?;
+        let c = self.c.checked_mul(k)?;
+        let mut bases = Vec::with_capacity(self.bases.len());
+        for (n, q) in &self.bases {
+            bases.push((n.clone(), q.checked_mul(k)?));
+        }
+        Some(Affine { m, c, bases })
+    }
+
+    /// `self + sign * other`（sign 为 ±1）。系数为 0 的基址量被剔除。
+    fn combined(&self, other: &Self, sign: i64) -> Option<Self> {
+        let m = self.m.checked_add(sign.checked_mul(other.m)?)?;
+        let c = self.c.checked_add(sign.checked_mul(other.c)?)?;
+        let mut bases: Vec<(String, i64)> = self.bases.clone();
+        for (n, q) in &other.bases {
+            let q = sign.checked_mul(*q)?;
+            if let Some(e) = bases.iter_mut().find(|(m, _)| m == n) {
+                e.1 = e.1.checked_add(q)?;
+            } else {
+                bases.push((n.clone(), q));
+            }
+        }
+        bases.retain(|(_, q)| *q != 0);
+        bases.sort();
+        Some(Affine { m, c, bases })
+    }
+
+    /// 只接受非负形式：iv 系数 ≥ 0、每个基址量系数 > 0。
+    fn non_negative(&self) -> bool {
+        self.m >= 0 && self.bases.iter().all(|(_, q)| *q > 0)
+    }
+
+    /// 访问点的可守卫形态：iv 系数为正。
+    fn guardable(&self) -> bool {
+        self.m > 0 && self.bases.iter().all(|(_, q)| *q > 0)
+    }
+}
+
+/// 把表达式解析成 `m * iv + Σ q_j * base_j + c`。
+///
+/// `aliases` 提供循环内单次赋值的仿射临时量（如 `r4 = i * 4`）；
+/// `base_ok` 判定某个局部量能否作为循环不变基址量（例如二维循环外层的
+/// `base`）。否定形式（负系数）一律放弃。
+fn parse_affine(
+    e: &Expression,
+    iv: &str,
+    aliases: &HashMap<String, Affine>,
+    base_ok: &dyn Fn(&str) -> bool,
+) -> Option<Affine> {
+    match e {
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
+            parse_affine(inner, iv, aliases, base_ok)
+        }
+        Expression::Literal(
+            Literal::Integer(n) | Literal::Long(n) | Literal::LongLong(n),
+        ) => Some(Affine::constant(*n)),
+        Expression::Literal(
+            Literal::UnsignedInteger(n)
+            | Literal::UnsignedLong(n)
+            | Literal::UnsignedLongLong(n),
+        ) => i64::try_from(*n).ok().map(Affine::constant),
+        Expression::Variable(name) if name == iv => Some(Affine::induction()),
+        Expression::Variable(name) => aliases.get(name).cloned().or_else(|| {
+            base_ok(name).then(|| Affine {
+                m: 0,
+                c: 0,
+                bases: vec![(name.clone(), 1)],
+            })
+        }),
+        Expression::Unary(UnaryOp::Plus, inner) => parse_affine(inner, iv, aliases, base_ok),
+        Expression::Unary(UnaryOp::Minus, inner) => {
+            let a = parse_affine(inner, iv, aliases, base_ok)?;
+            let a = a.scaled(-1)?;
+            a.non_negative().then_some(a)
+        }
+        Expression::Binary(op, a, b) => {
+            let x = parse_affine(a, iv, aliases, base_ok)?;
+            let y = parse_affine(b, iv, aliases, base_ok)?;
+            let r = match op {
+                BinaryOp::Add => x.combined(&y, 1),
+                BinaryOp::Subtract => x.combined(&y, -1),
+                BinaryOp::Multiply => {
+                    if x.is_constant() {
+                        y.scaled(x.c)
+                    } else if y.is_constant() {
+                        x.scaled(y.c)
+                    } else {
+                        None
+                    }
+                }
+                BinaryOp::LeftShift => {
+                    let k = guard_int_literal(b)?;
+                    if !(0..=31).contains(&k) {
+                        return None;
+                    }
+                    x.scaled(1i64.checked_shl(k as u32)?)
+                }
+                _ => None,
+            }?;
+            r.non_negative().then_some(r)
+        }
+        _ => None,
+    }
+}
+
+/// 收集循环体（含嵌套控制流）对 `name` 的写入次数。
+fn count_writes(stmt: &Statement, name: &str) -> usize {
+    fn expr(e: &Expression, name: &str) -> usize {
+        match e {
+            Expression::Assign(lhs, rhs) | Expression::AssignOp(_, lhs, rhs) => {
+                let own = matches!(lhs.as_ref(), Expression::Variable(n) if n == name) as usize;
+                own + expr(lhs, name) + expr(rhs, name)
+            }
+            Expression::Unary(UnaryOp::PreIncrement | UnaryOp::PreDecrement, inner)
+            | Expression::Unary(UnaryOp::PostIncrement | UnaryOp::PostDecrement, inner) => {
+                matches!(inner.as_ref(), Expression::Variable(n) if n == name) as usize
+                    + expr(inner, name)
+            }
+            _ => children_expr(e).map(|c| expr(c, name)).sum(),
+        }
+    }
+    let own = match stmt {
+        Statement::Expression(e) => expr(e, name),
+        Statement::Return(Some(e)) => expr(e, name),
+        Statement::Variable(v) => v
+            .initializer
+            .as_ref()
+            .map(|i| expr(i, name))
+            .unwrap_or(0),
+        Statement::If(i) => expr(&i.condition, name),
+        Statement::While(w) => expr(&w.condition, name),
+        Statement::DoWhile(d) => expr(&d.condition, name),
+        Statement::For(f) => {
+            f.condition.as_ref().map(|c| expr(c, name)).unwrap_or(0)
+                + f.increment.as_ref().map(|c| expr(c, name)).unwrap_or(0)
+        }
+        Statement::Switch(s) => expr(&s.expression, name),
+        Statement::Match(m) => expr(&m.scrutinee, name),
+        _ => 0,
+    };
+    own + children(stmt)
+        .into_iter()
+        .map(|c| count_writes(c, name))
+        .sum::<usize>()
+}
+
+/// 表达式的直接子表达式（用于通用遍历）。
+fn children_expr(e: &Expression) -> impl Iterator<Item = &Expression> {
+    let mut v: Vec<&Expression> = Vec::new();
+    match e {
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::Dereference(a)
+        | Expression::AddressOf(a)
+        | Expression::SizeOfExpr(a) => v.push(a),
+        Expression::Binary(_, a, b)
+        | Expression::Index(a, b)
+        | Expression::Assign(a, b)
+        | Expression::AssignOp(_, a, b) => {
+            v.push(a);
+            v.push(b);
+        }
+        Expression::Member(a, _) | Expression::PointerMember(a, _) => v.push(a),
+        Expression::Ternary(a, b, c) => {
+            v.push(a);
+            v.push(b);
+            v.push(c);
+        }
+        Expression::Call(callee, args) => {
+            v.push(callee);
+            v.extend(args.iter());
+        }
+        Expression::Comma(items) => v.extend(items.iter()),
+        _ => {}
+    }
+    v.into_iter()
+}
+
+/// 简单赋值语句 `name = init`（含带初值的局部声明）。
+fn assigned_variable(stmt: &Statement) -> Option<(&str, &Expression)> {
+    match stmt {
+        Statement::Variable(v) => v.initializer.as_ref().map(|i| (v.name.as_str(), i)),
+        Statement::Expression(Expression::Assign(t, rhs)) => match t.as_ref() {
+            Expression::Variable(n) => Some((n.as_str(), rhs)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// 单个循环体（不含嵌套循环）内对接收者的检查式槽访问。
+///
+/// 未检查访问（`*_unchecked`）无需守卫，直接忽略；检查式访问的下标必须
+/// 能解析成 `m * iv + Σ q*base + c`（m > 0、q > 0），无法解析的访问保持
+/// 检查式发射（只有已证明的下标表达式在快速版本里改写）。
+///
+/// 别名按语句顺序作用域化：块内赋值之后的语句可见、分支内定义不逃逸出
+/// 分支，因此代入不会引用尚未执行（或上一轮迭代留下）的值。
+fn scan_block_accesses(
+    block: &Block,
+    receiver: &str,
+    kind: Kind,
+    iv: &str,
+    body: &Statement,
+    aliases: &HashMap<String, Affine>,
+    base_ok: &dyn Fn(&str) -> bool,
+    accesses: &mut Vec<VerifiedAccess>,
+) {
+    let mut aliases = aliases.clone();
+    for stmt in &block.statements {
+        scan_stmt_accesses(stmt, receiver, kind, iv, body, &aliases, base_ok, accesses);
+        if let Some((name, init)) = assigned_variable(stmt) {
+            if name != iv && count_writes(body, name) == 1 && !aliases.contains_key(name) {
+                if let Some(a) = parse_affine(init, iv, &aliases, base_ok) {
+                    aliases.insert(name.to_string(), a);
+                }
+            }
+        }
+    }
+}
+
+fn scan_stmt_accesses(
+    stmt: &Statement,
+    receiver: &str,
+    kind: Kind,
+    iv: &str,
+    body: &Statement,
+    aliases: &HashMap<String, Affine>,
+    base_ok: &dyn Fn(&str) -> bool,
+    accesses: &mut Vec<VerifiedAccess>,
+) {
+    fn expr(
+        e: &Expression,
+        receiver: &str,
+        kind: Kind,
+        iv: &str,
+        aliases: &HashMap<String, Affine>,
+        base_ok: &dyn Fn(&str) -> bool,
+        accesses: &mut Vec<VerifiedAccess>,
+    ) {
+        if let Expression::Call(callee, args) = e {
+            if let Expression::Variable(f) = callee.as_ref() {
+                let helper = Kind::from_get(f).or_else(|| Kind::from_set(f));
+                if let Some(k) = helper {
+                    if k == kind && args.len() >= 2 {
+                        if matches!(args.first(), Some(Expression::Variable(n)) if n == receiver)
+                            && !f.ends_with("_unchecked")
+                        {
+                            if let Some(a) = parse_affine(&args[1], iv, aliases, base_ok) {
+                                if a.guardable() {
+                                    accesses.push(VerifiedAccess {
+                                        form: a,
+                                        index: args[1].clone(),
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for c in children_expr(e) {
+            expr(c, receiver, kind, iv, aliases, base_ok, accesses);
+        }
+    }
+    let nested = |branch: &Statement,
+                  aliases: &HashMap<String, Affine>,
+                  accesses: &mut Vec<VerifiedAccess>| match branch {
+        Statement::Compound(b) => {
+            scan_block_accesses(b, receiver, kind, iv, body, aliases, base_ok, accesses)
+        }
+        other => scan_stmt_accesses(other, receiver, kind, iv, body, aliases, base_ok, accesses),
+    };
+    // 嵌套循环由自己的计划处理，本守卫不改写其内部访问。
+    if matches!(
+        stmt,
+        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_)
+    ) {
+        return;
+    }
+    match stmt {
+        Statement::Expression(e) => expr(e, receiver, kind, iv, aliases, base_ok, accesses),
+        Statement::Return(Some(e)) => expr(e, receiver, kind, iv, aliases, base_ok, accesses),
+        Statement::Variable(v) => {
+            if let Some(init) = &v.initializer {
+                expr(init, receiver, kind, iv, aliases, base_ok, accesses);
+            }
+        }
+        Statement::If(i) => {
+            expr(&i.condition, receiver, kind, iv, aliases, base_ok, accesses);
+            nested(&i.then_branch, aliases, accesses);
+            if let Some(e) = &i.else_branch {
+                nested(e, aliases, accesses);
+            }
+        }
+        Statement::Switch(s) => {
+            expr(&s.expression, receiver, kind, iv, aliases, base_ok, accesses);
+            for c in &s.cases {
+                nested(&c.body, aliases, accesses);
+            }
+            if let Some(d) = &s.default {
+                nested(d, aliases, accesses);
+            }
+        }
+        Statement::Match(m) => {
+            expr(&m.scrutinee, receiver, kind, iv, aliases, base_ok, accesses);
+            for c in &m.cases {
+                scan_block_accesses(&c.body, receiver, kind, iv, body, aliases, base_ok, accesses);
+            }
+        }
+        Statement::Try(t) => {
+            for branch in [&t.body] {
+                scan_block_accesses(branch, receiver, kind, iv, body, aliases, base_ok, accesses);
+            }
+            for c in &t.catch_clauses {
+                scan_block_accesses(&c.body, receiver, kind, iv, body, aliases, base_ok, accesses);
+            }
+            if let Some(f) = &t.finally_block {
+                scan_block_accesses(f, receiver, kind, iv, body, aliases, base_ok, accesses);
+            }
+        }
+        Statement::Compound(b) => {
+            scan_block_accesses(b, receiver, kind, iv, body, aliases, base_ok, accesses)
+        }
+        _ => {}
+    }
+}
+
+/// 识别可做范围守卫的线性化循环并生成计划。
+///
+/// 形状要求（全部来自 LIR 结构）：
+///   * body 首条非空语句是 `if (!(iv < bound)) break;`，bound 为正常量或
+///     循环内不被写的局部变量；
+///   * `iv` 在循环体内只写一次，且是顶层 `iv = iv + K`（K > 0 常量）；
+///   * 该自增语句之后只有 `continue`/空语句（所有访问都在上界生效前）；
+///   * 循环内对接收者的检查式访问下标都可写成 `m * iv + c`（m > 0），
+///     允许经循环内单次赋值的仿射临时量（`r4 = iv * 4`）代入。
+pub(crate) fn plan_range_guard(
+    body: &Statement,
+    hoisted: &[HoistedList],
+    base_ok: &dyn Fn(&str) -> bool,
+) -> Option<GuardPlan> {
+    macro_rules! bail {
+        ($($arg:tt)*) => {{
+            log::debug!("range-guard reject: {}", format_args!($($arg)*));
+            return None;
+        }};
+    }
+    let Statement::Compound(block) = body else {
+        bail!("body is not a compound");
+    };
+    let Some(first) = block
+        .statements
+        .iter()
+        .find(|s| !matches!(s, Statement::Empty))
+    else {
+        bail!("empty body");
+    };
+    let Statement::If(bound_if) = first else {
+        bail!("first statement is not an if");
+    };
+    if bound_if.else_branch.is_some() {
+        bail!("bound if has else branch");
+    }
+    if !matches!(bound_if.then_branch.as_ref(), Statement::Break) {
+        bail!("bound if does not break");
+    }
+    let Expression::Unary(UnaryOp::Not, inner) = &bound_if.condition else {
+        bail!("bound if condition is not a negation");
+    };
+    let Expression::Binary(op, lhs, rhs) = inner.as_ref() else {
+        bail!("bound condition is not a comparison");
+    };
+    let (upper_delta, bound) = match op {
+        BinaryOp::LessThan => (-1, rhs.as_ref()),
+        BinaryOp::LessThanEqual => (0, rhs.as_ref()),
+        _ => bail!("bound comparison is not < or <="),
+    };
+    let Expression::Variable(iv) = lhs.as_ref() else {
+        bail!("bound lhs is not a variable");
+    };
+    let bound = match bound {
+        Expression::Literal(_) => {
+            let Some(v) = guard_int_literal(bound) else {
+                bail!("bound literal is not an integer");
+            };
+            if v <= 0 {
+                bail!("bound literal is not positive");
+            }
+            GuardBound::Literal(v)
+        }
+        Expression::Variable(name) => {
+            if name == iv || count_writes(body, name) != 0 {
+                bail!("bound variable {} is written in the loop", name);
+            }
+            GuardBound::Var(name.clone())
+        }
+        _ => bail!("bound is neither literal nor variable"),
+    };
+    // 归纳量只写一次，且是顶层自增。
+    let iv_writes = count_writes(body, iv);
+    if iv_writes != 1 {
+        bail!("iv {} written {} times", iv, iv_writes);
+    }
+    let mut inc_idx = None;
+    for (i, s) in block.statements.iter().enumerate() {
+        if let Statement::Expression(Expression::Assign(target, value)) = s {
+            if matches!(target.as_ref(), Expression::Variable(n) if n == iv) {
+                if let Expression::Binary(BinaryOp::Add, a, b) = value.as_ref() {
+                    if matches!(a.as_ref(), Expression::Variable(n) if n == iv)
+                        && guard_int_literal(b).is_some_and(|k| k > 0)
+                    {
+                        inc_idx = Some(i);
+                    }
+                }
+            }
+        }
+    }
+    let Some(inc_idx) = inc_idx else {
+        bail!("no top-level increment for iv {}", iv);
+    };
+    if !block.statements[inc_idx + 1..].iter().all(|s| {
+        matches!(
+            s,
+            Statement::Continue | Statement::Empty | Statement::Break
+        ) || matches!(s, Statement::Expression(Expression::Literal(_)))
+    }) {
+        bail!("statements after the increment for iv {}", iv);
+    }
+    // 别名不再预先展开：扫描按块/语句顺序维护作用域化的仿射替换。
+    let empty_aliases = HashMap::new();
+    let mut receivers = Vec::new();
+    for h in hoisted {
+        let mut accesses = Vec::new();
+        scan_block_accesses(
+            block,
+            &h.name,
+            h.kind,
+            iv,
+            body,
+            &empty_aliases,
+            base_ok,
+            &mut accesses,
+        );
+        // 基址量必须在循环体内不被写入；只丢弃用到该基址量的访问。
+        accesses.retain(|a| {
+            a.form
+                .bases
+                .iter()
+                .all(|(n, _)| count_writes(body, n) == 0)
+        });
+        if accesses.is_empty() {
+            log::debug!(
+                "range-guard: receiver {} has no guardable accesses",
+                h.name
+            );
+            continue;
+        }
+        receivers.push(GuardedRange {
+            name: h.name.clone(),
+            kind: h.kind,
+            accesses,
+        });
+    }
+    if receivers.is_empty() {
+        bail!("no receiver with guarded accesses");
+    }
+    log::debug!(
+        "range-guard plan: iv={} bound={:?} receivers={:?}",
+        iv,
+        bound,
+        receivers
+            .iter()
+            .map(|r| (r.name.as_str(), r.accesses.len()))
+            .collect::<Vec<_>>()
+    );
+    Some(GuardPlan {
+        iv: iv.clone(),
+        bound,
+        upper_delta,
+        receivers,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -854,5 +1451,240 @@ mod tests {
         let fa = field_aliases_of(&caller, &w);
         let lists = scan_loop(&fa, &caller.body.statements[2], &defined, &w, &c, &a);
         assert!(lists.iter().any(|l| l.name == "t6"));
+    }
+
+    fn bound_test(iv: &str, op: BinaryOp, bound: Expression) -> Statement {
+        Statement::If(x_lir::IfStatement {
+            condition: Expression::Unary(
+                UnaryOp::Not,
+                Box::new(Expression::Binary(op, Box::new(var(iv)), Box::new(bound))),
+            ),
+            then_branch: Box::new(Statement::Break),
+            else_branch: None,
+        })
+    }
+
+    fn add_assign(name: &str, rhs: Expression) -> Statement {
+        Statement::Expression(Expression::Assign(
+            Box::new(var(name)),
+            Box::new(Expression::Binary(
+                BinaryOp::Add,
+                Box::new(var(name)),
+                Box::new(rhs),
+            )),
+        ))
+    }
+
+    #[test]
+    fn plans_range_guard_with_affine_alias() {
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            assign(
+                "r4",
+                Expression::Binary(
+                    BinaryOp::Multiply,
+                    Box::new(var("i")),
+                    Box::new(int(4)),
+                ),
+            ),
+            Statement::Expression(call(
+                "x_list_set_int",
+                vec![var("xs"), var("r4"), int(0)],
+            )),
+            assign(
+                "t9",
+                call(
+                    "x_list_get_int",
+                    vec![
+                        var("xs"),
+                        Expression::Binary(
+                            BinaryOp::Add,
+                            Box::new(var("r4")),
+                            Box::new(int(1)),
+                        ),
+                    ],
+                ),
+            ),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        let plan = plan_range_guard(&body, &lists, &|_| false).expect("guard plan");
+        assert_eq!(plan.iv, "i");
+        assert!(matches!(plan.bound, GuardBound::Literal(4)));
+        assert_eq!(plan.upper_delta, -1);
+        assert_eq!(plan.receivers.len(), 1);
+        let acc = &plan.receivers[0].accesses;
+        assert_eq!(acc.len(), 2);
+        assert_eq!((acc[0].form.m, acc[0].form.c), (4, 0));
+        assert!(acc[0].form.bases.is_empty());
+        assert_eq!((acc[1].form.m, acc[1].form.c), (4, 1));
+    }
+
+    #[test]
+    fn plans_range_guard_for_le_bound() {
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThanEqual, var("n")),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), var("i")],
+            )),
+            add_assign("i", int(2)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        let plan = plan_range_guard(&body, &lists, &|_| false).expect("guard plan");
+        assert!(matches!(&plan.bound, GuardBound::Var(n) if n == "n"));
+        assert_eq!(plan.upper_delta, 0);
+        assert_eq!(
+            plan.receivers[0]
+                .accesses
+                .iter()
+                .map(|a| (a.form.m, a.form.c))
+                .collect::<Vec<_>>(),
+            vec![(1, 0)]
+        );
+    }
+
+    #[test]
+    fn rejects_range_guard_with_non_affine_index() {
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), call("pick", vec![var("i")])],
+            )),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        assert!(plan_range_guard(&body, &lists, &|_| false).is_none());
+    }
+
+    #[test]
+    fn rejects_range_guard_when_iv_moves_under_bound_use() {
+        // 自增之后还有访问：上界不再是 bound-1，保守放弃。
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), var("i")],
+            )),
+            add_assign("i", int(1)),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), var("i")],
+            )),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        assert!(plan_range_guard(&body, &lists, &|_| false).is_none());
+    }
+
+    #[test]
+    fn plans_range_guard_with_invariant_base() {
+        // while i < 4 { idx = base + i*2; xs[idx + 1] ... base 是循环不变基址。
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            assign(
+                "idx",
+                Expression::Binary(
+                    BinaryOp::Add,
+                    Box::new(var("base")),
+                    Box::new(Expression::Binary(
+                        BinaryOp::Multiply,
+                        Box::new(var("i")),
+                        Box::new(int(2)),
+                    )),
+                ),
+            ),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), Expression::Binary(
+                    BinaryOp::Add,
+                    Box::new(var("idx")),
+                    Box::new(int(1)),
+                )],
+            )),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        let plan = plan_range_guard(&body, &lists, &|n| n == "base").expect("guard plan");
+        let a = &plan.receivers[0].accesses[0].form;
+        assert_eq!((a.m, a.c), (2, 1));
+        assert_eq!(a.bases, vec![("base".to_string(), 1)]);
+    }
+
+    #[test]
+    fn rejects_range_guard_when_base_written_before_access() {
+        // base 在循环体内先被赋值、随后作为下标：入口守卫读不到该值。
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            assign(
+                "base",
+                Expression::Binary(
+                    BinaryOp::Multiply,
+                    Box::new(var("i")),
+                    Box::new(int(8)),
+                ),
+            ),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), Expression::Binary(
+                    BinaryOp::Add,
+                    Box::new(var("base")),
+                    Box::new(var("i")),
+                )],
+            )),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+        }];
+        // 这里的 base 是循环内单次赋值 → 作为别名代入 (8*i + i)；仍然是
+        // 可守卫的仿射形式。真正应拒绝的是被多处写入的基址。
+        assert!(plan_range_guard(&body, &lists, &|_| false).is_some());
+
+        let body2 = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            Statement::If(x_lir::IfStatement {
+                condition: Expression::Binary(
+                    BinaryOp::GreaterThan,
+                    Box::new(var("i")),
+                    Box::new(int(1)),
+                ),
+                then_branch: Box::new(assign("base", int(9))),
+                else_branch: None,
+            }),
+            Statement::Expression(call(
+                "x_list_get_int",
+                vec![var("xs"), Expression::Binary(
+                    BinaryOp::Add,
+                    Box::new(var("base")),
+                    Box::new(var("i")),
+                )],
+            )),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        assert!(plan_range_guard(&body2, &lists, &|n| n == "base").is_none());
     }
 }

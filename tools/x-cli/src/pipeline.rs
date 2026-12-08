@@ -585,13 +585,31 @@ pub fn run_pipeline_with_options(
     if options.arena_alloc {
         x_lir::use_arena_alloc(&mut lir);
     }
+    // 删除直线代码里在再次写入前从未被读取的纯标量赋值（典型是 `let mut
+    // x = 0.0;` 紧接着被真实初值覆盖的零写）。只依赖语句顺序与类型。
+    // 先于临时量前送执行：这些死写会让临时量看起来有两次写入，从而
+    // 挡住单写单读前送。
+    // 删除直线代码里在再次写入前从未被读取的纯标量赋值（典型是 `let mut
+    // x = 0.0;` 紧接着被真实初值覆盖的零写）。只依赖语句顺序与类型。
+    // 先于临时量前送执行：这些死写会让临时量看起来有两次写入，从而
+    // 挡住单写单读前送。
+    x_lir::eliminate_dead_local_stores(&mut lir);
     // 纯 IR 形状的通用化简：把单写单读的中间临时量代入使用点，恢复嵌套
     // 表达式，让后端用寄存器而不是栈槽传递中间值。语义保持，始终启用。
     x_lir::forward_single_use_temporaries(&mut lir);
+    // 全程序常量全局传播：初始化器是字面量、从不写入/取地址的模块级全局
+    // 在函数体内直接作为字面量使用（否则热循环每轮都要从内存重载）。
+    x_lir::propagate_constant_globals(&mut lir);
+    // 常量折叠 + 块内常量传播 + 未读纯局部定义删除。浮点只做逐字面量
+    // 求值与精确恒等元（1.0 * x），不做重结合或 x + 0.0 之类的改写。
+    x_lir::fold_constants(&mut lir);
+    // 块内公共子表达式消除：`xs[i * 3]` / `xs[i * 3 + 1]` 之类重复出现的
+    // 纯标量下标算术只计算一次，后续出现处读取临时局部量。
+    x_lir::eliminate_common_subexpressions(&mut lir);
 
     // 调试辅助：把后端实际收到的 LIR 落盘（X_DUMP_LIR 指向输出文件）。
     if let Ok(path) = std::env::var("X_DUMP_LIR") {
-        let _ = std::fs::write(path, format!("{:#?}", lir));
+        let _ = std::fs::write(path, format!("{}", lir));
     }
 
     Ok(PipelineOutput { ast, hir, mir, lir })

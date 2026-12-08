@@ -1532,6 +1532,7 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
             name,
             "x_as_double"
                 | "x_list_get_double"
+                | "x_list_get_double_unchecked"
                 | "__x_list_get_double"
                 | "sqrt"
                 | "cbrt"

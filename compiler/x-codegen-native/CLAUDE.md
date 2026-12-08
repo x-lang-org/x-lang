@@ -41,7 +41,9 @@
 - **XMM 浮点表达式树**：`gen_binary_float` 的算术运算走 `gen_float_binary_xmm` / `gen_float_to_xmm`。中间结果留在 `xmm0..xmm14`（不再每个二元运算做 `rax↔xmm` 位模式往返与 push/pop）；叶子的字段/局部变量用 `movsd` 直接装入。右子树若可能调用（函数调用、列表索引慢路径）会先溢出左值到帧槽；深度超限时右子树退回通用路径。整数操作数就地 `cvtsi2sd`。比较运算仍走原路径。
 - **短字面量字符串比较**：`gen_cstr_compare` 在 `==`/`!=` 且一侧是 ≤8 字节字符串字面量时，直接逐字节比较并检查终止符，省去 `strcmp` 调用（其余情况仍调用 `strcmp`）。
 - **字符串构建器**：`x_sb_append` 在循环中内联；单字符追加有独立快路径（不扫描长度、16 位存储写字符+NUL）。运行时 `x_sb_append` 同样先判单字符再 `strlen`。
-- **热局部提升**：`plan_promotion` 把最多 5 个热标量局部提升到 `rbx/r12-r15`，`&x`/`*x` 取地址的变量被禁用提升。
+- **热局部提升**：`plan_promotion` 用活跃区间分析把热标量放进 callee-saved 寄存器池：GPR `rbx/r12-r15`（Win64 未启用列表指针池时再加 `rsi/rdi`），浮点 `xmm6..15`（SysV `xmm12..15`）；区间不重叠的变量共用一个“家”，`&x`/`*x` 取地址的变量被禁用提升。函数入口按 64 字节对齐，稳定热循环的指令布局。
+- **内联点提升**：`try_inline_user_call` 展开的内联体单独跑一次活跃区间分析，短生命周期临时量放进未被外层占用的提升寄存器；内联点按需保存/恢复，函数内未被函数级提升占用的池寄存器在序言/尾声统一保存。
+- **区间守卫循环**：循环版化——进入循环前一次性检查归纳量与列表下标的上下界，通过则执行无边界检查的快速版本，否则回退到原检查式版本。
 - **小函数语句级内联**：`try_inline_user_call` 在裁剪未读声明后按 ≤40 条语句判断；含 `Match`/`Try` 的函数不内联，内联深度 ≤3。
 - **类型化列表访问**：`try_emit_list_primitive` 内联 `x_list_get_*`/`x_list_set_*/push_*`（tag/kind/边界检查 + 直接 8 字节槽读写），kind 不符时回退调用运行时 helper。
 - **分配**：LIR `use_arena_alloc` 把编译器生成的 `malloc` 改到运行时 bump arena `x_alloc_bytes`（Perceus release 为 no-op，语义等价）。
