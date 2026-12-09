@@ -13,11 +13,14 @@
 //!
 //! 只依赖 IR 形状，不做任何针对具体程序/函数名的特判。安全条件：
 //!
-//! * 子表达式只由字面量、局部变量、类型转换和算术/比较/位运算组成；不含
-//!   调用、内存访问（`.`/`[]`/`*`）、赋值。整数除法/取模不参与（可能因
+//! * 子表达式只由字面量、局部变量、类型转换、算术/比较/位运算，以及**纯读
+//!   运行时列表原语**（`x_list_get_*`，见 [`is_pure_list_read`]）组成；不含
+//!   其它调用、内存访问（`.`/`[]`/`*`）、赋值。整数除法/取模不参与（可能因
 //!   除零而陷阱，提前求值会改变可观察行为）。
 //! * 子表达式中的每个变量都是本函数的局部量/参数、从未取地址，且在块内
 //!   首次到末次出现之间没有被写入（含嵌套语句内的写入）。
+//! * 列表读取候选还要求首次到末次出现之间的语句不破坏内存：不含其它调用、
+//!   不通过对字段/下标/指针的赋值改写内存（见 [`stmt_may_clobber_memory`]）。
 //! * 只扫描顺序执行的简单语句（表达式语句/返回/带初值的声明）；条件、
 //!   循环等控制语句内部由递归的块级处理负责。元素纯且不会陷阱，因此把
 //!   它提前到所在语句之前求值不改变结果。
@@ -173,10 +176,7 @@ fn collect_address_taken(stmt: &Statement, out: &mut HashSet<String>) {
                 expr(inner, out);
             }
             Expression::Unary(op, a) => {
-                if matches!(
-                    op,
-                    UnaryOp::Reference | UnaryOp::MutableReference
-                ) {
+                if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) {
                     if let Expression::Variable(n) = strip_parens(a) {
                         out.insert(n.clone());
                     }
@@ -311,6 +311,30 @@ fn is_trap_free_op(op: BinaryOp) -> bool {
     !matches!(op, BinaryOp::Divide | BinaryOp::Modulo)
 }
 
+/// 纯读运行时列表原语：只读取列表内存、无副作用（与 `forward.rs` 的
+/// `is_pure_runtime_read` 列表访问子集一致）。同一个列表槽的两次读取在
+/// 其间没有写入时可合并成一次。
+fn is_pure_list_read(name: &str) -> bool {
+    matches!(
+        name,
+        "x_list_get_int"
+            | "x_list_get_int_unchecked"
+            | "x_list_get_double"
+            | "x_list_get_double_unchecked"
+            | "x_list_get_str"
+            | "x_list_get_ptr"
+    )
+}
+
+/// 纯读列表原语结果的类型（与运行时 extern 声明一致）。
+fn pure_list_read_type(name: &str) -> Type {
+    match name {
+        "x_list_get_double" | "x_list_get_double_unchecked" => Type::Double,
+        "x_list_get_str" => Type::Pointer(Box::new(Type::Char)),
+        _ => Type::LongLong,
+    }
+}
+
 fn literal_key(lit: &Literal) -> Option<String> {
     Some(match lit {
         Literal::Integer(n) => format!("i{n}"),
@@ -353,6 +377,20 @@ fn canonical(e: &Expression) -> Option<String> {
             }
             Some(format!("b{op:?}({},{})", canonical(l)?, canonical(r)?))
         }
+        Expression::Call(callee, args) => {
+            let Expression::Variable(f) = strip_parens(callee) else {
+                return None;
+            };
+            if !is_pure_list_read(f) || args.len() != 2 {
+                return None;
+            }
+            Some(format!(
+                "r({})({},{})",
+                f,
+                canonical(&args[0])?,
+                canonical(&args[1])?
+            ))
+        }
         _ => None,
     }
 }
@@ -383,6 +421,16 @@ fn pure_cost(e: &Expression) -> Option<u32> {
             let extra = u32::from(matches!(op, BinaryOp::Multiply));
             Some(1 + extra + pure_cost(l)? + pure_cost(r)?)
         }
+        // 列表读取：tag/kind/边界检查 + 槽访问，按一次短小内存访问计。
+        Expression::Call(callee, args) => {
+            let Expression::Variable(f) = strip_parens(callee) else {
+                return None;
+            };
+            if !is_pure_list_read(f) || args.len() != 2 {
+                return None;
+            }
+            Some(2 + pure_cost(&args[0])? + pure_cost(&args[1])?)
+        }
         _ => None,
     }
 }
@@ -397,6 +445,16 @@ fn collect_vars(e: &Expression, out: &mut HashSet<String>) {
         Expression::Binary(_, l, r) => {
             collect_vars(l, out);
             collect_vars(r, out);
+        }
+        Expression::Call(callee, args) => {
+            // 纯读列表原语被当作候选整体；被调名是函数符号而非局部量，
+            // 不计入稳定性检查。其它调用不会成为候选，其参数子式照常收集。
+            if !matches!(strip_parens(callee), Expression::Variable(f) if is_pure_list_read(f)) {
+                collect_vars(callee, out);
+            }
+            for a in args {
+                collect_vars(a, out);
+            }
         }
         _ => {}
     }
@@ -436,9 +494,7 @@ fn is_address_arithmetic(e: &Expression) -> bool {
         return false;
     }
     let is_var = |x: &Expression| matches!(strip_parens(x), Expression::Variable(_));
-    let is_int = |x: &Expression| {
-        matches!(strip_parens(x), Expression::Literal(lit) if is_integer_literal(lit))
-    };
+    let is_int = |x: &Expression| matches!(strip_parens(x), Expression::Literal(lit) if is_integer_literal(lit));
     (is_var(l) && is_int(r)) || (matches!(op, BinaryOp::Add) && is_int(l) && is_var(r))
 }
 
@@ -602,10 +658,7 @@ fn walk_candidates(e: &Expression, out: &mut Vec<(String, u32, HashSet<String>)>
 
 fn scan_target(stmt: &Statement) -> Option<&Expression> {
     match stmt {
-        Statement::Variable(v) => v
-            .initializer
-            .as_ref()
-            .filter(|e| !expr_has_assignment(e)),
+        Statement::Variable(v) => v.initializer.as_ref().filter(|e| !expr_has_assignment(e)),
         Statement::Return(Some(e)) => (!expr_has_assignment(e)).then_some(e),
         Statement::Expression(e) => match e {
             Expression::Assign(lhs, rhs) => {
@@ -758,10 +811,52 @@ fn stmt_writes(stmt: &Statement, out: &mut HashSet<String>) {
     }
 }
 
+/// 语句是否可能破坏一个纯读列表原语看到的内存：其它调用（可能改写列表）、
+/// 通过字段/下标/指针的赋值或自增；控制语句保守视为可能破坏。纯读原语
+/// 本身与普通标量赋值不影响。
+fn stmt_may_clobber_memory(stmt: &Statement) -> bool {
+    fn expr(e: &Expression) -> bool {
+        match e {
+            Expression::Call(callee, args) => {
+                if let Expression::Variable(f) = strip_parens(callee) {
+                    if is_pure_list_read(f) {
+                        return args.iter().any(expr);
+                    }
+                }
+                true
+            }
+            Expression::Assign(lhs, rhs) | Expression::AssignOp(_, lhs, rhs) => {
+                if matches!(strip_parens(lhs), Expression::Variable(_)) {
+                    expr(lhs) || expr(rhs)
+                } else {
+                    true
+                }
+            }
+            Expression::Unary(op, a) => {
+                if is_incdec(*op) && !matches!(strip_parens(a), Expression::Variable(_)) {
+                    true
+                } else {
+                    expr(a)
+                }
+            }
+            _ => {
+                let mut hit = false;
+                for_each_child(e, &mut |c| hit |= expr(c));
+                hit
+            }
+        }
+    }
+    match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => expr(e),
+        Statement::Variable(v) => v.initializer.as_ref().is_some_and(expr),
+        Statement::Return(None) | Statement::Break | Statement::Continue | Statement::Empty => false,
+        _ => true,
+    }
+}
+
 // ============================================================================
 // 类型推断
 // ============================================================================
-
 fn peel(ty: &Type) -> &Type {
     match ty {
         Type::Qualified(_, inner) => peel(inner),
@@ -844,6 +939,16 @@ fn infer_type(e: &Expression, types: &HashMap<String, Type>) -> Option<Type> {
             | BinaryOp::LogicalOr => Some(Type::Bool),
             _ => Some(arith_result(&infer_type(l, types)?, &infer_type(r, types)?)),
         },
+        Expression::Call(callee, args) => {
+            let Expression::Variable(f) = strip_parens(callee) else {
+                return None;
+            };
+            if is_pure_list_read(f) && args.len() == 2 {
+                Some(pure_list_read_type(f))
+            } else {
+                None
+            }
+        }
         _ => None,
     }
 }
@@ -953,6 +1058,15 @@ fn cse_once(block: &mut Block, cx: &mut Ctx) -> bool {
         if blocked {
             continue;
         }
+        // 列表读取候选：首次到末次出现之间若有其它调用或内存写入，读到的
+        // 值可能已经变化，不能合并。
+        if key.starts_with("r(")
+            && block.statements[first..=last]
+                .iter()
+                .any(stmt_may_clobber_memory)
+        {
+            continue;
+        }
         let saving = cost * (occs.len() as u32 - 1);
         if saving < 2 {
             continue;
@@ -1015,6 +1129,13 @@ mod tests {
         Expression::Binary(BinaryOp::Add, Box::new(a), Box::new(b))
     }
 
+    fn call(f: &str, args: Vec<Expression>) -> Expression {
+        Expression::Call(
+            Box::new(Expression::Variable(f.to_string())),
+            args,
+        )
+    }
+
     fn assign(name: &str, rhs: Expression) -> Statement {
         Statement::Expression(Expression::Assign(Box::new(var(name)), Box::new(rhs)))
     }
@@ -1038,6 +1159,90 @@ mod tests {
             panic!("expected function");
         };
         *f = updated.clone();
+    }
+
+    #[test]
+    fn hoists_repeated_list_read() {
+        // a = pair[c] & M; b = (pair[c] >> 32) & M：同一下标读取两次，合并。
+        let mut f = Function::new("t", Type::Void);
+        let read = || call("x_list_get_int_unchecked", vec![var("xs"), var("i")]);
+        let body = Block {
+            statements: vec![
+                assign(
+                    "a",
+                    Expression::Binary(
+                        BinaryOp::BitAnd,
+                        Box::new(read()),
+                        Box::new(int(255)),
+                    ),
+                ),
+                assign(
+                    "b",
+                    Expression::Binary(
+                        BinaryOp::BitAnd,
+                        Box::new(Expression::Binary(
+                            BinaryOp::RightShift,
+                            Box::new(read()),
+                            Box::new(int(32)),
+                        )),
+                        Box::new(int(255)),
+                    ),
+                ),
+            ],
+        };
+        f.body = Block {
+            statements: vec![
+                decl("i"),
+                decl("xs"),
+                decl("a"),
+                decl("b"),
+                Statement::While(crate::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: Box::new(Statement::Compound(body)),
+                }),
+            ],
+        };
+        run_cse(&mut f);
+        let text = format!("{}", f.body);
+        assert_eq!(
+            text.matches("x_list_get_int_unchecked(xs, i)").count(),
+            1,
+            "{text}"
+        );
+        assert!(text.contains("__cse"), "{text}");
+    }
+
+    #[test]
+    fn does_not_hoist_list_read_across_impure_call() {
+        let mut f = Function::new("t", Type::Void);
+        let read = || call("x_list_get_int_unchecked", vec![var("xs"), var("i")]);
+        let body = Block {
+            statements: vec![
+                assign("a", read()),
+                assign("call", call("mutate", vec![var("xs")])),
+                assign("b", read()),
+            ],
+        };
+        f.body = Block {
+            statements: vec![
+                decl("i"),
+                decl("xs"),
+                decl("a"),
+                decl("call"),
+                decl("b"),
+                Statement::While(crate::WhileStatement {
+                    condition: Expression::Literal(Literal::Bool(true)),
+                    body: Box::new(Statement::Compound(body)),
+                }),
+            ],
+        };
+        run_cse(&mut f);
+        let text = format!("{}", f.body);
+        assert_eq!(
+            text.matches("x_list_get_int_unchecked(xs, i)").count(),
+            2,
+            "{text}"
+        );
     }
 
     #[test]
@@ -1103,18 +1308,9 @@ mod tests {
         let idx = || add(var("i"), int(1));
         let body = Block {
             statements: vec![
-                assign(
-                    "a",
-                    Expression::Index(Box::new(var("xs")), Box::new(idx())),
-                ),
-                assign(
-                    "b",
-                    Expression::Index(Box::new(var("xs")), Box::new(idx())),
-                ),
-                assign(
-                    "c",
-                    Expression::Index(Box::new(var("xs")), Box::new(idx())),
-                ),
+                assign("a", Expression::Index(Box::new(var("xs")), Box::new(idx()))),
+                assign("b", Expression::Index(Box::new(var("xs")), Box::new(idx()))),
+                assign("c", Expression::Index(Box::new(var("xs")), Box::new(idx()))),
             ],
         };
         f.body = Block {
@@ -1139,13 +1335,7 @@ mod tests {
     #[test]
     fn does_not_hoist_division() {
         let mut f = Function::new("t", Type::Void);
-        let div = || {
-            Expression::Binary(
-                BinaryOp::Divide,
-                Box::new(var("i")),
-                Box::new(int(3)),
-            )
-        };
+        let div = || Expression::Binary(BinaryOp::Divide, Box::new(var("i")), Box::new(int(3)));
         let body = Block {
             statements: vec![assign("a", div()), assign("b", div())],
         };
@@ -1171,18 +1361,13 @@ mod tests {
         let mut f = Function::new("t", Type::Void);
         let idx = || mul(var("i"), int(3));
         let body = Block {
-            statements: vec![
-                assign(
-                    "t",
-                    add(
-                        Expression::Index(Box::new(var("xs")), Box::new(idx())),
-                        Expression::Index(
-                            Box::new(var("xs")),
-                            Box::new(add(idx(), int(1))),
-                        ),
-                    ),
+            statements: vec![assign(
+                "t",
+                add(
+                    Expression::Index(Box::new(var("xs")), Box::new(idx())),
+                    Expression::Index(Box::new(var("xs")), Box::new(add(idx(), int(1)))),
                 ),
-            ],
+            )],
         };
         f.body = Block {
             statements: vec![

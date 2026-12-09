@@ -18,7 +18,9 @@
 //! 该变换只依赖 IR 形状，不依赖函数名或输入数据；对任何前端产生的 LIR
 //! 都适用。
 
-use crate::{Block, Declaration, Expression, Initializer, Program, Statement, Type, UnaryOp};
+use crate::{
+    BinaryOp, Block, Declaration, Expression, Initializer, Program, Statement, Type, UnaryOp,
+};
 use std::collections::{HashMap, HashSet};
 
 /// 对整个程序执行局部临时量前送。
@@ -39,6 +41,7 @@ struct FunctionInfo {
     address_taken: HashSet<String>,
     reads: HashMap<String, usize>,
     writes: HashMap<String, usize>,
+    has_goto: bool,
 }
 
 impl FunctionInfo {
@@ -48,6 +51,7 @@ impl FunctionInfo {
             address_taken: HashSet::new(),
             reads: HashMap::new(),
             writes: HashMap::new(),
+            has_goto: false,
         };
         info.scan_block(body);
         info
@@ -133,6 +137,7 @@ impl FunctionInfo {
             }
             Statement::Return(Some(e)) => self.scan_expr(e),
             Statement::Compound(b) => self.scan_block(b),
+            Statement::Goto(_) | Statement::Label(_) => self.has_goto = true,
             _ => {}
         }
     }
@@ -272,9 +277,7 @@ fn forward_list(stmts: &mut Vec<Statement>, info: &FunctionInfo) {
                             replaced = true;
                             break;
                         }
-                    } else if j == i + 1
-                        && stmt_replace_whole_value(&mut stmts[j], &name, &rhs)
-                    {
+                    } else if j == i + 1 && stmt_replace_whole_value(&mut stmts[j], &name, &rhs) {
                         // 相邻语句整值使用：右值即使含调用也可以前送——使用
                         // 位置没有其它操作数，求值顺序与原来的相邻语句一致。
                         replaced = true;
@@ -429,9 +432,7 @@ fn stmt_replace_in_next(
 fn local_pure(e: &Expression, info: &FunctionInfo) -> bool {
     match e {
         Expression::Literal(_) => true,
-        Expression::Variable(n) => {
-            info.declared.contains(n) && !info.address_taken.contains(n)
-        }
+        Expression::Variable(n) => info.declared.contains(n) && !info.address_taken.contains(n),
         Expression::Unary(op, inner) => {
             !matches!(
                 op,
@@ -442,9 +443,7 @@ fn local_pure(e: &Expression, info: &FunctionInfo) -> bool {
             ) && local_pure(inner, info)
         }
         Expression::Binary(_, l, r) => local_pure(l, info) && local_pure(r, info),
-        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
-            local_pure(inner, info)
-        }
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => local_pure(inner, info),
         Expression::SizeOf(_) | Expression::AlignOf(_) => true,
         _ => false,
     }
@@ -464,9 +463,7 @@ fn expr_has_no_assignment(e: &Expression) -> bool {
             ) && expr_has_no_assignment(inner)
         }
         Expression::Literal(_) | Expression::Variable(_) => true,
-        Expression::Binary(_, l, r) => {
-            expr_has_no_assignment(l) && expr_has_no_assignment(r)
-        }
+        Expression::Binary(_, l, r) => expr_has_no_assignment(l) && expr_has_no_assignment(r),
         Expression::Ternary(c, t, f) => {
             expr_has_no_assignment(c) && expr_has_no_assignment(t) && expr_has_no_assignment(f)
         }
@@ -474,9 +471,7 @@ fn expr_has_no_assignment(e: &Expression) -> bool {
             expr_has_no_assignment(f) && args.iter().all(expr_has_no_assignment)
         }
         Expression::Index(a, i) => expr_has_no_assignment(a) && expr_has_no_assignment(i),
-        Expression::Member(o, _) | Expression::PointerMember(o, _) => {
-            expr_has_no_assignment(o)
-        }
+        Expression::Member(o, _) | Expression::PointerMember(o, _) => expr_has_no_assignment(o),
         Expression::AddressOf(inner) | Expression::Dereference(inner) => {
             expr_has_no_assignment(inner)
         }
@@ -567,6 +562,760 @@ fn forward_stmt_body(stmt: &mut Box<Statement>, info: &FunctionInfo) {
         forward_block(b, info);
     } else {
         forward_nested(stmt, info);
+    }
+}
+
+/// 可内联右值的节点预算（普通节点 1，白名单调用 2）。
+const INLINE_RHS_BUDGET: usize = 6;
+/// 纯标量右值的读取次数上限：重复求值只是几条算术，代价低。
+const INLINE_MAX_READS: usize = 4;
+/// 读内存右值（列表元素载入）的读取次数上限：每多一次读取就是一次真实
+/// 的访存，读 3 次以上不如把值留在寄存器/栈槽里；读 4 次的载入还往往是
+/// 成对除法/打包优化的操作数来源。
+const INLINE_MAX_MEM_READS: usize = 2;
+
+/// 重复读取的廉价局部量内联（rematerialization）。
+///
+/// MIR 把每个载入/运算结果都落成一个临时局部量，即使它只在同一段直线
+/// 代码里被读 2~4 次。这些临时量在寄存器分配里各占一段活跃区间：热点
+/// 循环中逐个载入的列表元素（`t = basis[i]`）会长期占住提升寄存器，把
+/// 更重要的活跃变量挤出寄存器池、逼回栈槽。本 pass 把这类“可重物化”
+/// 的廉价右值在每个使用点重新求值并删除定义，值不再跨语句存活——与 C
+/// 编译器对低成本表达式的处理一致。
+///
+/// 只依赖 IR 形状。安全条件：
+///
+/// * 定义是 `t = rhs` 赋值语句；`t` 是未取地址的标量局部量，函数内只写
+///   一次、读 2~4 次；全部读取都在同一条语句序列中定义之后，且不在更
+///   深的循环体里（否则求值次数会按内层迭代数放大）；`rhs` 不读 `t`。
+/// * `rhs` 只含字面量、局部变量、转换、一元/二元纯运算（不含除法/取模）
+///   与廉价白名单调用（无检查列表读、`fabs`），节点预算见上；`sqrt`、
+///   `strlen`、`x_str_char_at` 这类高成本调用不重复求值。
+/// * 定义与末次读取之间的语句不含未知调用（可能写内存/全局）、不含内存
+///   写入，也不写 `rhs` 读到的任何变量。
+pub fn inline_repeated_locals(program: &mut Program) {
+    for decl in &mut program.declarations {
+        if let Declaration::Function(func) = decl {
+            let info = FunctionInfo::collect(&func.body);
+            if info.has_goto {
+                continue;
+            }
+            let mut scalars = HashSet::new();
+            collect_scalar_locals(&func.body, &mut scalars);
+            inline_block(&mut func.body, &info, &scalars);
+        }
+    }
+}
+
+fn inline_block(block: &mut Block, info: &FunctionInfo, scalars: &HashSet<String>) {
+    inline_list(&mut block.statements, info, scalars);
+}
+
+fn inline_list(stmts: &mut Vec<Statement>, info: &FunctionInfo, scalars: &HashSet<String>) {
+    let mut i = 0usize;
+    while i < stmts.len() {
+        let candidate = match &stmts[i] {
+            Statement::Expression(Expression::Assign(target, value)) => match target.as_ref() {
+                Expression::Variable(name) => {
+                    let reads = info.reads.get(name).copied().unwrap_or(0);
+                    let max_reads = if rhs_touches_memory(value) {
+                        INLINE_MAX_MEM_READS
+                    } else {
+                        INLINE_MAX_READS
+                    };
+                    let eligible = info.declared.contains(name)
+                        && scalars.contains(name)
+                        && !info.address_taken.contains(name)
+                        && info.writes.get(name).copied().unwrap_or(0) == 1
+                        && (2..=max_reads).contains(&reads)
+                        && expr_reads(value, name) == 0
+                        && cheap_rhs(value, INLINE_RHS_BUDGET);
+                    eligible.then(|| (name.clone(), (**value).clone()))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some((name, rhs)) = candidate {
+            let total_reads = info.reads[&name];
+            let after = &stmts[i + 1..];
+            // 所有读取都必须在这条语句序列内、且不在更深的循环体里。
+            let outside = after
+                .iter()
+                .map(|s| stmt_reads_outside_loops(s, &name))
+                .sum::<usize>();
+            if outside == total_reads {
+                if let Some(last_off) = after.iter().rposition(|s| stmt_reads_count(s, &name) > 0) {
+                    let last = i + 1 + last_off;
+                    let operands = expr_vars(&rhs);
+                    if stmts[i + 1..=last]
+                        .iter()
+                        .all(|s| stmt_stable(s, &operands))
+                    {
+                        let mut replaced = 0usize;
+                        for stmt in &mut stmts[i + 1..=last] {
+                            replaced += stmt_replace_all_reads(stmt, &name, &rhs);
+                        }
+                        debug_assert_eq!(replaced, total_reads);
+                        if replaced == total_reads {
+                            stmts.remove(i);
+                            // 不前进：新的 stmts[i] 可能又是一个候选。
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    for stmt in stmts.iter_mut() {
+        inline_nested(stmt, info, scalars);
+    }
+}
+
+fn inline_nested(stmt: &mut Statement, info: &FunctionInfo, scalars: &HashSet<String>) {
+    match stmt {
+        Statement::If(i) => {
+            inline_stmt_body(&mut i.then_branch, info, scalars);
+            if let Some(e) = &mut i.else_branch {
+                inline_stmt_body(e, info, scalars);
+            }
+        }
+        Statement::While(w) => inline_stmt_body(&mut w.body, info, scalars),
+        Statement::DoWhile(w) => inline_stmt_body(&mut w.body, info, scalars),
+        Statement::For(f) => {
+            if let Some(init) = &mut f.initializer {
+                inline_nested(init, info, scalars);
+            }
+            inline_stmt_body(&mut f.body, info, scalars);
+        }
+        Statement::Switch(s) => {
+            for case in &mut s.cases {
+                inline_stmt_body(&mut case.body, info, scalars);
+            }
+            if let Some(default) = &mut s.default {
+                inline_stmt_body(default, info, scalars);
+            }
+        }
+        Statement::Match(m) => {
+            for case in &mut m.cases {
+                inline_block(&mut case.body, info, scalars);
+            }
+        }
+        Statement::Try(t) => {
+            inline_block(&mut t.body, info, scalars);
+            for catch in &mut t.catch_clauses {
+                inline_block(&mut catch.body, info, scalars);
+            }
+            if let Some(finally) = &mut t.finally_block {
+                inline_block(finally, info, scalars);
+            }
+        }
+        Statement::Compound(b) => inline_block(b, info, scalars),
+        _ => {}
+    }
+}
+
+fn inline_stmt_body(
+    stmt: &mut Box<Statement>,
+    info: &FunctionInfo,
+    scalars: &HashSet<String>,
+) {
+    if let Statement::Compound(b) = stmt.as_mut() {
+        inline_block(b, info, scalars);
+    } else {
+        inline_nested(stmt, info, scalars);
+    }
+}
+
+/// 内联右值里的白名单调用：无检查列表读（后端会内联为一条载入）与
+/// `fabs`。返回额外的预算开销（调用本身之外）。
+fn inlinable_call(name: &str) -> Option<usize> {
+    match name {
+        "x_list_get_int"
+        | "x_list_get_int_unchecked"
+        | "x_list_get_double"
+        | "x_list_get_double_unchecked"
+        | "x_list_get_str"
+        | "x_list_get_ptr" => Some(1),
+        "fabs" => Some(1),
+        _ => None,
+    }
+}
+
+/// 右值是否读取堆内存（列表元素读）；`fabs` 只是寄存器运算。
+fn rhs_touches_memory(e: &Expression) -> bool {
+    match e {
+        Expression::Literal(_) | Expression::Variable(_) => false,
+        Expression::SizeOf(_) | Expression::AlignOf(_) => false,
+        Expression::Unary(_, inner) | Expression::Cast(_, inner) | Expression::Parenthesized(inner) => {
+            rhs_touches_memory(inner)
+        }
+        Expression::Binary(_, l, r) => rhs_touches_memory(l) || rhs_touches_memory(r),
+        Expression::Call(func, args) => {
+            let list_read = matches!(
+                func.as_ref(),
+                Expression::Variable(n) if matches!(
+                    n.as_str(),
+                    "x_list_get_int"
+                        | "x_list_get_int_unchecked"
+                        | "x_list_get_double"
+                        | "x_list_get_double_unchecked"
+                        | "x_list_get_str"
+                        | "x_list_get_ptr"
+                )
+            );
+            list_read || args.iter().any(rhs_touches_memory)
+        }
+        // 其余形态不会被 `cheap_rhs` 接受；保守当作访存。
+        _ => true,
+    }
+}
+
+/// 可重物化的廉价右值：字面量、变量、转换、一元/二元纯运算（不含除法/
+/// 取模）与白名单调用，总节点数不超过预算。
+fn cheap_rhs(e: &Expression, budget: usize) -> bool {
+    let mut budget = budget;
+    cheap_expr(e, &mut budget)
+}
+
+fn take_budget(budget: &mut usize, n: usize) -> bool {
+    if *budget >= n {
+        *budget -= n;
+        true
+    } else {
+        false
+    }
+}
+
+fn cheap_expr(e: &Expression, budget: &mut usize) -> bool {
+    match e {
+        Expression::Literal(_) | Expression::Variable(_) => take_budget(budget, 1),
+        Expression::SizeOf(_) | Expression::AlignOf(_) => take_budget(budget, 1),
+        Expression::Unary(op, inner) => {
+            if matches!(
+                op,
+                UnaryOp::PreIncrement
+                    | UnaryOp::PreDecrement
+                    | UnaryOp::PostIncrement
+                    | UnaryOp::PostDecrement
+                    | UnaryOp::Reference
+                    | UnaryOp::MutableReference
+            ) {
+                return false;
+            }
+            take_budget(budget, 1) && cheap_expr(inner, budget)
+        }
+        Expression::Binary(op, l, r) => {
+            if matches!(op, BinaryOp::Divide | BinaryOp::Modulo) {
+                return false;
+            }
+            take_budget(budget, 1) && cheap_expr(l, budget) && cheap_expr(r, budget)
+        }
+        Expression::Cast(_, inner) | Expression::Parenthesized(inner) => {
+            take_budget(budget, 1) && cheap_expr(inner, budget)
+        }
+        Expression::Call(func, args) => {
+            let Expression::Variable(name) = func.as_ref() else {
+                return false;
+            };
+            let Some(extra) = inlinable_call(name) else {
+                return false;
+            };
+            if !take_budget(budget, 1 + extra) {
+                return false;
+            }
+            args.iter().all(|a| cheap_expr(a, budget))
+        }
+        _ => false,
+    }
+}
+
+/// 收集右值读取的变量名（不含白名单调用的函数名）。
+fn expr_vars(e: &Expression) -> HashSet<String> {
+    fn go(e: &Expression, out: &mut HashSet<String>) {
+        match e {
+            Expression::Variable(n) => {
+                out.insert(n.clone());
+            }
+            Expression::Literal(_) => {}
+            Expression::Unary(_, inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner)
+            | Expression::SizeOfExpr(inner)
+            | Expression::AddressOf(inner)
+            | Expression::Dereference(inner)
+            | Expression::Member(inner, _)
+            | Expression::PointerMember(inner, _) => go(inner, out),
+            Expression::Binary(_, l, r) => {
+                go(l, out);
+                go(r, out);
+            }
+            Expression::Ternary(c, t, f) => {
+                go(c, out);
+                go(t, out);
+                go(f, out);
+            }
+            Expression::Assign(target, value) | Expression::AssignOp(_, target, value) => {
+                go(target, out);
+                go(value, out);
+            }
+            Expression::Call(func, args) => {
+                if !matches!(func.as_ref(), Expression::Variable(_)) {
+                    go(func, out);
+                }
+                for a in args {
+                    go(a, out);
+                }
+            }
+            Expression::Index(a, i) => {
+                go(a, out);
+                go(i, out);
+            }
+            Expression::SizeOf(_) | Expression::AlignOf(_) => {}
+            Expression::Comma(items) => {
+                for item in items {
+                    go(item, out);
+                }
+            }
+            Expression::InitializerList(inits) | Expression::CompoundLiteral(_, inits) => {
+                for init in inits {
+                    go_initializer(init, out);
+                }
+            }
+        }
+    }
+
+    fn go_initializer(init: &Initializer, out: &mut HashSet<String>) {
+        match init {
+            Initializer::Expression(e) => go(e, out),
+            Initializer::List(items) => {
+                for item in items {
+                    go_initializer(item, out);
+                }
+            }
+            Initializer::Named(_, inner) => go_initializer(inner, out),
+            Initializer::Indexed(idx, inner) => {
+                go(idx, out);
+                go_initializer(inner, out);
+            }
+        }
+    }
+
+    let mut out = HashSet::new();
+    go(e, &mut out);
+    out
+}
+
+/// 语句中读取 `name` 的次数（含嵌套语句与循环体）。
+fn stmt_reads_count(stmt: &Statement, name: &str) -> usize {
+    match stmt {
+        Statement::Expression(e) => expr_reads(e, name),
+        Statement::Variable(v) => v.initializer.as_ref().map_or(0, |e| expr_reads(e, name)),
+        Statement::If(i) => {
+            expr_reads(&i.condition, name)
+                + stmt_reads_count(&i.then_branch, name)
+                + i.else_branch
+                    .as_ref()
+                    .map_or(0, |e| stmt_reads_count(e, name))
+        }
+        Statement::While(w) => expr_reads(&w.condition, name) + stmt_reads_count(&w.body, name),
+        Statement::DoWhile(w) => stmt_reads_count(&w.body, name) + expr_reads(&w.condition, name),
+        Statement::For(f) => {
+            f.initializer
+                .as_ref()
+                .map_or(0, |s| stmt_reads_count(s, name))
+                + f.condition.as_ref().map_or(0, |e| expr_reads(e, name))
+                + f.increment.as_ref().map_or(0, |e| expr_reads(e, name))
+                + stmt_reads_count(&f.body, name)
+        }
+        Statement::Switch(s) => {
+            expr_reads(&s.expression, name)
+                + s.cases
+                    .iter()
+                    .map(|c| expr_reads(&c.value, name) + stmt_reads_count(&c.body, name))
+                    .sum::<usize>()
+                + s.default
+                    .as_ref()
+                    .map_or(0, |d| stmt_reads_count(d, name))
+        }
+        Statement::Match(m) => {
+            expr_reads(&m.scrutinee, name)
+                + m.cases
+                    .iter()
+                    .map(|c| {
+                        c.guard.as_ref().map_or(0, |g| expr_reads(g, name))
+                            + block_reads_count(&c.body, name)
+                    })
+                    .sum::<usize>()
+        }
+        Statement::Try(t) => {
+            block_reads_count(&t.body, name)
+                + t.catch_clauses
+                    .iter()
+                    .map(|c| block_reads_count(&c.body, name))
+                    .sum::<usize>()
+                + t.finally_block
+                    .as_ref()
+                    .map_or(0, |b| block_reads_count(b, name))
+        }
+        Statement::Return(Some(e)) => expr_reads(e, name),
+        Statement::Compound(b) => block_reads_count(b, name),
+        _ => 0,
+    }
+}
+
+fn block_reads_count(block: &Block, name: &str) -> usize {
+    block
+        .statements
+        .iter()
+        .map(|s| stmt_reads_count(s, name))
+        .sum()
+}
+
+/// 语句中读取 `name` 的次数，但**不计更深循环体里的读取**。读取只落在
+/// 直线代码或分支里，内联后的求值次数才不会超过原来一次定义。
+fn stmt_reads_outside_loops(stmt: &Statement, name: &str) -> usize {
+    match stmt {
+        Statement::Expression(e) => expr_reads(e, name),
+        Statement::Variable(v) => v.initializer.as_ref().map_or(0, |e| expr_reads(e, name)),
+        Statement::If(i) => {
+            expr_reads(&i.condition, name)
+                + stmt_reads_outside_loops(&i.then_branch, name)
+                + i.else_branch
+                    .as_ref()
+                    .map_or(0, |e| stmt_reads_outside_loops(e, name))
+        }
+        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) => 0,
+        Statement::Switch(s) => {
+            expr_reads(&s.expression, name)
+                + s.cases
+                    .iter()
+                    .map(|c| expr_reads(&c.value, name) + stmt_reads_outside_loops(&c.body, name))
+                    .sum::<usize>()
+                + s.default
+                    .as_ref()
+                    .map_or(0, |d| stmt_reads_outside_loops(d, name))
+        }
+        Statement::Match(m) => {
+            expr_reads(&m.scrutinee, name)
+                + m.cases
+                    .iter()
+                    .map(|c| {
+                        c.guard.as_ref().map_or(0, |g| expr_reads(g, name))
+                            + block_reads_outside_loops(&c.body, name)
+                    })
+                    .sum::<usize>()
+        }
+        Statement::Try(t) => {
+            block_reads_outside_loops(&t.body, name)
+                + t.catch_clauses
+                    .iter()
+                    .map(|c| block_reads_outside_loops(&c.body, name))
+                    .sum::<usize>()
+                + t.finally_block
+                    .as_ref()
+                    .map_or(0, |b| block_reads_outside_loops(b, name))
+        }
+        Statement::Return(Some(e)) => expr_reads(e, name),
+        Statement::Compound(b) => block_reads_outside_loops(b, name),
+        _ => 0,
+    }
+}
+
+fn block_reads_outside_loops(block: &Block, name: &str) -> usize {
+    block
+        .statements
+        .iter()
+        .map(|s| stmt_reads_outside_loops(s, name))
+        .sum()
+}
+
+/// 语句能否安全夹在“定义”和“使用”之间：不调未知函数（可能写内存或
+/// 全局）、不写内存，也不写右值读到的任何变量。表达式内允许读写其它
+/// 局部量（典型是其它临时量的定义）。
+fn stmt_stable(stmt: &Statement, operands: &HashSet<String>) -> bool {
+    match stmt {
+        Statement::Empty | Statement::Break | Statement::Continue => true,
+        Statement::Expression(e) => expr_stable(e, operands),
+        Statement::Variable(v) => {
+            !operands.contains(&v.name)
+                && v.initializer
+                    .as_ref()
+                    .is_none_or(|e| expr_stable(e, operands))
+        }
+        Statement::If(i) => {
+            expr_stable(&i.condition, operands)
+                && stmt_stable(&i.then_branch, operands)
+                && i.else_branch
+                    .as_ref()
+                    .is_none_or(|e| stmt_stable(e, operands))
+        }
+        Statement::While(w) => {
+            expr_stable(&w.condition, operands) && stmt_stable(&w.body, operands)
+        }
+        Statement::DoWhile(w) => {
+            stmt_stable(&w.body, operands) && expr_stable(&w.condition, operands)
+        }
+        Statement::For(f) => {
+            f.initializer
+                .as_ref()
+                .is_none_or(|s| stmt_stable(s, operands))
+                && f.condition
+                    .as_ref()
+                    .is_none_or(|e| expr_stable(e, operands))
+                && f.increment
+                    .as_ref()
+                    .is_none_or(|e| expr_stable(e, operands))
+                && stmt_stable(&f.body, operands)
+        }
+        Statement::Switch(s) => {
+            expr_stable(&s.expression, operands)
+                && s.cases.iter().all(|c| {
+                    expr_stable(&c.value, operands) && stmt_stable(&c.body, operands)
+                })
+                && s.default.as_ref().is_none_or(|d| stmt_stable(d, operands))
+        }
+        Statement::Match(m) => {
+            expr_stable(&m.scrutinee, operands)
+                && m.cases.iter().all(|c| {
+                    c.guard.as_ref().is_none_or(|g| expr_stable(g, operands))
+                        && block_stable(&c.body, operands)
+                })
+        }
+        Statement::Try(t) => {
+            block_stable(&t.body, operands)
+                && t.catch_clauses
+                    .iter()
+                    .all(|c| block_stable(&c.body, operands))
+                && t.finally_block.as_ref().is_none_or(|b| block_stable(b, operands))
+        }
+        Statement::Return(Some(e)) => expr_stable(e, operands),
+        Statement::Return(None) => true,
+        Statement::Compound(b) => block_stable(b, operands),
+        // 标签/跳转由 pass 入口整体跳过；声明等其余语句保守阻断。
+        _ => false,
+    }
+}
+
+fn block_stable(block: &Block, operands: &HashSet<String>) -> bool {
+    block.statements.iter().all(|s| stmt_stable(s, operands))
+}
+
+fn expr_stable(e: &Expression, operands: &HashSet<String>) -> bool {
+    match e {
+        Expression::Literal(_) | Expression::Variable(_) => true,
+        Expression::SizeOf(_) | Expression::AlignOf(_) => true,
+        Expression::Unary(op, inner) => match op {
+            UnaryOp::PreIncrement
+            | UnaryOp::PreDecrement
+            | UnaryOp::PostIncrement
+            | UnaryOp::PostDecrement => match inner.as_ref() {
+                Expression::Variable(n) => !operands.contains(n),
+                _ => false,
+            },
+            _ => expr_stable(inner, operands),
+        },
+        Expression::Binary(_, l, r) => expr_stable(l, operands) && expr_stable(r, operands),
+        Expression::Ternary(c, t, f) => {
+            expr_stable(c, operands) && expr_stable(t, operands) && expr_stable(f, operands)
+        }
+        Expression::Assign(target, value) => match target.as_ref() {
+            Expression::Variable(n) => {
+                !operands.contains(n) && expr_stable(value, operands)
+            }
+            _ => false,
+        },
+        Expression::AssignOp(_, target, value) => match target.as_ref() {
+            Expression::Variable(n) => {
+                !operands.contains(n) && expr_stable(value, operands)
+            }
+            _ => false,
+        },
+        Expression::Call(func, args) => {
+            let pure = matches!(func.as_ref(), Expression::Variable(n) if is_pure_runtime_read(n));
+            pure && args.iter().all(|a| expr_stable(a, operands))
+        }
+        Expression::Index(a, i) => expr_stable(a, operands) && expr_stable(i, operands),
+        Expression::Member(o, _) | Expression::PointerMember(o, _) => expr_stable(o, operands),
+        Expression::AddressOf(inner) | Expression::Dereference(inner) => {
+            expr_stable(inner, operands)
+        }
+        Expression::Cast(_, inner) => expr_stable(inner, operands),
+        Expression::SizeOfExpr(inner) => expr_stable(inner, operands),
+        Expression::Comma(items) => items.iter().all(|e| expr_stable(e, operands)),
+        Expression::Parenthesized(inner) => expr_stable(inner, operands),
+        Expression::InitializerList(inits) | Expression::CompoundLiteral(_, inits) => {
+            inits.iter().all(|i| init_stable(i, operands))
+        }
+    }
+}
+
+fn init_stable(init: &Initializer, operands: &HashSet<String>) -> bool {
+    match init {
+        Initializer::Expression(e) => expr_stable(e, operands),
+        Initializer::List(items) => items.iter().all(|i| init_stable(i, operands)),
+        Initializer::Named(_, inner) => init_stable(inner, operands),
+        Initializer::Indexed(idx, inner) => {
+            expr_stable(idx, operands) && init_stable(inner, operands)
+        }
+    }
+}
+
+/// 把语句中 `name` 的全部读取替换为 `rhs`，返回替换次数。
+fn stmt_replace_all_reads(stmt: &mut Statement, name: &str, rhs: &Expression) -> usize {
+    match stmt {
+        Statement::Expression(e) => expr_replace_all_reads(e, name, rhs),
+        Statement::Variable(v) => {
+            if v.name == name {
+                // 定义之外的再次声明：读取计数已排除，保守不动。
+                return 0;
+            }
+            match &mut v.initializer {
+                Some(e) => expr_replace_all_reads(e, name, rhs),
+                None => 0,
+            }
+        }
+        Statement::If(i) => {
+            let mut n = expr_replace_all_reads(&mut i.condition, name, rhs);
+            n += stmt_replace_all_reads(&mut i.then_branch, name, rhs);
+            if let Some(e) = &mut i.else_branch {
+                n += stmt_replace_all_reads(e, name, rhs);
+            }
+            n
+        }
+        Statement::While(w) => {
+            expr_replace_all_reads(&mut w.condition, name, rhs)
+                + stmt_replace_all_reads(&mut w.body, name, rhs)
+        }
+        Statement::DoWhile(w) => {
+            stmt_replace_all_reads(&mut w.body, name, rhs)
+                + expr_replace_all_reads(&mut w.condition, name, rhs)
+        }
+        Statement::For(f) => {
+            let mut n = 0;
+            if let Some(init) = &mut f.initializer {
+                n += stmt_replace_all_reads(init, name, rhs);
+            }
+            if let Some(e) = &mut f.condition {
+                n += expr_replace_all_reads(e, name, rhs);
+            }
+            if let Some(e) = &mut f.increment {
+                n += expr_replace_all_reads(e, name, rhs);
+            }
+            n + stmt_replace_all_reads(&mut f.body, name, rhs)
+        }
+        Statement::Switch(s) => {
+            let mut n = expr_replace_all_reads(&mut s.expression, name, rhs);
+            for case in &mut s.cases {
+                n += expr_replace_all_reads(&mut case.value, name, rhs);
+                n += stmt_replace_all_reads(&mut case.body, name, rhs);
+            }
+            if let Some(default) = &mut s.default {
+                n += stmt_replace_all_reads(default, name, rhs);
+            }
+            n
+        }
+        Statement::Match(m) => {
+            let mut n = expr_replace_all_reads(&mut m.scrutinee, name, rhs);
+            for case in &mut m.cases {
+                if let Some(g) = &mut case.guard {
+                    n += expr_replace_all_reads(g, name, rhs);
+                }
+                n += block_replace_all_reads(&mut case.body, name, rhs);
+            }
+            n
+        }
+        Statement::Try(t) => {
+            let mut n = block_replace_all_reads(&mut t.body, name, rhs);
+            for catch in &mut t.catch_clauses {
+                n += block_replace_all_reads(&mut catch.body, name, rhs);
+            }
+            if let Some(finally) = &mut t.finally_block {
+                n += block_replace_all_reads(finally, name, rhs);
+            }
+            n
+        }
+        Statement::Return(Some(e)) => expr_replace_all_reads(e, name, rhs),
+        Statement::Compound(b) => block_replace_all_reads(b, name, rhs),
+        _ => 0,
+    }
+}
+
+fn block_replace_all_reads(block: &mut Block, name: &str, rhs: &Expression) -> usize {
+    block
+        .statements
+        .iter_mut()
+        .map(|s| stmt_replace_all_reads(s, name, rhs))
+        .sum()
+}
+
+/// 替换表达式树中对该名字的**全部**读取（与 `expr_replace_read` 的单次
+/// 替换不同），返回替换次数。
+fn expr_replace_all_reads(e: &mut Expression, name: &str, rhs: &Expression) -> usize {
+    match e {
+        Expression::Variable(n) if n == name => {
+            *e = rhs.clone();
+            1
+        }
+        Expression::Variable(_) | Expression::Literal(_) => 0,
+        Expression::SizeOf(_) | Expression::AlignOf(_) => 0,
+        Expression::Unary(_, inner)
+        | Expression::Cast(_, inner)
+        | Expression::Parenthesized(inner)
+        | Expression::SizeOfExpr(inner)
+        | Expression::AddressOf(inner)
+        | Expression::Dereference(inner)
+        | Expression::Member(inner, _)
+        | Expression::PointerMember(inner, _) => expr_replace_all_reads(inner, name, rhs),
+        Expression::Binary(_, l, r) => {
+            expr_replace_all_reads(l, name, rhs) + expr_replace_all_reads(r, name, rhs)
+        }
+        Expression::Ternary(c, t, f) => {
+            expr_replace_all_reads(c, name, rhs)
+                + expr_replace_all_reads(t, name, rhs)
+                + expr_replace_all_reads(f, name, rhs)
+        }
+        Expression::Assign(target, value) | Expression::AssignOp(_, target, value) => {
+            let mut n = match target.as_mut() {
+                Expression::Variable(_) => 0,
+                other => expr_replace_all_reads(other, name, rhs),
+            };
+            n += expr_replace_all_reads(value, name, rhs);
+            n
+        }
+        Expression::Call(func, args) => {
+            let mut n = expr_replace_all_reads(func, name, rhs);
+            for a in args {
+                n += expr_replace_all_reads(a, name, rhs);
+            }
+            n
+        }
+        Expression::Index(a, i) => {
+            expr_replace_all_reads(a, name, rhs) + expr_replace_all_reads(i, name, rhs)
+        }
+        Expression::Comma(items) => items
+            .iter_mut()
+            .map(|e| expr_replace_all_reads(e, name, rhs))
+            .sum(),
+        Expression::InitializerList(inits) | Expression::CompoundLiteral(_, inits) => inits
+            .iter_mut()
+            .map(|init| init_replace_all_reads(init, name, rhs))
+            .sum(),
+    }
+}
+
+fn init_replace_all_reads(init: &mut Initializer, name: &str, rhs: &Expression) -> usize {
+    match init {
+        Initializer::Expression(e) => expr_replace_all_reads(e, name, rhs),
+        Initializer::List(items) => items
+            .iter_mut()
+            .map(|i| init_replace_all_reads(i, name, rhs))
+            .sum(),
+        Initializer::Named(_, inner) => init_replace_all_reads(inner, name, rhs),
+        Initializer::Indexed(idx, inner) => {
+            expr_replace_all_reads(idx, name, rhs) + init_replace_all_reads(inner, name, rhs)
+        }
     }
 }
 
@@ -904,10 +1653,16 @@ fn overwritten_before_read(rest: &[Statement], name: &str) -> bool {
             Statement::Empty => {}
             Statement::Variable(v) if v.name == name => {
                 // 同名声明：初值不读旧值才算覆盖写（LIR 名字通常唯一）。
-                return v.initializer.as_ref().map_or(true, |e| expr_reads(e, name) == 0);
+                return v
+                    .initializer
+                    .as_ref()
+                    .map_or(true, |e| expr_reads(e, name) == 0);
             }
             Statement::Variable(v) => {
-                if v.initializer.as_ref().is_some_and(|e| expr_reads(e, name) > 0) {
+                if v.initializer
+                    .as_ref()
+                    .is_some_and(|e| expr_reads(e, name) > 0)
+                {
                     return false;
                 }
             }
@@ -986,11 +1741,7 @@ fn clean_nested(stmt: &mut Statement, info: &FunctionInfo, scalars: &HashSet<Str
     }
 }
 
-fn clean_stmt_body(
-    stmt: &mut Box<Statement>,
-    info: &FunctionInfo,
-    scalars: &HashSet<String>,
-) {
+fn clean_stmt_body(stmt: &mut Box<Statement>, info: &FunctionInfo, scalars: &HashSet<String>) {
     if let Statement::Compound(b) = stmt.as_mut() {
         clean_block(b, info, scalars);
     } else {
@@ -1459,5 +2210,149 @@ mod tests {
             Statement::Return(Some(var("x"))),
         ]);
         assert_eq!(block.statements.len(), 5, "{block:?}");
+    }
+
+    fn run_inline(body: Vec<Statement>) -> Block {
+        let mut program = Program {
+            declarations: vec![Declaration::Function(Function {
+                name: "f".to_string(),
+                type_params: vec![],
+                parameters: vec![],
+                return_type: Type::Int,
+                body: Block { statements: body },
+                is_static: false,
+                is_inline: false,
+            })],
+        };
+        inline_repeated_locals(&mut program);
+        match program.declarations.pop() {
+            Some(Declaration::Function(f)) => f.body,
+            _ => unreachable!(),
+        }
+    }
+
+    fn list_get(list: &str, idx: &str) -> Expression {
+        Expression::Call(
+            Box::new(var("x_list_get_double_unchecked")),
+            vec![var(list), var(idx)],
+        )
+    }
+
+    #[test]
+    fn inlines_two_use_cheap_local() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign("t", add(var("a"), var("b"))),
+            assign("x", mul(var("t"), int(2))),
+            assign("y", add(var("t"), int(1))),
+        ]);
+        assert!(!has_assign_to(&block, "t"), "{block:?}");
+        assert_eq!(block.statements.len(), 5, "{block:?}");
+        // 两处读取都已代入。
+        let reads = block
+            .statements
+            .iter()
+            .map(|s| stmt_reads_count(s, "t"))
+            .sum::<usize>();
+        assert_eq!(reads, 0, "{block:?}");
+    }
+
+    #[test]
+    fn inlines_list_load_with_two_uses() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign("t", list_get("basis", "k")),
+            assign("x", mul(var("t"), var("d"))),
+            assign("y", add(var("t"), var("e"))),
+        ]);
+        assert!(!has_assign_to(&block, "t"), "{block:?}");
+        assert_eq!(block.statements.len(), 5, "{block:?}");
+    }
+
+    #[test]
+    fn does_not_inline_division() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign(
+                "t",
+                Expression::Binary(BinaryOp::Divide, Box::new(var("a")), Box::new(var("b"))),
+            ),
+            assign("x", mul(var("t"), int(2))),
+            assign("y", add(var("t"), int(1))),
+        ]);
+        assert!(has_assign_to(&block, "t"), "{block:?}");
+    }
+
+    #[test]
+    fn does_not_inline_read_inside_loop() {
+        let body = Statement::While(crate::WhileStatement {
+            condition: Expression::Literal(Literal::Bool(true)),
+            body: Box::new(Statement::Compound(Block {
+                statements: vec![
+                    assign("x", add(var("t"), int(1))),
+                    assign("y", mul(var("t"), int(2))),
+                ],
+            })),
+        });
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign("t", add(var("a"), var("b"))),
+            body,
+            Statement::Return(None),
+        ]);
+        assert!(has_assign_to(&block, "t"), "{block:?}");
+    }
+
+    #[test]
+    fn does_not_inline_when_operand_written_between() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            decl("a"),
+            assign("t", add(var("a"), var("b"))),
+            assign("a", int(5)),
+            assign("x", mul(var("t"), int(2))),
+            assign("y", add(var("t"), int(1))),
+        ]);
+        assert!(has_assign_to(&block, "t"), "{block:?}");
+    }
+
+    #[test]
+    fn does_not_inline_across_memory_write() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign("t", add(var("a"), var("b"))),
+            Statement::Expression(Expression::Call(
+                Box::new(var("x_list_set_int")),
+                vec![var("l"), int(0), int(1)],
+            )),
+            assign("x", mul(var("t"), int(2))),
+            assign("y", add(var("t"), int(1))),
+        ]);
+        assert!(has_assign_to(&block, "t"), "{block:?}");
+    }
+
+    #[test]
+    fn does_not_inline_when_read_precedes_definition() {
+        let block = run_inline(vec![
+            decl("t"),
+            decl("x"),
+            decl("y"),
+            assign("x", mul(var("t"), int(2))),
+            assign("t", add(var("a"), var("b"))),
+            assign("y", add(var("t"), int(1))),
+        ]);
+        assert!(has_assign_to(&block, "t"), "{block:?}");
     }
 }

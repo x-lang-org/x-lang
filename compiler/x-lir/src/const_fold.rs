@@ -19,12 +19,15 @@ use crate::{
     UnaryOp,
 };
 
-/// 全程序常量全局传播：模块级全局若初始化器是标量字面量、整个程序从不写
-/// 入、也从不取地址，则函数体中的读取直接替换为该字面量（`const N = 65536`
-/// 不再每次都从内存装载）。被同名局部变量/参数遮蔽的位置不替换，调用位置
-/// 的裸变量名（函数名）也不替换。
+/// 全程序常量全局传播：模块级全局若初始化器是由字面量与纯运算符构成的
+/// 常量表达式（`const N = 65536`、`const SLOTS = 1 << 20`、
+/// `const KEYS_PER_CLIP = TRACKS * KEYS`）、整个程序从不写入、也从不取
+/// 地址，则函数体中的读取直接替换为求值后的字面量（不再每次都从内存
+/// 装载）。常量表达式允许引用其它常量全局，按依赖链迭代求值。被同名
+/// 局部变量/参数遮蔽的位置不替换，调用位置的裸变量名（函数名）也不替换。
 pub fn propagate_constant_globals(program: &mut crate::Program) {
-    let mut candidates: HashMap<String, Literal> = HashMap::new();
+    // 先收集全部“纯字面量初始化”的全局（求值放在过滤写入之后，见下）。
+    let mut exprs: HashMap<String, (Type, Expression)> = HashMap::new();
     for decl in &program.declarations {
         if let Declaration::Global(g) = decl {
             if g.extern_abi.is_some() {
@@ -33,18 +36,14 @@ pub fn propagate_constant_globals(program: &mut crate::Program) {
             let Some(init) = &g.initializer else {
                 continue;
             };
-            let Some(lit) = literal_of(init) else {
-                continue;
-            };
-            if let Some(lit) = coerce_literal_for(&lit, &g.type_) {
-                candidates.insert(g.name.clone(), lit);
-            }
+            exprs.insert(g.name.clone(), (g.type_.clone(), init.clone()));
         }
     }
-    if candidates.is_empty() {
+    if exprs.is_empty() {
         return;
     }
-    // 任何写入或取地址都让该全局失去“常量”资格。
+    // 任何写入或取地址都让该全局失去“常量”资格；以它为输入的其它全局
+    // 初始化器也就不能再求值（求值发生在本轮过滤之后，自然排除）。
     for decl in &program.declarations {
         if let Declaration::Function(func) = decl {
             let mut blocked = HashSet::new();
@@ -52,8 +51,42 @@ pub fn propagate_constant_globals(program: &mut crate::Program) {
                 collect_written_names(s, &mut blocked);
             }
             for name in blocked {
-                candidates.remove(&name);
+                exprs.remove(&name);
             }
+        }
+    }
+    if exprs.is_empty() {
+        return;
+    }
+    // 迭代求值：每轮把已求出的常量代入其它全球初始化器再折叠，直到不再
+    // 有进展（依赖链通常很短；互相引用的环不会收敛，直接保持原样）。
+    let mut candidates: HashMap<String, Literal> = HashMap::new();
+    loop {
+        let pending: Vec<String> = exprs
+            .keys()
+            .filter(|n| !candidates.contains_key(*n))
+            .cloned()
+            .collect();
+        if pending.is_empty() {
+            break;
+        }
+        let mut progress = false;
+        for name in pending {
+            let (ty, init) = &exprs[&name];
+            let mut folded = init.clone();
+            substitute_reads(&mut folded, &candidates);
+            fold_expr(&mut folded);
+            let Some(lit) = literal_of(&folded) else {
+                continue;
+            };
+            let Some(lit) = coerce_literal_for(&lit, ty) else {
+                continue;
+            };
+            candidates.insert(name, lit);
+            progress = true;
+        }
+        if !progress {
+            break;
         }
     }
     if candidates.is_empty() {
@@ -286,9 +319,7 @@ fn substitute_reads(e: &mut Expression, consts: &HashMap<String, Literal>) {
                 substitute_reads(i, consts);
             }
         }
-        Expression::Member(a, _) | Expression::PointerMember(a, _) => {
-            substitute_reads(a, consts)
-        }
+        Expression::Member(a, _) | Expression::PointerMember(a, _) => substitute_reads(a, consts),
         Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
             for i in items {
                 substitute_reads_init(i, consts);
@@ -453,12 +484,10 @@ fn is_int_type(ty: &Type) -> bool {
 /// 整数形态的字面量（浮点字面量的 bit 值不做整数解释）。
 fn int_literal_value(lit: &Literal) -> Option<i128> {
     match lit {
-        Literal::Integer(n)
-        | Literal::Long(n)
-        | Literal::LongLong(n) => Some(*n as i128),
-        Literal::UnsignedInteger(n)
-        | Literal::UnsignedLong(n)
-        | Literal::UnsignedLongLong(n) => Some(*n as i128),
+        Literal::Integer(n) | Literal::Long(n) | Literal::LongLong(n) => Some(*n as i128),
+        Literal::UnsignedInteger(n) | Literal::UnsignedLong(n) | Literal::UnsignedLongLong(n) => {
+            Some(*n as i128)
+        }
         Literal::Char(c) => Some(*c as i128),
         Literal::Bool(b) => Some(if *b { 1 } else { 0 }),
         _ => None,
@@ -1065,22 +1094,24 @@ fn fold_expr(e: &mut Expression) {
             // 恒等元：x * 1、1 * x、x / 1 → x（整数与浮点都精确）。
             let is_one = |x: &Expression| match x {
                 Expression::Literal(lit) => {
-                    literal_float_value(lit) == Some(1.0)
-                        || int_literal_value(lit) == Some(1)
+                    literal_float_value(lit) == Some(1.0) || int_literal_value(lit) == Some(1)
                 }
                 _ => false,
             };
             match op {
                 BinaryOp::Multiply if is_one(right) => {
-                    let inner = std::mem::replace(left.as_mut(), Expression::Literal(Literal::Integer(0)));
+                    let inner =
+                        std::mem::replace(left.as_mut(), Expression::Literal(Literal::Integer(0)));
                     *e = inner;
                 }
                 BinaryOp::Multiply if is_one(left) => {
-                    let inner = std::mem::replace(right.as_mut(), Expression::Literal(Literal::Integer(0)));
+                    let inner =
+                        std::mem::replace(right.as_mut(), Expression::Literal(Literal::Integer(0)));
                     *e = inner;
                 }
                 BinaryOp::Divide if is_one(right) => {
-                    let inner = std::mem::replace(left.as_mut(), Expression::Literal(Literal::Integer(0)));
+                    let inner =
+                        std::mem::replace(left.as_mut(), Expression::Literal(Literal::Integer(0)));
                     *e = inner;
                 }
                 _ => {}
@@ -1407,9 +1438,7 @@ fn expr_is_pure(e: &Expression) -> bool {
                     | UnaryOp::PostDecrement
             ) && expr_is_pure(a)
         }
-        Expression::Binary(_, a, b) | Expression::Index(a, b) => {
-            expr_is_pure(a) && expr_is_pure(b)
-        }
+        Expression::Binary(_, a, b) | Expression::Index(a, b) => expr_is_pure(a) && expr_is_pure(b),
         Expression::Cast(_, a) | Expression::Parenthesized(a) => expr_is_pure(a),
         Expression::Member(a, _) => expr_is_pure(a),
         // PointerMember / Dereference / AddressOf / Call / 赋值可能触发内存
@@ -1773,7 +1802,7 @@ fn prune_nested(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Block, Function, Statement, Program, Type};
+    use crate::{Block, Function, Program, Statement, Type};
 
     fn float(n: f64) -> Expression {
         Expression::Literal(Literal::Double(n))
@@ -1782,10 +1811,7 @@ mod tests {
         Expression::Variable(n.to_string())
     }
     fn assign(name: &str, rhs: Expression) -> Statement {
-        Statement::Expression(Expression::Assign(
-            Box::new(var(name)),
-            Box::new(rhs),
-        ))
+        Statement::Expression(Expression::Assign(Box::new(var(name)), Box::new(rhs)))
     }
     fn decl(name: &str, ty: Type, rhs: Expression) -> Statement {
         Statement::Variable(crate::Variable {
@@ -1794,6 +1820,16 @@ mod tests {
             initializer: Some(rhs),
             is_static: false,
             is_extern: false,
+        })
+    }
+
+    fn global(name: &str, ty: Type, init: Expression) -> Declaration {
+        Declaration::Global(crate::GlobalVar {
+            name: name.to_string(),
+            type_: ty,
+            initializer: Some(init),
+            is_static: true,
+            extern_abi: None,
         })
     }
 
@@ -1810,25 +1846,27 @@ mod tests {
     #[test]
     fn propagates_constant_global_read() {
         let mut program = Program::new();
-        program.declarations.push(Declaration::Global(crate::GlobalVar {
-            name: "N".to_string(),
-            type_: Type::Long,
-            initializer: Some(Expression::Literal(Literal::Long(65536))),
-            is_static: true,
-            extern_abi: None,
-        }));
+        program
+            .declarations
+            .push(Declaration::Global(crate::GlobalVar {
+                name: "N".to_string(),
+                type_: Type::Long,
+                initializer: Some(Expression::Literal(Literal::Long(65536))),
+                is_static: true,
+                extern_abi: None,
+            }));
         let mut f = Function::new("t", Type::Int);
         f.parameters.push(crate::Parameter {
             name: "i".to_string(),
             type_: Type::Int,
         });
-        f.body.statements.push(Statement::Return(Some(
-            Expression::Binary(
+        f.body
+            .statements
+            .push(Statement::Return(Some(Expression::Binary(
                 BinaryOp::LessThan,
                 Box::new(var("i")),
                 Box::new(var("N")),
-            ),
-        )));
+            ))));
         program.add(Declaration::Function(f));
         propagate_constant_globals(&mut program);
         let text = format!("{:?}", program);
@@ -1839,15 +1877,19 @@ mod tests {
     #[test]
     fn does_not_propagate_written_global() {
         let mut program = Program::new();
-        program.declarations.push(Declaration::Global(crate::GlobalVar {
-            name: "N".to_string(),
-            type_: Type::Long,
-            initializer: Some(Expression::Literal(Literal::Long(65536))),
-            is_static: true,
-            extern_abi: None,
-        }));
+        program
+            .declarations
+            .push(Declaration::Global(crate::GlobalVar {
+                name: "N".to_string(),
+                type_: Type::Long,
+                initializer: Some(Expression::Literal(Literal::Long(65536))),
+                is_static: true,
+                extern_abi: None,
+            }));
         let mut f = Function::new("t", Type::Int);
-        f.body.statements.push(assign("N", Expression::Literal(Literal::Long(1))));
+        f.body
+            .statements
+            .push(assign("N", Expression::Literal(Literal::Long(1))));
         f.body.statements.push(Statement::Return(Some(var("N"))));
         program.add(Declaration::Function(f));
         propagate_constant_globals(&mut program);
@@ -1858,13 +1900,15 @@ mod tests {
     #[test]
     fn does_not_propagate_into_shadowing_local() {
         let mut program = Program::new();
-        program.declarations.push(Declaration::Global(crate::GlobalVar {
-            name: "N".to_string(),
-            type_: Type::Long,
-            initializer: Some(Expression::Literal(Literal::Long(65536))),
-            is_static: true,
-            extern_abi: None,
-        }));
+        program
+            .declarations
+            .push(Declaration::Global(crate::GlobalVar {
+                name: "N".to_string(),
+                type_: Type::Long,
+                initializer: Some(Expression::Literal(Literal::Long(65536))),
+                is_static: true,
+                extern_abi: None,
+            }));
         let mut f = Function::new("t", Type::Int);
         f.body.statements.push(decl(
             "N",
@@ -1883,6 +1927,108 @@ mod tests {
     }
 
     #[test]
+    fn propagates_expression_initialized_global() {
+        // `const SLOTS = 1 << 20`：初始化器是常量表达式而非字面量。
+        let mut program = Program::new();
+        program.declarations.push(global(
+            "SLOTS",
+            Type::Long,
+            Expression::Binary(
+                BinaryOp::LeftShift,
+                Box::new(Expression::Literal(Literal::Integer(1))),
+                Box::new(Expression::Literal(Literal::Integer(20))),
+            ),
+        ));
+        let mut f = Function::new("t", Type::Int);
+        f.parameters.push(crate::Parameter {
+            name: "i".to_string(),
+            type_: Type::Int,
+        });
+        f.body.statements.push(Statement::Return(Some(Expression::Binary(
+            BinaryOp::LessThan,
+            Box::new(var("i")),
+            Box::new(Expression::Binary(
+                BinaryOp::BitAnd,
+                Box::new(var("i")),
+                Box::new(Expression::Binary(
+                    BinaryOp::Subtract,
+                    Box::new(var("SLOTS")),
+                    Box::new(Expression::Literal(Literal::Integer(1))),
+                )),
+            )),
+        ))));
+        program.add(Declaration::Function(f));
+        propagate_constant_globals(&mut program);
+        let text = format!("{:?}", program);
+        assert!(text.contains("Literal(Long(1048576))"), "{text}");
+        assert!(!text.contains("Variable(\"SLOTS\")"), "{text}");
+    }
+
+    #[test]
+    fn propagates_global_through_constant_dependency() {
+        // KEYS_PER_CLIP = TRACKS * KEYS，两个输入都是常量全局。
+        let mut program = Program::new();
+        program.declarations.push(global(
+            "TRACKS",
+            Type::Long,
+            Expression::Literal(Literal::Long(8)),
+        ));
+        program.declarations.push(global(
+            "KEYS",
+            Type::Long,
+            Expression::Literal(Literal::Long(48)),
+        ));
+        program.declarations.push(global(
+            "KEYS_PER_CLIP",
+            Type::Long,
+            Expression::Binary(
+                BinaryOp::Multiply,
+                Box::new(var("TRACKS")),
+                Box::new(var("KEYS")),
+            ),
+        ));
+        let mut f = Function::new("t", Type::Int);
+        f.body
+            .statements
+            .push(Statement::Return(Some(var("KEYS_PER_CLIP"))));
+        program.add(Declaration::Function(f));
+        propagate_constant_globals(&mut program);
+        let text = format!("{:?}", program);
+        assert!(text.contains("Literal(Long(384))"), "{text}");
+        assert!(!text.contains("Variable(\"KEYS_PER_CLIP\")"), "{text}");
+    }
+
+    #[test]
+    fn does_not_propagate_dependency_on_written_global() {
+        // B = A * 2，但 A 在函数里被写入：A、B 都不是常量。
+        let mut program = Program::new();
+        program.declarations.push(global(
+            "A",
+            Type::Long,
+            Expression::Literal(Literal::Long(5)),
+        ));
+        program.declarations.push(global(
+            "B",
+            Type::Long,
+            Expression::Binary(
+                BinaryOp::Multiply,
+                Box::new(var("A")),
+                Box::new(Expression::Literal(Literal::Integer(2))),
+            ),
+        ));
+        let mut f = Function::new("t", Type::Int);
+        f.body
+            .statements
+            .push(assign("A", Expression::Literal(Literal::Long(7))));
+        f.body.statements.push(Statement::Return(Some(var("B"))));
+        program.add(Declaration::Function(f));
+        propagate_constant_globals(&mut program);
+        let text = format!("{:?}", program);
+        assert!(text.contains("Variable(\"B\")"), "{text}");
+        assert!(!text.contains("Literal(Long(10))"), "{text}");
+    }
+
+    #[test]
     fn folds_integer_literal_subtraction() {
         // `0 - 1`（负数常量在源码中的常见写法）折叠为 -1L。
         let mut f = Function::new("t", Type::Long);
@@ -1894,8 +2040,7 @@ mod tests {
             )))],
         };
         run_fold(&mut f);
-        let Statement::Return(Some(Expression::Literal(Literal::Long(v)))) =
-            &f.body.statements[0]
+        let Statement::Return(Some(Expression::Literal(Literal::Long(v)))) = &f.body.statements[0]
         else {
             panic!("expected folded value: {:?}", f.body.statements);
         };
@@ -1917,8 +2062,7 @@ mod tests {
             )))],
         };
         run_fold(&mut f);
-        let Statement::Return(Some(Expression::Literal(Literal::Long(v)))) =
-            &f.body.statements[0]
+        let Statement::Return(Some(Expression::Literal(Literal::Long(v)))) = &f.body.statements[0]
         else {
             panic!("expected folded value: {:?}", f.body.statements);
         };
@@ -1968,11 +2112,14 @@ mod tests {
         f.body = Block {
             statements: vec![
                 decl("x", Type::Double, float(9.8)),
-                assign("y", Expression::Binary(
-                    BinaryOp::Multiply,
-                    Box::new(var("x")),
-                    Box::new(float(0.01)),
-                )),
+                assign(
+                    "y",
+                    Expression::Binary(
+                        BinaryOp::Multiply,
+                        Box::new(var("x")),
+                        Box::new(float(0.01)),
+                    ),
+                ),
                 Statement::Return(Some(var("y"))),
             ],
         };
@@ -2021,16 +2168,18 @@ mod tests {
         });
         f.body = Block {
             statements: vec![
-                assign("a", Expression::Binary(
-                    BinaryOp::Multiply,
-                    Box::new(float(1.0)),
-                    Box::new(var("x")),
-                )),
-                assign("b", Expression::Binary(
-                    BinaryOp::Add,
-                    Box::new(var("x")),
-                    Box::new(float(0.0)),
-                )),
+                assign(
+                    "a",
+                    Expression::Binary(
+                        BinaryOp::Multiply,
+                        Box::new(float(1.0)),
+                        Box::new(var("x")),
+                    ),
+                ),
+                assign(
+                    "b",
+                    Expression::Binary(BinaryOp::Add, Box::new(var("x")), Box::new(float(0.0))),
+                ),
                 Statement::Return(Some(Expression::Binary(
                     BinaryOp::Add,
                     Box::new(var("a")),
@@ -2040,7 +2189,10 @@ mod tests {
         };
         run_fold(&mut f);
         let text = format!("{:?}", f.body);
-        assert!(!text.contains("Multiply"), "1.0 * x should fold away: {text}");
+        assert!(
+            !text.contains("Multiply"),
+            "1.0 * x should fold away: {text}"
+        );
         assert!(text.contains("Add"), "x + 0.0 must not be folded: {text}");
     }
 

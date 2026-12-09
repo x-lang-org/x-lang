@@ -9,8 +9,11 @@ pub mod arena;
 pub mod const_fold;
 pub mod cse;
 pub mod forward;
+pub mod guard_flag;
 pub mod lower;
+pub mod loop_flag;
 pub mod peephole;
+pub mod sink;
 pub mod string_builder;
 
 use std::fmt::{self, Display};
@@ -18,9 +21,14 @@ use std::fmt::{self, Display};
 pub use arena::use_arena_alloc;
 pub use const_fold::{fold_constants, propagate_constant_globals};
 pub use cse::eliminate_common_subexpressions;
-pub use forward::{eliminate_dead_local_stores, forward_single_use_temporaries};
+pub use forward::{
+    eliminate_dead_local_stores, forward_single_use_temporaries, inline_repeated_locals,
+};
+pub use guard_flag::lower_guard_flags;
+pub use loop_flag::simplify_loop_flags;
 pub use lower::{lower_mir_to_lir, LirLowerError, LirLowerResult};
 pub use peephole::{peephole_optimize_function, peephole_optimize_program, PeepholeOptimizer};
+pub use sink::sink_pure_into_branch;
 pub use string_builder::optimize_string_builders;
 
 // ============================================================================

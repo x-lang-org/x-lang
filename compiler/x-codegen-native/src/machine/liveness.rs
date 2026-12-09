@@ -214,12 +214,7 @@ impl<'a> Builder<'a> {
         succ
     }
 
-    fn lower_block_ctx(
-        &mut self,
-        block: &lir::Block,
-        succs: Vec<u32>,
-        ctx: &LoopCtx,
-    ) -> Vec<u32> {
+    fn lower_block_ctx(&mut self, block: &lir::Block, succs: Vec<u32>, ctx: &LoopCtx) -> Vec<u32> {
         let mut succ = succs;
         for stmt in block.statements.iter().rev() {
             succ = self.lower_stmt(stmt, succ, ctx);
@@ -227,12 +222,7 @@ impl<'a> Builder<'a> {
         succ
     }
 
-    fn lower_stmt(
-        &mut self,
-        stmt: &lir::Statement,
-        succs: Vec<u32>,
-        ctx: &LoopCtx,
-    ) -> Vec<u32> {
+    fn lower_stmt(&mut self, stmt: &lir::Statement, succs: Vec<u32>, ctx: &LoopCtx) -> Vec<u32> {
         use lir::Statement;
         match stmt {
             Statement::Empty | Statement::Label(_) | Statement::Declaration(_) => succs,
@@ -371,7 +361,12 @@ impl<'a> Builder<'a> {
                 self.unsupported = true;
                 succs
             }
-            Statement::Break => vec![self.add("break", HashSet::new(), HashSet::new(), ctx.break_to.clone())],
+            Statement::Break => vec![self.add(
+                "break",
+                HashSet::new(),
+                HashSet::new(),
+                ctx.break_to.clone(),
+            )],
             Statement::Continue => vec![self.add(
                 "continue",
                 HashSet::new(),
@@ -565,17 +560,9 @@ pub fn allocate(
     // 只保留有活跃区间的候选，按 (start, name) 排序保证确定性。
     let mut items: Vec<(u64, String, LiveRange)> = candidates
         .iter()
-        .filter_map(|(score, name)| {
-            ranges
-                .get(name)
-                .map(|r| (*score, name.clone(), *r))
-        })
+        .filter_map(|(score, name)| ranges.get(name).map(|r| (*score, name.clone(), *r)))
         .collect();
-    items.sort_by(|a, b| {
-        a.2.start
-            .cmp(&b.2.start)
-            .then_with(|| a.1.cmp(&b.1))
-    });
+    items.sort_by(|a, b| a.2.start.cmp(&b.2.start).then_with(|| a.1.cmp(&b.1)));
 
     let n = items.len();
     let mut selected = vec![false; n];
@@ -626,10 +613,7 @@ mod tests {
     }
 
     fn assign(name: &str, value: Expression) -> Statement {
-        Statement::Expression(Expression::Assign(
-            Box::new(var(name)),
-            Box::new(value),
-        ))
+        Statement::Expression(Expression::Assign(Box::new(var(name)), Box::new(value)))
     }
 
     fn decl(name: &str, init: Option<Expression>) -> Statement {
@@ -761,13 +745,7 @@ mod tests {
         for i in 0..11u64 {
             let name = format!("v{i}");
             cands.push((i + 1, name.clone()));
-            ranges.insert(
-                name,
-                LiveRange {
-                    start: 3,
-                    end: 40,
-                },
-            );
+            ranges.insert(name, LiveRange { start: 3, end: 40 });
         }
         let assigned = allocate(&cands, &ranges, 10);
         assert_eq!(assigned.len(), 10);

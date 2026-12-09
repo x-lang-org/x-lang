@@ -589,10 +589,6 @@ pub fn run_pipeline_with_options(
     // x = 0.0;` 紧接着被真实初值覆盖的零写）。只依赖语句顺序与类型。
     // 先于临时量前送执行：这些死写会让临时量看起来有两次写入，从而
     // 挡住单写单读前送。
-    // 删除直线代码里在再次写入前从未被读取的纯标量赋值（典型是 `let mut
-    // x = 0.0;` 紧接着被真实初值覆盖的零写）。只依赖语句顺序与类型。
-    // 先于临时量前送执行：这些死写会让临时量看起来有两次写入，从而
-    // 挡住单写单读前送。
     x_lir::eliminate_dead_local_stores(&mut lir);
     // 纯 IR 形状的通用化简：把单写单读的中间临时量代入使用点，恢复嵌套
     // 表达式，让后端用寄存器而不是栈槽传递中间值。语义保持，始终启用。
@@ -603,9 +599,26 @@ pub fn run_pipeline_with_options(
     // 常量折叠 + 块内常量传播 + 未读纯局部定义删除。浮点只做逐字面量
     // 求值与精确恒等元（1.0 * x），不做重结合或 x + 0.0 之类的改写。
     x_lir::fold_constants(&mut lir);
+    // 重复读取的廉价临时量内联（rematerialization）：列表元素载入
+    // （`t = basis[i]`）之类只读 2~4 次的廉价值在使用点重新求值并删除
+    // 定义，不再长期占用提升寄存器。先于 CSE 执行，让 CSE 对重复出现的
+    // 标量下标算术做最终取舍。
+    x_lir::inline_repeated_locals(&mut lir);
     // 块内公共子表达式消除：`xs[i * 3]` / `xs[i * 3 + 1]` 之类重复出现的
     // 纯标量下标算术只计算一次，后续出现处读取临时局部量。
     x_lir::eliminate_common_subexpressions(&mut lir);
+    // 纯计算下沉：临时量的全部读取都落在同一个 if 分支里时，把定义移到
+    // 分支开头，分支不执行就省掉整段计算（接触循环里的倒数除法等）。
+    x_lir::sink_pure_into_branch(&mut lir);
+    // 循环退出标志化简：`found = 0; while (true) { if (!(A && found == 0))
+    // break; ...; found = 1 }` 还原成 `if (!A) break; ... break;`，省掉
+    // 每轮的标志比较与命中后回顶部再比较。
+    x_lir::simplify_loop_flags(&mut lir);
+    // 守卫标志提前退出：`alive = true; …; if (a0 未命中) alive = false;
+    // if (alive) { … }` 还原成 C 里 `return 0` 的形状——失败点直接复制循
+    // 环尾部（自增/continue），守卫展开、组合条件去掉标志，未命中路径不
+    // 再物化 bool 也不逐个测试标志。
+    x_lir::lower_guard_flags(&mut lir);
 
     // 调试辅助：把后端实际收到的 LIR 落盘（X_DUMP_LIR 指向输出文件）。
     if let Ok(path) = std::env::var("X_DUMP_LIR") {

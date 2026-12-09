@@ -397,6 +397,8 @@ struct HirToMirLowerer {
     ctx: TypeCtx,
     /// 需要在 main 中初始化的全局变量（非字面量初始化器）
     globals_needing_init: Vec<(String, HirType, HirExpression)>,
+    /// 已经求值为编译期常量的不可变全局（供其它全局初始化器引用）。
+    constant_globals: HashMap<String, MirConstant>,
 }
 
 impl HirToMirLowerer {
@@ -405,6 +407,7 @@ impl HirToMirLowerer {
             module: MirModule::new(module_name),
             ctx: TypeCtx::default(),
             globals_needing_init: Vec::new(),
+            constant_globals: HashMap::new(),
         }
     }
 
@@ -576,22 +579,41 @@ impl HirToMirLowerer {
                     .unwrap_or_else(|| lower_type(&var.ty));
 
                 let init = if let Some(expr) = &var.initializer {
-                    match expr {
-                        HirExpression::Literal(lit) if is_simple_global_literal(lit) => {
-                            Some(lower_literal_to_constant(lit))
-                        }
-                        _ => {
-                            self.globals_needing_init.push((
-                                var.name.clone(),
-                                var.ty.clone(),
-                                expr.clone(),
-                            ));
-                            None
-                        }
+                    // 可变全局只保留原有的“字面量静态初始化”路径：表达式
+                    // 初始化仍走 main 中的运行时赋值，避免改变初始化顺序
+                    // （其它初始化器可能先读到它的运行前值 0）。
+                    let literal_init = matches!(
+                        expr,
+                        HirExpression::Literal(lit) if is_simple_global_literal(lit)
+                    );
+                    let folded = if literal_init || !var.is_mutable {
+                        const_eval_global_init(expr, &self.constant_globals)
+                    } else {
+                        None
+                    };
+                    if let Some(value) = folded {
+                        Some(value)
+                    } else {
+                        self.globals_needing_init.push((
+                            var.name.clone(),
+                            var.ty.clone(),
+                            expr.clone(),
+                        ));
+                        None
                     }
                 } else {
                     None
                 };
+
+                // 不可变、编译期可求值的全局作为常量，供后续全局初始化器
+                // 引用（`const KEYS_PER_CLIP = TRACKS * KEYS`）。可变全局不
+                // 参与：其它初始化器读到的可能是它运行时的值。
+                if !var.is_mutable {
+                    if let Some(value) = &init {
+                        self.constant_globals
+                            .insert(var.name.clone(), value.clone());
+                    }
+                }
 
                 self.module.globals.push(MirGlobal {
                     name: var.name.clone(),
@@ -3925,6 +3947,90 @@ fn is_simple_global_literal(lit: &HirLiteral) -> bool {
         lit,
         HirLiteral::Integer(_) | HirLiteral::Float(_) | HirLiteral::Boolean(_)
     )
+}
+
+/// 全局初始化器的编译期求值：只由字面量、已求值的不可变常量和纯算术/
+/// 位运算构成时折成静态初值（`const SLOTS = 1 << 20`、`const N = 1024`、
+/// `const KEYS_PER_CLIP = TRACKS * KEYS`）。规则与 LIR 常量折叠一致：
+/// 整数用 checked 运算，溢出、除零与 0..64 之外的移位量不求值；浮点只做
+/// 同一精度字面量之间的 + - * /（除数为 0 不求值），不做重结合。
+fn const_eval_global_init(
+    e: &HirExpression,
+    consts: &HashMap<String, MirConstant>,
+) -> Option<MirConstant> {
+    match e {
+        // 类型注解表达式只是包装（HIR 整合阶段给变量/字面量加上静态类型）。
+        HirExpression::Typed(inner, _) => const_eval_global_init(inner, consts),
+        HirExpression::Literal(lit) if is_simple_global_literal(lit) => {
+            Some(lower_literal_to_constant(lit))
+        }
+        HirExpression::Variable(name) => consts.get(name).cloned(),
+        HirExpression::Unary(op, a) => match (op, const_eval_global_init(a, consts)?) {
+            (HirUnaryOp::Negate, MirConstant::Int(v)) => Some(MirConstant::Int(v.checked_neg()?)),
+            (HirUnaryOp::Negate, MirConstant::Float(v)) => Some(MirConstant::Float(-v)),
+            (HirUnaryOp::BitNot, MirConstant::Int(v)) => Some(MirConstant::Int(!v)),
+            (HirUnaryOp::Not, MirConstant::Bool(v)) => Some(MirConstant::Bool(!v)),
+            _ => None,
+        },
+        HirExpression::Binary(op, a, b) => {
+            let l = const_eval_global_init(a, consts)?;
+            let r = const_eval_global_init(b, consts)?;
+            match (l, r) {
+                (MirConstant::Int(x), MirConstant::Int(y)) => {
+                    let value = match op {
+                        HirBinaryOp::Add => x.checked_add(y),
+                        HirBinaryOp::Sub => x.checked_sub(y),
+                        HirBinaryOp::Mul => x.checked_mul(y),
+                        HirBinaryOp::Div => {
+                            if y != 0 {
+                                x.checked_div(y)
+                            } else {
+                                None
+                            }
+                        }
+                        HirBinaryOp::Mod => {
+                            if y != 0 {
+                                x.checked_rem(y)
+                            } else {
+                                None
+                            }
+                        }
+                        HirBinaryOp::BitAnd => Some(x & y),
+                        HirBinaryOp::BitOr => Some(x | y),
+                        HirBinaryOp::BitXor => Some(x ^ y),
+                        HirBinaryOp::LeftShift => {
+                            if (0..64).contains(&y) {
+                                Some(x.wrapping_shl(y as u32))
+                            } else {
+                                None
+                            }
+                        }
+                        HirBinaryOp::RightShift => {
+                            if (0..64).contains(&y) {
+                                Some(((x as u64) >> (y as u32)) as i64)
+                            } else {
+                                None
+                            }
+                        }
+                        _ => None,
+                    }?;
+                    Some(MirConstant::Int(value))
+                }
+                (MirConstant::Float(x), MirConstant::Float(y)) => {
+                    let value = match op {
+                        HirBinaryOp::Add => Some(x + y),
+                        HirBinaryOp::Sub => Some(x - y),
+                        HirBinaryOp::Mul => Some(x * y),
+                        HirBinaryOp::Div if y != 0.0 => Some(x / y),
+                        _ => None,
+                    }?;
+                    Some(MirConstant::Float(value))
+                }
+                _ => None,
+            }
+        }
+        _ => None,
+    }
 }
 
 fn lower_literal_to_constant(lit: &HirLiteral) -> MirConstant {

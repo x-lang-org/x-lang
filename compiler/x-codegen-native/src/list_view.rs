@@ -64,6 +64,12 @@ impl Kind {
 pub(crate) struct HoistedList {
     pub name: String,
     pub kind: Kind,
+    /// Typed element get/set uses of this receiver in the loop body. The
+    /// emitter hands the scarce pool registers to the hottest receivers first.
+    pub uses: usize,
+    /// Field receivers (`base.field`): the receiver expression evaluated once
+    /// at loop entry. `None` for plain list locals.
+    pub receiver: Option<Expression>,
 }
 
 fn is_temp(name: &str) -> bool {
@@ -507,6 +513,850 @@ pub(crate) fn field_aliases_of(
     collect_field_aliases(func, writes)
 }
 
+/// Count typed element get/set uses of `name` in a statement subtree.
+///
+/// Only calls into the typed list primitives with `name` as the receiver are
+/// counted; other uses of the handle (length, tag checks) do not consume the
+/// hoisted data pointer and are irrelevant to pool-register placement.
+fn count_accesses(stmt: &Statement, name: &str) -> usize {
+    fn expr(e: &Expression, name: &str) -> usize {
+        let own = match e {
+            Expression::Call(callee, args) => match callee.as_ref() {
+                Expression::Variable(f)
+                    if (Kind::from_get(f).is_some() || Kind::from_set(f).is_some())
+                        && matches!(args.first(), Some(Expression::Variable(v)) if v == name) =>
+                {
+                    1
+                }
+                _ => 0,
+            },
+            _ => 0,
+        };
+        own + children_expr(e).map(|c| expr(c, name)).sum::<usize>()
+    }
+    let own = match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => expr(e, name),
+        Statement::Variable(v) => v.initializer.as_ref().map_or(0, |i| expr(i, name)),
+        Statement::If(i) => expr(&i.condition, name),
+        Statement::While(w) => expr(&w.condition, name),
+        Statement::DoWhile(d) => expr(&d.condition, name),
+        Statement::For(f) => {
+            f.condition.as_ref().map_or(0, |c| expr(c, name))
+                + f.increment.as_ref().map_or(0, |c| expr(c, name))
+        }
+        Statement::Switch(s) => expr(&s.expression, name),
+        Statement::Match(m) => expr(&m.scrutinee, name),
+        _ => 0,
+    };
+    own + children(stmt)
+        .into_iter()
+        .map(|c| count_accesses(c, name))
+        .sum::<usize>()
+}
+
+// ---------------------------------------------------------------------------
+// Field receivers: `base.field` list handles
+// ---------------------------------------------------------------------------
+
+/// A list-typed field receiver `base.field` indexed through the typed list
+/// helpers in a loop body (including the bodies of user functions the loop
+/// calls, which the emitter may inline).
+#[derive(Debug, Clone)]
+struct FieldCandidate {
+    base: String,
+    field: String,
+    kind: Kind,
+    uses: usize,
+    /// Receiver expression with callee parameters substituted by the caller's
+    /// arguments; valid in the loop's own scope.
+    receiver: Expression,
+}
+
+fn unparen(e: &Expression) -> &Expression {
+    let mut cur = e;
+    while let Expression::Parenthesized(inner) = cur {
+        cur = inner;
+    }
+    cur
+}
+
+/// One level of parameter substitution (`env` values are already resolved).
+fn resolve_env<'a>(e: &'a Expression, env: &'a HashMap<String, Expression>) -> &'a Expression {
+    if let Expression::Variable(name) = e {
+        if let Some(value) = env.get(name) {
+            return value;
+        }
+    }
+    e
+}
+
+/// Split a receiver expression `base.field` / `base->field` into
+/// `(key, base, field)`.
+fn field_receiver_of(e: &Expression) -> Option<(String, String, String)> {
+    match unparen(e) {
+        Expression::Member(obj, field) | Expression::PointerMember(obj, field) => {
+            let Expression::Variable(base) = unparen(obj) else {
+                return None;
+            };
+            Some((format!("{}.{}", base, field), base.clone(), field.clone()))
+        }
+        _ => None,
+    }
+}
+
+/// Where a typed list primitive sits on the read/write/growth axis.
+enum PrimRole {
+    Get,
+    Set,
+    Push,
+}
+
+fn prim_role(name: &str) -> Option<(Kind, PrimRole, usize)> {
+    if let Some(k) = Kind::from_get(name) {
+        return Some((k, PrimRole::Get, 2));
+    }
+    if let Some(k) = Kind::from_set(name) {
+        return Some((k, PrimRole::Set, 3));
+    }
+    if matches!(
+        name,
+        "x_list_push"
+            | "x_list_push_int"
+            | "x_list_push_double"
+            | "x_list_push_str"
+            | "x_list_push_ptr"
+            | "array_push"
+    ) {
+        let kind = match name {
+            "x_list_push_double" => Kind::F64,
+            "x_list_push_str" => Kind::Str,
+            "x_list_push_ptr" => Kind::Ptr,
+            _ => Kind::Int,
+        };
+        return Some((kind, PrimRole::Push, 2));
+    }
+    None
+}
+
+/// Collect field-list receivers in a loop body and in the bodies of the user
+/// functions it calls (the emitter may inline them).
+fn collect_field_candidates(
+    body: &Statement,
+    funcs: &HashMap<String, x_lir::Function>,
+    out: &mut HashMap<String, FieldCandidate>,
+) {
+    let mut budget = 4096usize;
+    let mut stack: Vec<String> = Vec::new();
+    candidate_stmt(body, &HashMap::new(), funcs, out, &mut budget, &mut stack);
+}
+
+fn candidate_stmt(
+    stmt: &Statement,
+    env: &HashMap<String, Expression>,
+    funcs: &HashMap<String, x_lir::Function>,
+    out: &mut HashMap<String, FieldCandidate>,
+    budget: &mut usize,
+    stack: &mut Vec<String>,
+) {
+    if *budget == 0 {
+        return;
+    }
+    *budget -= 1;
+    let mut roots: Vec<&Expression> = Vec::new();
+    match stmt {
+        Statement::Expression(e) | Statement::Return(Some(e)) => roots.push(e),
+        Statement::Variable(v) => {
+            if let Some(i) = &v.initializer {
+                roots.push(i);
+            }
+        }
+        Statement::If(i) => roots.push(&i.condition),
+        Statement::While(w) => roots.push(&w.condition),
+        Statement::DoWhile(d) => roots.push(&d.condition),
+        Statement::For(f) => {
+            if let Some(c) = &f.condition {
+                roots.push(c);
+            }
+            if let Some(i) = &f.increment {
+                roots.push(i);
+            }
+        }
+        Statement::Switch(s) => roots.push(&s.expression),
+        Statement::Match(m) => roots.push(&m.scrutinee),
+        _ => {}
+    }
+    for e in roots {
+        candidate_expr(e, env, funcs, out, budget, stack);
+    }
+    for c in children(stmt) {
+        candidate_stmt(c, env, funcs, out, budget, stack);
+    }
+}
+
+fn candidate_expr(
+    e: &Expression,
+    env: &HashMap<String, Expression>,
+    funcs: &HashMap<String, x_lir::Function>,
+    out: &mut HashMap<String, FieldCandidate>,
+    budget: &mut usize,
+    stack: &mut Vec<String>,
+) {
+    if *budget == 0 {
+        return;
+    }
+    *budget -= 1;
+    if let Expression::Call(callee, args) = e {
+        if let Expression::Variable(f) = unparen(callee) {
+            if let Some((kind, role, arity)) = prim_role(f) {
+                if args.len() == arity && !matches!(role, PrimRole::Push) {
+                    let recv = resolve_env(unparen(&args[0]), env);
+                    if let Some((key, base, field)) = field_receiver_of(recv) {
+                        let entry = out.entry(key).or_insert_with(|| FieldCandidate {
+                            base,
+                            field,
+                            kind,
+                            uses: 0,
+                            receiver: recv.clone(),
+                        });
+                        entry.uses += 1;
+                    }
+                }
+            } else if let Some(func) = funcs.get(f) {
+                // The backend inlines small user functions; look through them
+                // so their `param.field` accesses become loop candidates.
+                if stack.len() < 2 && !stack.iter().any(|s| s == f) && *budget > 0 {
+                    let mut inner = HashMap::new();
+                    for (p, a) in func.parameters.iter().zip(args) {
+                        inner.insert(p.name.clone(), resolve_env(unparen(a), env).clone());
+                    }
+                    stack.push(f.clone());
+                    for s in &func.body.statements {
+                        candidate_stmt(s, &inner, funcs, out, budget, stack);
+                    }
+                    stack.pop();
+                }
+            }
+        }
+        for a in args {
+            candidate_expr(a, env, funcs, out, budget, stack);
+        }
+        return;
+    }
+    match e {
+        Expression::Binary(_, a, b)
+        | Expression::Index(a, b)
+        | Expression::Assign(a, b)
+        | Expression::AssignOp(_, a, b) => {
+            candidate_expr(a, env, funcs, out, budget, stack);
+            candidate_expr(b, env, funcs, out, budget, stack);
+        }
+        Expression::Unary(_, a)
+        | Expression::Cast(_, a)
+        | Expression::Parenthesized(a)
+        | Expression::AddressOf(a)
+        | Expression::Dereference(a)
+        | Expression::Member(a, _)
+        | Expression::PointerMember(a, _)
+        | Expression::SizeOfExpr(a) => candidate_expr(a, env, funcs, out, budget, stack),
+        Expression::Ternary(a, b, c) => {
+            for x in [a, b, c] {
+                candidate_expr(x, env, funcs, out, budget, stack);
+            }
+        }
+        Expression::Comma(items) => {
+            for i in items {
+                candidate_expr(i, env, funcs, out, budget, stack);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Aliases known to hold the same object (`base`) or the same list value.
+#[derive(Default, Clone)]
+struct AliasScope {
+    base: HashSet<String>,
+    list: HashSet<String>,
+}
+
+/// Per-body assignment counts, used to require single-write alias temps.
+type ScopeWrites = HashMap<String, usize>;
+
+fn scope_writes(stmt: &Statement) -> ScopeWrites {
+    let mut out = HashMap::new();
+    walk_scope_writes(stmt, &mut out);
+    out
+}
+
+fn walk_scope_writes(stmt: &Statement, out: &mut ScopeWrites) {
+    match stmt {
+        Statement::Variable(v) => {
+            if v.initializer.is_some() {
+                *out.entry(v.name.clone()).or_default() += 1;
+            }
+        }
+        Statement::Expression(Expression::Assign(lhs, _))
+        | Statement::Expression(Expression::AssignOp(_, lhs, _)) => {
+            if let Expression::Variable(n) = unparen(lhs) {
+                *out.entry(n.clone()).or_default() += 1;
+            }
+        }
+        _ => {}
+    }
+    for c in children(stmt) {
+        walk_scope_writes(c, out);
+    }
+}
+
+/// Assignment counts for a straight-line block (see `scope_writes`).
+pub(crate) fn scope_writes_block(stmts: &[Statement]) -> ScopeWrites {
+    let mut out = HashMap::new();
+    for s in stmts {
+        walk_scope_writes(s, &mut out);
+    }
+    out
+}
+
+fn is_pointer_like(t: &x_lir::Type) -> bool {
+    use x_lir::Type;
+    match t {
+        Type::Pointer(_) | Type::Named(_) => true,
+        Type::Qualified(_, inner) => is_pointer_like(inner),
+        _ => false,
+    }
+}
+
+/// Proof that `base.field` behaves as a loop-invariant list handle: the base
+/// object is never replaced, the field is never reassigned, the list does not
+/// grow or escape, and every call the body makes with the base satisfies the
+/// same conditions (after binding the callee's parameters to the arguments).
+struct FieldProof<'a> {
+    funcs: &'a HashMap<String, x_lir::Function>,
+    field: &'a str,
+    depth: usize,
+    budget: usize,
+    stack: Vec<String>,
+    /// Per-callee: does its body (transitively) write the tracked field or
+    /// grow/set any list? Used when an argument could alias the base.
+    danger_cache: HashMap<String, bool>,
+    danger_visiting: HashSet<String>,
+}
+
+impl<'a> FieldProof<'a> {
+    fn is_base_value(&self, e: &Expression, scope: &AliasScope) -> bool {
+        matches!(unparen(e), Expression::Variable(n) if scope.base.contains(n))
+    }
+
+    fn is_list_value(&self, e: &Expression, scope: &AliasScope) -> bool {
+        match unparen(e) {
+            Expression::Variable(n) => scope.list.contains(n),
+            Expression::Member(obj, f) | Expression::PointerMember(obj, f) => {
+                f == self.field && self.is_base_value(obj, scope)
+            }
+            _ => false,
+        }
+    }
+
+    /// The expression's value may be the base object, the tracked list, or a
+    /// pointer into them (used for call arguments and returned values).
+    fn value_escapes(&self, e: &Expression, scope: &AliasScope) -> bool {
+        match unparen(e) {
+            Expression::Variable(n) => scope.base.contains(n) || scope.list.contains(n),
+            Expression::Member(obj, f) | Expression::PointerMember(obj, f) => {
+                if matches!(unparen(obj), Expression::Variable(n) if scope.list.contains(n)) {
+                    return true;
+                }
+                f == self.field && self.is_base_value(obj, scope)
+            }
+            Expression::AddressOf(inner) => self.mentions(inner, scope),
+            Expression::Index(arr, idx) => self.mentions(arr, scope) || self.mentions(idx, scope),
+            Expression::Assign(lhs, rhs) | Expression::AssignOp(_, lhs, rhs) => {
+                self.value_escapes(lhs, scope) || self.value_escapes(rhs, scope)
+            }
+            Expression::Call(_, _) => true,
+            Expression::Comma(items) => items.iter().any(|i| self.value_escapes(i, scope)),
+            Expression::Ternary(_, a, b) => {
+                self.value_escapes(a, scope) || self.value_escapes(b, scope)
+            }
+            Expression::Cast(_, inner) | Expression::Parenthesized(inner) => {
+                self.value_escapes(inner, scope)
+            }
+            _ => children_expr(e).any(|c| self.value_escapes(c, scope)),
+        }
+    }
+
+    /// Any syntactic occurrence of a tracked alias anywhere in the expression.
+    fn mentions(&self, e: &Expression, scope: &AliasScope) -> bool {
+        match e {
+            Expression::Variable(n) => scope.base.contains(n) || scope.list.contains(n),
+            _ => children_expr(e).any(|c| self.mentions(c, scope)),
+        }
+    }
+
+    fn object_ok(&mut self, e: &Expression, scope: &mut AliasScope, writes: &ScopeWrites) -> bool {
+        match unparen(e) {
+            Expression::Variable(n) => !scope.list.contains(n),
+            _ => self.expr(e, scope, writes),
+        }
+    }
+
+    fn expr(&mut self, e: &Expression, scope: &mut AliasScope, writes: &ScopeWrites) -> bool {
+        if self.budget == 0 {
+            return false;
+        }
+        self.budget -= 1;
+        match e {
+            Expression::Literal(_) | Expression::SizeOf(_) | Expression::AlignOf(_) => true,
+            Expression::Variable(n) => !scope.base.contains(n) && !scope.list.contains(n),
+            Expression::Unary(_, a) | Expression::Cast(_, a) | Expression::SizeOfExpr(a) => {
+                self.expr(a, scope, writes)
+            }
+            Expression::Parenthesized(a) => self.expr(a, scope, writes),
+            Expression::AddressOf(a) | Expression::Dereference(a) => {
+                !self.mentions(a, scope) && self.expr(a, scope, writes)
+            }
+            Expression::Binary(_, a, b) => {
+                self.expr(a, scope, writes) && self.expr(b, scope, writes)
+            }
+            Expression::Ternary(a, b, c) => {
+                self.expr(a, scope, writes)
+                    && self.expr(b, scope, writes)
+                    && self.expr(c, scope, writes)
+            }
+            Expression::Comma(items) => items.iter().all(|i| self.expr(i, scope, writes)),
+            Expression::Member(obj, f) | Expression::PointerMember(obj, f) => {
+                if f == self.field && self.is_base_value(obj, scope) {
+                    // The list value used as a plain expression: only the
+                    // typed helpers may consume it.
+                    return false;
+                }
+                self.object_ok(obj, scope, writes)
+            }
+            Expression::Index(a, b) => {
+                self.expr(a, scope, writes) && self.expr(b, scope, writes)
+            }
+            Expression::Assign(lhs, rhs) => self.assign(lhs, rhs, scope, writes),
+            Expression::AssignOp(_, lhs, rhs) => match unparen(lhs) {
+                Expression::Variable(n) => {
+                    if scope.base.contains(n) || scope.list.contains(n) {
+                        return false;
+                    }
+                    self.expr(rhs, scope, writes)
+                }
+                Expression::Member(obj, f) | Expression::PointerMember(obj, f) => {
+                    if f == self.field {
+                        return false;
+                    }
+                    self.object_ok(obj, scope, writes)
+                        && !self.value_escapes(rhs, scope)
+                        && self.expr(rhs, scope, writes)
+                }
+                _ => false,
+            },
+            Expression::Call(callee, args) => self.call(callee, args, scope, writes),
+            _ => true,
+        }
+    }
+
+    fn assign(
+        &mut self,
+        lhs: &Expression,
+        rhs: &Expression,
+        scope: &mut AliasScope,
+        writes: &ScopeWrites,
+    ) -> bool {
+        match unparen(lhs) {
+            Expression::Variable(n) => self.bind_alias(n, rhs, scope, writes),
+            Expression::Member(obj, f) | Expression::PointerMember(obj, f) => {
+                if f == self.field {
+                    // Any handle replacement invalidates the cached data
+                    // pointer; unrelated objects may share the field name, so
+                    // this is conservative by design.
+                    return false;
+                }
+                self.object_ok(obj, scope, writes)
+                    && !self.value_escapes(rhs, scope)
+                    && self.expr(rhs, scope, writes)
+            }
+            Expression::Index(arr, idx) => {
+                if self.is_list_value(arr, scope) {
+                    // Checked element stores may grow the list.
+                    return false;
+                }
+                if !self.expr(arr, scope, writes) || !self.expr(idx, scope, writes) {
+                    return false;
+                }
+                !self.value_escapes(rhs, scope) && self.expr(rhs, scope, writes)
+            }
+            Expression::Dereference(p) => {
+                !self.mentions(p, scope) && !self.value_escapes(rhs, scope)
+            }
+            _ => false,
+        }
+    }
+
+    fn bind_alias(
+        &mut self,
+        n: &str,
+        rhs: &Expression,
+        scope: &mut AliasScope,
+        writes: &ScopeWrites,
+    ) -> bool {
+        if scope.base.contains(n) || scope.list.contains(n) {
+            return false;
+        }
+        let single_write = writes.get(n).copied().unwrap_or(0) == 1;
+        if self.is_base_value(rhs, scope) {
+            if single_write {
+                scope.base.insert(n.to_string());
+                return true;
+            }
+            return false;
+        }
+        if self.is_list_value(rhs, scope) {
+            if single_write {
+                scope.list.insert(n.to_string());
+                return true;
+            }
+            return false;
+        }
+        if self.value_escapes(rhs, scope) {
+            return false;
+        }
+        self.expr(rhs, scope, writes)
+    }
+
+    fn call(
+        &mut self,
+        callee: &Expression,
+        args: &[Expression],
+        scope: &mut AliasScope,
+        writes: &ScopeWrites,
+    ) -> bool {
+        let Expression::Variable(name) = unparen(callee) else {
+            if args.iter().any(|a| self.mentions(a, scope)) {
+                return false;
+            }
+            return self.expr(callee, scope, writes)
+                && args.iter().all(|a| self.expr(a, scope, writes));
+        };
+        // Read-only helpers that may touch the tracked list.
+        if matches!(name.as_str(), "x_list_len" | "array_length")
+            && args.len() == 1
+            && self.is_list_value(&args[0], scope)
+        {
+            return true;
+        }
+        if let Some((_kind, role, arity)) = prim_role(name) {
+            if args.len() == arity {
+                let recv_list = self.is_list_value(&args[0], scope);
+                match role {
+                    PrimRole::Get => {
+                        if recv_list {
+                            return args[1..]
+                                .iter()
+                                .all(|a| !self.value_escapes(a, scope) && self.expr(a, scope, writes));
+                        }
+                    }
+                    PrimRole::Push => {
+                        if recv_list {
+                            return false;
+                        }
+                    }
+                    PrimRole::Set => {
+                        if recv_list {
+                            if !name.ends_with("_unchecked") {
+                                // Checked stores may grow the list.
+                                return false;
+                            }
+                            return args[1..]
+                                .iter()
+                                .all(|a| !self.value_escapes(a, scope) && self.expr(a, scope, writes));
+                        }
+                    }
+                }
+                if self.value_escapes(&args[0], scope) {
+                    return false;
+                }
+                return args.iter().all(|a| self.expr(a, scope, writes));
+            }
+        }
+        if let Some(func) = self.funcs.get(name) {
+            let mut passes_base = false;
+            for a in args {
+                if self.is_base_value(a, scope) {
+                    passes_base = true;
+                    continue;
+                }
+                if self.value_escapes(a, scope) {
+                    // The tracked list (or an embedded pointer into the base)
+                    // handed to a user function: growth/mutation unproven.
+                    return false;
+                }
+                if !self.expr(a, scope, writes) {
+                    return false;
+                }
+            }
+            if !passes_base {
+                // Another argument may alias the base at run time; the callee
+                // must then not touch the field or grow any list.
+                let may_alias = args.iter().any(|a| {
+                    matches!(
+                        unparen(a),
+                        Expression::Variable(_)
+                            | Expression::Member(_, _)
+                            | Expression::PointerMember(_, _)
+                    )
+                });
+                return !may_alias || !self.dangerous(name);
+            }
+            if self.depth >= 3 || self.stack.iter().any(|s| s == name) {
+                return false;
+            }
+            let inner_writes = {
+                let mut w = HashMap::new();
+                for s in &func.body.statements {
+                    // Reuse the statement-level counter for the callee body.
+                    let one = scope_writes(s);
+                    for (k, v) in one {
+                        *w.entry(k).or_insert(0) += v;
+                    }
+                }
+                w
+            };
+            let mut inner = AliasScope::default();
+            for (p, a) in func.parameters.iter().zip(args) {
+                if self.is_base_value(a, scope) {
+                    inner.base.insert(p.name.clone());
+                }
+            }
+            // Pointer-shaped parameters may alias the base (the caller could
+            // pass the same object twice); treat them as aliases too.
+            for p in &func.parameters {
+                if is_pointer_like(&p.type_) {
+                    inner.base.insert(p.name.clone());
+                }
+            }
+            self.depth += 1;
+            self.stack.push(name.clone());
+            let ok = func.body.statements.iter().all(|s| {
+                self.stmt(s, &mut inner, &inner_writes)
+            });
+            self.stack.pop();
+            self.depth -= 1;
+            return ok;
+        }
+        // Unknown callee: it may do anything with a tracked value.
+        if args.iter().any(|a| self.value_escapes(a, scope)) {
+            return false;
+        }
+        self.expr(callee, scope, writes) && args.iter().all(|a| self.expr(a, scope, writes))
+    }
+
+    /// Does `name`'s body (transitively) write the tracked field or grow/set
+    /// any list? Conservative: unknown callees are ignored because the caller
+    /// already rejects passing tracked values to them.
+    fn dangerous(&mut self, name: &str) -> bool {
+        if let Some(v) = self.danger_cache.get(name) {
+            return *v;
+        }
+        let Some(func) = self.funcs.get(name) else {
+            return false;
+        };
+        if !self.danger_visiting.insert(name.to_string()) {
+            return false;
+        }
+        let mut found = false;
+        let mut calls: Vec<String> = Vec::new();
+        collect_danger(&func.body.statements, self.field, &mut found, &mut calls);
+        for c in calls {
+            if self.dangerous(&c) {
+                found = true;
+                break;
+            }
+        }
+        self.danger_visiting.remove(name);
+        self.danger_cache.insert(name.to_string(), found);
+        found
+    }
+
+    fn stmt(&mut self, stmt: &Statement, scope: &mut AliasScope, writes: &ScopeWrites) -> bool {
+        if self.budget == 0 {
+            return false;
+        }
+        self.budget -= 1;
+        match stmt {
+            Statement::Expression(e) => self.expr(e, scope, writes),
+            Statement::Variable(v) => match &v.initializer {
+                Some(init) => self.bind_alias(&v.name, init, scope, writes),
+                None => true,
+            },
+            Statement::Return(Some(e)) => {
+                !self.value_escapes(e, scope) && self.expr(e, scope, writes)
+            }
+            Statement::Return(None)
+            | Statement::Break
+            | Statement::Continue
+            | Statement::Empty => true,
+            Statement::Goto(_) | Statement::Label(_) => true,
+            Statement::If(i) => {
+                self.expr(&i.condition, scope, writes)
+                    && self.stmt(&i.then_branch, scope, writes)
+                    && match &i.else_branch {
+                        Some(e) => self.stmt(e, scope, writes),
+                        None => true,
+                    }
+            }
+            Statement::While(w) => {
+                self.expr(&w.condition, scope, writes) && self.stmt(&w.body, scope, writes)
+            }
+            Statement::DoWhile(d) => {
+                self.stmt(&d.body, scope, writes) && self.expr(&d.condition, scope, writes)
+            }
+            Statement::For(f) => {
+                match &f.initializer {
+                    Some(s) => {
+                        if !self.stmt(s, scope, writes) {
+                            return false;
+                        }
+                    }
+                    None => {}
+                }
+                if let Some(c) = &f.condition {
+                    if !self.expr(c, scope, writes) {
+                        return false;
+                    }
+                }
+                if let Some(i) = &f.increment {
+                    if !self.expr(i, scope, writes) {
+                        return false;
+                    }
+                }
+                self.stmt(&f.body, scope, writes)
+            }
+            Statement::Compound(b) => b.statements.iter().all(|s| self.stmt(s, scope, writes)),
+            // Control flow the proof does not model.
+            Statement::Switch(_) | Statement::Match(_) | Statement::Try(_) => false,
+            Statement::Declaration(_) => true,
+        }
+    }
+}
+
+/// Scan a callee body for operations that would invalidate a hoisted field
+/// list: writes to the tracked field name, list growth (push / checked store),
+/// element stores through `[...] =`, and nested user calls.
+fn collect_danger(
+    stmts: &[Statement],
+    field: &str,
+    found: &mut bool,
+    calls: &mut Vec<String>,
+) {
+    fn expr(e: &Expression, field: &str, found: &mut bool, calls: &mut Vec<String>) {
+        match e {
+            Expression::Call(callee, args) => {
+                if let Expression::Variable(f) = unparen(callee) {
+                    if let Some((_k, role, _a)) = prim_role(f) {
+                        if matches!(role, PrimRole::Push)
+                            || (matches!(role, PrimRole::Set) && !f.ends_with("_unchecked"))
+                        {
+                            *found = true;
+                        }
+                    } else {
+                        calls.push(f.clone());
+                    }
+                } else {
+                    *found = true;
+                }
+                expr(callee, field, found, calls);
+                for a in args {
+                    expr(a, field, found, calls);
+                }
+            }
+            Expression::Assign(lhs, rhs) => {
+                match unparen(lhs) {
+                    Expression::Member(_, f) | Expression::PointerMember(_, f) if f == field => {
+                        *found = true;
+                    }
+                    // Element stores through the generic index may grow.
+                    Expression::Index(_, _) => *found = true,
+                    _ => {}
+                }
+                expr(lhs, field, found, calls);
+                expr(rhs, field, found, calls);
+            }
+            Expression::AssignOp(_, lhs, rhs) => {
+                match unparen(lhs) {
+                    Expression::Member(_, f) | Expression::PointerMember(_, f) if f == field => {
+                        *found = true;
+                    }
+                    Expression::Index(_, _) => *found = true,
+                    _ => {}
+                }
+                expr(lhs, field, found, calls);
+                expr(rhs, field, found, calls);
+            }
+            _ => {
+                for c in children_expr(e) {
+                    expr(c, field, found, calls);
+                }
+            }
+        }
+    }
+    for s in stmts {
+        let mut roots: Vec<&Expression> = Vec::new();
+        match s {
+            Statement::Expression(e) => roots.push(e),
+            Statement::Variable(v) => {
+                if let Some(i) = &v.initializer {
+                    roots.push(i);
+                }
+            }
+            Statement::Return(Some(e)) => roots.push(e),
+            Statement::If(i) => roots.push(&i.condition),
+            Statement::While(w) => roots.push(&w.condition),
+            Statement::DoWhile(d) => roots.push(&d.condition),
+            Statement::For(f) => {
+                if let Some(c) = &f.condition {
+                    roots.push(c);
+                }
+                if let Some(i) = &f.increment {
+                    roots.push(i);
+                }
+            }
+            Statement::Switch(sw) => roots.push(&sw.expression),
+            Statement::Match(m) => roots.push(&m.scrutinee),
+            _ => {}
+        }
+        for e in roots {
+            expr(e, field, found, calls);
+        }
+        for c in children(s) {
+            collect_danger(std::slice::from_ref(c), field, found, calls);
+        }
+    }
+}
+
+fn field_invariant(
+    body: &Statement,
+    funcs: &HashMap<String, x_lir::Function>,
+    base: &str,
+    field: &str,
+) -> bool {
+    let mut scope = AliasScope::default();
+    scope.base.insert(base.to_string());
+    let writes = scope_writes(body);
+    let mut proof = FieldProof {
+        funcs,
+        field,
+        depth: 0,
+        budget: 8192,
+        stack: Vec::new(),
+        danger_cache: HashMap::new(),
+        danger_visiting: HashSet::new(),
+    };
+    proof.stmt(body, &mut scope, &writes)
+}
+
 /// Scan a loop body and return the list locals it can hoist.
 pub(crate) fn scan_loop(
     field_aliases: &HashMap<String, String>,
@@ -515,6 +1365,7 @@ pub(crate) fn scan_loop(
     writes: &HashMap<String, usize>,
     constructions: &HashMap<String, i64>,
     aliases: &HashMap<String, String>,
+    funcs: Option<&HashMap<String, x_lir::Function>>,
 ) -> Vec<HoistedList> {
     let mut cands: HashMap<String, Kind> = HashMap::new();
     candidates(body, &mut cands);
@@ -542,9 +1393,44 @@ pub(crate) fn scan_loop(
         if escapes(body, &name) || grows(body, defined, &name) {
             continue;
         }
-        out.push(HoistedList { name, kind });
+        let uses = count_accesses(body, &name);
+        out.push(HoistedList {
+            name,
+            kind,
+            uses,
+            receiver: None,
+        });
     }
-    out.sort_by(|a, b| a.name.cmp(&b.name));
+    // Field receivers `base.field`: hoisted only when the base object and the
+    // field handle are loop-invariant, the list does not grow or escape, and
+    // every call the body makes with the base preserves those facts.
+    if let Some(funcs) = funcs {
+        let mut field_cands: HashMap<String, FieldCandidate> = HashMap::new();
+        collect_field_candidates(body, funcs, &mut field_cands);
+        for (name, cand) in field_cands {
+            let inv = field_invariant(body, funcs, &cand.base, &cand.field);
+            log::debug!(
+                "native: field cand {} uses={} base={} field={} inv={}",
+                name,
+                cand.uses,
+                cand.base,
+                cand.field,
+                inv
+            );
+            if !inv {
+                continue;
+            }
+            out.push(HoistedList {
+                name,
+                kind: cand.kind,
+                uses: cand.uses,
+                receiver: Some(cand.receiver),
+            });
+        }
+    }
+    // Hottest receivers first so the emitter's scarce pool registers hold the
+    // data pointers that are re-read most often; ties stay name-ordered.
+    out.sort_by(|a, b| b.uses.cmp(&a.uses).then_with(|| a.name.cmp(&b.name)));
     let _ = aliases;
     out
 }
@@ -835,9 +1721,7 @@ pub(crate) struct GuardedRange {
 
 fn guard_int_literal(e: &Expression) -> Option<i64> {
     match e {
-        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
-            guard_int_literal(inner)
-        }
+        Expression::Parenthesized(inner) | Expression::Cast(_, inner) => guard_int_literal(inner),
         Expression::Literal(Literal::Integer(n))
         | Expression::Literal(Literal::Long(n))
         | Expression::Literal(Literal::LongLong(n)) => Some(*n),
@@ -935,13 +1819,11 @@ fn parse_affine(
         Expression::Parenthesized(inner) | Expression::Cast(_, inner) => {
             parse_affine(inner, iv, aliases, base_ok)
         }
+        Expression::Literal(Literal::Integer(n) | Literal::Long(n) | Literal::LongLong(n)) => {
+            Some(Affine::constant(*n))
+        }
         Expression::Literal(
-            Literal::Integer(n) | Literal::Long(n) | Literal::LongLong(n),
-        ) => Some(Affine::constant(*n)),
-        Expression::Literal(
-            Literal::UnsignedInteger(n)
-            | Literal::UnsignedLong(n)
-            | Literal::UnsignedLongLong(n),
+            Literal::UnsignedInteger(n) | Literal::UnsignedLong(n) | Literal::UnsignedLongLong(n),
         ) => i64::try_from(*n).ok().map(Affine::constant),
         Expression::Variable(name) if name == iv => Some(Affine::induction()),
         Expression::Variable(name) => aliases.get(name).cloned().or_else(|| {
@@ -1006,11 +1888,7 @@ fn count_writes(stmt: &Statement, name: &str) -> usize {
     let own = match stmt {
         Statement::Expression(e) => expr(e, name),
         Statement::Return(Some(e)) => expr(e, name),
-        Statement::Variable(v) => v
-            .initializer
-            .as_ref()
-            .map(|i| expr(i, name))
-            .unwrap_or(0),
+        Statement::Variable(v) => v.initializer.as_ref().map(|i| expr(i, name)).unwrap_or(0),
         Statement::If(i) => expr(&i.condition, name),
         Statement::While(w) => expr(&w.condition, name),
         Statement::DoWhile(d) => expr(&d.condition, name),
@@ -1026,6 +1904,55 @@ fn count_writes(stmt: &Statement, name: &str) -> usize {
         .into_iter()
         .map(|c| count_writes(c, name))
         .sum::<usize>()
+}
+
+/// 归纳量的额外写入是否只出现在“本次迭代即将结束”的位置：写入之后
+/// （含祖先块）只剩 continue/break/empty。这样的写入之后不会再执行任何
+/// 以归纳量为下标的列表访问；下一轮循环头的范围检查重新建立界证明。
+fn extra_iv_writes_are_tail(block: &Block, iv: &str, skip: usize) -> bool {
+    let mut after_ok = true; // 块尾即回到循环头，范围重新检查
+    for (k, stmt) in block.statements.iter().enumerate().rev() {
+        if k != skip && !tail_writes_ok(stmt, iv, after_ok) {
+            return false;
+        }
+        after_ok = write_tail_closer(stmt) || (matches!(stmt, Statement::Empty) && after_ok);
+    }
+    true
+}
+
+fn write_tail_closer(stmt: &Statement) -> bool {
+    matches!(
+        stmt,
+        Statement::Continue | Statement::Break | Statement::Return(_)
+    )
+}
+
+fn tail_writes_ok(stmt: &Statement, iv: &str, after_ok: bool) -> bool {
+    match stmt {
+        Statement::If(i) => {
+            count_writes(&Statement::Expression(i.condition.clone()), iv) == 0
+                && tail_writes_ok(&i.then_branch, iv, after_ok)
+                && match &i.else_branch {
+                    Some(e) => tail_writes_ok(e, iv, after_ok),
+                    None => true,
+                }
+        }
+        Statement::Compound(b) => {
+            let mut ok = after_ok;
+            for s in b.statements.iter().rev() {
+                if !tail_writes_ok(s, iv, ok) {
+                    return false;
+                }
+                ok = write_tail_closer(s) || (matches!(s, Statement::Empty) && ok);
+            }
+            true
+        }
+        // 嵌套控制流里的 continue/break 属于内层结构，不能证明“本次迭代
+        // 结束”；只要写了归纳量就拒绝。
+        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) | Statement::Switch(_)
+        | Statement::Match(_) | Statement::Try(_) => count_writes(stmt, iv) == 0,
+        _ => count_writes(stmt, iv) == 0 || after_ok,
+    }
 }
 
 /// 表达式的直接子表达式（用于通用遍历）。
@@ -1179,7 +2106,15 @@ fn scan_stmt_accesses(
             }
         }
         Statement::Switch(s) => {
-            expr(&s.expression, receiver, kind, iv, aliases, base_ok, accesses);
+            expr(
+                &s.expression,
+                receiver,
+                kind,
+                iv,
+                aliases,
+                base_ok,
+                accesses,
+            );
             for c in &s.cases {
                 nested(&c.body, aliases, accesses);
             }
@@ -1190,7 +2125,9 @@ fn scan_stmt_accesses(
         Statement::Match(m) => {
             expr(&m.scrutinee, receiver, kind, iv, aliases, base_ok, accesses);
             for c in &m.cases {
-                scan_block_accesses(&c.body, receiver, kind, iv, body, aliases, base_ok, accesses);
+                scan_block_accesses(
+                    &c.body, receiver, kind, iv, body, aliases, base_ok, accesses,
+                );
             }
         }
         Statement::Try(t) => {
@@ -1198,7 +2135,9 @@ fn scan_stmt_accesses(
                 scan_block_accesses(branch, receiver, kind, iv, body, aliases, base_ok, accesses);
             }
             for c in &t.catch_clauses {
-                scan_block_accesses(&c.body, receiver, kind, iv, body, aliases, base_ok, accesses);
+                scan_block_accesses(
+                    &c.body, receiver, kind, iv, body, aliases, base_ok, accesses,
+                );
             }
             if let Some(f) = &t.finally_block {
                 scan_block_accesses(f, receiver, kind, iv, body, aliases, base_ok, accesses);
@@ -1282,10 +2221,13 @@ pub(crate) fn plan_range_guard(
         }
         _ => bail!("bound is neither literal nor variable"),
     };
-    // 归纳量只写一次，且是顶层自增。
+    // 归纳量的写入：顶层自增之外，还允许“本次迭代即将结束”的额外自增
+    // 副本（守卫标志提前退出会把 `i = i + 1; continue` 复制到每个失败
+    // 分支）。这类写入之后只剩 continue/break/empty，本次迭代不会再执行
+    // 任何受守卫的访问；下一轮由循环头重新检查归纳量范围，界证明不变。
     let iv_writes = count_writes(body, iv);
-    if iv_writes != 1 {
-        bail!("iv {} written {} times", iv, iv_writes);
+    if iv_writes == 0 {
+        bail!("iv {} is never written", iv);
     }
     let mut inc_idx = None;
     for (i, s) in block.statements.iter().enumerate() {
@@ -1304,11 +2246,12 @@ pub(crate) fn plan_range_guard(
     let Some(inc_idx) = inc_idx else {
         bail!("no top-level increment for iv {}", iv);
     };
+    if iv_writes > 1 && !extra_iv_writes_are_tail(block, iv, inc_idx) {
+        bail!("iv {} written {} times outside the loop tail", iv, iv_writes);
+    }
     if !block.statements[inc_idx + 1..].iter().all(|s| {
-        matches!(
-            s,
-            Statement::Continue | Statement::Empty | Statement::Break
-        ) || matches!(s, Statement::Expression(Expression::Literal(_)))
+        matches!(s, Statement::Continue | Statement::Empty | Statement::Break)
+            || matches!(s, Statement::Expression(Expression::Literal(_)))
     }) {
         bail!("statements after the increment for iv {}", iv);
     }
@@ -1328,17 +2271,9 @@ pub(crate) fn plan_range_guard(
             &mut accesses,
         );
         // 基址量必须在循环体内不被写入；只丢弃用到该基址量的访问。
-        accesses.retain(|a| {
-            a.form
-                .bases
-                .iter()
-                .all(|(n, _)| count_writes(body, n) == 0)
-        });
+        accesses.retain(|a| a.form.bases.iter().all(|(n, _)| count_writes(body, n) == 0));
         if accesses.is_empty() {
-            log::debug!(
-                "range-guard: receiver {} has no guardable accesses",
-                h.name
-            );
+            log::debug!("range-guard: receiver {} has no guardable accesses", h.name);
             continue;
         }
         receivers.push(GuardedRange {
@@ -1370,7 +2305,7 @@ pub(crate) fn plan_range_guard(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use x_lir::{Block, Function, Literal, Statement, Type};
+    use x_lir::{Block, Function, IfStatement, Literal, Statement, Type};
 
     fn var(n: &str) -> Expression {
         Expression::Variable(n.to_string())
@@ -1404,7 +2339,7 @@ mod tests {
         let (w, c, a) = function_facts(&f, &[]);
         let defined = HashSet::new();
         let fa = field_aliases_of(&f, &w);
-        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a);
+        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a, None);
         assert!(lists.iter().any(|l| l.name == "t0" && l.kind == Kind::Int));
     }
 
@@ -1421,7 +2356,7 @@ mod tests {
         let (w, c, a) = function_facts(&f, &[]);
         let defined = HashSet::new();
         let fa = field_aliases_of(&f, &w);
-        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a);
+        let lists = scan_loop(&fa, &f.body.statements[2], &defined, &w, &c, &a, None);
         assert!(!lists.iter().any(|l| l.name == "t0"));
     }
 
@@ -1449,7 +2384,7 @@ mod tests {
         let (w, c, a) = function_facts(&caller, &[maker]);
         let defined = HashSet::new();
         let fa = field_aliases_of(&caller, &w);
-        let lists = scan_loop(&fa, &caller.body.statements[2], &defined, &w, &c, &a);
+        let lists = scan_loop(&fa, &caller.body.statements[2], &defined, &w, &c, &a, None);
         assert!(lists.iter().any(|l| l.name == "t6"));
     }
 
@@ -1481,27 +2416,16 @@ mod tests {
             bound_test("i", BinaryOp::LessThan, int(4)),
             assign(
                 "r4",
-                Expression::Binary(
-                    BinaryOp::Multiply,
-                    Box::new(var("i")),
-                    Box::new(int(4)),
-                ),
+                Expression::Binary(BinaryOp::Multiply, Box::new(var("i")), Box::new(int(4))),
             ),
-            Statement::Expression(call(
-                "x_list_set_int",
-                vec![var("xs"), var("r4"), int(0)],
-            )),
+            Statement::Expression(call("x_list_set_int", vec![var("xs"), var("r4"), int(0)])),
             assign(
                 "t9",
                 call(
                     "x_list_get_int",
                     vec![
                         var("xs"),
-                        Expression::Binary(
-                            BinaryOp::Add,
-                            Box::new(var("r4")),
-                            Box::new(int(1)),
-                        ),
+                        Expression::Binary(BinaryOp::Add, Box::new(var("r4")), Box::new(int(1))),
                     ],
                 ),
             ),
@@ -1511,6 +2435,8 @@ mod tests {
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         let plan = plan_range_guard(&body, &lists, &|_| false).expect("guard plan");
         assert_eq!(plan.iv, "i");
@@ -1524,20 +2450,84 @@ mod tests {
         assert_eq!((acc[1].form.m, acc[1].form.c), (4, 1));
     }
 
+    /// 守卫标志提前退出会在失败分支里复制 `i = i + 1; continue`；这种
+    /// “迭代末尾”的额外写入不破坏范围守卫的界证明。
+    #[test]
+    fn plans_range_guard_with_early_exit_increment_copies() {
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            assign(
+                "r4",
+                Expression::Binary(BinaryOp::Multiply, Box::new(var("i")), Box::new(int(4))),
+            ),
+            Statement::If(IfStatement {
+                condition: var("miss"),
+                then_branch: Box::new(loop_body(vec![
+                    add_assign("i", int(1)),
+                    Statement::Continue,
+                ])),
+                else_branch: None,
+            }),
+            Statement::Expression(call("x_list_set_int", vec![var("xs"), var("r4"), int(0)])),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+            uses: 1,
+            receiver: None,
+        }];
+        let plan = plan_range_guard(&body, &lists, &|_| false).expect("guard plan");
+        assert_eq!(plan.iv, "i");
+        assert_eq!(plan.receivers[0].accesses.len(), 1);
+        assert_eq!(
+            (plan.receivers[0].accesses[0].form.m, plan.receivers[0].accesses[0].form.c),
+            (4, 0)
+        );
+    }
+
+    /// 额外写入之后还有会执行到的语句（这里是一次访问），不能放宽。
+    #[test]
+    fn rejects_extra_iv_write_followed_by_code() {
+        let body = loop_body(vec![
+            bound_test("i", BinaryOp::LessThan, int(4)),
+            Statement::If(IfStatement {
+                condition: var("miss"),
+                then_branch: Box::new(loop_body(vec![
+                    add_assign("i", int(1)),
+                    Statement::Expression(call(
+                        "x_list_get_int",
+                        vec![var("xs"), var("i")],
+                    )),
+                ])),
+                else_branch: None,
+            }),
+            add_assign("i", int(1)),
+            Statement::Continue,
+        ]);
+        let lists = vec![HoistedList {
+            name: "xs".to_string(),
+            kind: Kind::Int,
+            uses: 1,
+            receiver: None,
+        }];
+        assert!(plan_range_guard(&body, &lists, &|_| false).is_none());
+    }
+
     #[test]
     fn plans_range_guard_for_le_bound() {
         let body = loop_body(vec![
             bound_test("i", BinaryOp::LessThanEqual, var("n")),
-            Statement::Expression(call(
-                "x_list_get_int",
-                vec![var("xs"), var("i")],
-            )),
+            Statement::Expression(call("x_list_get_int", vec![var("xs"), var("i")])),
             add_assign("i", int(2)),
             Statement::Continue,
         ]);
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         let plan = plan_range_guard(&body, &lists, &|_| false).expect("guard plan");
         assert!(matches!(&plan.bound, GuardBound::Var(n) if n == "n"));
@@ -1566,6 +2556,8 @@ mod tests {
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         assert!(plan_range_guard(&body, &lists, &|_| false).is_none());
     }
@@ -1575,20 +2567,16 @@ mod tests {
         // 自增之后还有访问：上界不再是 bound-1，保守放弃。
         let body = loop_body(vec![
             bound_test("i", BinaryOp::LessThan, int(4)),
-            Statement::Expression(call(
-                "x_list_get_int",
-                vec![var("xs"), var("i")],
-            )),
+            Statement::Expression(call("x_list_get_int", vec![var("xs"), var("i")])),
             add_assign("i", int(1)),
-            Statement::Expression(call(
-                "x_list_get_int",
-                vec![var("xs"), var("i")],
-            )),
+            Statement::Expression(call("x_list_get_int", vec![var("xs"), var("i")])),
             Statement::Continue,
         ]);
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         assert!(plan_range_guard(&body, &lists, &|_| false).is_none());
     }
@@ -1612,11 +2600,10 @@ mod tests {
             ),
             Statement::Expression(call(
                 "x_list_get_int",
-                vec![var("xs"), Expression::Binary(
-                    BinaryOp::Add,
-                    Box::new(var("idx")),
-                    Box::new(int(1)),
-                )],
+                vec![
+                    var("xs"),
+                    Expression::Binary(BinaryOp::Add, Box::new(var("idx")), Box::new(int(1))),
+                ],
             )),
             add_assign("i", int(1)),
             Statement::Continue,
@@ -1624,6 +2611,8 @@ mod tests {
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         let plan = plan_range_guard(&body, &lists, &|n| n == "base").expect("guard plan");
         let a = &plan.receivers[0].accesses[0].form;
@@ -1638,19 +2627,14 @@ mod tests {
             bound_test("i", BinaryOp::LessThan, int(4)),
             assign(
                 "base",
-                Expression::Binary(
-                    BinaryOp::Multiply,
-                    Box::new(var("i")),
-                    Box::new(int(8)),
-                ),
+                Expression::Binary(BinaryOp::Multiply, Box::new(var("i")), Box::new(int(8))),
             ),
             Statement::Expression(call(
                 "x_list_get_int",
-                vec![var("xs"), Expression::Binary(
-                    BinaryOp::Add,
-                    Box::new(var("base")),
-                    Box::new(var("i")),
-                )],
+                vec![
+                    var("xs"),
+                    Expression::Binary(BinaryOp::Add, Box::new(var("base")), Box::new(var("i"))),
+                ],
             )),
             add_assign("i", int(1)),
             Statement::Continue,
@@ -1658,6 +2642,8 @@ mod tests {
         let lists = vec![HoistedList {
             name: "xs".to_string(),
             kind: Kind::Int,
+            uses: 1,
+            receiver: None,
         }];
         // 这里的 base 是循环内单次赋值 → 作为别名代入 (8*i + i)；仍然是
         // 可守卫的仿射形式。真正应拒绝的是被多处写入的基址。
@@ -1676,11 +2662,10 @@ mod tests {
             }),
             Statement::Expression(call(
                 "x_list_get_int",
-                vec![var("xs"), Expression::Binary(
-                    BinaryOp::Add,
-                    Box::new(var("base")),
-                    Box::new(var("i")),
-                )],
+                vec![
+                    var("xs"),
+                    Expression::Binary(BinaryOp::Add, Box::new(var("base")), Box::new(var("i"))),
+                ],
             )),
             add_assign("i", int(1)),
             Statement::Continue,

@@ -25,6 +25,10 @@
 
 Perceus 分析既可填充 HIR 的 `perceus_info`，也在本 crate 内对 CFG 做细粒度事实推导（以当前实现为准）；改内存策略时优先读本目录 `perceus/` 与 `lower/`。
 
+## 全局常量初始化（`lower.rs::const_eval_global_init`）
+
+全局初始化器只由字面量、已求值的不可变常量和纯算术/位运算构成时（`1 << 20`、`DIM * DIM * DIM`、`KEYS_PER_CLIP = TRACKS * KEYS`），在 lowering 期折成静态初值（`MirGlobal.initializer`），不再生成 `__x_global_init` 赋值。求值规则与 LIR 常量折叠一致：整数 checked（溢出/除零/移位越界不求值），浮点同精度 `+ - * /`（除零不求值）；`Typed(...)` 包装直接穿透。不可变常量按声明顺序进入 `constant_globals`，后续初始化器可引用；可变全局不参与，避免其它初始化器读到运行时值。可变全局只有字面量初始化器走原有的静态初始化，表达式初始化仍在 `main` 里运行时赋值（保持初始化顺序语义）。静态化后 `x-lir::propagate_constant_globals` 才能把这些全局的读取传播为字面量。
+
 ## 测试
 
 ```bash
