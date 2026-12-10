@@ -1,0 +1,18 @@
+# GHC build artifacts
+*.o
+*.hi
+*.dyn_o
+*.dyn_hi
+
+# Compiler binary
+/xhaskell
+/xhaskell.exe
+
+# Generated C / executables from local compile runs
+/build/
+/examples/smoke.c
+/examples/smoke.exe
+
+# Cabal
+/dist-newstyle/
+/dist/

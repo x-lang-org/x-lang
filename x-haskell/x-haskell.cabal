@@ -1,0 +1,29 @@
+cabal-version:      2.4
+name:               x-haskell
+version:            0.1.0.0
+synopsis:           Parallel X language compiler implemented in Haskell
+description:
+  A second, independent implementation of the X compiler (see ../SPEC.md),
+  written in Haskell.  It lexes and parses the X subset used by the
+  Benchmarks Game programs, elaborates types with a small fixpoint
+  inference, and generates C99 linked against runtime/xrt.c, which is
+  then compiled to a native executable with an external C compiler.
+license:            MIT
+build-type:         Simple
+extra-source-files: runtime/xrt.c
+
+executable xhaskell
+  main-is:            Main.hs
+  hs-source-dirs:     src
+  other-modules:
+    Ast
+    Lexer
+    Parser
+    TypeCheck
+    CodegenC
+  default-language:   Haskell2010
+  ghc-options:        -O2 -Wall
+  build-depends:      base >= 4.14 && < 5
+                    , directory
+                    , filepath
+                    , process
