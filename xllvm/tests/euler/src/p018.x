@@ -1,0 +1,147 @@
+// Project Euler 18: Maximum path sum through a 15-row triangle.
+let p18_tri = array_filled_int(120, 0)
+
+function p18_init() -> unit {
+    p18_tri[0] = 75
+    p18_tri[1] = 95
+    p18_tri[2] = 64
+    p18_tri[3] = 17
+    p18_tri[4] = 47
+    p18_tri[5] = 82
+    p18_tri[6] = 18
+    p18_tri[7] = 35
+    p18_tri[8] = 87
+    p18_tri[9] = 10
+    p18_tri[10] = 20
+    p18_tri[11] = 4
+    p18_tri[12] = 82
+    p18_tri[13] = 47
+    p18_tri[14] = 65
+    p18_tri[15] = 19
+    p18_tri[16] = 1
+    p18_tri[17] = 23
+    p18_tri[18] = 75
+    p18_tri[19] = 3
+    p18_tri[20] = 34
+    p18_tri[21] = 88
+    p18_tri[22] = 2
+    p18_tri[23] = 77
+    p18_tri[24] = 73
+    p18_tri[25] = 7
+    p18_tri[26] = 63
+    p18_tri[27] = 67
+    p18_tri[28] = 99
+    p18_tri[29] = 65
+    p18_tri[30] = 4
+    p18_tri[31] = 28
+    p18_tri[32] = 6
+    p18_tri[33] = 16
+    p18_tri[34] = 70
+    p18_tri[35] = 92
+    p18_tri[36] = 41
+    p18_tri[37] = 41
+    p18_tri[38] = 26
+    p18_tri[39] = 56
+    p18_tri[40] = 83
+    p18_tri[41] = 40
+    p18_tri[42] = 80
+    p18_tri[43] = 70
+    p18_tri[44] = 33
+    p18_tri[45] = 41
+    p18_tri[46] = 48
+    p18_tri[47] = 72
+    p18_tri[48] = 33
+    p18_tri[49] = 47
+    p18_tri[50] = 32
+    p18_tri[51] = 37
+    p18_tri[52] = 16
+    p18_tri[53] = 94
+    p18_tri[54] = 29
+    p18_tri[55] = 53
+    p18_tri[56] = 71
+    p18_tri[57] = 44
+    p18_tri[58] = 65
+    p18_tri[59] = 25
+    p18_tri[60] = 43
+    p18_tri[61] = 91
+    p18_tri[62] = 52
+    p18_tri[63] = 97
+    p18_tri[64] = 51
+    p18_tri[65] = 14
+    p18_tri[66] = 70
+    p18_tri[67] = 11
+    p18_tri[68] = 33
+    p18_tri[69] = 28
+    p18_tri[70] = 77
+    p18_tri[71] = 73
+    p18_tri[72] = 17
+    p18_tri[73] = 78
+    p18_tri[74] = 39
+    p18_tri[75] = 68
+    p18_tri[76] = 17
+    p18_tri[77] = 57
+    p18_tri[78] = 91
+    p18_tri[79] = 71
+    p18_tri[80] = 52
+    p18_tri[81] = 38
+    p18_tri[82] = 17
+    p18_tri[83] = 14
+    p18_tri[84] = 91
+    p18_tri[85] = 43
+    p18_tri[86] = 58
+    p18_tri[87] = 50
+    p18_tri[88] = 27
+    p18_tri[89] = 29
+    p18_tri[90] = 48
+    p18_tri[91] = 63
+    p18_tri[92] = 66
+    p18_tri[93] = 4
+    p18_tri[94] = 68
+    p18_tri[95] = 89
+    p18_tri[96] = 53
+    p18_tri[97] = 67
+    p18_tri[98] = 30
+    p18_tri[99] = 73
+    p18_tri[100] = 16
+    p18_tri[101] = 69
+    p18_tri[102] = 87
+    p18_tri[103] = 40
+    p18_tri[104] = 31
+    p18_tri[105] = 4
+    p18_tri[106] = 62
+    p18_tri[107] = 98
+    p18_tri[108] = 27
+    p18_tri[109] = 23
+    p18_tri[110] = 9
+    p18_tri[111] = 70
+    p18_tri[112] = 98
+    p18_tri[113] = 73
+    p18_tri[114] = 93
+    p18_tri[115] = 38
+    p18_tri[116] = 53
+    p18_tri[117] = 60
+    p18_tri[118] = 4
+    p18_tri[119] = 23
+    return
+}
+
+function main() -> integer {
+    p18_init()
+    let mutable r = 13
+    while r >= 0 {
+        let base = r * (r + 1) / 2
+        let nbase = (r + 1) * (r + 2) / 2
+        let mutable j = 0
+        while j <= r {
+            let a = p18_tri[nbase + j]
+            let b = p18_tri[nbase + j + 1]
+            let mutable m = a
+            if b > m { m = b }
+            p18_tri[base + j] = p18_tri[base + j] + m
+            j = j + 1
+        }
+        r = r - 1
+    }
+    println(to_string(p18_tri[0]))
+    return 0
+}

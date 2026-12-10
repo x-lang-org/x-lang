@@ -1,0 +1,12 @@
+# Bazel convenience symlinks and output trees
+bazel-*
+
+# Test scratch directories
+tests/bg/
+tests/vxtoml/
+tests/vx/
+tests/vxc/
+
+# Emitted intermediates (next to output binaries)
+*.ll
+*.mlir

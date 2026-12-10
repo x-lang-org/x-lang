@@ -1,0 +1,5 @@
+# xllvm Bazel configuration.
+# Language standard flags are selected per-platform in BUILD.bazel:
+#   POSIX (gcc/clang): -std=c23 / -std=c++23
+#   Windows (MSVC):    /std:clatest
+build --compilation_mode=opt

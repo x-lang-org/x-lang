@@ -1,0 +1,54 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+_C23_COPTS = select({
+    "@platforms//os:windows": ["/std:clatest", "/W4"],
+    "//conditions:default": ["-std=c23", "-Wall", "-Wextra"],
+})
+
+_CPP23_COPTS = select({
+    "@platforms//os:windows": ["/std:c++latest", "/W4"],
+    "//conditions:default": ["-std=c++23", "-Wall", "-Wextra"],
+})
+
+cc_library(
+    name = "xllvm_lib",
+    srcs = [
+        "src/lexer.c",
+        "src/parser.c",
+        "src/sema.c",
+        "src/mlir_gen.c",
+        "src/mlir_print.c",
+        "src/mlir_lower.c",
+    ],
+    hdrs = glob(["include/xllvm/*.h"]),
+    includes = ["include"],
+    copts = _C23_COPTS,
+)
+
+cc_library(
+    name = "xllvm_mlir_glue",
+    srcs = ["glue/mlir_glue.cpp"],
+    hdrs = ["include/xllvm/mlir_glue.h"],
+    includes = ["include"],
+    copts = _CPP23_COPTS,
+)
+
+cc_library(
+    name = "xllvm_runtime",
+    srcs = ["runtime/runtime.c"],
+    hdrs = ["runtime/runtime.h"],
+    copts = _C23_COPTS,
+)
+
+cc_binary(
+    name = "xllvm",
+    srcs = ["src/main.c"],
+    includes = ["include"],
+    copts = _C23_COPTS,
+    deps = [
+        ":xllvm_lib",
+        ":xllvm_mlir_glue",
+    ],
+)
