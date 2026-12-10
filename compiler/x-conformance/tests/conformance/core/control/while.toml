@@ -1,0 +1,14 @@
+[case]
+id = "core/control/while"
+source = """
+let mutable i = 0
+while i < 4 {
+    print(i)
+    i = i + 1
+}
+"""
+stdout = "0\n1\n2\n3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

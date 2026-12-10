@@ -10,6 +10,7 @@ pub mod fetch;
 pub mod fix;
 pub mod fmt;
 pub mod generate_lockfile;
+pub mod iface;
 pub mod init;
 pub mod install;
 pub mod lint;

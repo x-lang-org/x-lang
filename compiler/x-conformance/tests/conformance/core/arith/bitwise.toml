@@ -1,0 +1,12 @@
+[case]
+id = "core/arith/bitwise"
+source = """
+print(6 & 3)
+print(6 | 3)
+print(6 ^ 3)
+"""
+stdout = "2\n7\n5\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

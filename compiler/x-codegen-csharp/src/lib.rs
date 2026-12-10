@@ -19,6 +19,9 @@ use std::path::PathBuf;
 use x_codegen::{headers, CodeGenerator, CodegenOutput, FileType, OutputFile};
 use x_lir::Program as LirProgram;
 
+/// XIR emitter (Tier2; dispatch-form C# source from unified XIR).
+pub mod xir;
+
 /// C# 后端配置
 #[derive(Debug, Clone)]
 pub struct CSharpConfig {
@@ -1130,7 +1133,12 @@ impl CSharpBackend {
         })?;
 
         // 清理临时文件
-        let _ = std::fs::remove_dir_all(&temp_dir);
+        if let Err(err) = std::fs::remove_dir_all(&temp_dir) {
+            log::warn!(
+                "failed to clean temporary directory {}: {err}",
+                temp_dir.display()
+            );
+        }
 
         Ok(output_path.to_path_buf())
     }

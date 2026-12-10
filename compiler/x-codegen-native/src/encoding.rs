@@ -115,7 +115,9 @@ impl X86_64Encoder {
         if self.address_size_override {
             self.emit_byte(0x67);
         }
-        if let Some(rex) = self.rex {
+        // REX 是单指令状态：消费后复位，否则未显式 set_rex 的后续指令
+        //（如条件式 set_rex 的 SSE 载入）会继承上一指令的扩展位。
+        if let Some(rex) = self.rex.take() {
             self.emit_byte(rex);
         }
         self
@@ -1304,6 +1306,10 @@ impl X86_64Encoder {
     /// `vvvv` 是第一个源寄存器编号（未使用时传 0 → 字段全 1），`pp` 为
     /// 隐含前缀：0 无、1=66、2=F3、3=F2。`l` 置 1 表示 256 位操作数，
     /// `map` 为 opcode map：1=0F、2=0F38、3=0F3A。
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "parameters mirror the fields of a VEX3 prefix"
+    )]
     fn vex3_full(
         &mut self,
         r: bool,

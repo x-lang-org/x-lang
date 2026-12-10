@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/shift"
+source = """
+print(1 << 4)
+print(16 >> 2)
+"""
+stdout = "16\n4\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1,0 +1,28 @@
+[case]
+id = "core/types/class_method"
+source = """
+class Counter {
+    let count: integer
+
+    new() {
+        this.count = 0
+    }
+
+    function increment() {
+        this.count = this.count + 1
+    }
+
+    function get() -> integer {
+        return this.count
+    }
+}
+let c = Counter()
+c.increment()
+c.increment()
+print(c.get())
+"""
+stdout = "2\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

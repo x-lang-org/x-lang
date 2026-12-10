@@ -80,6 +80,10 @@ pub fn lower_mir_to_lir(module: &MirModule) -> LirLowerResult<Program> {
         }
     }
 
+    // Perceus inserts dup/drop around aggregate values, so aggregate
+    // allocations must be reference counted rather than plain malloc.
+    crate::rc_alloc::use_rc_alloc(&mut program);
+
     Ok(program)
 }
 
@@ -158,6 +162,16 @@ fn add_runtime_declarations(program: &mut Program) {
             "x_from_ptr",
             xptr(),
             vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_from_ptr_owned",
+            xptr(),
+            vec![Type::Pointer(Box::new(Type::Void))],
+        ),
+        ext(
+            "x_reuse_bytes",
+            Type::Pointer(Box::new(Type::Void)),
+            vec![Type::Pointer(Box::new(Type::Void)), Type::Size],
         ),
         ext("x_list_new", xptr(), vec![]),
         ext("x_list_new_kind", xptr(), vec![Type::LongLong]),
@@ -774,32 +788,45 @@ fn nearest_common_postdominator(
     by_id: &std::collections::HashMap<usize, &MirBasicBlock>,
     stop: &std::collections::HashSet<usize>,
 ) -> Option<usize> {
-    // Post-dominators are only defined up to the region exits; with no exits
-    // (both arms end in return/abort) there is no join.
-    let exits = region_exit_targets(a, by_id, stop)
-        .into_iter()
-        .chain(region_exit_targets(b, by_id, stop))
-        .collect::<std::collections::HashSet<_>>();
+    let reach_a = reachable_set(a, by_id, stop);
+    let reach_b = reachable_set(b, by_id, stop);
+    let reachable: std::collections::HashSet<usize> = reach_a.union(&reach_b).copied().collect();
+
+    // Region exits are successors that leave the region *and* blocks whose
+    // terminator ends the function. A join must precede every way out; a
+    // `return` is a way out even though it has no successor. Treating only
+    // successor exits made every all-returning region look join-free, which
+    // sent `if a or b { return }` chains down the reachability fallback and
+    // duplicated the rest of the function into both arms (exponential LIR).
+    let mut exits = region_exit_targets(a, by_id, stop);
+    exits.extend(region_exit_targets(b, by_id, stop));
+    for &blk in &reachable {
+        if stop.contains(&blk) {
+            continue;
+        }
+        if let Some(block) = by_id.get(&blk) {
+            if terminator_successors(&block.terminator).is_empty() {
+                exits.insert(blk);
+            }
+        }
+    }
     if exits.is_empty() {
         return None;
     }
 
-    // For each candidate block reachable from `a`/`b` (excluding the arms
-    // themselves), check that removal disconnects the arm entry from every
-    // exit. That is precisely "every path out of the arm goes through it".
-    let reachable: std::collections::HashSet<usize> = reachable_set(a, by_id, stop)
-        .union(&reachable_set(b, by_id, stop))
-        .copied()
-        .collect();
-
+    // For each candidate block reachable from `a`/`b`, check that removal
+    // disconnects the arm entry from every exit. That is precisely "every
+    // path out of the arm goes through it".
     let mut candidates: Vec<usize> = Vec::new();
     for &cand in &reachable {
-        if cand == a || stop.contains(&cand) {
+        if stop.contains(&cand) {
             continue;
         }
-        // `b` itself can be the merge when the CFG threads the then-arm into
-        // the else-arm's entry (cond-branch `a -> (.., b)`, `x: branch b`).
-        let pd_a = postdominates(a, cand, &exits, by_id, stop);
+        // Either arm entry can itself be the merge: the CFG may thread the
+        // then-arm into the else-arm's entry (`a -> (.., b)`) or the reverse
+        // (`b -> a`, the shape short-circuit `or`/`and` produces). A block
+        // post-dominates itself trivially.
+        let pd_a = cand == a || postdominates(a, cand, &exits, by_id, stop);
         let pd_b = cand == b || postdominates(b, cand, &exits, by_id, stop);
         if pd_a && pd_b {
             candidates.push(cand);
@@ -1083,9 +1110,35 @@ fn lower_instruction_into(instr: &MirInstruction, body: &mut Block) -> LirLowerR
                 )],
             )));
         }
-        MirInstruction::Reuse { dest, src } => {
-            // Reuse just moves the reference, no retain/release needed
-            body.add(assign_local_stmt(*dest, lower_operand(src)));
+        MirInstruction::Reuse {
+            dest,
+            src,
+            ty,
+            size,
+        } => {
+            // Reuse consumes the reference held by `src`: the runtime recycles
+            // the storage in place when it is uniquely owned, and otherwise
+            // releases it and allocates fresh memory. `use_rc_alloc` later
+            // rewrites this call for aggregates so the recycled block keeps a
+            // reference mask describing its fields.
+            let src_expr = Expression::Cast(
+                Type::Pointer(Box::new(Type::Void)),
+                Box::new(lower_operand(src)),
+            );
+            let reuse_call = Expression::Call(
+                Box::new(Expression::Variable("x_reuse_bytes".to_string())),
+                vec![
+                    src_expr,
+                    Expression::Literal(Literal::UnsignedLongLong(*size as u64)),
+                ],
+            );
+            body.add(assign_local_stmt(
+                *dest,
+                Expression::Cast(
+                    Type::Pointer(Box::new(lower_type(ty))),
+                    Box::new(reuse_call),
+                ),
+            ));
         }
         MirInstruction::WhenGuard {
             dest,
@@ -1296,6 +1349,79 @@ mod tests {
         assert!(text.contains("main"));
         assert!(text.contains("t0"));
         assert!(text.contains("return t0;"));
+    }
+
+    #[test]
+    fn short_circuit_chain_structuring_stays_linear() {
+        // `if c == "A" or c == "a" { return "T" }` repeated: MIR threads the
+        // second comparison into the common test block (b -> a). The join is
+        // that shared block itself. Missing it used to duplicate the rest of
+        // the function into both arms at every chain, yielding 2^n LIR.
+        fn count_ifs(stmt: &Statement) -> usize {
+            match stmt {
+                Statement::If(i) => {
+                    1 + count_ifs(&i.then_branch) + i.else_branch.as_deref().map_or(0, count_ifs)
+                }
+                Statement::Compound(b) => b.statements.iter().map(count_ifs).sum(),
+                Statement::While(w) => count_ifs(&w.body),
+                _ => 0,
+            }
+        }
+
+        let chains = 8usize;
+        let mut blocks = Vec::new();
+        for i in 0..chains {
+            let base = 3 * i;
+            let next = if i + 1 == chains {
+                (3 * chains + 1) as usize
+            } else {
+                base + 3
+            };
+            blocks.push(MirBasicBlock {
+                id: base,
+                instructions: vec![],
+                terminator: MirTerminator::CondBranch {
+                    cond: MirOperand::Local(2 * i),
+                    then_block: base + 2,
+                    else_block: base + 1,
+                },
+            });
+            blocks.push(MirBasicBlock {
+                id: base + 1,
+                instructions: vec![],
+                terminator: MirTerminator::Branch { target: base + 2 },
+            });
+            blocks.push(MirBasicBlock {
+                id: base + 2,
+                instructions: vec![],
+                terminator: MirTerminator::CondBranch {
+                    cond: MirOperand::Local(2 * i + 1),
+                    then_block: 3 * chains,
+                    else_block: next,
+                },
+            });
+        }
+        blocks.push(MirBasicBlock {
+            id: 3 * chains,
+            instructions: vec![],
+            terminator: MirTerminator::Return {
+                value: Some(MirOperand::Constant(MirConstant::String("T".to_string()))),
+            },
+        });
+        blocks.push(MirBasicBlock {
+            id: 3 * chains + 1,
+            instructions: vec![],
+            terminator: MirTerminator::Return {
+                value: Some(MirOperand::Constant(MirConstant::String("c".to_string()))),
+            },
+        });
+
+        let stmts = structure_mir_blocks(&blocks).expect("structuring should succeed");
+        let ifs: usize = stmts.iter().map(count_ifs).sum();
+        assert!(
+            ifs <= 3 * chains,
+            "control-flow structuring duplicated the tail: {ifs} ifs for {chains} chains"
+        );
     }
 
     #[test]
@@ -2065,6 +2191,8 @@ mod tests {
 
     #[test]
     fn lower_reuse_instruction() {
+        let struct_ty = MirType::Struct("Node".to_string(), Vec::new());
+        let ptr_ty = MirType::Pointer(Box::new(struct_ty.clone()));
         let mir = MirModule {
             name: "main".to_string(),
             imports: Vec::new(),
@@ -2074,26 +2202,20 @@ mod tests {
                 name: "reuse_test".to_string(),
                 type_params: Vec::new(),
                 parameters: vec![],
-                return_type: MirType::Int(32),
+                return_type: ptr_ty.clone(),
                 blocks: vec![MirBasicBlock {
                     id: 0,
-                    instructions: vec![
-                        MirInstruction::Assign {
-                            dest: 0,
-                            value: MirOperand::Constant(MirConstant::Int(42)),
-                        },
-                        MirInstruction::Reuse {
-                            dest: 1,
-                            src: MirOperand::Local(0),
-                        },
-                    ],
+                    instructions: vec![MirInstruction::Reuse {
+                        dest: 1,
+                        src: MirOperand::Local(0),
+                        ty: struct_ty,
+                        size: 16,
+                    }],
                     terminator: MirTerminator::Return {
                         value: Some(MirOperand::Local(1)),
                     },
                 }],
-                locals: [(0, MirType::Int(32)), (1, MirType::Int(32))]
-                    .into_iter()
-                    .collect(),
+                locals: [(0, ptr_ty.clone()), (1, ptr_ty)].into_iter().collect(),
                 name_to_local: vec![].into_iter().collect(),
                 is_extern: false,
             }],
@@ -2101,19 +2223,15 @@ mod tests {
         let lir = lower_mir_to_lir(&mir).expect("lowering should succeed");
         let text = lir.to_string();
 
-        // Find the function body - Reuse should generate simple assignment, not function calls
-        // The function body should contain "t1 = t0;" style assignment, not x_perceus_retain()
-        // We check that within the reuse_test function there's no retain/release call
         let func_start = text.find("reuse_test").expect("function should exist");
         let func_body = &text[func_start..];
 
-        // The function should have assignment like "t1 = t0"
-        assert!(func_body.contains("t1 = t0") || func_body.contains("t1=t0"));
-
-        // Reuse should NOT generate a call expression (no parentheses after retain/release in function body)
-        // Note: External declarations of retain/release will exist, but no calls in this function
-        assert!(!func_body.contains("x_perceus_retain("));
-        assert!(!func_body.contains("x_perceus_release("));
+        // Reuse consumes the old reference through the runtime. It must not be
+        // a plain alias assignment: the drop it replaces would have released
+        // the source, so the new value needs its own allocation.
+        assert!(func_body.contains("x_reuse_bytes"), "{func_body}");
+        assert!(func_body.contains("16"), "{func_body}");
+        assert!(!func_body.contains("x_perceus_release("), "{func_body}");
     }
 
     // ==================== Types ====================

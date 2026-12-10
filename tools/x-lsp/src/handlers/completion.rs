@@ -3,8 +3,7 @@
 use std::sync::LazyLock;
 
 use lsp_types::{
-    request::Completion, CompletionItem, CompletionItemKind, CompletionItemLabelDetails,
-    CompletionList, InsertTextMode,
+    request::Completion, CompletionItem, CompletionItemKind, CompletionList, InsertTextMode,
 };
 
 use crate::server::LspServer;
@@ -89,7 +88,15 @@ pub fn register(server: &mut LspServer) {
             items.extend(BUILTIN_FUNCTIONS_COMPLETIONS.iter().cloned());
 
             // Add symbols from current file
-            items.extend(get_symbol_completions(&doc));
+            let local_items = get_symbol_completions(&doc);
+            let local_names: std::collections::HashSet<String> =
+                local_items.iter().map(|item| item.label.clone()).collect();
+            items.extend(local_items);
+            items.extend(
+                get_prelude_completions(&doc)
+                    .into_iter()
+                    .filter(|item| !local_names.contains(&item.label)),
+            );
         }
 
         let result = CompletionList {
@@ -102,95 +109,138 @@ pub fn register(server: &mut LspServer) {
     });
 }
 
-/// Get symbol completions from the current document
+/// Get symbol completions from the driver's query-cached symbol index.
 fn get_symbol_completions(doc: &crate::state::Document) -> Vec<CompletionItem> {
-    let ast = match doc.ast() {
-        Some(a) => a.as_ref(),
-        None => return Vec::new(),
+    let Some(symbols) = doc.symbols() else {
+        return Vec::new();
     };
 
-    let mut items = Vec::new();
-
-    for decl in &ast.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                let label_details = Some(CompletionItemLabelDetails {
-                    detail: func.return_type.as_ref().map(|r| r.to_string()),
-                    ..Default::default()
-                });
-
-                items.push(CompletionItem {
-                    label: func.name.clone(),
-                    kind: Some(CompletionItemKind::FUNCTION),
-                    label_details,
-                    insert_text: Some(create_function_snippet(&func.name, &func.parameters)),
-                    insert_text_mode: Some(InsertTextMode::AS_IS),
-                    ..Default::default()
-                });
-            }
-            x_parser::ast::Declaration::Variable(var) => {
-                if let Some(name) = var.simple_name() {
-                    items.push(CompletionItem {
-                        label: name.to_string(),
-                        kind: Some(CompletionItemKind::VARIABLE),
-                        detail: var.type_annot.as_ref().map(|t| t.to_string()),
-                        insert_text: Some(name.to_string()),
-                        ..Default::default()
-                    });
-                }
-            }
-            x_parser::ast::Declaration::Class(class) => {
-                items.push(CompletionItem {
-                    label: class.name.clone(),
-                    kind: Some(CompletionItemKind::CLASS),
-                    insert_text: Some(class.name.clone()),
-                    ..Default::default()
-                });
-            }
-            x_parser::ast::Declaration::Trait(trait_decl) => {
-                items.push(CompletionItem {
-                    label: trait_decl.name.clone(),
-                    kind: Some(CompletionItemKind::INTERFACE),
-                    insert_text: Some(trait_decl.name.clone()),
-                    ..Default::default()
-                });
-            }
-            x_parser::ast::Declaration::TypeAlias(alias) => {
-                items.push(CompletionItem {
-                    label: alias.name.clone(),
-                    kind: Some(CompletionItemKind::TYPE_PARAMETER),
-                    detail: Some(alias.type_.to_string()),
-                    insert_text: Some(alias.name.clone()),
-                    ..Default::default()
-                });
-            }
-            _ => {}
-        }
-    }
-
-    items
+    let mut seen = std::collections::HashSet::new();
+    symbols
+        .definitions()
+        .iter()
+        .filter(|definition| seen.insert(definition.name.clone()))
+        .filter_map(|definition| {
+            let kind = match definition.kind {
+                x_driver::SymbolKind::Function => CompletionItemKind::FUNCTION,
+                x_driver::SymbolKind::Variable => CompletionItemKind::VARIABLE,
+                x_driver::SymbolKind::Type => CompletionItemKind::CLASS,
+                x_driver::SymbolKind::Module => CompletionItemKind::MODULE,
+                x_driver::SymbolKind::Other => return None,
+            };
+            let insert_text = if definition.kind == x_driver::SymbolKind::Function {
+                format!("{}(", definition.name)
+            } else {
+                definition.name.clone()
+            };
+            Some(CompletionItem {
+                label: definition.name.clone(),
+                kind: Some(kind),
+                detail: definition.detail.clone(),
+                insert_text: Some(insert_text),
+                insert_text_mode: Some(InsertTextMode::AS_IS),
+                ..Default::default()
+            })
+        })
+        .collect()
 }
 
-/// Create a function snippet with parameters
-fn create_function_snippet(name: &str, params: &[x_parser::ast::Parameter]) -> String {
-    let mut snippet = name.to_string();
-    snippet.push('(');
-
-    let param_snippets: Vec<String> = params
+/// Offers prelude functions through the driver's interface query.
+fn get_prelude_completions(doc: &crate::state::Document) -> Vec<CompletionItem> {
+    let Some(prelude) = doc.prelude_interface() else {
+        return Vec::new();
+    };
+    prelude
+        .interface
+        .functions
         .iter()
-        .enumerate()
-        .map(|(i, p)| {
-            let placeholder = format!("${{{}:{}}}", i + 1, p.name);
-            if let Some(ty) = &p.type_annot {
-                format!("{}: {}", placeholder, ty)
-            } else {
-                placeholder
+        .map(|function| {
+            let parameters = function
+                .parameters
+                .iter()
+                .map(|parameter| match &parameter.ty {
+                    Some(ty) => format!("{}: {ty}", parameter.name),
+                    None => parameter.name.clone(),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let mut detail = format!("function {}({parameters})", function.name);
+            if let Some(return_type) = &function.return_type {
+                detail.push_str(" -> ");
+                detail.push_str(&return_type.render());
+            }
+            CompletionItem {
+                label: function.name.clone(),
+                kind: Some(CompletionItemKind::FUNCTION),
+                detail: Some(detail),
+                insert_text: Some(format!("{}(", function.name)),
+                insert_text_mode: Some(InsertTextMode::AS_IS),
+                ..Default::default()
             }
         })
-        .collect();
+        .collect()
+}
 
-    snippet.push_str(&param_snippets.join(", "));
-    snippet.push(')');
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Document;
 
-    snippet
+    fn document(source: &str) -> Document {
+        Document::new(
+            lsp_types::Url::parse("file:///tmp/completion.x").expect("valid uri"),
+            source.to_string(),
+            1,
+        )
+    }
+
+    #[test]
+    fn offers_file_symbols_with_hover_detail() {
+        let doc =
+            document("function add(a: integer) -> integer { a }\nlet total: integer = add(1)\n");
+        let items = get_symbol_completions(&doc);
+
+        let function = items
+            .iter()
+            .find(|item| item.label == "add")
+            .expect("add completion");
+        assert_eq!(function.kind, Some(CompletionItemKind::FUNCTION));
+        assert_eq!(
+            function.detail.as_deref(),
+            Some("function add(a: Int) -> Int")
+        );
+        assert_eq!(function.insert_text.as_deref(), Some("add("));
+
+        let variable = items
+            .iter()
+            .find(|item| item.label == "total")
+            .expect("total completion");
+        assert_eq!(variable.kind, Some(CompletionItemKind::VARIABLE));
+    }
+
+    #[test]
+    fn offers_token_level_symbols_during_parse_errors() {
+        let doc = document("function broken( {\n");
+        let items = get_symbol_completions(&doc);
+        assert!(items.iter().any(|item| item.label == "broken"), "{items:?}");
+    }
+
+    #[test]
+    fn offers_prelude_functions() {
+        let doc = document("println(\"hi\")\n");
+        let items = get_prelude_completions(&doc);
+        let println = items
+            .iter()
+            .find(|item| item.label == "println")
+            .expect("prelude println completion");
+        assert_eq!(println.kind, Some(CompletionItemKind::FUNCTION));
+        assert!(
+            println
+                .detail
+                .as_deref()
+                .is_some_and(|detail| detail.starts_with("function println(message: String)")),
+            "{:?}",
+            println.detail
+        );
+    }
 }

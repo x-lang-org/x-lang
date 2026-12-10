@@ -1,0 +1,13 @@
+[case]
+id = "core/control/match_binding"
+source = """
+let x = 42
+match x {
+    n { print(n) }
+}
+"""
+stdout = "42\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

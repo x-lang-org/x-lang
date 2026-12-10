@@ -1,0 +1,14 @@
+[case]
+id = "core/types/enum_print"
+source = """
+enum Color {
+    Red
+    Green
+}
+print(Color.Red)
+"""
+stdout = "Color.Red\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

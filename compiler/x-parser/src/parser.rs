@@ -8,11 +8,20 @@ use crate::ast::{
     TypeParameter, UnaryOp, UnsignedWidth, VariableDecl, Visibility, WaitType, WhileStatement,
 };
 use crate::errors::ParseError;
+use x_base::CancellationToken;
 use x_lexer::span::Span;
 use x_lexer::token::Token;
 use x_lexer::TokenIterator;
 
-pub struct XParser;
+/// Recursive-descent parser for X source files.
+///
+/// A parser created with [`XParser::with_cancel`] polls the token at
+/// declaration and statement boundaries and stops with
+/// [`ParseError::Cancelled`]; [`XParser::new`] never polls.
+#[derive(Debug, Default)]
+pub struct XParser {
+    cancel: Option<CancellationToken>,
+}
 
 /// 数字字面量允许 `_` 作为可读性分隔符（`1_000_000`、`0xFF_FF`、`1_000.5`）；
 /// lexer 原样保留下划线，解析前统一去掉。
@@ -40,7 +49,22 @@ impl XParser {
 
     #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    /// Creates a parser that stops when `cancel` is signalled.
+    #[must_use]
+    pub fn with_cancel(cancel: CancellationToken) -> Self {
+        Self {
+            cancel: Some(cancel),
+        }
+    }
+
+    fn check_cancel(&self) -> Result<(), ParseError> {
+        match &self.cancel {
+            Some(cancel) if cancel.is_cancelled() => Err(ParseError::Cancelled),
+            _ => Ok(()),
+        }
     }
 
     pub fn parse(&self, input: &str) -> Result<Program, ParseError> {
@@ -89,6 +113,7 @@ impl XParser {
         let mut statements = Vec::new();
 
         while let Some(token_result) = ti.peek().cloned() {
+            self.check_cancel()?;
             match token_result {
                 Ok((token, _)) if Self::is_function_decl_token(&token) => {
                     ti.next();
@@ -1246,6 +1271,7 @@ impl XParser {
         let mut statements = Vec::new();
         let mut closed = false;
         while let Some(token_result) = ti.peek() {
+            self.check_cancel()?;
             match token_result {
                 Ok((Token::RightBrace, _)) => {
                     ti.next();
@@ -1959,6 +1985,7 @@ impl XParser {
     // ── Expression parsing (precedence climbing) ──
 
     fn parse_expression(&self, ti: &mut TokenIterator) -> Result<Expression, ParseError> {
+        self.check_cancel()?;
         self.parse_assignment(ti)
     }
 

@@ -18,6 +18,9 @@ use std::path::PathBuf;
 use x_codegen::{headers, CodeGenerator, CodegenOutput, FileType, OutputFile};
 use x_lir::Program as LirProgram;
 
+/// XIR emitter (Tier2; dispatch-form Swift source from unified XIR).
+pub mod xir;
+
 /// Swift 后端配置
 #[derive(Debug, Clone)]
 pub struct SwiftBackendConfig {

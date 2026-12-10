@@ -1,0 +1,11 @@
+[case]
+id = "core/collections/map_size_entries"
+source = """
+let m = {"a": 1, "b": 2}
+print(m["a"] + m["b"])
+"""
+stdout = "3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

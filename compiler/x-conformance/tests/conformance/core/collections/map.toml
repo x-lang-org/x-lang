@@ -1,0 +1,13 @@
+[case]
+id = "core/collections/map"
+source = """
+let m = {"name": "Alice"}
+print(m["name"])
+m["age"] = 30
+print(m["age"])
+"""
+stdout = "Alice\n30\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

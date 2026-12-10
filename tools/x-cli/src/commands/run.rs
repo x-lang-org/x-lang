@@ -55,22 +55,16 @@ fn run_file(file: &str, quiet: bool) -> Result<bool, String> {
     let content =
         std::fs::read_to_string(file).map_err(|e| format!("无法读取文件 {}: {}", file, e))?;
 
-    let parser = x_parser::parser::XParser::new();
-    let mut program = parser
-        .parse(&content)
-        .map_err(|e| format!("解析错误: {}", e))?;
-
-    // 解析模块导入：使用源文件所在目录作为项目根目录
-    let stdlib_dir = crate::pipeline::find_stdlib_path()?;
     let project_dir = std::path::Path::new(file)
         .parent()
-        .unwrap_or_else(|| std::path::Path::new("."))
-        .to_path_buf();
-    crate::pipeline::resolve_imports(&mut program, &stdlib_dir, &project_dir)?;
-
-    pipeline::inject_std_prelude(&mut program)?;
-
-    pipeline::type_check_with_big_stack(&program)?;
+        .unwrap_or_else(|| std::path::Path::new("."));
+    let (session, file_id) = pipeline::create_session(&content, project_dir)?;
+    let program = session
+        .prepare(file_id)
+        .map_err(|e| format!("解析错误: {e}"))?;
+    session
+        .check(file_id)
+        .map_err(|e| format!("类型检查错误: {e}"))?;
 
     let mut interpreter = x_interpreter::Interpreter::new();
     let exit_code = interpreter

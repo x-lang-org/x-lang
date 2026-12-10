@@ -1,0 +1,13 @@
+[package]
+name = "x-xif"
+version = "0.1.0"
+edition = "2024"
+description = "X interface file (.xif) skeleton: deterministic signatures for separate compilation"
+license = "MIT"
+publish = false
+
+[dependencies]
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,11 @@
+[case]
+id = "core/stdlib/floor_ceil"
+source = """
+print(3.7.floor())
+print(2.1.ceil())
+"""
+stdout = "3.0\n3.0\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

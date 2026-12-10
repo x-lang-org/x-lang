@@ -1,0 +1,15 @@
+[case]
+id = "core/functions/early_return"
+source = """
+function find(x: integer) -> integer {
+    if x > 0 { return 1 }
+    return -1
+}
+print(find(5))
+print(find(-5))
+"""
+stdout = "1\n-1\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

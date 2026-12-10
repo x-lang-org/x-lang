@@ -1,0 +1,15 @@
+[case]
+id = "core/control/continue"
+source = """
+let mutable i = 0
+while i < 5 {
+    i = i + 1
+    if i == 3 { continue }
+    print(i)
+}
+"""
+stdout = "1\n2\n4\n5\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

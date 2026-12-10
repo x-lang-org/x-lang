@@ -1,0 +1,10 @@
+[package]
+name = "x-base"
+version = "0.1.0"
+edition = "2024"
+description = "X compiler base layer: stable IDs, source spans, diagnostics, string interning"
+
+[dependencies]
+
+[lints]
+workspace = true

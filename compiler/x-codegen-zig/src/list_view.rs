@@ -1133,7 +1133,7 @@ fn analyze_guard(cond: &Expression, bodies: &[&Statement], receiver: &str) -> Op
         count_writes(body, &iv, &mut writes);
     }
     if writes != 1 {
-        dbg("writes", &writes);
+        dbg("writes", writes);
         return None;
     }
     let mut root_increment = false;
@@ -1584,9 +1584,10 @@ fn scan_guarded_accesses(
         Statement::Expression(e) | Statement::Return(Some(e)) => {
             scan_guarded_expr(e, receiver, iv, aliases, bases, found)
         }
-        Statement::Variable(v) => v.initializer.as_ref().map_or(true, |i| {
-            scan_guarded_expr(i, receiver, iv, aliases, bases, found)
-        }),
+        Statement::Variable(v) => v
+            .initializer
+            .as_ref()
+            .is_none_or(|i| scan_guarded_expr(i, receiver, iv, aliases, bases, found)),
         Statement::If(i) => scan_guarded_expr(&i.condition, receiver, iv, aliases, bases, found),
         Statement::Switch(s) => {
             scan_guarded_expr(&s.expression, receiver, iv, aliases, bases, found)
@@ -1825,10 +1826,8 @@ fn has_unrewritable_use(stmt: &Statement, name: &str) -> bool {
                 return true;
             }
         }
-        Statement::Return(Some(e)) => {
-            if mention_expr(e, name) {
-                return true;
-            }
+        Statement::Return(Some(e)) if mention_expr(e, name) => {
+            return true;
         }
         _ => {}
     }
@@ -1987,6 +1986,146 @@ fn mentions_var(expr: &Expression, name: &str) -> bool {
         | Expression::Dereference(a) => mentions_var(a, name),
         _ => false,
     }
+}
+
+/// A receiver expression the pass may hoist, as its LIR spelling: a local, a
+/// parameter, or one field of a parameter (`arg0.slots`). Field receivers are
+/// safe only when the method never reassigns that field (checked separately).
+fn candidate_receiver(expr: &Expression) -> Option<String> {
+    match expr {
+        Expression::Variable(n) if is_temp(n) || is_param(n) => Some(n.clone()),
+        Expression::Member(base, field) | Expression::PointerMember(base, field) => {
+            let root = candidate_receiver(base)?;
+            if is_param(&root) {
+                Some(format!("{}.{}", root, field))
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// For `argN.field`, return `(argN, field)`.
+/// Collect single-assignment locals initialised from `base.field` /
+/// `base->field` (the MIR materialises a class field into a temp before
+/// indexing it).
+fn collect_field_aliases(
+    stmt: &Statement,
+    writes: &HashMap<String, usize>,
+    out: &mut HashMap<String, String>,
+) {
+    fn note(
+        name: &str,
+        rhs: &Expression,
+        writes: &HashMap<String, usize>,
+        out: &mut HashMap<String, String>,
+    ) {
+        if writes.get(name).copied().unwrap_or(0) != 1 {
+            return;
+        }
+        match rhs {
+            Expression::Member(base, _) | Expression::PointerMember(base, _) => {
+                if let Expression::Variable(b) = base.as_ref() {
+                    out.insert(name.to_string(), b.clone());
+                }
+            }
+            _ => {}
+        }
+    }
+    match stmt {
+        Statement::Variable(v) => {
+            if let Some(init) = &v.initializer {
+                note(&v.name, init, writes, out);
+            }
+        }
+        Statement::Expression(Expression::Assign(lhs, rhs)) => {
+            if let Expression::Variable(name) = lhs.as_ref() {
+                note(name, rhs, writes, out);
+            }
+        }
+        _ => {}
+    }
+    for child in children(stmt) {
+        collect_field_aliases(child, writes, out);
+    }
+}
+
+fn field_receiver_base(recv: &str) -> Option<(&str, &str)> {
+    let (base, field) = recv.split_once('.')?;
+    if is_param(base) {
+        Some((base, field))
+    } else {
+        None
+    }
+}
+
+/// True when the loop body assigns `self`-style field `field` of `base`, or
+/// hands `base` to a call (which could reassign the field).
+fn field_is_reassigned(bodies: &[&Statement], base: &str) -> bool {
+    fn scan(expr: &Expression, base: &str) -> bool {
+        match expr {
+            Expression::Assign(lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                scan(lhs, base) || scan(rhs, base)
+            }
+            Expression::AssignOp(_, lhs, rhs) => {
+                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
+                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
+                        return true;
+                    }
+                }
+                scan(rhs, base)
+            }
+            Expression::Call(callee, args) => {
+                // A call taking `base` (not a field projection) could mutate it.
+                if args
+                    .iter()
+                    .any(|a| matches!(a, Expression::Variable(n) if n == base))
+                {
+                    return true;
+                }
+                scan(callee, base) || args.iter().any(|a| scan(a, base))
+            }
+            Expression::Binary(_, a, b) | Expression::Index(a, b) => scan(a, base) || scan(b, base),
+            Expression::Unary(_, a)
+            | Expression::Cast(_, a)
+            | Expression::Parenthesized(a)
+            | Expression::AddressOf(a)
+            | Expression::Dereference(a)
+            | Expression::Member(a, _)
+            | Expression::PointerMember(a, _) => scan(a, base),
+            Expression::Ternary(a, b, c) => scan(a, base) || scan(b, base) || scan(c, base),
+            Expression::Comma(items) => items.iter().any(|i| scan(i, base)),
+            _ => false,
+        }
+    }
+    fn scan_stmt(stmt: &Statement, base: &str) -> bool {
+        let mut found = false;
+        if let Statement::Expression(e) = stmt {
+            found = scan(e, base);
+        }
+        if let Statement::Variable(v) = stmt {
+            if let Some(init) = &v.initializer {
+                found = scan(init, base);
+            }
+        }
+        if let Statement::Return(Some(e)) = stmt {
+            found = scan(e, base);
+        }
+        found || children(stmt).into_iter().any(|c| scan_stmt(c, base))
+    }
+    bodies.iter().any(|b| scan_stmt(b, base))
+}
+
+/// True when `expr` is exactly the receiver spelling `receiver`
+/// (`t<N>`, `arg<N>`, or `arg<N>.<field>`).
+pub(crate) fn receiver_matches(expr: &Expression, receiver: &str) -> bool {
+    candidate_receiver(expr).is_some_and(|r| r == receiver)
 }
 
 #[cfg(test)]
@@ -2383,146 +2522,4 @@ mod tests {
         assert_eq!(guard.bases[0].m, 3);
         assert!(matches!(guard.bound, GuardBound::Literal(4)));
     }
-}
-
-/// A receiver expression the pass may hoist, as its LIR spelling: a local, a
-/// parameter, or one field of a parameter (`arg0.slots`). Field receivers are
-/// safe only when the method never reassigns that field (checked separately).
-fn candidate_receiver(expr: &Expression) -> Option<String> {
-    match expr {
-        Expression::Variable(n) if is_temp(n) || is_param(n) => Some(n.clone()),
-        Expression::Member(base, field) | Expression::PointerMember(base, field) => {
-            let root = candidate_receiver(base)?;
-            if is_param(&root) {
-                Some(format!("{}.{}", root, field))
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-}
-
-/// For `argN.field`, return `(argN, field)`.
-/// Collect single-assignment locals initialised from `base.field` /
-/// `base->field` (the MIR materialises a class field into a temp before
-/// indexing it).
-fn collect_field_aliases(
-    stmt: &Statement,
-    writes: &HashMap<String, usize>,
-    out: &mut HashMap<String, String>,
-) {
-    fn note(
-        name: &str,
-        rhs: &Expression,
-        writes: &HashMap<String, usize>,
-        out: &mut HashMap<String, String>,
-    ) {
-        if writes.get(name).copied().unwrap_or(0) != 1 {
-            return;
-        }
-        match rhs {
-            Expression::Member(base, _) | Expression::PointerMember(base, _) => {
-                if let Expression::Variable(b) = base.as_ref() {
-                    out.insert(name.to_string(), b.clone());
-                }
-            }
-            _ => {}
-        }
-    }
-    match stmt {
-        Statement::Variable(v) => {
-            if let Some(init) = &v.initializer {
-                note(&v.name, init, writes, out);
-            }
-        }
-        Statement::Expression(e) => {
-            if let Expression::Assign(lhs, rhs) = e {
-                if let Expression::Variable(name) = lhs.as_ref() {
-                    note(name, rhs, writes, out);
-                }
-            }
-        }
-        _ => {}
-    }
-    for child in children(stmt) {
-        collect_field_aliases(child, writes, out);
-    }
-}
-
-fn field_receiver_base(recv: &str) -> Option<(&str, &str)> {
-    let (base, field) = recv.split_once('.')?;
-    if is_param(base) {
-        Some((base, field))
-    } else {
-        None
-    }
-}
-
-/// True when the loop body assigns `self`-style field `field` of `base`, or
-/// hands `base` to a call (which could reassign the field).
-fn field_is_reassigned(bodies: &[&Statement], base: &str) -> bool {
-    fn scan(expr: &Expression, base: &str) -> bool {
-        match expr {
-            Expression::Assign(lhs, rhs) => {
-                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
-                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
-                        return true;
-                    }
-                }
-                scan(lhs, base) || scan(rhs, base)
-            }
-            Expression::AssignOp(_, lhs, rhs) => {
-                if let Expression::Member(b, _) | Expression::PointerMember(b, _) = lhs.as_ref() {
-                    if matches!(b.as_ref(), Expression::Variable(n) if n == base) {
-                        return true;
-                    }
-                }
-                scan(rhs, base)
-            }
-            Expression::Call(callee, args) => {
-                // A call taking `base` (not a field projection) could mutate it.
-                if args
-                    .iter()
-                    .any(|a| matches!(a, Expression::Variable(n) if n == base))
-                {
-                    return true;
-                }
-                scan(callee, base) || args.iter().any(|a| scan(a, base))
-            }
-            Expression::Binary(_, a, b) | Expression::Index(a, b) => scan(a, base) || scan(b, base),
-            Expression::Unary(_, a)
-            | Expression::Cast(_, a)
-            | Expression::Parenthesized(a)
-            | Expression::AddressOf(a)
-            | Expression::Dereference(a)
-            | Expression::Member(a, _)
-            | Expression::PointerMember(a, _) => scan(a, base),
-            Expression::Ternary(a, b, c) => scan(a, base) || scan(b, base) || scan(c, base),
-            Expression::Comma(items) => items.iter().any(|i| scan(i, base)),
-            _ => false,
-        }
-    }
-    fn scan_stmt(stmt: &Statement, base: &str) -> bool {
-        let mut found = false;
-        if let Statement::Expression(e) = stmt {
-            found = scan(e, base);
-        }
-        if let Statement::Variable(v) = stmt {
-            if let Some(init) = &v.initializer {
-                found = scan(init, base);
-            }
-        }
-        if let Statement::Return(Some(e)) = stmt {
-            found = scan(e, base);
-        }
-        found || children(stmt).into_iter().any(|c| scan_stmt(c, base))
-    }
-    bodies.iter().any(|b| scan_stmt(b, base))
-}
-
-/// True when `expr` is exactly the receiver spelling `receiver`
-/// (`t<N>`, `arg<N>`, or `arg<N>.<field>`).
-pub(crate) fn receiver_matches(expr: &Expression, receiver: &str) -> bool {
-    candidate_receiver(expr).is_some_and(|r| r == receiver)
 }

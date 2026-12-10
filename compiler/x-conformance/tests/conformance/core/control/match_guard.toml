@@ -1,0 +1,14 @@
+[case]
+id = "core/control/match_guard"
+source = """
+let x = 15
+match x {
+    n when n > 10 { print("big") }
+    n { print("small") }
+}
+"""
+stdout = "big\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

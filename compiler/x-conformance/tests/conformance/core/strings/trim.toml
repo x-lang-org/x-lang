@@ -1,0 +1,10 @@
+[case]
+id = "core/strings/trim"
+source = """
+print("  hi  ".trim())
+"""
+stdout = "hi\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -49,10 +49,8 @@ pub fn use_arena_alloc(program: &mut Program) {
 fn walk_statement(stmt: &mut Statement, found: &mut bool) {
     match stmt {
         Statement::Expression(e) => walk_expression(e, found),
-        Statement::Declaration(decl) => {
-            if let Declaration::Function(func) = decl {
-                walk_statement_block(&mut func.body, found);
-            }
+        Statement::Declaration(Declaration::Function(func)) => {
+            walk_statement_block(&mut func.body, found);
         }
         Statement::Variable(v) => {
             if let Some(init) = &mut v.initializer {

@@ -1,0 +1,11 @@
+[case]
+id = "core/bool/string_equality"
+source = """
+print("a" == "a")
+print("a" != "b")
+"""
+stdout = "true\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

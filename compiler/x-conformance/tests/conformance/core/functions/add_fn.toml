@@ -1,0 +1,11 @@
+[case]
+id = "core/functions/add_fn"
+source = """
+function add(a: integer, b: integer) -> integer = a + b
+print(add(20, 22))
+"""
+stdout = "42\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

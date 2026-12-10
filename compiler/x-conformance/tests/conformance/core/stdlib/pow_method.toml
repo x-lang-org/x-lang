@@ -1,0 +1,10 @@
+[case]
+id = "core/stdlib/pow_method"
+source = """
+print(2.0.pow(3.0))
+"""
+stdout = "8.0\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

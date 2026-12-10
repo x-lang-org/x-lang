@@ -6,6 +6,9 @@ description = "X语言 C# 后端 - 生成 C# 源代码"
 
 [dependencies]
 x-lir = { workspace = true }
+x-abi = { workspace = true }
+x-xir = { workspace = true }
+x-mir = { workspace = true }
 x-codegen = { path = "../x-codegen" }
 thiserror = { workspace = true }
 log = { workspace = true }

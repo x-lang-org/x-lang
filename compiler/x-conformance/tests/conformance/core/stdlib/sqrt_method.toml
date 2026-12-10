@@ -1,0 +1,10 @@
+[case]
+id = "core/stdlib/sqrt_method"
+source = """
+print(16.0.sqrt())
+"""
+stdout = "4.0\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

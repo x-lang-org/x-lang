@@ -6,11 +6,9 @@ description = "X语言 LLVM 后端 - 直接生成 LLVM IR"
 
 [dependencies]
 x-lir = { workspace = true }
+x-xir = { workspace = true }
+x-mir = { workspace = true }
+x-abi = { workspace = true }
 x-codegen = { path = "../x-codegen" }
 thiserror = { workspace = true }
 log = { workspace = true }
-inkwell = { version = "0.5", optional = true }
-
-[features]
-default = []
-llvm = ["inkwell"]

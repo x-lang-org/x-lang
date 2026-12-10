@@ -138,6 +138,14 @@ fn collect_written_names(stmt: &Statement, out: &mut HashSet<String>) {
                 target(lhs, out);
                 expr(rhs, out);
             }
+            // 裸指针取地址（MIR `Reference`/`MutableReference`）同样让全局
+            // 失去常量资格，否则 `&g` 会被替换成 `&(初值)`。
+            Expression::Unary(op, a)
+                if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) =>
+            {
+                target(a, out);
+                expr(a, out);
+            }
             Expression::Unary(op, a) => {
                 if matches!(
                     op,
@@ -295,11 +303,25 @@ fn substitute_reads(e: &mut Expression, consts: &HashMap<String, Literal>) {
                 substitute_reads(a, consts);
             }
         }
+        // 取地址读的是存储位置，不是存储内容：`&x` 必须保持 `&x`，不能变成
+        // `&(0)`。直接作为操作数的变量一律不动（地址已由 address_taken 排除），
+        // 复杂左值内部（如 `&a[i]` 的下标）仍可替换。
+        Expression::Unary(op, a)
+            if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) =>
+        {
+            if !matches!(strip_parens(a), Expression::Variable(_)) {
+                substitute_reads(a, consts);
+            }
+        }
+        Expression::AddressOf(a) => {
+            if !matches!(strip_parens(a), Expression::Variable(_)) {
+                substitute_reads(a, consts);
+            }
+        }
         Expression::Unary(_, a)
         | Expression::Cast(_, a)
         | Expression::Parenthesized(a)
         | Expression::Dereference(a)
-        | Expression::AddressOf(a)
         | Expression::SizeOfExpr(a) => substitute_reads(a, consts),
         Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
             substitute_reads(a, consts);
@@ -559,6 +581,16 @@ fn collect_address_taken(stmt: &Statement, out: &mut HashSet<String>) {
     fn expr(e: &Expression, out: &mut HashSet<String>) {
         match e {
             Expression::AddressOf(inner) => {
+                if let Expression::Variable(n) = strip_parens(inner) {
+                    out.insert(n.clone());
+                }
+                expr(inner, out);
+            }
+            // 取地址在 LIR 里由 MIR 裸指针下降为 `Unary(Reference|MutableReference, _)`；
+            // 它和 `AddressOf` 一样取的是存储位置，不能把被取地址的局部量当常量。
+            Expression::Unary(op, inner)
+                if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) =>
+            {
                 if let Expression::Variable(n) = strip_parens(inner) {
                     out.insert(n.clone());
                 }
@@ -885,11 +917,23 @@ fn substitute(e: &mut Expression, consts: &HashMap<String, Literal>) {
                 *e = Expression::Literal(lit.clone());
             }
         }
+        // 见 `substitute_reads`：取地址的操作数保持变量形态，防止 `&x` → `&(0)`。
+        Expression::Unary(op, a)
+            if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) =>
+        {
+            if !matches!(strip_parens(a), Expression::Variable(_)) {
+                substitute(a, consts);
+            }
+        }
+        Expression::AddressOf(a) => {
+            if !matches!(strip_parens(a), Expression::Variable(_)) {
+                substitute(a, consts);
+            }
+        }
         Expression::Unary(_, a)
         | Expression::Cast(_, a)
         | Expression::Parenthesized(a)
         | Expression::Dereference(a)
-        | Expression::AddressOf(a)
         | Expression::SizeOfExpr(a) => substitute(a, consts),
         Expression::Binary(_, a, b) | Expression::Index(a, b) | Expression::Assign(a, b) => {
             substitute(a, consts);
@@ -1898,6 +1942,32 @@ mod tests {
     }
 
     #[test]
+    fn does_not_propagate_reference_taken_global() {
+        // `&N` 取的是地址：全局不能替换成字面量，否则生成 `&(65536)`。
+        let mut program = Program::new();
+        program.declarations.push(global(
+            "N",
+            Type::Long,
+            Expression::Literal(Literal::Long(65536)),
+        ));
+        let mut f = Function::new("t", Type::Int);
+        f.body
+            .statements
+            .push(Statement::Expression(Expression::Call(
+                Box::new(var("poke")),
+                vec![Expression::Unary(UnaryOp::Reference, Box::new(var("N")))],
+            )));
+        f.body.statements.push(Statement::Return(Some(var("N"))));
+        program.add(Declaration::Function(f));
+        propagate_constant_globals(&mut program);
+        let text = format!("{:?}", program.declarations[1]);
+        assert!(
+            text.contains("Unary(Reference, Variable(\"N\"))"),
+            "取地址操作数被全局常量替换了: {text}"
+        );
+    }
+
+    #[test]
     fn does_not_propagate_into_shadowing_local() {
         let mut program = Program::new();
         program
@@ -1944,19 +2014,21 @@ mod tests {
             name: "i".to_string(),
             type_: Type::Int,
         });
-        f.body.statements.push(Statement::Return(Some(Expression::Binary(
-            BinaryOp::LessThan,
-            Box::new(var("i")),
-            Box::new(Expression::Binary(
-                BinaryOp::BitAnd,
+        f.body
+            .statements
+            .push(Statement::Return(Some(Expression::Binary(
+                BinaryOp::LessThan,
                 Box::new(var("i")),
                 Box::new(Expression::Binary(
-                    BinaryOp::Subtract,
-                    Box::new(var("SLOTS")),
-                    Box::new(Expression::Literal(Literal::Integer(1))),
+                    BinaryOp::BitAnd,
+                    Box::new(var("i")),
+                    Box::new(Expression::Binary(
+                        BinaryOp::Subtract,
+                        Box::new(var("SLOTS")),
+                        Box::new(Expression::Literal(Literal::Integer(1))),
+                    )),
                 )),
-            )),
-        ))));
+            ))));
         program.add(Declaration::Function(f));
         propagate_constant_globals(&mut program);
         let text = format!("{:?}", program);
@@ -2335,5 +2407,30 @@ mod tests {
         };
         run_fold(&mut f);
         assert_eq!(f.body.statements.len(), 3, "{:?}", f.body.statements);
+    }
+
+    #[test]
+    fn keeps_reference_unary_definition() {
+        // MIR 裸指针下降出来的是 `Unary(Reference, Variable)` 而不是
+        // `AddressOf`：折叠必须同样把它当取地址处理，否则会生成 `&(1.0)`
+        // 这样的非法表达式（benchmark 的 `&capacity` 曾如此）。
+        let mut f = Function::new("t", Type::Double);
+        f.body = Block {
+            statements: vec![
+                decl("x", Type::Double, float(1.0)),
+                Statement::Expression(Expression::Call(
+                    Box::new(var("poke")),
+                    vec![Expression::Unary(UnaryOp::Reference, Box::new(var("x")))],
+                )),
+                Statement::Return(Some(float(0.0))),
+            ],
+        };
+        run_fold(&mut f);
+        assert_eq!(f.body.statements.len(), 3, "{:?}", f.body.statements);
+        let text = format!("{:?}", f.body);
+        assert!(
+            text.contains("Unary(Reference, Variable(\"x\"))"),
+            "取地址操作数被常量替换了: {text}"
+        );
     }
 }

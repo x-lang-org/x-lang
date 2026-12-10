@@ -22,6 +22,9 @@ pub enum ParseError {
 
     #[error("多个错误:\n{}", .0.iter().map(|e| format!("  - {}", e)).collect::<Vec<_>>().join("\n"))]
     MultipleErrors(Vec<ParseError>),
+
+    #[error("解析已取消")]
+    Cancelled,
 }
 
 impl ParseError {

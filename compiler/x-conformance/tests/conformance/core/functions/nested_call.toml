@@ -1,0 +1,11 @@
+[case]
+id = "core/functions/nested_call"
+source = """
+function inc(x: integer) -> integer { return x + 1 }
+print(inc(inc(inc(0))))
+"""
+stdout = "3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

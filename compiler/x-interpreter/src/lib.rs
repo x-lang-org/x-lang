@@ -148,6 +148,34 @@ pub struct Interpreter {
     input: Option<RefCell<std::io::Cursor<Vec<u8>>>>,
     /// 记录“已知是定长数组”的变量名（用于逐元素算术的静态判定）。
     fixed_array_vars: std::collections::HashSet<String>,
+    /// Program output sink: process stdout by default, an in-memory buffer when
+    /// a conformance harness wants deterministic capture.
+    output: Output,
+}
+
+/// Where interpreter output goes.
+#[derive(Debug, Default)]
+struct Output {
+    buffer: Option<Vec<u8>>,
+}
+
+impl Output {
+    fn write_str(&mut self, text: &str) {
+        match &mut self.buffer {
+            Some(buffer) => buffer.extend_from_slice(text.as_bytes()),
+            None => print!("{text}"),
+        }
+    }
+
+    fn write_line(&mut self, text: &str) {
+        match &mut self.buffer {
+            Some(buffer) => {
+                buffer.extend_from_slice(text.as_bytes());
+                buffer.push(b'\n');
+            }
+            None => println!("{text}"),
+        }
+    }
 }
 
 /// Insertion-ordered map with O(1) string-key lookup.  The interpreter
@@ -484,6 +512,29 @@ impl Interpreter {
             deferred: Vec::new(),
             input: None,
             fixed_array_vars: std::collections::HashSet::new(),
+            output: Output::default(),
+        }
+    }
+
+    /// Captures subsequent program output in memory instead of process stdout.
+    ///
+    /// Used by the conformance runner, where the interpreter is the semantic
+    /// oracle and stdout must be compared without touching the real stream.
+    pub fn capture_output(&mut self) {
+        self.output.buffer = Some(Vec::new());
+    }
+
+    /// Returns the output captured so far, or an empty slice when not capturing.
+    #[must_use]
+    pub fn captured_output(&self) -> &[u8] {
+        self.output.buffer.as_deref().unwrap_or(&[])
+    }
+
+    /// Takes the captured output, leaving capture enabled with an empty buffer.
+    pub fn take_captured_output(&mut self) -> Vec<u8> {
+        match &mut self.output.buffer {
+            Some(buffer) => std::mem::take(buffer),
+            None => Vec::new(),
         }
     }
 
@@ -599,6 +650,7 @@ impl Interpreter {
     fn execute_block_expr(&mut self, block: &Block) -> Result<ControlFlow, InterpreterError> {
         let deferred_start = self.deferred.len();
         let saved_local_functions = self.install_local_functions(block)?;
+        let saved_bindings = self.save_block_bindings(block);
         let mut last_expr_result = None;
         let result = (|| -> Result<ControlFlow, InterpreterError> {
             for stmt in &block.statements {
@@ -678,6 +730,7 @@ impl Interpreter {
         // Execute any deferred expressions added in this block, in reverse order (LIFO)
         self.run_deferred(deferred_start)?;
         self.restore_local_functions(saved_local_functions);
+        self.restore_local_functions(saved_bindings);
 
         result
     }
@@ -685,6 +738,7 @@ impl Interpreter {
     fn execute_block_stmt(&mut self, block: &Block) -> Result<ControlFlow, InterpreterError> {
         let deferred_start = self.deferred.len();
         let saved_local_functions = self.install_local_functions(block)?;
+        let saved_bindings = self.save_block_bindings(block);
         for stmt in &block.statements {
             if let StatementKind::Expression(expr) = &stmt.node {
                 self.eval(expr)?;
@@ -697,18 +751,52 @@ impl Interpreter {
                 ControlFlow::Yield(v) => {
                     self.run_deferred(deferred_start)?;
                     self.restore_local_functions(saved_local_functions);
+                    self.restore_local_functions(saved_bindings);
                     return Ok(ControlFlow::Yield(v));
                 }
                 _ => {
                     self.run_deferred(deferred_start)?;
                     self.restore_local_functions(saved_local_functions);
+                    self.restore_local_functions(saved_bindings);
                     return Ok(cf);
                 }
             }
         }
         self.run_deferred(deferred_start)?;
         self.restore_local_functions(saved_local_functions);
+        self.restore_local_functions(saved_bindings);
         Ok(ControlFlow::None)
+    }
+
+    /// Saves the bindings a block's own `let` declarations will shadow, so
+    /// leaving the block restores the outer bindings (lexical block scope).
+    /// Plain assignments to outer variables are unaffected and still persist.
+    fn save_block_bindings(&self, block: &Block) -> Vec<(String, Option<Value>)> {
+        fn collect(pattern: &Pattern, names: &mut Vec<String>) {
+            match pattern {
+                Pattern::Variable(name) => names.push(name.clone()),
+                Pattern::Array(patterns) | Pattern::Tuple(patterns) => {
+                    for pattern in patterns {
+                        collect(pattern, names);
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let mut saved = Vec::new();
+        for stmt in &block.statements {
+            if let StatementKind::Variable(var) = &stmt.node {
+                let mut names = Vec::new();
+                collect(&var.pattern, &mut names);
+                for name in names {
+                    if !saved.iter().any(|(saved_name, _)| saved_name == &name) {
+                        saved.push((name.clone(), self.variables.get(&name).cloned()));
+                    }
+                }
+            }
+        }
+        saved
     }
 
     fn install_local_functions(
@@ -2311,26 +2399,27 @@ impl Interpreter {
                     let v = self.eval(a)?;
                     parts.push(self.format_value(&v));
                 }
-                println!("{}", parts.join(" "));
+                self.output.write_line(&parts.join(" "));
                 Ok(Value::Unit)
             }
             "print_inline" => {
                 for a in args {
                     let v = self.eval(a)?;
-                    print!("{}", self.format_value(&v));
+                    let text = self.format_value(&v);
+                    self.output.write_str(&text);
                 }
                 Ok(Value::Unit)
             }
             "println" => {
                 if args.is_empty() {
-                    println!();
+                    self.output.write_line("");
                 } else {
                     let mut parts = Vec::new();
                     for a in args {
                         let v = self.eval(a)?;
                         parts.push(self.format_value(&v));
                     }
-                    println!("{}", parts.join(" "));
+                    self.output.write_line(&parts.join(" "));
                 }
                 Ok(Value::Unit)
             }
@@ -3215,24 +3304,20 @@ impl Interpreter {
             "strcpy" | "strcat" => Ok(Value::Pointer(0)),
             // === 标准库 C FFI 绑定 ===
             // prelude: libc functions
-            "puts" => match arg_vals.first() {
-                Some(Value::String(s)) => {
-                    println!("{}", s);
-                    Ok(Value::Integer(0))
-                }
-                Some(other) => {
-                    println!("{}", self.format_value(other));
-                    Ok(Value::Integer(0))
-                }
-                None => {
-                    println!();
-                    Ok(Value::Integer(0))
-                }
-            },
+            "puts" => {
+                let text = match arg_vals.first() {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(other) => self.format_value(other),
+                    None => String::new(),
+                };
+                self.output.write_line(&text);
+                Ok(Value::Integer(0))
+            }
             "putchar" => {
                 let c = self.eval(&args[0])?;
                 if let Value::Integer(c) = c {
-                    print!("{}", char::from_u32(c as u32).unwrap_or('?'));
+                    let text = char::from_u32(c as u32).unwrap_or('?').to_string();
+                    self.output.write_str(&text);
                     Ok(Value::Integer(c))
                 } else {
                     Ok(Value::Integer(0))
@@ -3414,6 +3499,8 @@ impl Interpreter {
                 let size = self.eval(&args[0])?;
                 let size = self.as_i64(&size)? as usize;
                 // Allocate using Rust
+                // SAFETY: libc::malloc has no pointer preconditions; it returns
+                // null on allocation failure, which is represented as pointer 0.
                 let ptr = unsafe { libc::malloc(size) };
                 Ok(Value::Pointer(ptr as usize))
             }
@@ -3422,6 +3509,8 @@ impl Interpreter {
                 let size = self.eval(&args[1])?;
                 let nmemb = self.as_i64(&nmemb)? as usize;
                 let size = self.as_i64(&size)? as usize;
+                // SAFETY: libc::calloc has no pointer preconditions; it returns
+                // null on allocation failure, which is represented as pointer 0.
                 let ptr = unsafe { libc::calloc(nmemb, size) };
                 Ok(Value::Pointer(ptr as usize))
             }
@@ -3434,6 +3523,8 @@ impl Interpreter {
                     _ => std::ptr::null_mut(),
                 };
                 let size = self.as_i64(&size)? as usize;
+                // SAFETY: the pointer is either null or an allocation previously
+                // returned by malloc/calloc/realloc in this interpreter.
                 let new_ptr = unsafe { libc::realloc(ptr, size) };
                 Ok(Value::Pointer(new_ptr as usize))
             }
@@ -3442,6 +3533,8 @@ impl Interpreter {
                 match ptr_val {
                     Value::Pointer(p) => {
                         if p != 0 {
+                            // SAFETY: non-null pointers come from the allocation
+                            // functions above and are freed exactly once by user code.
                             unsafe { libc::free(p as *mut libc::c_void) };
                         }
                     }
@@ -3463,6 +3556,8 @@ impl Interpreter {
                     _ => std::ptr::null(),
                 };
                 let n = self.as_i64(&n)? as usize;
+                // SAFETY: the interpreter passes raw pointers and a byte count
+                // supplied by the interpreted program; validity is its contract.
                 unsafe { libc::memcpy(dest_ptr, src_ptr, n) };
                 Ok(Value::Pointer(dest_ptr as usize))
             }
@@ -3479,6 +3574,8 @@ impl Interpreter {
                     _ => std::ptr::null(),
                 };
                 let n = self.as_i64(&n)? as usize;
+                // SAFETY: the interpreter passes raw pointers and a byte count
+                // supplied by the interpreted program; regions may overlap.
                 unsafe { libc::memmove(dest_ptr, src_ptr, n) };
                 Ok(Value::Pointer(dest_ptr as usize))
             }
@@ -3492,6 +3589,8 @@ impl Interpreter {
                 };
                 let c = self.as_i64(&c)? as i32;
                 let n = self.as_i64(&n)? as usize;
+                // SAFETY: the interpreter passes a raw pointer and byte count
+                // supplied by the interpreted program; validity is its contract.
                 let res = unsafe { libc::memset(ptr, c, n) };
                 Ok(Value::Pointer(res as usize))
             }
@@ -3508,6 +3607,8 @@ impl Interpreter {
                     _ => std::ptr::null(),
                 };
                 let n = self.as_i64(&n)? as usize;
+                // SAFETY: the interpreter passes raw pointers and a byte count
+                // supplied by the interpreted program; validity is its contract.
                 let res = unsafe { libc::memcmp(a_ptr, b_ptr, n) };
                 Ok(Value::Integer(res as i64))
             }
@@ -3525,6 +3626,7 @@ impl Interpreter {
             "getppid" => {
                 #[cfg(unix)]
                 {
+                    // SAFETY: getppid has no preconditions and only reads process state.
                     Ok(Value::Integer(unsafe { libc::getppid() } as i64))
                 }
                 #[cfg(not(unix))]
@@ -4155,11 +4257,11 @@ impl Interpreter {
             }
 
             "puts" => {
-                if let Some(v) = args.first() {
-                    println!("{}", self.format_value(v));
-                } else {
-                    println!();
-                }
+                let text = match args.first() {
+                    Some(v) => self.format_value(v),
+                    None => String::new(),
+                };
+                self.output.write_line(&text);
                 Ok(Value::Integer(0))
             }
             other => Err(InterpreterError::runtime_no_span(format!(
@@ -5031,6 +5133,28 @@ mod tests {
     }
 
     #[test]
+    fn captured_output_collects_print_calls() {
+        let source = r#"
+            function main() {
+                print("Hello")
+                print_inline("!")
+                println()
+            }
+        "#;
+        let parser = x_parser::parser::XParser::new();
+        let mut program = parser.parse(source).expect("Failed to parse");
+        inject_stdlib_for_tests(&mut program);
+
+        let mut interpreter = Interpreter::new();
+        interpreter.capture_output();
+        interpreter.run(&program).expect("Failed to run");
+        assert_eq!(interpreter.captured_output(), b"Hello\n!\n");
+        let taken = interpreter.take_captured_output();
+        assert_eq!(taken, b"Hello\n!\n");
+        assert!(interpreter.captured_output().is_empty());
+    }
+
+    #[test]
     fn test_hello_world() {
         let source = r#"
             function main() {
@@ -5366,17 +5490,17 @@ mod tests {
         // Inject input directly instead of redirecting the process stdin; this keeps
         // the test deterministic and avoids blocking on a tty.
         interpreter.set_input("你好\n");
+        interpreter.capture_output();
 
         interpreter
             .run(&program)
             .expect("getline should handle non-ascii input");
+        // Observable behavior: getline returns the character count (2 for 你好),
+        // updates capacity, and stores the line in buffer via the reference.
+        // Locals do not leak out of `main`'s block scope, so assert on output.
         assert_eq!(
-            interpreter.variables.get("buffer"),
-            Some(&Value::String("你好".to_string()))
-        );
-        assert_eq!(
-            interpreter.variables.get("capacity"),
-            Some(&Value::Integer(2))
+            interpreter.take_captured_output(),
+            "2\n2\n你好\n".as_bytes()
         );
     }
 
@@ -6082,7 +6206,14 @@ mod tests {
             }
             print(x)
         "#;
-        run_ok(source).expect("block scope should work");
+        let parser = x_parser::parser::XParser::new();
+        let mut program = parser.parse(source).expect("Failed to parse");
+        inject_stdlib_for_tests(&mut program);
+        let mut interpreter = Interpreter::new();
+        interpreter.capture_output();
+        interpreter.run(&program).expect("block scope should work");
+        // The inner `let x` shadows the outer one only inside the block.
+        assert_eq!(interpreter.take_captured_output(), b"2\n1\n");
     }
 
     // ==================== Pipe Operator Tests ====================

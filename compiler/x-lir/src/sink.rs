@@ -452,9 +452,7 @@ fn try_sink_candidate(
     }
     let total = *facts.reads.get(name)?;
     let in_then = then_reads.get(name).copied().unwrap_or(0);
-    let in_else = else_reads
-        .and_then(|m| m.get(name).copied())
-        .unwrap_or(0);
+    let in_else = else_reads.and_then(|m| m.get(name).copied()).unwrap_or(0);
     let into_then = if in_then == total && in_else == 0 && in_then > 0 {
         true
     } else if in_else == total && in_then == 0 && in_else > 0 {
@@ -511,10 +509,7 @@ fn between_ok(
                     }
                     if rhs_reads_memory {
                         // 右值读内存时，中间只能写指针无法别名的标量局部量。
-                        facts
-                            .local_types
-                            .get(name)
-                            .is_some_and(is_sinkable_scalar)
+                        facts.local_types.get(name).is_some_and(is_sinkable_scalar)
                             && !facts.address_taken.contains(name)
                     } else {
                         true
@@ -601,22 +596,22 @@ fn expr_sink_pure(e: &Expression, defined: &HashSet<String>) -> bool {
         | Expression::Cast(_, a)
         | Expression::SizeOfExpr(a)
         | Expression::Dereference(a) => expr_sink_pure(a, defined),
-        Expression::Unary(op, a) => !matches!(
-            op,
-            UnaryOp::PreIncrement
-                | UnaryOp::PreDecrement
-                | UnaryOp::PostIncrement
-                | UnaryOp::PostDecrement
-        ) && expr_sink_pure(a, defined),
+        Expression::Unary(op, a) => {
+            !matches!(
+                op,
+                UnaryOp::PreIncrement
+                    | UnaryOp::PreDecrement
+                    | UnaryOp::PostIncrement
+                    | UnaryOp::PostDecrement
+            ) && expr_sink_pure(a, defined)
+        }
         Expression::Binary(_, a, b) => expr_sink_pure(a, defined) && expr_sink_pure(b, defined),
         Expression::Ternary(a, b, c) => {
             expr_sink_pure(a, defined) && expr_sink_pure(b, defined) && expr_sink_pure(c, defined)
         }
         Expression::Comma(items) => items.iter().all(|i| expr_sink_pure(i, defined)),
         Expression::Index(a, b) => expr_sink_pure(a, defined) && expr_sink_pure(b, defined),
-        Expression::Member(o, _) | Expression::PointerMember(o, _) => {
-            expr_sink_pure(o, defined)
-        }
+        Expression::Member(o, _) | Expression::PointerMember(o, _) => expr_sink_pure(o, defined),
         Expression::AddressOf(a) => expr_sink_pure(a, defined),
         Expression::SizeOf(_) | Expression::AlignOf(_) => true,
         Expression::Call(callee, args) => {
@@ -637,8 +632,10 @@ fn is_pure_call(name: &str, defined: &HashSet<String>) -> bool {
     if defined.contains(name) {
         return false;
     }
-    matches!(name, "sqrt" | "fabs" | "strlen" | "x_str_char_at" | "x_list_len")
-        || (name.starts_with("x_list_get_"))
+    matches!(
+        name,
+        "sqrt" | "fabs" | "strlen" | "x_str_char_at" | "x_list_len"
+    ) || (name.starts_with("x_list_get_"))
 }
 
 /// 表达式是否读取内存（元素/字段/解引用/列表读取）。用于判断推迟求值
@@ -646,7 +643,9 @@ fn is_pure_call(name: &str, defined: &HashSet<String>) -> bool {
 fn expr_reads_memory(e: &Expression) -> bool {
     match e {
         Expression::Literal(_) | Expression::Variable(_) => false,
-        Expression::Member(..) | Expression::PointerMember(..) | Expression::Index(..)
+        Expression::Member(..)
+        | Expression::PointerMember(..)
+        | Expression::Index(..)
         | Expression::Dereference(_) => true,
         Expression::Parenthesized(a)
         | Expression::Cast(_, a)
@@ -812,18 +811,8 @@ fn count_reads_expr(e: &Expression, out: &mut HashMap<String, usize>) {
             count_reads_expr(lhs, out);
             count_reads_expr(rhs, out);
         }
-        Expression::Unary(op, a) => {
-            if matches!(
-                op,
-                UnaryOp::PreIncrement
-                    | UnaryOp::PreDecrement
-                    | UnaryOp::PostIncrement
-                    | UnaryOp::PostDecrement
-            ) {
-                count_reads_expr(a, out);
-            } else {
-                count_reads_expr(a, out);
-            }
+        Expression::Unary(_, a) => {
+            count_reads_expr(a, out);
         }
         Expression::Binary(_, a, b) => {
             count_reads_expr(a, out);
@@ -973,8 +962,10 @@ mod tests {
         let def_pos = text.find("t = x_list_get_double_unchecked").expect("def");
         assert!(def_pos > if_pos, "{text}");
         // 分支块以该定义开头。
-        assert!(text.contains("{\n    (t = x_list_get_double_unchecked"),
-            "{text}");
+        assert!(
+            text.contains("{\n    (t = x_list_get_double_unchecked"),
+            "{text}"
+        );
     }
 
     #[test]

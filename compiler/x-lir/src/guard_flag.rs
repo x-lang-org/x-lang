@@ -60,7 +60,11 @@ pub fn lower_guard_flags(program: &mut Program) {
         if let Declaration::Function(func) = decl {
             let count = lower_in_function(func);
             if count > 0 {
-                log::debug!("x-lir: 函数 {} 的 {} 处守卫标志改为提前 continue", func.name, count);
+                log::debug!(
+                    "x-lir: 函数 {} 的 {} 处守卫标志改为提前 continue",
+                    func.name,
+                    count
+                );
             }
         }
     }
@@ -342,7 +346,10 @@ fn scan_stmt_refs(stmt: &Statement, flag: &str, nested: bool, refs: &mut Refs) -
                 }
             }
             match &t.finally_block {
-                Some(f) => f.statements.iter().all(|s| scan_stmt_refs(s, flag, true, refs)),
+                Some(f) => f
+                    .statements
+                    .iter()
+                    .all(|s| scan_stmt_refs(s, flag, true, refs)),
                 None => true,
             }
         }
@@ -396,10 +403,8 @@ fn failures_valid_block(stmts: &[Statement], flag: &str, suffix_ok: bool) -> boo
                         }
                     }
                 }
-                Statement::Compound(b) => {
-                    if !failures_valid_block(&b.statements, flag, after_ok) {
-                        return false;
-                    }
+                Statement::Compound(b) if !failures_valid_block(&b.statements, flag, after_ok) => {
+                    return false;
                 }
                 _ => {}
             }
@@ -472,8 +477,7 @@ fn transform_block(block: &mut Block, flag: &str, tail: &[Statement]) {
             Statement::If(i) if is_whole_guard(&i.condition, flag)
         );
         if whole {
-            let Statement::If(i) =
-                std::mem::replace(&mut block.statements[k], Statement::Empty)
+            let Statement::If(i) = std::mem::replace(&mut block.statements[k], Statement::Empty)
             else {
                 unreachable!()
             };
@@ -634,10 +638,7 @@ fn stmt_mention_count(stmt: &Statement, flag: &str) -> usize {
         Statement::Expression(e) => expr_mentions(e, flag),
         Statement::Declaration(_) => 0,
         Statement::Variable(v) => {
-            (v.name == flag) as usize
-                + v.initializer
-                    .as_ref()
-                    .map_or(0, |i| expr_mentions(i, flag))
+            (v.name == flag) as usize + v.initializer.as_ref().map_or(0, |i| expr_mentions(i, flag))
         }
         Statement::If(i) => {
             expr_mentions(&i.condition, flag)
@@ -646,7 +647,9 @@ fn stmt_mention_count(stmt: &Statement, flag: &str) -> usize {
                     .as_deref()
                     .map_or(0, |e| stmt_mention_count(e, flag))
         }
-        Statement::While(w) => expr_mentions(&w.condition, flag) + stmt_mention_count(&w.body, flag),
+        Statement::While(w) => {
+            expr_mentions(&w.condition, flag) + stmt_mention_count(&w.body, flag)
+        }
         Statement::DoWhile(d) => {
             stmt_mention_count(&d.body, flag) + expr_mentions(&d.condition, flag)
         }
@@ -698,14 +701,12 @@ fn stmt_mention_count(stmt: &Statement, flag: &str) -> usize {
                             .sum::<usize>()
                     })
                     .sum::<usize>()
-                + t.finally_block
-                    .as_ref()
-                    .map_or(0, |f| {
-                        f.statements
-                            .iter()
-                            .map(|s| stmt_mention_count(s, flag))
-                            .sum::<usize>()
-                    })
+                + t.finally_block.as_ref().map_or(0, |f| {
+                    f.statements
+                        .iter()
+                        .map(|s| stmt_mention_count(s, flag))
+                        .sum::<usize>()
+                })
         }
         Statement::Return(Some(e)) => expr_mentions(e, flag),
         Statement::Compound(b) => b
@@ -850,14 +851,20 @@ mod tests {
                 vec![
                     assign("t", var("hit1")),
                     if_stmt(
-                        and(and(var("alive"), lt(var("t"), int(999))), lt(var("t"), var("best0"))),
+                        and(
+                            and(var("alive"), lt(var("t"), int(999))),
+                            lt(var("t"), var("best0")),
+                        ),
                         vec![assign("best0", var("t")), assign("idx", var("i"))],
                         None,
                     ),
                 ],
                 None,
             ),
-            assign("i", Expression::Binary(BinaryOp::Add, Box::new(var("i")), Box::new(int(1)))),
+            assign(
+                "i",
+                Expression::Binary(BinaryOp::Add, Box::new(var("i")), Box::new(int(1))),
+            ),
             Statement::Continue,
         ];
         let mut f = Function::new("t", Type::Void);

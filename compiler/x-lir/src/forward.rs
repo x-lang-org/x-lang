@@ -149,6 +149,13 @@ impl FunctionInfo {
             }
             Expression::Literal(_) => {}
             Expression::Unary(op, inner) => {
+                // 取地址（MIR 裸指针下降为 Reference/MutableReference）标记地址外逃，
+                // 与 `AddressOf` 同义；否则前递会把 `&t` 折成 `&(值)`。
+                if matches!(op, UnaryOp::Reference | UnaryOp::MutableReference) {
+                    if let Expression::Variable(name) = inner.as_ref() {
+                        self.address_taken.insert(name.clone());
+                    }
+                }
                 if matches!(
                     op,
                     UnaryOp::PreIncrement
@@ -290,9 +297,7 @@ fn forward_list(stmts: &mut Vec<Statement>, info: &FunctionInfo) {
                 }
                 if replaced {
                     stmts.remove(i);
-                    if i > 0 {
-                        i -= 1;
-                    }
+                    i = i.saturating_sub(1);
                     continue;
                 }
             }
@@ -716,11 +721,7 @@ fn inline_nested(stmt: &mut Statement, info: &FunctionInfo, scalars: &HashSet<St
     }
 }
 
-fn inline_stmt_body(
-    stmt: &mut Box<Statement>,
-    info: &FunctionInfo,
-    scalars: &HashSet<String>,
-) {
+fn inline_stmt_body(stmt: &mut Box<Statement>, info: &FunctionInfo, scalars: &HashSet<String>) {
     if let Statement::Compound(b) = stmt.as_mut() {
         inline_block(b, info, scalars);
     } else {
@@ -748,9 +749,9 @@ fn rhs_touches_memory(e: &Expression) -> bool {
     match e {
         Expression::Literal(_) | Expression::Variable(_) => false,
         Expression::SizeOf(_) | Expression::AlignOf(_) => false,
-        Expression::Unary(_, inner) | Expression::Cast(_, inner) | Expression::Parenthesized(inner) => {
-            rhs_touches_memory(inner)
-        }
+        Expression::Unary(_, inner)
+        | Expression::Cast(_, inner)
+        | Expression::Parenthesized(inner) => rhs_touches_memory(inner),
         Expression::Binary(_, l, r) => rhs_touches_memory(l) || rhs_touches_memory(r),
         Expression::Call(func, args) => {
             let list_read = matches!(
@@ -935,9 +936,7 @@ fn stmt_reads_count(stmt: &Statement, name: &str) -> usize {
                     .iter()
                     .map(|c| expr_reads(&c.value, name) + stmt_reads_count(&c.body, name))
                     .sum::<usize>()
-                + s.default
-                    .as_ref()
-                    .map_or(0, |d| stmt_reads_count(d, name))
+                + s.default.as_ref().map_or(0, |d| stmt_reads_count(d, name))
         }
         Statement::Match(m) => {
             expr_reads(&m.scrutinee, name)
@@ -1071,9 +1070,9 @@ fn stmt_stable(stmt: &Statement, operands: &HashSet<String>) -> bool {
         }
         Statement::Switch(s) => {
             expr_stable(&s.expression, operands)
-                && s.cases.iter().all(|c| {
-                    expr_stable(&c.value, operands) && stmt_stable(&c.body, operands)
-                })
+                && s.cases
+                    .iter()
+                    .all(|c| expr_stable(&c.value, operands) && stmt_stable(&c.body, operands))
                 && s.default.as_ref().is_none_or(|d| stmt_stable(d, operands))
         }
         Statement::Match(m) => {
@@ -1088,7 +1087,9 @@ fn stmt_stable(stmt: &Statement, operands: &HashSet<String>) -> bool {
                 && t.catch_clauses
                     .iter()
                     .all(|c| block_stable(&c.body, operands))
-                && t.finally_block.as_ref().is_none_or(|b| block_stable(b, operands))
+                && t.finally_block
+                    .as_ref()
+                    .is_none_or(|b| block_stable(b, operands))
         }
         Statement::Return(Some(e)) => expr_stable(e, operands),
         Statement::Return(None) => true,
@@ -1121,15 +1122,11 @@ fn expr_stable(e: &Expression, operands: &HashSet<String>) -> bool {
             expr_stable(c, operands) && expr_stable(t, operands) && expr_stable(f, operands)
         }
         Expression::Assign(target, value) => match target.as_ref() {
-            Expression::Variable(n) => {
-                !operands.contains(n) && expr_stable(value, operands)
-            }
+            Expression::Variable(n) => !operands.contains(n) && expr_stable(value, operands),
             _ => false,
         },
         Expression::AssignOp(_, target, value) => match target.as_ref() {
-            Expression::Variable(n) => {
-                !operands.contains(n) && expr_stable(value, operands)
-            }
+            Expression::Variable(n) => !operands.contains(n) && expr_stable(value, operands),
             _ => false,
         },
         Expression::Call(func, args) => {
@@ -1469,7 +1466,7 @@ fn expr_pure(e: &Expression) -> bool {
         Expression::Comma(items) => items.iter().all(expr_pure),
         Expression::Parenthesized(inner) => expr_pure(inner),
         Expression::InitializerList(inits) | Expression::CompoundLiteral(_, inits) => {
-            inits.iter().all(|init| init_pure(init))
+            inits.iter().all(init_pure)
         }
     }
 }
@@ -1656,7 +1653,7 @@ fn overwritten_before_read(rest: &[Statement], name: &str) -> bool {
                 return v
                     .initializer
                     .as_ref()
-                    .map_or(true, |e| expr_reads(e, name) == 0);
+                    .is_none_or(|e| expr_reads(e, name) == 0);
             }
             Statement::Variable(v) => {
                 if v.initializer
@@ -2205,6 +2202,22 @@ mod tests {
             Statement::Expression(Expression::Call(
                 Box::new(var("g")),
                 vec![Expression::AddressOf(Box::new(var("x")))],
+            )),
+            assign("x", int(7)),
+            Statement::Return(Some(var("x"))),
+        ]);
+        assert_eq!(block.statements.len(), 5, "{block:?}");
+    }
+
+    #[test]
+    fn keeps_init_when_next_statement_takes_reference() {
+        // 裸指针取地址的 LIR 形态是 `Unary(Reference, Variable)`。
+        let block = run_dse(vec![
+            decl("x"),
+            assign("x", int(0)),
+            Statement::Expression(Expression::Call(
+                Box::new(var("g")),
+                vec![Expression::Unary(UnaryOp::Reference, Box::new(var("x")))],
             )),
             assign("x", int(7)),
             Statement::Return(Some(var("x"))),

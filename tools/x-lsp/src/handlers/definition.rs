@@ -17,7 +17,6 @@ pub fn register(server: &mut LspServer) {
             let content = doc.content();
             let offset = utils::position_to_offset(&position, content);
 
-            // Find definition at position
             if let Some(location) = find_definition(&doc, offset) {
                 let resp = lsp_server::Response::new_ok(req.id, Some(location));
                 return Ok(resp);
@@ -30,50 +29,59 @@ pub fn register(server: &mut LspServer) {
     });
 }
 
-/// Find definition at the given offset
+/// Resolves the definition at `offset` through the driver's symbol query.
+///
+/// The query is built from the lossless syntax tree, so it does not require a
+/// successful parse and stays valid mid-edit.
 fn find_definition(doc: &crate::state::Document, offset: usize) -> Option<Location> {
-    let ast = doc.ast()?;
-    let program = ast.as_ref();
+    let symbols = doc.symbols()?;
+    let definition = symbols.definition_at(offset)?;
+    Some(location_for_span(doc, definition.span))
+}
 
-    // Look for declarations and return their location
-    for decl in &program.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                // Check if offset is within the function name
-                let name_start = func.span.start;
-                let name_end = name_start + func.name.len();
+fn location_for_span(doc: &crate::state::Document, span: x_base::Span) -> Location {
+    let content = doc.content();
+    Location {
+        uri: doc.uri().clone(),
+        range: Range {
+            start: utils::offset_to_position(span.start, content),
+            end: utils::offset_to_position(span.end, content),
+        },
+    }
+}
 
-                if offset >= name_start && offset <= name_end {
-                    let content = doc.content();
-                    return Some(Location {
-                        uri: doc.uri().clone(),
-                        range: Range {
-                            start: utils::offset_to_position(name_start, content),
-                            end: utils::offset_to_position(name_end, content),
-                        },
-                    });
-                }
-            }
-            x_parser::ast::Declaration::Variable(var) => {
-                if let Some(name) = var.simple_name() {
-                    let name_start = var.span.start;
-                    let name_end = name_start + name.len();
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Document;
 
-                    if offset >= name_start && offset <= name_end {
-                        let content = doc.content();
-                        return Some(Location {
-                            uri: doc.uri().clone(),
-                            range: Range {
-                                start: utils::offset_to_position(name_start, content),
-                                end: utils::offset_to_position(name_end, content),
-                            },
-                        });
-                    }
-                }
-            }
-            _ => {}
-        }
+    fn document(source: &str) -> Document {
+        Document::new(
+            lsp_types::Url::parse("file:///tmp/definition.x").expect("valid uri"),
+            source.to_string(),
+            1,
+        )
     }
 
-    None
+    #[test]
+    fn resolves_use_to_function_definition() {
+        let source = "function add(a: integer) -> integer { a }\nadd(1)\n";
+        let doc = document(source);
+        let offset = doc.content().rfind("add").expect("use");
+
+        let location = find_definition(&doc, offset).expect("definition");
+        assert_eq!(location.uri, *doc.uri());
+        assert_eq!(location.range.start.line, 0);
+        assert_eq!(
+            location.range.start.character, 9,
+            "the name, not the `function` keyword"
+        );
+        assert_eq!(location.range.end.character, 12);
+    }
+
+    #[test]
+    fn returns_none_outside_identifiers() {
+        let doc = document("function add() -> integer { 1 }\n");
+        assert!(find_definition(&doc, 0).is_none());
+    }
 }

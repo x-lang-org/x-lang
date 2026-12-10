@@ -1,0 +1,11 @@
+[case]
+id = "core/bool/value_and"
+source = """
+print(true && true && false)
+print(false || false || true)
+"""
+stdout = "false\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1,0 +1,16 @@
+[case]
+id = "core/scope/function_shadow"
+source = """
+let x = 10
+function show() {
+    let x = 20
+    print(x)
+}
+show()
+print(x)
+"""
+stdout = "20\n10\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

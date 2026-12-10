@@ -1,0 +1,14 @@
+[case]
+id = "core/bool/comparison"
+source = """
+print(1 < 2)
+print(2 <= 2)
+print(3 > 4)
+print(1 == 1)
+print(1 != 2)
+"""
+stdout = "true\ntrue\nfalse\ntrue\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

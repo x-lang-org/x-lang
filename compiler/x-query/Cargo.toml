@@ -1,0 +1,11 @@
+[package]
+name = "x-query"
+version = "0.1.0"
+edition = "2024"
+description = "XCA2 query engine: revisioned, memoized compiler queries"
+
+[dependencies]
+x-base = { workspace = true }
+
+[lints]
+workspace = true

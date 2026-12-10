@@ -1,0 +1,14 @@
+[case]
+id = "core/collections/array"
+source = """
+let xs = [10, 20, 30]
+print(xs[1])
+print(xs.length())
+xs.push(40)
+print(xs[3])
+"""
+stdout = "20\n3\n40\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

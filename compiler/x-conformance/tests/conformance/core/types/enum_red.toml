@@ -1,0 +1,20 @@
+[case]
+id = "core/types/enum_red"
+source = """
+enum Color {
+    Red
+    Green
+    Blue
+}
+let c = Color.Red
+when c is {
+    Color.Red => print("red")
+    Color.Green => print("green")
+    Color.Blue => print("blue")
+}
+"""
+stdout = "red\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

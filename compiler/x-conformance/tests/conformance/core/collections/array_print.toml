@@ -1,0 +1,11 @@
+[case]
+id = "core/collections/array_print"
+source = """
+let xs = [1, 2, 3]
+print(xs)
+"""
+stdout = "[1, 2, 3]\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

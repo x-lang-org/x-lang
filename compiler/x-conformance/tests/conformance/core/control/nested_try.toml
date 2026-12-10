@@ -1,0 +1,20 @@
+[case]
+id = "core/control/nested_try"
+source = """
+try {
+    try {
+        print(1 / 0)
+    } finally {
+        print("inner-fin")
+    }
+} catch (Error e) {
+    print(e)
+} finally {
+    print("outer-fin")
+}
+"""
+stdout = "inner-fin\n运行时错误: 除以零\nouter-fin\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

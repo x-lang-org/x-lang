@@ -1,14 +1,25 @@
 [workspace]
 resolver = "2"
 members = [
+    # 基础
+    "x-base",
+    "x-query",
+    # 驱动
+    "x-driver",
+    # 接口文件
+    "x-xif",
+    # ABI / 运行时契约
+    "x-abi",
     # 前端
     "x-lexer",
+    "x-syntax",
     "x-parser",
     "x-typechecker",
     # 中端
     "x-hir",
     "x-mir",        # 中层 IR + Perceus
-    "x-lir",        # 低层 IR (= XIR)
+    "x-lir",        # 旧低层 IR（结构化 C 树）
+    "x-xir",        # XCA2 XIR：方言化低层 IR 框架
     # 后端核心
     "x-codegen",
     # 十大后端
@@ -22,22 +33,33 @@ members = [
     "x-codegen-swift",      # 8. Swift 后端 - Apple 生态
     "x-codegen-erlang",     # 9. Erlang 后端 - 并发/分布式系统
     "x-codegen-native",     # 10. Native 后端 - LIR 直出机器码
+    "x-codegen-c",          # 11. C 后端 - C 源码（Tier2 XIR 发射）
     # 其他
     "x-interpreter",
     # 测试
     "x-test-integration",
+    "x-conformance",
 ]
 
 [workspace.dependencies]
 # 内部 crates
+x-base = { path = "x-base" }
+x-query = { path = "x-query" }
+x-driver = { path = "x-driver" }
+x-xif = { path = "x-xif" }
+x-abi = { path = "x-abi" }
 x-lexer = { path = "x-lexer" }
+x-syntax = { path = "x-syntax" }
 x-parser = { path = "x-parser" }
 x-typechecker = { path = "x-typechecker" }
 x-hir = { path = "x-hir" }
 x-mir = { path = "x-mir" }
 x-lir = { path = "x-lir" }
+x-xir = { path = "x-xir" }
 x-codegen = { path = "x-codegen" }
+x-codegen-typescript = { path = "x-codegen-typescript" }
 x-codegen-native = { path = "x-codegen-native" }
+x-codegen-c = { path = "x-codegen-c" }
 x-interpreter = { path = "x-interpreter" }
 
 # 常用依赖
@@ -47,3 +69,31 @@ im = "15.1"
 lalrpop = "0.20"
 lalrpop-util = "0.20"
 tokio = { version = "1.35", features = ["full"] }
+
+# Copy into Cargo.toml (or [workspace.lints] in a workspace)
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+# Safety & explicitness
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+
+# No panics in production paths (tests exempted via clippy.toml)
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# Prevent silent lossy casts
+cast_possible_truncation = "warn"
+cast_sign_loss = "warn"
+cast_lossless = "warn"
+
+# Readability, async safety & hygiene
+await_holding_lock = "deny"
+large_futures = "warn"
+fn_params_excessive_bools = "deny"
+dbg_macro = "deny"
+todo = "warn"

@@ -1,0 +1,15 @@
+[case]
+id = "core/types/typed_vars"
+source = """
+let a: integer = 42
+let b: string = "x"
+let c: boolean = true
+print(a)
+print(b)
+print(c)
+"""
+stdout = "42\nx\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

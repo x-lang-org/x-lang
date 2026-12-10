@@ -1,0 +1,19 @@
+[case]
+id = "core/option/some"
+source = """
+enum Option<T> {
+    Some(T)
+    None
+}
+
+let x = Option.Some(42)
+when x is {
+    Option.Some(v) => print(v)
+    Option.None => print("none")
+}
+"""
+stdout = "42\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

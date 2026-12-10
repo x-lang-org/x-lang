@@ -43,6 +43,16 @@ export foo;
     }
 
     #[test]
+    fn cancelled_parser_stops_before_parsing() {
+        let cancel = x_base::CancellationToken::new();
+        cancel.cancel();
+        let error = XParser::with_cancel(cancel)
+            .parse("let x = 1\n")
+            .expect_err("cancelled parser must stop");
+        assert!(matches!(error, ParseError::Cancelled));
+    }
+
+    #[test]
     fn parse_match_statement_basic() {
         let src = r#"
 let x = 1;

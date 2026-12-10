@@ -1,0 +1,16 @@
+[case]
+id = "core/control/while_sum"
+source = """
+let mutable i = 1
+let mutable total = 0
+while i <= 10 {
+    total = total + i
+    i = i + 1
+}
+print(total)
+"""
+stdout = "55\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -46,6 +46,14 @@ jobs:
         run: cargo test
         working-directory: compiler
 
+      - name: Conformance (Tier1 backends)
+        run: |
+          cargo run -q -p x-conformance -- --backend xir-exec
+          cargo run -q -p x-conformance -- --backend zig
+          cargo run -q -p x-conformance -- --backend native
+          cargo run -q -p x-conformance -- --backend llvm
+        working-directory: compiler
+
       - name: Tools unit tests
         run: cargo test
         working-directory: tools

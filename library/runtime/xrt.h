@@ -12,6 +12,7 @@
 #define X_RUNTIME_XRT_H
 
 #include <stddef.h>
+#include <stdint.h>
 
 typedef enum {
     X_INT = 0,
@@ -48,6 +49,129 @@ typedef enum {
     XK_PTR = 4,
 } XKind;
 
+/* Reference-counted heap object header (Perceus).
+ *
+ * `xrt_alloc` places this header immediately before every payload:
+ *
+ *     XrtHeader | payload ...
+ *
+ * The header is 32 bytes and the payload starts at a 16-byte-aligned address
+ * (the allocation itself is 16-byte aligned). The constants below are also
+ * derived by `x-abi`; a unit test compares both so the runtime and the ABI
+ * crate cannot drift.
+ *
+ * `rc` is a plain `uint32_t` so the struct is portable to every C11 compiler.
+ * `xrt_retain`/`xrt_release` access it with `__atomic_*` builtins (or
+ * `Interlocked*` on Windows) when `XRT_RC_FLAG_ATOMIC` is set, and with plain
+ * loads/stores otherwise.
+ */
+#define XRT_RC_HEADER_SIZE 32
+#define XRT_RC_HEADER_ALIGN 16
+#define XRT_RC_OFFSET_RC 0
+#define XRT_RC_OFFSET_FLAGS 4
+#define XRT_RC_OFFSET_KIND 8
+#define XRT_RC_OFFSET_LEN 12
+#define XRT_RC_OFFSET_DROP 16
+#define XRT_RC_OFFSET_RESERVED 24
+
+/* Header flags. */
+#define XRT_RC_FLAG_ATOMIC 1
+#define XRT_RC_FLAG_CYCLE_CANDIDATE 2
+#define XRT_RC_FLAG_STATIC 4
+#define XRT_RC_FLAG_PINNED 8
+
+/* Header kinds. */
+#define XRT_KIND_GENERIC 0
+#define XRT_KIND_VALUE 1
+#define XRT_KIND_STRING 2
+#define XRT_KIND_LIST 3
+#define XRT_KIND_STRUCT 4
+#define XRT_KIND_CLOSURE 5
+#define XRT_KIND_TASK 6
+#define XRT_KIND_CHANNEL 7
+
+typedef struct XrtHeader {
+    /* Reference count; see the atomicity note above. */
+    uint32_t rc;
+    /* `XRT_RC_FLAG_*` bits. */
+    uint32_t flags;
+    /* `XRT_KIND_*` value describing the payload. */
+    uint32_t kind;
+    /* Payload bytes or element count, by kind (truncated to 32 bits). */
+    uint32_t len;
+    /* Optional destructor; called by `xrt_release` when rc reaches zero. */
+    void (*drop)(struct XrtHeader *header);
+    /* Payload capacity in bytes, set by `xrt_alloc` and consulted by
+     * `xrt_reuse` to decide whether the block can be recycled in place. */
+    uint64_t reserved;
+} XrtHeader;
+
+typedef void (*XrtDropFn)(XrtHeader *header);
+
+/* Allocates a header + payload with `rc = 1`. Aborts on allocation failure.
+ * `size` is the payload size in bytes; the payload is padded to 16 bytes. */
+void *xrt_alloc(size_t size, unsigned int kind, XrtDropFn drop,
+                unsigned int flags);
+
+/* Allocates a header + payload for an aggregate whose 8-byte fields are
+ * described by `field_mask`: bit `i` means the field at payload offset
+ * `8 * i` may hold a reference-counted value. When the object is released,
+ * each marked field is released recursively; fields holding untracked
+ * pointers are left alone. This is the allocation entry point used by the
+ * compiler for `allocate`/class/record objects. */
+void *xrt_alloc_fields(size_t size, unsigned int kind,
+                       unsigned long long field_mask, unsigned int flags);
+
+/* Retains/releases a payload only when it was allocated by `xrt_alloc*`.
+ * Untracked pointers (string literals, arena data, foreign memory) are
+ * ignored, which keeps conservative Perceus release safe during migration
+ * and while some runtime allocations still come from the bump arena. */
+void xrt_try_retain(void *object);
+void xrt_try_release(void *object);
+
+/* Number of live objects in the reference-counted heap. Unlike
+ * `xrt_live_allocations`, this is available without `XRT_DEBUG_ALLOC`. */
+long long xrt_live_objects(void);
+
+/* Recycles the storage of `object` (which must hold the only reference) for a
+ * new object of `size` bytes. The old drop callback runs before the header is
+ * overwritten. When the old block is too small or shared, a fresh allocation is
+ * returned instead and the old reference is consumed. */
+void *xrt_reuse(void *object, size_t size, unsigned int kind, XrtDropFn drop,
+                unsigned int flags);
+
+/* Aggregate reuse: recycles a uniquely-owned payload in place (releasing the
+ * old masked fields first), or consumes the caller's reference and allocates
+ * a fresh `xrt_alloc_fields` object. Used by Perceus lowering of
+ * `drop x; ...; y = alloc T` to `reuse x`. */
+void *xrt_reuse_fields(void *object, size_t size, unsigned int kind,
+                       unsigned long long field_mask, unsigned int flags);
+
+/* Fallback reuse hook for non-aggregate allocations: consumes the source
+ * reference and returns fresh arena memory. */
+void *x_reuse_bytes(void *object, size_t size);
+
+/* Increments the reference count. Static objects are ignored. */
+void xrt_retain(XrtHeader *header);
+
+/* Decrements the reference count; calls `drop` and reclaims the object when
+ * the count reaches zero. Static objects are ignored. */
+void xrt_release(XrtHeader *header);
+
+/* Header of a payload returned by `xrt_alloc`. */
+XrtHeader *xrt_header_of(const void *object);
+
+/* Payload that follows `header`. */
+void *xrt_data(XrtHeader *header);
+
+/* Current reference count (`0` for a null header). */
+unsigned int xrt_rc(const XrtHeader *header);
+
+/* Live allocation count/bytes. Always zero unless `XRT_DEBUG_ALLOC` is set to
+ * a non-zero value, in which case the process reports leaks at exit. */
+long long xrt_live_allocations(void);
+long long xrt_live_bytes(void);
+
 /* Boxing constructors. Booleans/chars are passed as i64 from codegen. */
 XValue *x_from_int(long long v);
 XValue *x_from_double(double v);
@@ -55,6 +179,11 @@ XValue *x_from_bool(long long v);
 XValue *x_from_char(long long v);
 XValue *x_from_str(const char *s);
 XValue *x_from_ptr(void *p);
+/* Creates a reference-counted box that owns one reference to `p`. Used for
+ * enum/Result payloads: the container's destructor releases the box, which
+ * releases `p`. `p` must be an `xrt_alloc*` payload or an untracked pointer
+ * (the release is then a no-op). */
+XValue *x_from_ptr_owned(void *p);
 
 /* Element-wise double math over fixed arrays (2-wide SSE2 when available). */
 void x_vec_add_d(double *out, const double *a, const double *b, long long n);
@@ -167,7 +296,9 @@ long long x_float_bits(double v);
  * meaningful; never fold clock readings into a checksum. */
 long long x_now_ns(void);
 
-/* Perceus ownership hooks (no-ops until freeing is implemented). */
+/* Perceus ownership hooks. `release` deallocates only objects allocated by
+ * the reference-counted heap; string literals, arena data and foreign
+ * pointers are ignored. */
 void x_perceus_retain(void *p);
 void x_perceus_release(void *p);
 

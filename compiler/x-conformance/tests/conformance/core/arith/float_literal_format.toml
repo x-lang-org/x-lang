@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/float_literal_format"
+source = """
+print(3.0)
+print(0.5)
+"""
+stdout = "3.0\n0.5\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

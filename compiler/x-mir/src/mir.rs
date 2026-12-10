@@ -38,6 +38,8 @@ pub struct MirStruct {
     pub name: String,
     /// 字段：(名称, 类型)，按声明顺序即内存布局顺序
     pub fields: Vec<(String, MirType)>,
+    /// 枚举变体名（按声明顺序即 tag 下标）；class/record 为空
+    pub variants: Vec<String>,
 }
 
 /// 类型参数
@@ -218,7 +220,19 @@ pub enum MirInstruction {
     /// Perceus: 释放引用
     Drop { value: MirOperand },
     /// Perceus: 复用内存
-    Reuse { dest: MirLocalId, src: MirOperand },
+    ///
+    /// Consumes the reference in `src` and produces a new allocation of `ty`
+    /// with `size` bytes of payload. The runtime recycles `src`'s storage when
+    /// it is uniquely owned, and otherwise releases it and allocates fresh
+    /// memory; both paths leave `dest` with a single owned reference.
+    Reuse {
+        dest: MirLocalId,
+        src: MirOperand,
+        /// Allocated (payload) type.
+        ty: MirType,
+        /// Payload size in bytes.
+        size: usize,
+    },
     /// When guard: early return guard
     WhenGuard {
         dest: MirLocalId,

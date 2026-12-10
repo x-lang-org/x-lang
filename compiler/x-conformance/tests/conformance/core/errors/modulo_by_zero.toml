@@ -1,0 +1,12 @@
+[case]
+id = "core/errors/modulo_by_zero"
+source = """
+print(1 % 0)
+"""
+stdout = ""
+exit_code = 1
+stderr_contains = ["模除零"]
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

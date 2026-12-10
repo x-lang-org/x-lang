@@ -1,0 +1,16 @@
+[case]
+id = "core/bool/short_circuit"
+source = """
+let mutable called = false
+function side(): boolean {
+    called = true
+    return true
+}
+print(false && side())
+print(called)
+"""
+stdout = "false\nfalse\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

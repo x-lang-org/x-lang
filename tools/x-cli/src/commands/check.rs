@@ -1,5 +1,6 @@
 use crate::pipeline;
 use crate::project::Project;
+use std::path::Path;
 use std::time::Instant;
 
 pub fn exec(file: Option<&str>, all_targets: bool) -> Result<(), String> {
@@ -51,26 +52,37 @@ pub fn exec(file: Option<&str>, all_targets: bool) -> Result<(), String> {
     }
 }
 
+/// Runs parse, import/prelude preparation, and type checking through the
+/// driver, returning a formatted diagnostic on failure.
+fn check_content(label: &str, content: &str, project_dir: &Path) -> Result<(), String> {
+    let (session, file) = pipeline::create_session(content, project_dir)?;
+
+    let parsed = session
+        .parse_outcome(file)
+        .map_err(|error| error.to_string())?;
+    if let Some(failure) = &parsed.failure {
+        return Err(pipeline::format_parse_failure(label, content, failure));
+    }
+
+    match session.check_outcome(file) {
+        Ok(outcome) => match &outcome.failure {
+            Some(error) => Err(pipeline::format_type_error(label, content, error)),
+            None => Ok(()),
+        },
+        Err(error) => Err(format!("模块解析错误: {error}")),
+    }
+}
+
 fn check_file(file: &str) -> Result<(), String> {
     let content =
         std::fs::read_to_string(file).map_err(|e| format!("无法读取文件 {}: {}", file, e))?;
 
-    let parser = x_parser::parser::XParser::new();
-    let mut program = parser
-        .parse(&content)
-        .map_err(|e| pipeline::format_parse_error(file, &content, &e))?;
-
-    // 解析模块导入：使用源文件所在目录作为项目根目录
-    let stdlib_dir = crate::pipeline::find_stdlib_path()?;
-    let project_dir = std::path::Path::new(file)
+    let project_dir = Path::new(file)
         .parent()
-        .unwrap_or_else(|| std::path::Path::new("."))
+        .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
-    crate::pipeline::resolve_imports(&mut program, &stdlib_dir, &project_dir)?;
 
-    crate::pipeline::inject_std_prelude(&mut program)?;
-
-    pipeline::type_check_with_big_stack_formatted(&program, file, &content)?;
+    check_content(file, &content, &project_dir)?;
 
     crate::utils::status("Finished", "检查通过（语法 + 类型）");
     Ok(())
@@ -80,41 +92,16 @@ fn check_single_file(path: &std::path::Path, error_count: &mut usize) -> Result<
     let content =
         std::fs::read_to_string(path).map_err(|e| format!("无法读取 {}: {}", path.display(), e))?;
 
-    let parser = x_parser::parser::XParser::new();
     let path_str = path.display().to_string();
-    match parser.parse(&content) {
-        Ok(mut program) => {
-            // 解析模块导入：使用源文件所在目录作为项目根目录
-            let stdlib_dir = crate::pipeline::find_stdlib_path()?;
-            let project_dir = path
-                .parent()
-                .unwrap_or_else(|| std::path::Path::new("."))
-                .to_path_buf();
-            if let Err(e) =
-                crate::pipeline::resolve_imports(&mut program, &stdlib_dir, &project_dir)
-            {
-                crate::utils::error(&e);
-                *error_count += 1;
-                return Ok(());
-            }
+    let project_dir = path
+        .parent()
+        .unwrap_or_else(|| Path::new("."))
+        .to_path_buf();
 
-            // 自动导入标准库 prelude
-            if let Err(e) = crate::pipeline::inject_std_prelude(&mut program) {
-                crate::utils::error(&e);
-                *error_count += 1;
-                return Ok(());
-            }
-            if let Err(e) =
-                pipeline::type_check_with_big_stack_formatted(&program, &path_str, &content)
-            {
-                crate::utils::error(&e);
-                *error_count += 1;
-            }
-        }
-        Err(e) => {
-            crate::utils::error(&pipeline::format_parse_error(&path_str, &content, &e));
-            *error_count += 1;
-        }
+    if let Err(e) = check_content(&path_str, &content, &project_dir) {
+        crate::utils::error(&e);
+        *error_count += 1;
     }
+
     Ok(())
 }

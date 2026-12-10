@@ -18,8 +18,11 @@
 - **Zig 路径**：`x_codegen_zig::ZigBackend` + 系统 **`zig`** 编译。
 - 其他：`TypeScriptBackend`、`RustBackend`、`CSharpBackend` 等按 `x_codegen::Target` 分支。
 
-## 编译流水线选项（`pipeline.rs`）
+## XIR 调试输出
 
+`x compile <file> --emit xir --print-ir-after-all` 打印未优化的 XIR，以及 `const-fold`、`dce` 每个 pass 后的确定性快照（与真实编译共用 `x_xir::PassManager`）。该 flag 接受 `--emit xir|xir-legal`；`--emit xir-legal` 额外跑共享 pass 并做宿主目标合法化（`x_xir::legalize_for_target` 盖 `target` 属性 + `x_xir::select_target_intrinsics` 数学内建选择 + `x_xir::select_target_casts` 窄化 cast 选择 + `x_xir::select_target_cmps` 比较选择，报告头含 `intrinsics=<n> casts=<n> cmps=<n>`）。`--emit zig-xir`/`ts-xir`/`llvm-xir`/`py-xir`/`rs-xir`/`c-xir`/`java-xir`/`cs-xir`/`swift-xir`/`erl-xir` 走同一下降路径后由 XIR 发射后端（`x-codegen-zig::xir`/`x-codegen-typescript::xir`/`x-codegen-llvm::xir`/`x-codegen-python::xir`/`x-codegen-rust::xir`/`x-codegen-c::xir`/`x-codegen-java::xir`/`x-codegen-csharp::xir`/`x-codegen-swift::xir`/`x-codegen-erlang::xir`）打印生成源码；`--emit native-xir` 由 `x-codegen-native::xir` 直出目标文件字节并写入源文件同名 `.o`/`.obj`。普通编译仍走 LIR，不会静默忽略；`--xir`（flag 门控、实验）则把主编译路径切到 XIR：经 `BackendRegistry` 对 native/zig/llvm Tier1 后端做 legalize→emit→link（`--no-link` 只写 `.o`/`.obj`、Zig 源码或 `.ll`），子集外硬报错不回退 LIR。LLVM 文本后端自身不实现 `link`，CLI 始终保留生成的 `.ll` 并调用 `zig cc -target <宿主三元组>` 编译链接（与 conformance 的 `LlvmXirOracle` 同一路径，无需本机 LLVM/clang）。
+
+## 编译流水线选项（`pipeline.rs`）
 `PipelineOptions { typed_lists, string_builder, arena_alloc }` 仅对 **Native / Zig** 目标开启（`run`、`check`、`--emit` 使用默认关闭的选项，便于查看未优化的 IR）：
 
 - **`typed_lists`**：MIR 为 `[T]` 索引/写入生成类型化运行时原语（`x_list_get_double/int/ptr/str`、`x_list_set_*`、`x_list_push_*`），native 与 Zig 在调用点内联为带 kind/边界检查的直接槽读写；关闭时回退到 `__index__` + `x_as_*`。

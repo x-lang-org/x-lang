@@ -1,0 +1,17 @@
+[case]
+id = "core/collections/array_sum_fn"
+source = """
+function sum(xs: [integer]) -> integer {
+    let mutable t = 0
+    for x in xs {
+        t = t + x
+    }
+    return t
+}
+print(sum([1, 2, 3, 4]))
+"""
+stdout = "10\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

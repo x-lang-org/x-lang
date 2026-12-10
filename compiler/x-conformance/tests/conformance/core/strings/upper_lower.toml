@@ -1,0 +1,11 @@
+[case]
+id = "core/strings/upper_lower"
+source = """
+print("Hello".toUpperCase())
+print("Hello".toLowerCase())
+"""
+stdout = "HELLO\nhello\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

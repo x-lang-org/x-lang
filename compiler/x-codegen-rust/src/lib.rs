@@ -30,6 +30,9 @@ use std::path::PathBuf;
 use x_codegen::{headers, CodeGenerator, CodegenOutput, FileType, OutputFile};
 use x_lir::Program as LirProgram;
 
+/// XIR emitter (Tier2; dispatch-form Rust source from unified XIR).
+pub mod xir;
+
 #[derive(Debug, Clone)]
 pub struct RustBackendConfig {
     pub output_dir: Option<PathBuf>,
@@ -475,7 +478,12 @@ cc = "1.0"
         }
 
         // 清理临时文件
-        let _ = std::fs::remove_dir_all(&temp_dir);
+        if let Err(err) = std::fs::remove_dir_all(&temp_dir) {
+            log::warn!(
+                "failed to clean temporary directory {}: {err}",
+                temp_dir.display()
+            );
+        }
 
         Ok(output_path.to_path_buf())
     }

@@ -1,0 +1,13 @@
+[case]
+id = "core/effects/effect_def"
+source = """
+effect Logger {
+    log: String -> ()
+}
+print("declared")
+"""
+stdout = "declared\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

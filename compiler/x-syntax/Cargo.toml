@@ -1,0 +1,14 @@
+[package]
+name = "x-syntax"
+version = "0.1.0"
+edition = "2024"
+description = "Lossless X syntax layer: token tree, trivia preservation, error recovery (M2 step 1)"
+license = "MIT"
+publish = false
+
+[dependencies]
+x-base = { workspace = true }
+x-lexer = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,16 @@
+[case]
+id = "core/control/try_catch"
+source = """
+try {
+    print(1 / 0)
+} catch (Error e) {
+    print("caught")
+} finally {
+    print("done")
+}
+"""
+stdout = "caught\ndone\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

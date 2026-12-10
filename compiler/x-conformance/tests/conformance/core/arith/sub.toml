@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/sub"
+source = """
+print(10 - 4)
+print(3 - 7)
+"""
+stdout = "6\n-4\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

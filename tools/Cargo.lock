@@ -1991,6 +1991,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ffae5123b2d3fc086436f8834ae3ab053a283cfac8fe0a0b8eaae044768a4c4"
 
 [[package]]
+name = "x-abi"
+version = "0.1.0"
+
+[[package]]
+name = "x-base"
+version = "0.1.0"
+
+[[package]]
 name = "x-cli"
 version = "0.1.0"
 dependencies = [
@@ -2011,7 +2019,10 @@ dependencies = [
  "toml_edit",
  "walkdir",
  "which",
+ "x-abi",
+ "x-base",
  "x-codegen",
+ "x-codegen-c",
  "x-codegen-csharp",
  "x-codegen-erlang",
  "x-codegen-java",
@@ -2022,13 +2033,16 @@ dependencies = [
  "x-codegen-swift",
  "x-codegen-typescript",
  "x-codegen-zig",
+ "x-driver",
  "x-hir",
  "x-interpreter",
  "x-lexer",
  "x-lir",
  "x-mir",
  "x-parser",
+ "x-syntax",
  "x-typechecker",
+ "x-xir",
 ]
 
 [[package]]
@@ -2037,7 +2051,22 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-lir",
+ "x-xir",
+]
+
+[[package]]
+name = "x-codegen-c"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "thiserror",
+ "x-abi",
+ "x-codegen",
+ "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2046,8 +2075,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2056,8 +2088,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2066,8 +2101,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2076,8 +2114,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2086,8 +2127,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2096,8 +2140,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2106,8 +2153,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2116,8 +2166,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2126,8 +2179,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -2136,8 +2192,27 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
+]
+
+[[package]]
+name = "x-driver"
+version = "0.1.0"
+dependencies = [
+ "x-base",
+ "x-hir",
+ "x-lir",
+ "x-mir",
+ "x-parser",
+ "x-query",
+ "x-syntax",
+ "x-typechecker",
+ "x-xif",
+ "x-xir",
 ]
 
 [[package]]
@@ -2200,6 +2275,8 @@ dependencies = [
  "serde",
  "serde_json",
  "text-size",
+ "x-base",
+ "x-driver",
  "x-lexer",
  "x-parser",
  "x-typechecker",
@@ -2224,6 +2301,22 @@ dependencies = [
  "lalrpop-util",
  "log",
  "thiserror",
+ "x-base",
+ "x-lexer",
+]
+
+[[package]]
+name = "x-query"
+version = "0.1.0"
+dependencies = [
+ "x-base",
+]
+
+[[package]]
+name = "x-syntax"
+version = "0.1.0"
+dependencies = [
+ "x-base",
  "x-lexer",
 ]
 
@@ -2248,8 +2341,25 @@ dependencies = [
  "im",
  "log",
  "thiserror",
+ "x-base",
  "x-lexer",
  "x-parser",
+]
+
+[[package]]
+name = "x-xif"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "x-xir"
+version = "0.1.0"
+dependencies = [
+ "x-abi",
+ "x-base",
+ "x-mir",
 ]
 
 [[package]]

@@ -1,0 +1,11 @@
+[case]
+id = "core/strings/compare_length"
+source = """
+print("abc".length() == 3)
+print("a" < "b")
+"""
+stdout = "true\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

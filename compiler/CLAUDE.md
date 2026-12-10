@@ -25,10 +25,13 @@
 | 类型检查 | `x-typechecker` | [x-typechecker/CLAUDE.md](./x-typechecker/CLAUDE.md) |
 | HIR | `x-hir` | [x-hir/CLAUDE.md](./x-hir/CLAUDE.md) |
 | MIR + Perceus | `x-mir` | [x-mir/CLAUDE.md](./x-mir/CLAUDE.md) |
+| XIR（方言 IR） | `x-xir` | [x-xir/CLAUDE.md](./x-xir/CLAUDE.md) |
 | LIR | `x-lir` | [x-lir/CLAUDE.md](./x-lir/CLAUDE.md) |
+| ABI / 布局 | `x-abi` | [x-abi/CLAUDE.md](./x-abi/CLAUDE.md) |
 | 代码生成核心 | `x-codegen` | [x-codegen/CLAUDE.md](./x-codegen/CLAUDE.md) |
 | 各语言后端 | `x-codegen-*` | 各目录 `CLAUDE.md` |
 | 解释器 | `x-interpreter` | [x-interpreter/CLAUDE.md](./x-interpreter/CLAUDE.md) |
+| 一致性套件 | `x-conformance` | [x-conformance/CLAUDE.md](./x-conformance/CLAUDE.md) |
 
 ## 常用命令
 

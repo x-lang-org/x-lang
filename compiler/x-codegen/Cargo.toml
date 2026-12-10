@@ -10,6 +10,8 @@ default = []
 
 [dependencies]
 x-lir = { workspace = true }
+x-xir = { workspace = true }
+x-abi = { workspace = true }
 
 # 错误处理
 thiserror = { workspace = true }

@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/float_compare"
+source = """
+print(1.5 < 2.5)
+print(2.0 == 2.0)
+"""
+stdout = "true\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

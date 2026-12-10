@@ -12,12 +12,17 @@ default = []
 
 [dependencies]
 # Pipeline crates
+x-base = { path = "../../compiler/x-base" }
+x-driver = { path = "../../compiler/x-driver" }
+x-syntax = { path = "../../compiler/x-syntax" }
 x-lexer = { path = "../../compiler/x-lexer" }
 x-parser = { path = "../../compiler/x-parser" }
 x-typechecker = { path = "../../compiler/x-typechecker" }
 x-hir = { path = "../../compiler/x-hir" }
 x-mir = { path = "../../compiler/x-mir" }
 x-lir = { path = "../../compiler/x-lir" }
+x-xir = { path = "../../compiler/x-xir" }
+x-abi = { path = "../../compiler/x-abi" }
 x-codegen = { path = "../../compiler/x-codegen" }
 x-codegen-zig = { path = "../../compiler/x-codegen-zig" }
 x-codegen-typescript = { path = "../../compiler/x-codegen-typescript" }
@@ -29,6 +34,7 @@ x-codegen-java = { path = "../../compiler/x-codegen-java" }
 x-codegen-swift = { path = "../../compiler/x-codegen-swift" }
 x-codegen-erlang = { path = "../../compiler/x-codegen-erlang" }
 x-codegen-python = { path = "../../compiler/x-codegen-python" }
+x-codegen-c = { path = "../../compiler/x-codegen-c" }
 x-interpreter = { path = "../../compiler/x-interpreter" }
 
 # CLI

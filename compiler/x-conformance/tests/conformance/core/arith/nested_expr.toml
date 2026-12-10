@@ -1,0 +1,10 @@
+[case]
+id = "core/arith/nested_expr"
+source = """
+print((1 + 2) * (3 + 4) - 5)
+"""
+stdout = "16\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1,0 +1,15 @@
+[case]
+id = "core/scope/block_shadow"
+source = """
+let x = 1
+{
+    let x = 2
+    print(x)
+}
+print(x)
+"""
+stdout = "2\n1\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

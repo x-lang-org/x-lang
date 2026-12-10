@@ -10,9 +10,10 @@ pub mod const_fold;
 pub mod cse;
 pub mod forward;
 pub mod guard_flag;
-pub mod lower;
 pub mod loop_flag;
+pub mod lower;
 pub mod peephole;
+pub mod rc_alloc;
 pub mod sink;
 pub mod string_builder;
 
@@ -28,6 +29,7 @@ pub use guard_flag::lower_guard_flags;
 pub use loop_flag::simplify_loop_flags;
 pub use lower::{lower_mir_to_lir, LirLowerError, LirLowerResult};
 pub use peephole::{peephole_optimize_function, peephole_optimize_program, PeepholeOptimizer};
+pub use rc_alloc::use_rc_alloc;
 pub use sink::sink_pure_into_branch;
 pub use string_builder::optimize_string_builders;
 

@@ -247,6 +247,10 @@ pub enum TypeError {
         variant_name: String,
         span: Span,
     },
+
+    /// Type checking stopped because the caller cancelled it.
+    #[error("类型检查已取消")]
+    Cancelled,
 }
 
 impl TypeError {
@@ -294,6 +298,7 @@ impl TypeError {
             TypeError::VarianceError { span, .. } => *span,
             TypeError::UndefinedField { span, .. } => *span,
             TypeError::UndefinedVariant { span, .. } => *span,
+            TypeError::Cancelled => Span::default(),
         }
     }
 
@@ -349,9 +354,9 @@ impl TypeError {
             TypeError::UndefinedMember { .. }
             | TypeError::UndefinedField { .. }
             | TypeError::UndefinedVariant { .. } => ErrorCategory::NameResolution,
-            TypeError::NotImplemented { .. } | TypeError::InternalError { .. } => {
-                ErrorCategory::Internal
-            }
+            TypeError::NotImplemented { .. }
+            | TypeError::InternalError { .. }
+            | TypeError::Cancelled => ErrorCategory::Internal,
         }
     }
 
@@ -399,6 +404,7 @@ impl TypeError {
             TypeError::SuperCallArgumentMismatch { .. } => ErrorCode::E0004,
             TypeError::NotSubtype { .. } => ErrorCode::E0003,
             TypeError::VarianceError { .. } => ErrorCode::E0009,
+            TypeError::Cancelled => ErrorCode::E0013,
         }
     }
 

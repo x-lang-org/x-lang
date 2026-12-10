@@ -1,0 +1,22 @@
+[case]
+id = "core/control/try_callee_propagate"
+source = """
+fn f() {
+    try {
+        print(1 / 0)
+    } finally {
+        print("f-fin")
+    }
+    return 5
+}
+try {
+    print(f())
+} catch (Error e) {
+    print("caught")
+}
+"""
+stdout = "f-fin\ncaught\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -22,7 +22,10 @@ fn generate_diagnostics(doc: &Document) -> Vec<Diagnostic> {
 
     // Check for parse errors
     if let Some(err_msg) = doc.parse_error() {
-        let range = Range::new(Position::new(0, 0), Position::new(0, 0));
+        let range = doc.parse_error_span().map_or_else(
+            || Range::new(Position::new(0, 0), Position::new(0, 0)),
+            |span| span_to_range(&span, content),
+        );
         diagnostics.push(Diagnostic {
             range,
             severity: Some(DiagnosticSeverity::ERROR),

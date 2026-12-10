@@ -1,0 +1,18 @@
+[case]
+id = "core/control/try_success_finally"
+source = """
+try {
+    print(7 % 3)
+} catch (Error e) {
+    print("bad")
+} finally {
+    print("fin")
+}
+print(1 / 0)
+"""
+stdout = "1\nfin\n"
+exit_code = 1
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -119,6 +119,29 @@ enum Commands {
         /// 构建目标平台 (native, wasm32-wasi)
         #[arg(long)]
         target: Option<String>,
+        /// 每个 XIR pass 后打印确定性 IR（需配合 --emit xir）
+        #[arg(long)]
+        print_ir_after_all: bool,
+        /// 经 XIR 主路径编译（实验性；支持 --target native/zig/llvm，
+        /// 走 BackendRegistry 的 legalize/emit，不经 LIR）
+        #[arg(long)]
+        xir: bool,
+    },
+
+    /// 查看、校验或导出 `.xif` 接口文件
+    Iface {
+        /// 源文件路径
+        #[arg(value_name = "FILE")]
+        file: String,
+        /// 写入二进制 `.xif` 到指定路径
+        #[arg(short, long, value_name = "OUTPUT")]
+        output: Option<String>,
+        /// 以 JSON 输出接口
+        #[arg(long)]
+        json: bool,
+        /// 校验导入模块旁的 `.xif` 是否与源码一致
+        #[arg(long)]
+        verify_imports: bool,
     },
 
     /// 运行项目测试
@@ -631,6 +654,8 @@ fn dispatch(cli: Cli) -> Result<(), String> {
             release,
             debug,
             target,
+            print_ir_after_all,
+            xir,
         } => commands::compile::exec(
             &file,
             output.as_deref(),
@@ -640,7 +665,16 @@ fn dispatch(cli: Cli) -> Result<(), String> {
             // ~20x slower, which users read as "the language is slow".
             release || !debug,
             target.as_deref(),
+            print_ir_after_all,
+            xir,
         ),
+
+        Commands::Iface {
+            file,
+            output,
+            json,
+            verify_imports,
+        } => commands::iface::exec(&file, output.as_deref(), json, verify_imports),
 
         Commands::Test {
             filter,

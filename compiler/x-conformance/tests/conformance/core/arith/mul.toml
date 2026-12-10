@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/mul"
+source = """
+print(6 * 7)
+print(-3 * 4)
+"""
+stdout = "42\n-12\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

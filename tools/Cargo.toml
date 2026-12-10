@@ -28,7 +28,11 @@ colored = "2.1"
 tokio = { version = "1.35", features = ["full"] }
 
 # 依赖本地编译器和标准库 crates
+x-base = { path = "../compiler/x-base" }
+x-query = { path = "../compiler/x-query" }
+x-driver = { path = "../compiler/x-driver" }
 x-lexer = { path = "../compiler/x-lexer" }
+x-syntax = { path = "../compiler/x-syntax" }
 x-parser = { path = "../compiler/x-parser" }
 x-typechecker = { path = "../compiler/x-typechecker" }
 x-hir = { path = "../compiler/x-hir" }

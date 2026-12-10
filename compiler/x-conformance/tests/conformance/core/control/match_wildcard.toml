@@ -1,0 +1,14 @@
+[case]
+id = "core/control/match_wildcard"
+source = """
+let x = 9
+match x {
+    1 { print("one") }
+    _ { print("other") }
+}
+"""
+stdout = "other\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

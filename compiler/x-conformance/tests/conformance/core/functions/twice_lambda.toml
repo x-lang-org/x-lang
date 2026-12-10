@@ -1,0 +1,13 @@
+[case]
+id = "core/functions/twice_lambda"
+source = """
+function twice(f, x) {
+    return f(f(x))
+}
+print(twice((n) -> n * 2, 5))
+"""
+stdout = "20\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

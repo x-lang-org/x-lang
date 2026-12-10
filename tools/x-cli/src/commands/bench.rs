@@ -39,39 +39,56 @@ pub fn exec(filter: Option<&str>, no_run: bool) -> Result<(), String> {
             }
         };
 
-        let parser = x_parser::parser::XParser::new();
-        match parser.parse(&content) {
-            Ok(mut program) => {
-                if let Err(e) = pipeline::inject_std_prelude(&mut program) {
-                    utils::error(&format!("{}: 无法加载 prelude: {}", name, e));
-                    continue;
-                }
+        let project_dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let (session, file_id) = match pipeline::create_session(&content, project_dir) {
+            Ok(pair) => pair,
+            Err(e) => {
+                utils::error(&format!("{}: 无法创建编译会话: {}", name, e));
+                continue;
+            }
+        };
 
-                if let Err(e) = x_typechecker::type_check(&program) {
-                    utils::error(&format!("{}: 类型检查失败: {}", name, e));
+        match session.parse_outcome(file_id) {
+            Ok(outcome) => {
+                if let Some(failure) = &outcome.failure {
+                    utils::error(&pipeline::format_parse_failure(
+                        &path.display().to_string(),
+                        &content,
+                        failure,
+                    ));
                     continue;
-                }
-
-                if !no_run {
-                    let bench_start = Instant::now();
-                    let mut interpreter = x_interpreter::Interpreter::new();
-                    match interpreter.run(&program) {
-                        Ok(_) => {
-                            let bench_elapsed = bench_start.elapsed();
-                            println!("bench {} ... {} ns/iter", name, bench_elapsed.as_nanos());
-                        }
-                        Err(e) => {
-                            utils::error(&format!("{}: {}", name, e));
-                        }
-                    }
                 }
             }
             Err(e) => {
-                utils::error(&pipeline::format_parse_error(
-                    &path.display().to_string(),
-                    &content,
-                    &e,
-                ));
+                utils::error(&format!("{}: 解析失败: {}", name, e));
+                continue;
+            }
+        }
+
+        let program = match session.prepare(file_id) {
+            Ok(program) => program,
+            Err(e) => {
+                utils::error(&format!("{}: 无法加载 prelude/模块: {}", name, e));
+                continue;
+            }
+        };
+
+        if let Err(e) = session.check(file_id) {
+            utils::error(&format!("{}: 类型检查失败: {}", name, e));
+            continue;
+        }
+
+        if !no_run {
+            let bench_start = Instant::now();
+            let mut interpreter = x_interpreter::Interpreter::new();
+            match interpreter.run(&program) {
+                Ok(_) => {
+                    let bench_elapsed = bench_start.elapsed();
+                    println!("bench {} ... {} ns/iter", name, bench_elapsed.as_nanos());
+                }
+                Err(e) => {
+                    utils::error(&format!("{}: {}", name, e));
+                }
             }
         }
     }

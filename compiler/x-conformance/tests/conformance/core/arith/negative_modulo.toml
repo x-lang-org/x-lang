@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/negative_modulo"
+source = """
+print(-7 % 3)
+print(7 % -3)
+"""
+stdout = "-1\n1\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

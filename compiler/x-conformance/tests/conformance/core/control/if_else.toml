@@ -1,0 +1,17 @@
+[case]
+id = "core/control/if_else"
+source = """
+let score = 85
+if score >= 90 {
+    print("A")
+} else if score >= 80 {
+    print("B")
+} else {
+    print("F")
+}
+"""
+stdout = "B\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

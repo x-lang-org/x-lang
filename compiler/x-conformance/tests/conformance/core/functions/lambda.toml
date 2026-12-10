@@ -1,0 +1,11 @@
+[case]
+id = "core/functions/lambda"
+source = """
+let add = (a, b) -> a + b
+print(add(3, 4))
+"""
+stdout = "7\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

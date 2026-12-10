@@ -2,7 +2,7 @@
 
 #![allow(deprecated)] // SymbolInformation::deprecated is deprecated in favor of tags
 
-use lsp_types::{Location, Range, SymbolInformation, SymbolKind};
+use lsp_types::{Location, Range, SymbolInformation};
 
 use crate::server::LspServer;
 use crate::utils;
@@ -15,7 +15,7 @@ pub fn register(server: &mut LspServer) {
         let uri = params.text_document.uri;
 
         if let Some(doc) = workspace.get_document(&uri) {
-            let symbols = get_document_symbols(&doc);
+            let symbols = get_symbols_for_document(&doc);
 
             let resp = lsp_server::Response::new_ok(req.id, symbols);
             return Ok(resp);
@@ -26,152 +26,71 @@ pub fn register(server: &mut LspServer) {
     });
 }
 
-/// Get all symbols in the document
+/// Returns the document outline from the driver's symbol query.
+///
+/// Using the symbol index instead of the AST keeps the outline available while
+/// the file is mid-edit and gives each entry the exact name span.
 fn get_symbols_for_document(doc: &crate::state::Document) -> Vec<SymbolInformation> {
-    let ast = match doc.ast() {
-        Some(a) => a.as_ref(),
-        None => return Vec::new(),
+    let Some(symbols) = doc.symbols() else {
+        return Vec::new();
     };
-
-    let mut symbols = Vec::new();
-
-    // Get symbols from declarations
-    for decl in &ast.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                let range = utils::span_to_range(&func.span, doc.content());
-                symbols.push(SymbolInformation {
-                    name: func.name.clone(),
-                    kind: SymbolKind::FUNCTION,
-                    location: Location {
-                        uri: doc.uri().clone(),
-                        range,
-                    },
-                    container_name: None,
-                    tags: None,
-                    deprecated: None,
-                });
-            }
-            x_parser::ast::Declaration::Variable(var) => {
-                if let Some(name) = var.simple_name() {
-                    let range = utils::span_to_range(&var.span, doc.content());
-                    symbols.push(SymbolInformation {
-                        name: name.to_string(),
-                        kind: SymbolKind::VARIABLE,
-                        location: Location {
-                            uri: doc.uri().clone(),
-                            range,
-                        },
-                        container_name: None,
-                        tags: None,
-                        deprecated: None,
-                    });
-                }
-            }
-            x_parser::ast::Declaration::Class(class) => {
-                // Assuming span exists
-                let range = Range::default();
-                symbols.push(SymbolInformation {
-                    name: class.name.clone(),
-                    kind: SymbolKind::CLASS,
-                    location: Location {
-                        uri: doc.uri().clone(),
-                        range,
-                    },
-                    container_name: None,
-                    tags: None,
-                    deprecated: None,
-                });
-
-                // Add methods
-                for member in &class.members {
-                    match member {
-                        x_parser::ast::ClassMember::Method(method) => {
-                            symbols.push(SymbolInformation {
-                                name: method.name.clone(),
-                                kind: SymbolKind::METHOD,
-                                location: Location {
-                                    uri: doc.uri().clone(),
-                                    range: Range::default(),
-                                },
-                                container_name: Some(class.name.clone()),
-                                tags: None,
-                                deprecated: None,
-                            });
-                        }
-                        x_parser::ast::ClassMember::Field(field) => {
-                            if let Some(name) = field.simple_name() {
-                                symbols.push(SymbolInformation {
-                                    name: name.to_string(),
-                                    kind: SymbolKind::FIELD,
-                                    location: Location {
-                                        uri: doc.uri().clone(),
-                                        range: utils::span_to_range(&field.span, doc.content()),
-                                    },
-                                    container_name: Some(class.name.clone()),
-                                    tags: None,
-                                    deprecated: None,
-                                });
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            x_parser::ast::Declaration::Trait(trait_decl) => {
-                symbols.push(SymbolInformation {
-                    name: trait_decl.name.clone(),
-                    kind: SymbolKind::INTERFACE,
-                    location: Location {
-                        uri: doc.uri().clone(),
-                        range: Range::default(),
-                    },
-                    container_name: None,
-                    tags: None,
-                    deprecated: None,
-                });
-            }
-            x_parser::ast::Declaration::TypeAlias(alias) => {
-                symbols.push(SymbolInformation {
-                    name: alias.name.clone(),
-                    kind: SymbolKind::TYPE_PARAMETER,
-                    location: Location {
-                        uri: doc.uri().clone(),
-                        range: Range::default(),
-                    },
-                    container_name: None,
-                    tags: None,
-                    deprecated: None,
-                });
-            }
-            _ => {}
-        }
-    }
-
-    // Get symbols from statements
-    for stmt in &ast.statements {
-        if let x_parser::ast::StatementKind::Variable(var) = &stmt.node {
-            if let Some(name) = var.simple_name() {
-                let range = utils::span_to_range(&stmt.span, doc.content());
-                symbols.push(SymbolInformation {
-                    name: name.to_string(),
-                    kind: SymbolKind::VARIABLE,
-                    location: Location {
-                        uri: doc.uri().clone(),
-                        range,
-                    },
-                    container_name: None,
-                    tags: None,
-                    deprecated: None,
-                });
-            }
-        }
-    }
-
+    let content = doc.content();
     symbols
+        .definitions()
+        .iter()
+        .filter_map(|definition| {
+            Some(SymbolInformation {
+                name: definition.name.clone(),
+                kind: lsp_symbol_kind(definition.kind)?,
+                location: Location {
+                    uri: doc.uri().clone(),
+                    range: Range {
+                        start: utils::offset_to_position(definition.span.start, content),
+                        end: utils::offset_to_position(definition.span.end, content),
+                    },
+                },
+                container_name: None,
+                tags: None,
+                deprecated: None,
+            })
+        })
+        .collect()
 }
 
-/// Get document symbols (alternative hierarchical representation)
-fn get_document_symbols(doc: &crate::state::Document) -> Vec<SymbolInformation> {
-    get_symbols_for_document(doc)
+fn lsp_symbol_kind(kind: x_driver::SymbolKind) -> Option<lsp_types::SymbolKind> {
+    match kind {
+        x_driver::SymbolKind::Function => Some(lsp_types::SymbolKind::FUNCTION),
+        x_driver::SymbolKind::Variable => Some(lsp_types::SymbolKind::VARIABLE),
+        x_driver::SymbolKind::Type => Some(lsp_types::SymbolKind::CLASS),
+        x_driver::SymbolKind::Module => Some(lsp_types::SymbolKind::MODULE),
+        x_driver::SymbolKind::Other => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Document;
+
+    fn document(source: &str) -> Document {
+        Document::new(
+            lsp_types::Url::parse("file:///tmp/outline.x").expect("valid uri"),
+            source.to_string(),
+            1,
+        )
+    }
+
+    #[test]
+    fn outline_uses_exact_name_spans() {
+        let doc =
+            document("export function add(a: integer) -> integer { a }\nlet total = add(1)\n");
+        let outline = get_symbols_for_document(&doc);
+        assert_eq!(outline.len(), 2);
+        assert_eq!(outline[0].name, "add");
+        assert_eq!(outline[0].location.range.start.line, 0);
+        assert_eq!(outline[0].location.range.start.character, 16);
+        assert_eq!(outline[0].location.range.end.character, 19);
+        assert_eq!(outline[1].name, "total");
+        assert_eq!(outline[1].kind, lsp_types::SymbolKind::VARIABLE);
+    }
 }

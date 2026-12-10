@@ -73,41 +73,5 @@ fn format_file(file: &str, check: bool) -> Result<(), String> {
 }
 
 fn format_source(source: &str) -> String {
-    let mut result = String::with_capacity(source.len());
-    let mut indent_level: i32 = 0;
-
-    for line in source.lines() {
-        let trimmed = line.trim();
-
-        if trimmed.is_empty() {
-            result.push('\n');
-            continue;
-        }
-
-        if trimmed.starts_with('}') || trimmed.starts_with(')') || trimmed.starts_with(']') {
-            indent_level = (indent_level - 1).max(0);
-        }
-
-        for _ in 0..indent_level {
-            result.push_str("    ");
-        }
-        result.push_str(trimmed);
-        result.push('\n');
-
-        let opens = trimmed.chars().filter(|&c| c == '{').count() as i32;
-        let closes = trimmed.chars().filter(|&c| c == '}').count() as i32;
-        let net = opens - closes;
-
-        if trimmed.starts_with('}') {
-            indent_level = (indent_level + net + 1).max(0);
-        } else {
-            indent_level = (indent_level + net).max(0);
-        }
-    }
-
-    if !result.ends_with('\n') && !result.is_empty() {
-        result.push('\n');
-    }
-
-    result
+    x_syntax::format_source(source)
 }

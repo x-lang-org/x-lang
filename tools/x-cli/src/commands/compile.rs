@@ -82,6 +82,19 @@ fn zig_cc_triple(arch: x_codegen_native::TargetArch, os: x_codegen_native::Targe
     }
 }
 
+/// Host [`x_abi::TargetSpec`] used by `--emit xir-legal`.
+fn host_target_spec() -> x_abi::TargetSpec {
+    if cfg!(target_pointer_width = "32") {
+        x_abi::TargetSpec::wasm32_wasi()
+    } else if cfg!(target_os = "windows") {
+        x_abi::TargetSpec::x86_64_windows()
+    } else if cfg!(target_arch = "aarch64") {
+        x_abi::TargetSpec::aarch64_linux()
+    } else {
+        x_abi::TargetSpec::x86_64_linux()
+    }
+}
+
 /// 获取当前主机平台的目标三元组
 fn get_host_target_triple() -> &'static str {
     let arch = std::env::consts::ARCH;
@@ -97,6 +110,227 @@ fn get_host_target_triple() -> &'static str {
     }
 }
 
+/// Shared lowering used by every XIR path (`--emit *-xir` and the
+/// flag-gated `--xir` main path): MIR → SSA → Perceus → verified XIR.
+fn pipeline_to_xir(
+    output: &pipeline::PipelineOutput,
+) -> Result<(x_xir::Context, x_xir::Module), String> {
+    let ssa = x_mir::lower_mir_to_ssa(&output.mir).map_err(|e| format!("SSA 构建失败: {}", e))?;
+    x_mir::verify_ssa(&ssa).map_err(|errors| {
+        format!(
+            "SSA 验证失败:\n{}",
+            errors
+                .into_iter()
+                .map(|error| error.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })?;
+    let insertion = x_mir::insert_perceus_ops(&ssa);
+    x_mir::verify_ssa(&insertion.module).map_err(|errors| {
+        format!(
+            "Perceus 插入后 SSA 验证失败:\n{}",
+            errors
+                .into_iter()
+                .map(|error| error.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })?;
+    x_mir::verify_rc(&insertion.module).map_err(|errors| {
+        format!(
+            "Perceus 插入后 RC 验证失败:\n{}",
+            errors
+                .into_iter()
+                .map(|error| error.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })?;
+    let mut context = x_xir::Context::new();
+    let module = x_xir::lower_mir_module_with_ssa(&mut context, &output.mir, &insertion.module)
+        .map_err(|e| format!("XIR 构建失败: {}", e))?;
+    x_xir::verify_module(&context, &module).map_err(|errors| {
+        format!(
+            "XIR 验证失败:\n{}",
+            errors
+                .into_iter()
+                .map(|error| error.to_string())
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })?;
+    Ok((context, module))
+}
+
+/// The experimental XIR main path (`--xir`): drive a registered XIR
+/// backend (legalize → emit → link) instead of the LIR pipeline.
+/// The Tier1 native/zig/llvm backends are wired up; anything outside
+/// their scalar subset is a hard error, never a silent fallback.
+fn compile_via_xir(
+    pipeline_output: &pipeline::PipelineOutput,
+    parsed_target: Target,
+    _target_str: Option<&str>,
+    out_path: &str,
+    no_link: bool,
+    release: bool,
+) -> Result<(), String> {
+    use x_codegen::{BackendRegistry, LinkOptions};
+
+    let target_spec = host_target_spec();
+    let (mut context, mut module) = pipeline_to_xir(pipeline_output)?;
+
+    let mut registry = BackendRegistry::new();
+    let backend_name = match parsed_target {
+        Target::Native => {
+            let config = x_codegen_native::xir::NativeXirConfig::from_target(&target_spec)
+                .map_err(|e| format!("Native XIR 目标不支持: {}", e))?;
+            registry.register(
+                "native",
+                x_codegen_native::xir::NativeXirBackend::new(config),
+            );
+            "native"
+        }
+        Target::Zig => {
+            registry.register("zig", x_codegen_zig::xir::ZigXirBackend);
+            "zig"
+        }
+        Target::Llvm => {
+            registry.register("llvm", x_codegen_llvm::xir::LlvmXirBackend);
+            "llvm"
+        }
+        _ => {
+            return Err("--xir 目前仅支持 --target native/zig/llvm".to_string());
+        }
+    };
+
+    let backend = registry
+        .get_mut(backend_name)
+        .ok_or_else(|| format!("XIR 后端未注册: {backend_name}"))?;
+    backend
+        .legalize(&mut context, &mut module, &target_spec)
+        .map_err(|e| format!("XIR 合法化失败: {}", e))?;
+    let mut sink: Vec<u8> = Vec::new();
+    let output = backend
+        .emit(&context, &module, &mut sink)
+        .map_err(|e| format!("XIR 发射失败: {}", e))?;
+    let artifact = output
+        .primary
+        .ok_or_else(|| "XIR 发射未产生工件".to_string())?;
+
+    match parsed_target {
+        Target::Native => {
+            let mut output_path = std::path::PathBuf::from(out_path);
+            let obj_ext = if target_spec.os == x_abi::Os::Windows {
+                "obj"
+            } else {
+                "o"
+            };
+            if no_link {
+                output_path.set_extension(obj_ext);
+                std::fs::write(&output_path, &artifact.bytes)
+                    .map_err(|e| format!("无法写入目标文件 {}: {}", output_path.display(), e))?;
+                eprintln!("编译成功(XIR): {}", output_path.display());
+                return Ok(());
+            }
+            if target_spec.os == x_abi::Os::Windows && output_path.extension().is_none() {
+                output_path.set_extension("exe");
+            }
+            let backend = registry
+                .get_mut(backend_name)
+                .ok_or_else(|| format!("XIR 后端未注册: {backend_name}"))?;
+            backend
+                .link(
+                    &[artifact],
+                    &output_path,
+                    &LinkOptions {
+                        target: target_spec,
+                        optimize: release,
+                        debug_info: !release,
+                        libraries: Vec::new(),
+                    },
+                )
+                .map_err(|e| format!("XIR 链接失败: {}", e))?;
+            eprintln!("编译成功(XIR): {}", output_path.display());
+            Ok(())
+        }
+        Target::Zig => {
+            let mut output_path = std::path::PathBuf::from(out_path);
+            if cfg!(windows) && output_path.extension().is_none() {
+                output_path.set_extension("exe");
+            }
+            let zig_code = String::from_utf8(artifact.bytes)
+                .map_err(|e| format!("Zig XIR 源码不是 UTF-8: {}", e))?;
+            if no_link {
+                let source_path = output_path.with_extension("zig");
+                std::fs::write(&source_path, &zig_code)
+                    .map_err(|e| format!("无法写入 Zig 源码 {}: {}", source_path.display(), e))?;
+                eprintln!("编译成功(XIR): {}", source_path.display());
+                return Ok(());
+            }
+            let backend = ZigBackend::new(ZigBackendConfig {
+                output_dir: None,
+                optimize: release,
+                debug_info: !release,
+                target: ZigTarget::Native,
+            });
+            backend
+                .compile_zig_code(&zig_code, &output_path)
+                .map_err(|e| format!("Zig编译失败: {}", e))?;
+            eprintln!("编译成功(XIR): {}", output_path.display());
+            Ok(())
+        }
+        Target::Llvm => {
+            let mut output_path = std::path::PathBuf::from(out_path);
+            if cfg!(windows) && output_path.extension().is_none() {
+                output_path.set_extension("exe");
+            }
+            let llvm_ir = String::from_utf8(artifact.bytes)
+                .map_err(|e| format!("LLVM XIR 文本不是 UTF-8: {}", e))?;
+            // 与 LIR 路径一致：无论是否链接都保留 .ll，便于检查发射结果。
+            let ll_path = output_path.with_extension("ll");
+            std::fs::write(&ll_path, llvm_ir.as_bytes())
+                .map_err(|e| format!("无法写入 LLVM IR {}: {}", ll_path.display(), e))?;
+            if no_link {
+                eprintln!("编译成功(XIR): {}", ll_path.display());
+                return Ok(());
+            }
+            // LLVM 文本后端不实现 link（`Backend::link` 为 Unsupported）；
+            // 这里用 zig 内置 clang 直接编译链接，与 conformance 的
+            // LlvmXirOracle 同一路径，无需本机安装 LLVM/clang。
+            let (arch, os) = parse_native_triple("native")
+                .ok_or_else(|| "无法确定宿主目标三元组".to_string())?;
+            let triple = zig_cc_triple(arch, os);
+            let zig = which::which("zig")
+                .map_err(|_| "XIR LLVM 链接需要 zig（未找到，请安装 Zig 0.16+）".to_string())?;
+            let mut cmd = std::process::Command::new(&zig);
+            cmd.arg("cc").arg("-target").arg(&triple);
+            // Linux 交叉目标用 musl：静态链接后可直接在宿主执行（与
+            // native 的 link_object_zig 同一约定）。
+            if os == x_codegen_native::TargetOS::Linux {
+                cmd.arg("-static");
+            }
+            let out = cmd
+                .arg(if release { "-O2" } else { "-O0" })
+                .arg(&ll_path)
+                .arg("-o")
+                .arg(&output_path)
+                .output()
+                .map_err(|e| format!("运行 zig cc 失败: {}", e))?;
+            if !out.status.success() {
+                return Err(format!(
+                    "LLVM IR 编译链接失败 (target {}):\n{}",
+                    triple,
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+            }
+            eprintln!("编译成功(XIR): {}", output_path.display());
+            Ok(())
+        }
+        _ => Err("--xir 目前仅支持 --target native/zig/llvm".to_string()),
+    }
+}
+
 #[allow(unused_variables)]
 pub fn exec(
     file: &str,
@@ -105,12 +339,27 @@ pub fn exec(
     no_link: bool,
     release: bool,
     target: Option<&str>,
+    print_ir_after_all: bool,
+    via_xir: bool,
 ) -> Result<(), String> {
     let content =
         std::fs::read_to_string(file).map_err(|e| format!("无法读取文件 {}: {}", file, e))?;
 
+    if print_ir_after_all
+        && !matches!(
+            emit.map(str::to_ascii_lowercase).as_deref(),
+            Some("xir" | "xir-legal")
+        )
+    {
+        return Err("--print-ir-after-all 目前需要与 --emit xir 或 xir-legal 一起使用".to_string());
+    }
+
+    if via_xir && emit.is_some() {
+        return Err("--xir 不能与 --emit 同时使用".to_string());
+    }
+
     if let Some(stage) = emit {
-        return emit_stage(file, &content, stage);
+        return emit_stage(file, &content, stage, print_ir_after_all);
     }
 
     let out_path = output.unwrap_or_else(|| file.strip_suffix(".x").unwrap_or(file));
@@ -153,16 +402,33 @@ pub fn exec(
     let pipeline_output = pipeline::run_pipeline_with_options(
         &content,
         project_dir,
-        &pipeline::PipelineOptions {
-            // Typed list primitives are understood by the native and Zig
-            // backends; other targets keep the boxed `__index__` path.
-            typed_lists: matches!(parsed_target, Target::Native | Target::Zig),
-            // Loop string builders link against x_sb_* in xrt.c.
-            string_builder: matches!(parsed_target, Target::Native | Target::Zig),
-            // Compiler-generated objects come from the runtime bump arena.
-            arena_alloc: matches!(parsed_target, Target::Native | Target::Zig),
+        &if via_xir {
+            // The XIR emitters consume the default (boxed) MIR shape, same
+            // as the `--emit *-xir` debug path.
+            pipeline::PipelineOptions::default()
+        } else {
+            pipeline::PipelineOptions {
+                // Typed list primitives are understood by the native and Zig
+                // backends; other targets keep the boxed `__index__` path.
+                typed_lists: matches!(parsed_target, Target::Native | Target::Zig),
+                // Loop string builders link against x_sb_* in xrt.c.
+                string_builder: matches!(parsed_target, Target::Native | Target::Zig),
+                // Compiler-generated objects come from the runtime bump arena.
+                arena_alloc: matches!(parsed_target, Target::Native | Target::Zig),
+            }
         },
     )?;
+
+    if via_xir {
+        return compile_via_xir(
+            &pipeline_output,
+            parsed_target,
+            target,
+            &out_path,
+            no_link,
+            release,
+        );
+    }
 
     // All backends use the full pipeline via LIR
     match parsed_target {
@@ -852,8 +1118,30 @@ pub fn exec(
     Ok(())
 }
 
-fn emit_stage(file: &str, content: &str, stage: &str) -> Result<(), String> {
+fn emit_stage(
+    file: &str,
+    content: &str,
+    stage: &str,
+    print_ir_after_all: bool,
+) -> Result<(), String> {
     match stage.to_lowercase().as_str() {
+        "cst" => {
+            // Lossless token tree (M2 step 1), read through the driver so the
+            // CLI never lexes outside the query graph. `to_source()`
+            // round-trips byte for byte.
+            let project_dir = std::path::Path::new(file)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let (session, file_id) = pipeline::create_session(content, project_dir)?;
+            let tree = session.syntax_tree(file_id).map_err(|e| e.to_string())?;
+            print!("{}", tree.dump());
+            let structure = session
+                .syntax_structure(file_id)
+                .map_err(|e| e.to_string())?;
+            println!("--- structure ---");
+            print!("{}", structure.dump());
+            Ok(())
+        }
         "tokens" => {
             let mut lexer = x_lexer::Lexer::new(content);
             loop {
@@ -875,9 +1163,21 @@ fn emit_stage(file: &str, content: &str, stage: &str) -> Result<(), String> {
             let project_dir = std::path::Path::new(file)
                 .parent()
                 .unwrap_or_else(|| std::path::Path::new("."));
-            let program = pipeline::prepare_program(content, project_dir)
-                .map_err(|e| e.to_string())?;
+            let (session, file_id) = pipeline::create_session(content, project_dir)?;
+            let program = session.prepare(file_id).map_err(|e| e.to_string())?;
             println!("{:#?}", program);
+            Ok(())
+        }
+        // Minimal `.xif` interface skeleton (M2): own declarations only,
+        // rendered as JSON for inspection. The binary encoder lives in
+        // `x-driver`/`x-xif` and is covered by its tests.
+        "iface" | "xif" => {
+            let project_dir = std::path::Path::new(file)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let (session, file_id) = pipeline::create_session(content, project_dir)?;
+            let interface = session.interface(file_id).map_err(|e| e.to_string())?;
+            print!("{}", interface.to_json());
             Ok(())
         }
         // ── Backend source-emit options ──────────────────────────────────────
@@ -1059,6 +1359,167 @@ fn emit_stage(file: &str, content: &str, stage: &str) -> Result<(), String> {
             println!("{:#?}", output.mir);
             Ok(())
         }
+        "ssa" => {
+            let project_dir = std::path::Path::new(file)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let output = pipeline::run_pipeline_with_project_dir(content, project_dir)?;
+            let ssa = x_mir::lower_mir_to_ssa(&output.mir)
+                .map_err(|e| format!("SSA 构建失败: {}", e))?;
+            x_mir::verify_ssa(&ssa).map_err(|errors| {
+                format!(
+                    "SSA 验证失败:\n{}",
+                    errors
+                        .into_iter()
+                        .map(|error| error.to_string())
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                )
+            })?;
+            print!("{}", render_ssa(&ssa));
+            Ok(())
+        }
+        "xir" | "xir-legal" | "zig-xir" | "ts-xir" | "llvm-xir" | "native-xir" | "py-xir"
+        | "rs-xir" | "c-xir" | "java-xir" | "cs-xir" | "swift-xir" | "erl-xir" => {
+            let legalize = stage.eq_ignore_ascii_case("xir-legal");
+            let project_dir = std::path::Path::new(file)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            let output = pipeline::run_pipeline_with_project_dir(content, project_dir)?;
+            let (mut context, mut module) = pipeline_to_xir(&output)?;
+            if legalize && !print_ir_after_all {
+                // --emit xir-legal runs the same shared passes as the print
+                // path, then target legalization for the host target.
+                let mut pipeline = x_xir::standard_pipeline();
+                pipeline
+                    .run(&mut context, &mut module)
+                    .map_err(|e| format!("XIR pass 失败: {}", e))?;
+            }
+            if print_ir_after_all {
+                println!("// ----- xir: before passes -----");
+                print!("{}", x_xir::print_module(&context, &module));
+                let mut pipeline = x_xir::standard_pipeline_with(
+                    x_xir::PassManagerOptions::new().with_printing(true),
+                );
+                let report = pipeline
+                    .run(&mut context, &mut module)
+                    .map_err(|e| format!("XIR pass 失败: {}", e))?;
+                for snapshot in report.snapshots {
+                    println!("// ----- xir: after {} -----", snapshot.pass);
+                    print!("{}", snapshot.module);
+                }
+            }
+            if stage.eq_ignore_ascii_case("zig-xir") {
+                let text = x_codegen_zig::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Zig XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("ts-xir") {
+                let text = x_codegen_typescript::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("TypeScript XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("py-xir") {
+                let text = x_codegen_python::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Python XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("rs-xir") {
+                let text = x_codegen_rust::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Rust XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("c-xir") {
+                let text = x_codegen_c::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("C XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("java-xir") {
+                let text = x_codegen_java::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Java XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("cs-xir") {
+                let text = x_codegen_csharp::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("C# XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("swift-xir") {
+                let text = x_codegen_swift::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Swift XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("erl-xir") {
+                let text = x_codegen_erlang::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("Erlang XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("llvm-xir") {
+                let text = x_codegen_llvm::xir::emit_module(&mut context, &module)
+                    .map_err(|e| format!("LLVM XIR 发射失败: {}", e))?;
+                print!("{text}");
+                return Ok(());
+            }
+            if stage.eq_ignore_ascii_case("native-xir") {
+                let target = host_target_spec();
+                let config = x_codegen_native::xir::NativeXirConfig::from_target(&target)
+                    .map_err(|e| format!("Native XIR 目标不支持: {}", e))?;
+                let bytes = x_codegen_native::xir::emit_object_bytes(
+                    &mut context,
+                    &module,
+                    &config,
+                )
+                .map_err(|e| format!("Native XIR 发射失败: {}", e))?;
+                let ext = if target.os == x_abi::Os::Windows {
+                    "obj"
+                } else {
+                    "o"
+                };
+                let stem = std::path::Path::new(file)
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("main");
+                let obj_path = format!("{stem}.{ext}");
+                std::fs::write(&obj_path, &bytes)
+                    .map_err(|e| format!("写出目标文件失败: {}", e))?;
+                eprintln!("已生成Native XIR目标文件: {}", obj_path);
+                return Ok(());
+            }
+            if legalize {
+                let target = host_target_spec();
+                let report = x_xir::legalize_for_target(&mut context, &mut module, &target)
+                    .map_err(|e| format!("XIR 目标合法化失败: {}", e))?;
+                let selected = x_xir::select_target_intrinsics(&mut context, &mut module, &target)
+                    .map_err(|e| format!("XIR 内禀指令选择失败: {}", e))?;
+                let casts = x_xir::select_target_casts(&mut context, &mut module, &target)
+                    .map_err(|e| format!("XIR cast 指令选择失败: {}", e))?;
+                let cmps = x_xir::select_target_cmps(&mut context, &mut module, &target)
+                    .map_err(|e| format!("XIR cmp 指令选择失败: {}", e))?;
+                println!(
+                    "// ----- xir-legal: target={} regions={} reducible={} dispatch={} intrinsics={} casts={} cmps={} -----",
+                    report.target,
+                    report.regions,
+                    report.reducible_regions,
+                    report.dispatch_regions,
+                    selected,
+                    casts,
+                    cmps
+                );
+                print!("{}", x_xir::print_module(&context, &module));
+            } else if !print_ir_after_all {
+                print!("{}", x_xir::print_module(&context, &module));
+            }
+            Ok(())
+        }
         "lir" => {
             let project_dir = std::path::Path::new(file)
                 .parent()
@@ -1099,10 +1560,223 @@ fn emit_stage(file: &str, content: &str, stage: &str) -> Result<(), String> {
             Ok(())
         }
         _ => Err(format!(
-            "未知 --emit 阶段: {}\n支持的选项: tokens, ast, hir, mir, lir, zig, ts, js, native, obj, typescript, javascript, c, rust, swift, dotnet, csharp, erlang",
+            "未知 --emit 阶段: {}\n支持的选项: tokens, cst, ast, hir, mir, ssa, perceus, xir, xir-legal, zig-xir, ts-xir, llvm-xir, native-xir, py-xir, rs-xir, c-xir, java-xir, cs-xir, swift-xir, erl-xir, lir, iface, xif, zig, ts, js, native, obj, typescript, javascript, c, rust, swift, dotnet, csharp, erlang",
             stage
         )),
     }
+}
+
+/// Renders SSA MIR as line-oriented text for `--emit ssa`.
+fn render_ssa(module: &x_mir::SsaModule) -> String {
+    use std::fmt::Write as _;
+
+    fn operand(operand: &x_mir::SsaOperand) -> String {
+        match operand {
+            x_mir::SsaOperand::Value(value) => format!("%{value}"),
+            x_mir::SsaOperand::Constant(constant) => format!("{constant:?}"),
+            x_mir::SsaOperand::Global(name) => format!("@{name}"),
+        }
+    }
+
+    fn dest(instruction: &x_mir::SsaInstruction) -> String {
+        instruction
+            .dest()
+            .map_or_else(String::new, |value| format!("%{value} = "))
+    }
+
+    fn render_instruction(instruction: &x_mir::SsaInstruction) -> String {
+        use x_mir::SsaInstruction as I;
+        let d = dest(instruction);
+        match instruction {
+            I::Assign { value, .. } => format!("{d}assign {}", operand(value)),
+            I::BinaryOp {
+                op, left, right, ..
+            } => {
+                format!("{d}{op:?} {}, {}", operand(left), operand(right))
+            }
+            I::UnaryOp {
+                op, operand: value, ..
+            } => {
+                format!("{d}{op:?} {}", operand(value))
+            }
+            I::Call { func, args, .. } => format!(
+                "{d}call {}({})",
+                operand(func),
+                args.iter().map(operand).collect::<Vec<_>>().join(", ")
+            ),
+            I::FieldAccess { object, field, .. } => {
+                format!("{d}field {}.{field}", operand(object))
+            }
+            I::SetField {
+                object,
+                field,
+                value,
+            } => {
+                format!("setfield {}.{field} = {}", operand(object), operand(value))
+            }
+            I::ArrayAccess { array, index, .. } => {
+                format!("{d}index {}, {}", operand(array), operand(index))
+            }
+            I::ArrayStore {
+                array,
+                index,
+                value,
+                ..
+            } => format!(
+                "storeindex {}, {} = {}",
+                operand(array),
+                operand(index),
+                operand(value)
+            ),
+            I::InitArray { elem, elems, .. } => format!(
+                "{d}init_array {elem:?} [{}]",
+                elems.iter().map(operand).collect::<Vec<_>>().join(", ")
+            ),
+            I::ArrayBinOp { op, lhs, rhs, .. } => {
+                format!("{d}array {op:?} {}, {}", operand(lhs), operand(rhs))
+            }
+            I::Alloc { ty, size, .. } => format!("{d}alloc {ty:?} ({size} bytes)"),
+            I::Load { ptr, .. } => format!("{d}load {}", operand(ptr)),
+            I::Store { ptr, value } => {
+                format!("store {} = {}", operand(ptr), operand(value))
+            }
+            I::Cast { value, ty, .. } => format!("{d}cast {} to {ty:?}", operand(value)),
+            I::Dup { src, .. } => format!("{d}dup {}", operand(src)),
+            I::Drop { value } => format!("drop {}", operand(value)),
+            I::Reuse { src, .. } => format!("{d}reuse {}", operand(src)),
+            I::WhenGuard {
+                condition, body, ..
+            } => format!("{d}when {}, {}", operand(condition), operand(body)),
+        }
+    }
+
+    fn terminator(terminator: &x_mir::SsaTerminator) -> String {
+        use x_mir::SsaTerminator as T;
+        match terminator {
+            T::Branch { target } => format!("br b{target}"),
+            T::CondBranch {
+                cond,
+                then_block,
+                else_block,
+            } => format!("condbr {}, b{}, b{}", operand(cond), then_block, else_block),
+            T::Return { value } => match value {
+                Some(value) => format!("return {}", operand(value)),
+                None => "return".to_string(),
+            },
+            T::Unreachable => "unreachable".to_string(),
+            T::Switch {
+                value,
+                cases,
+                default,
+            } => format!(
+                "switch {} [{}] default b{}",
+                operand(value),
+                cases
+                    .iter()
+                    .map(|(constant, block)| format!("{constant:?} => b{block}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                default
+            ),
+        }
+    }
+
+    let mut out = String::new();
+    let _ = writeln!(out, "ssa module {}", module.name);
+    for function in &module.functions {
+        let parameters = function
+            .parameters
+            .iter()
+            .zip(&function.parameter_types)
+            .map(|(value, ty)| format!("%{value}: {ty:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            out,
+            "\nfunction {}({parameters}) -> {:?}",
+            function.name, function.return_type
+        );
+        for block in &function.blocks {
+            let _ = writeln!(
+                out,
+                "b{}: // preds: {}",
+                block.id,
+                block
+                    .predecessors
+                    .iter()
+                    .map(|predecessor| format!("b{predecessor}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            for phi in &block.phis {
+                let _ = writeln!(
+                    out,
+                    "  %{} = phi {:?} [{}]",
+                    phi.dest,
+                    phi.ty,
+                    phi.incoming
+                        .iter()
+                        .map(|(predecessor, value)| format!("b{predecessor}: %{value}"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                );
+            }
+            for instruction in &block.instructions {
+                let _ = writeln!(out, "  {}", render_instruction(instruction));
+            }
+            let _ = writeln!(out, "  {}", terminator(&block.terminator));
+        }
+    }
+    out
+}
+
+/// Renders Perceus borrow inference as line-oriented text for `--emit perceus`.
+fn render_borrows(report: &x_mir::BorrowReport) -> String {
+    use std::fmt::Write as _;
+
+    let mut out = String::new();
+    let _ = writeln!(out, "borrow module {}", report.name);
+    for function in &report.functions {
+        let parameters = function
+            .parameter_classes
+            .iter()
+            .enumerate()
+            .map(|(index, class)| format!("{index}={class:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let _ = writeln!(
+            out,
+            "\nfunction {} params [{}] return {:?}",
+            function.name, parameters, function.return_class
+        );
+        if !function.owned_values.is_empty() {
+            let _ = writeln!(
+                out,
+                "  owned: {}",
+                function
+                    .owned_values
+                    .iter()
+                    .map(|value| format!("%{value}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+        for site in &function.consume_sites {
+            let location = match site.instruction {
+                Some(instruction) => format!("b{} #{}", site.block, instruction),
+                None => format!("b{} terminator", site.block),
+            };
+            let _ = writeln!(
+                out,
+                "  consume {location} %{} (owner %{}) {:?}{}",
+                site.value,
+                site.owner,
+                site.reason,
+                if site.requires_dup { " dup" } else { "" }
+            );
+        }
+    }
+    out
 }
 
 // ── 链接：把直出的可重定位 ELF 目标文件交系统链接器生成可执行文件 ─────────────

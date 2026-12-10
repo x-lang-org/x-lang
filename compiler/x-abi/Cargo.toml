@@ -1,0 +1,11 @@
+[package]
+name = "x-abi"
+version = "0.1.0"
+edition = "2021"
+description = "X ABI: target specs, type layout, and generated runtime constants"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause"
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -55,7 +55,7 @@ mod backend_tests {
 
         // Compile using x CLI
         let output = Command::new("cargo")
-            .args(&[
+            .args([
                 "run",
                 "--",
                 "compile",
@@ -128,7 +128,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "zig", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return, // Skip if zig not available
+                BackendResult::NotAvailable => (), // Skip if zig not available
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -160,7 +160,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "python", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -192,7 +192,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "ts", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -224,7 +224,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "rust", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -256,7 +256,7 @@ mod backend_tests {
             let result = compile_and_run(RETURN_SOURCE, "java", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -288,7 +288,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "csharp", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -304,7 +304,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "swift", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -320,7 +320,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "llvm", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -336,7 +336,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "erlang", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -352,7 +352,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "native", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }
@@ -383,7 +383,7 @@ mod backend_tests {
             let result = compile_and_run(BASIC_SOURCE, "wasm", false);
             match &result {
                 BackendResult::Success { .. } => (),
-                BackendResult::NotAvailable => return,
+                BackendResult::NotAvailable => (),
                 BackendResult::CodegenError(e) => panic!("Codegen failed: {}", e),
                 BackendResult::CompilationError(e) => panic!("Compilation failed: {}", e),
             }

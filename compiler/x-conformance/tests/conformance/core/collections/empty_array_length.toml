@@ -1,0 +1,11 @@
+[case]
+id = "core/collections/empty_array_length"
+source = """
+let xs: [integer] = []
+print(xs.length())
+"""
+stdout = "0\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

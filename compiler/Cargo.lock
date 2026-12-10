@@ -228,30 +228,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "inkwell"
-version = "0.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40fb405537710d51f6bdbc8471365ddd4cd6d3a3c3ad6e0c8291691031ba94b2"
-dependencies = [
- "either",
- "inkwell_internals",
- "libc",
- "once_cell",
- "thiserror",
-]
-
-[[package]]
-name = "inkwell_internals"
-version = "0.10.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9dd28cfd4cfba665d47d31c08a6ba637eed16770abca2eccbbc3ca831fef1e44"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn",
-]
-
-[[package]]
 name = "itertools"
 version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1042,12 +1018,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "x-abi"
+version = "0.1.0"
+
+[[package]]
+name = "x-base"
+version = "0.1.0"
+
+[[package]]
 name = "x-codegen"
 version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-lir",
+ "x-xir",
+]
+
+[[package]]
+name = "x-codegen-c"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "thiserror",
+ "x-abi",
+ "x-codegen",
+ "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1056,8 +1055,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1066,8 +1068,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1076,19 +1081,24 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
 name = "x-codegen-llvm"
 version = "0.1.0"
 dependencies = [
- "inkwell",
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1097,8 +1107,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1107,8 +1120,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1117,8 +1133,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1127,8 +1146,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1137,8 +1159,11 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
 ]
 
 [[package]]
@@ -1147,8 +1172,49 @@ version = "0.1.0"
 dependencies = [
  "log",
  "thiserror",
+ "x-abi",
  "x-codegen",
  "x-lir",
+ "x-mir",
+ "x-xir",
+]
+
+[[package]]
+name = "x-conformance"
+version = "0.1.0"
+dependencies = [
+ "x-base",
+ "x-codegen-c",
+ "x-codegen-csharp",
+ "x-codegen-erlang",
+ "x-codegen-java",
+ "x-codegen-llvm",
+ "x-codegen-native",
+ "x-codegen-python",
+ "x-codegen-rust",
+ "x-codegen-swift",
+ "x-codegen-typescript",
+ "x-codegen-zig",
+ "x-driver",
+ "x-interpreter",
+ "x-mir",
+ "x-xir",
+]
+
+[[package]]
+name = "x-driver"
+version = "0.1.0"
+dependencies = [
+ "x-base",
+ "x-hir",
+ "x-lir",
+ "x-mir",
+ "x-parser",
+ "x-query",
+ "x-syntax",
+ "x-typechecker",
+ "x-xif",
+ "x-xir",
 ]
 
 [[package]]
@@ -1215,6 +1281,22 @@ dependencies = [
  "lalrpop-util",
  "log",
  "thiserror",
+ "x-base",
+ "x-lexer",
+]
+
+[[package]]
+name = "x-query"
+version = "0.1.0"
+dependencies = [
+ "x-base",
+]
+
+[[package]]
+name = "x-syntax"
+version = "0.1.0"
+dependencies = [
+ "x-base",
  "x-lexer",
 ]
 
@@ -1239,8 +1321,25 @@ dependencies = [
  "im",
  "log",
  "thiserror",
+ "x-base",
  "x-lexer",
  "x-parser",
+]
+
+[[package]]
+name = "x-xif"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "x-xir"
+version = "0.1.0"
+dependencies = [
+ "x-abi",
+ "x-base",
+ "x-mir",
 ]
 
 [[package]]

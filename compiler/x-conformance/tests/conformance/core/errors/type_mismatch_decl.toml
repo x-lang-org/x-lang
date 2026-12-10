@@ -1,0 +1,13 @@
+[case]
+id = "core/errors/type_mismatch_decl"
+source = """
+let x: integer = "hello"
+print(x)
+"""
+stdout = ""
+exit_code = 1
+stderr_contains = ["类型不匹配"]
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1,0 +1,12 @@
+[case]
+id = "core/lex/comments"
+source = """
+// a comment
+print(1) // trailing
+// done
+"""
+stdout = "1\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

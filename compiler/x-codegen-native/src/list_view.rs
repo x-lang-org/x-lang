@@ -873,7 +873,11 @@ impl<'a> FieldProof<'a> {
             Expression::Assign(lhs, rhs) | Expression::AssignOp(_, lhs, rhs) => {
                 self.value_escapes(lhs, scope) || self.value_escapes(rhs, scope)
             }
-            Expression::Call(_, _) => true,
+            // A call whose declared return type is a scalar cannot produce the
+            // base object, the tracked list, or a pointer into them. Any
+            // escape through its arguments is caught by `expr` at the use
+            // site (`call` checks every argument).
+            Expression::Call(callee, _) => !self.scalar_call(callee),
             Expression::Comma(items) => items.iter().any(|i| self.value_escapes(i, scope)),
             Expression::Ternary(_, a, b) => {
                 self.value_escapes(a, scope) || self.value_escapes(b, scope)
@@ -883,6 +887,48 @@ impl<'a> FieldProof<'a> {
             }
             _ => children_expr(e).any(|c| self.value_escapes(c, scope)),
         }
+    }
+
+    /// A call whose declared return type is a scalar: ints, floats, bools,
+    /// chars and void. Such a result cannot alias the base object or the
+    /// tracked list, even when the callee received either as an argument.
+    fn scalar_call(&self, callee: &Expression) -> bool {
+        let Expression::Variable(name) = unparen(callee) else {
+            return false;
+        };
+        if matches!(name.as_str(), "x_list_len" | "array_length") {
+            return true;
+        }
+        if let Some((kind, role, _arity)) = prim_role(name) {
+            return !matches!(role, PrimRole::Get) || matches!(kind, Kind::Int | Kind::F64);
+        }
+        use x_lir::Type;
+        self.funcs.get(name).is_some_and(|f| {
+            matches!(
+                f.return_type,
+                Type::Void
+                    | Type::Bool
+                    | Type::Char
+                    | Type::Schar
+                    | Type::Uchar
+                    | Type::Short
+                    | Type::Ushort
+                    | Type::Int
+                    | Type::Uint
+                    | Type::CInt
+                    | Type::Long
+                    | Type::Ulong
+                    | Type::LongLong
+                    | Type::UlongLong
+                    | Type::Float
+                    | Type::Double
+                    | Type::LongDouble
+                    | Type::Size
+                    | Type::Ptrdiff
+                    | Type::Intptr
+                    | Type::Uintptr
+            )
+        })
     }
 
     /// Any syntactic occurrence of a tracked alias anywhere in the expression.
@@ -932,9 +978,7 @@ impl<'a> FieldProof<'a> {
                 }
                 self.object_ok(obj, scope, writes)
             }
-            Expression::Index(a, b) => {
-                self.expr(a, scope, writes) && self.expr(b, scope, writes)
-            }
+            Expression::Index(a, b) => self.expr(a, scope, writes) && self.expr(b, scope, writes),
             Expression::Assign(lhs, rhs) => self.assign(lhs, rhs, scope, writes),
             Expression::AssignOp(_, lhs, rhs) => match unparen(lhs) {
                 Expression::Variable(n) => {
@@ -989,7 +1033,9 @@ impl<'a> FieldProof<'a> {
                 !self.value_escapes(rhs, scope) && self.expr(rhs, scope, writes)
             }
             Expression::Dereference(p) => {
-                !self.mentions(p, scope) && !self.value_escapes(rhs, scope)
+                !self.mentions(p, scope)
+                    && !self.value_escapes(rhs, scope)
+                    && self.expr(rhs, scope, writes)
             }
             _ => false,
         }
@@ -1053,9 +1099,9 @@ impl<'a> FieldProof<'a> {
                 match role {
                     PrimRole::Get => {
                         if recv_list {
-                            return args[1..]
-                                .iter()
-                                .all(|a| !self.value_escapes(a, scope) && self.expr(a, scope, writes));
+                            return args[1..].iter().all(|a| {
+                                !self.value_escapes(a, scope) && self.expr(a, scope, writes)
+                            });
                         }
                     }
                     PrimRole::Push => {
@@ -1069,9 +1115,9 @@ impl<'a> FieldProof<'a> {
                                 // Checked stores may grow the list.
                                 return false;
                             }
-                            return args[1..]
-                                .iter()
-                                .all(|a| !self.value_escapes(a, scope) && self.expr(a, scope, writes));
+                            return args[1..].iter().all(|a| {
+                                !self.value_escapes(a, scope) && self.expr(a, scope, writes)
+                            });
                         }
                     }
                 }
@@ -1139,9 +1185,11 @@ impl<'a> FieldProof<'a> {
             }
             self.depth += 1;
             self.stack.push(name.clone());
-            let ok = func.body.statements.iter().all(|s| {
-                self.stmt(s, &mut inner, &inner_writes)
-            });
+            let ok = func
+                .body
+                .statements
+                .iter()
+                .all(|s| self.stmt(s, &mut inner, &inner_writes));
             self.stack.pop();
             self.depth -= 1;
             return ok;
@@ -1194,10 +1242,9 @@ impl<'a> FieldProof<'a> {
             Statement::Return(Some(e)) => {
                 !self.value_escapes(e, scope) && self.expr(e, scope, writes)
             }
-            Statement::Return(None)
-            | Statement::Break
-            | Statement::Continue
-            | Statement::Empty => true,
+            Statement::Return(None) | Statement::Break | Statement::Continue | Statement::Empty => {
+                true
+            }
             Statement::Goto(_) | Statement::Label(_) => true,
             Statement::If(i) => {
                 self.expr(&i.condition, scope, writes)
@@ -1215,11 +1262,8 @@ impl<'a> FieldProof<'a> {
             }
             Statement::For(f) => {
                 match &f.initializer {
-                    Some(s) => {
-                        if !self.stmt(s, scope, writes) {
-                            return false;
-                        }
-                    }
+                    Some(s) if !self.stmt(s, scope, writes) => return false,
+                    Some(_) => {}
                     None => {}
                 }
                 if let Some(c) = &f.condition {
@@ -1245,12 +1289,7 @@ impl<'a> FieldProof<'a> {
 /// Scan a callee body for operations that would invalidate a hoisted field
 /// list: writes to the tracked field name, list growth (push / checked store),
 /// element stores through `[...] =`, and nested user calls.
-fn collect_danger(
-    stmts: &[Statement],
-    field: &str,
-    found: &mut bool,
-    calls: &mut Vec<String>,
-) {
+fn collect_danger(stmts: &[Statement], field: &str, found: &mut bool, calls: &mut Vec<String>) {
     fn expr(e: &Expression, field: &str, found: &mut bool, calls: &mut Vec<String>) {
         match e {
             Expression::Call(callee, args) => {
@@ -1949,8 +1988,12 @@ fn tail_writes_ok(stmt: &Statement, iv: &str, after_ok: bool) -> bool {
         }
         // 嵌套控制流里的 continue/break 属于内层结构，不能证明“本次迭代
         // 结束”；只要写了归纳量就拒绝。
-        Statement::While(_) | Statement::DoWhile(_) | Statement::For(_) | Statement::Switch(_)
-        | Statement::Match(_) | Statement::Try(_) => count_writes(stmt, iv) == 0,
+        Statement::While(_)
+        | Statement::DoWhile(_)
+        | Statement::For(_)
+        | Statement::Switch(_)
+        | Statement::Match(_)
+        | Statement::Try(_) => count_writes(stmt, iv) == 0,
         _ => count_writes(stmt, iv) == 0 || after_ok,
     }
 }
@@ -2008,6 +2051,10 @@ fn assigned_variable(stmt: &Statement) -> Option<(&str, &Expression)> {
 ///
 /// 别名按语句顺序作用域化：块内赋值之后的语句可见、分支内定义不逃逸出
 /// 分支，因此代入不会引用尚未执行（或上一轮迭代留下）的值。
+#[allow(
+    clippy::too_many_arguments,
+    reason = "recursive verifier threads one shared analysis context"
+)]
 fn scan_block_accesses(
     block: &Block,
     receiver: &str,
@@ -2031,6 +2078,10 @@ fn scan_block_accesses(
     }
 }
 
+#[allow(
+    clippy::too_many_arguments,
+    reason = "recursive verifier threads one shared analysis context"
+)]
 fn scan_stmt_accesses(
     stmt: &Statement,
     receiver: &str,
@@ -2131,9 +2182,9 @@ fn scan_stmt_accesses(
             }
         }
         Statement::Try(t) => {
-            for branch in [&t.body] {
-                scan_block_accesses(branch, receiver, kind, iv, body, aliases, base_ok, accesses);
-            }
+            scan_block_accesses(
+                &t.body, receiver, kind, iv, body, aliases, base_ok, accesses,
+            );
             for c in &t.catch_clauses {
                 scan_block_accesses(
                     &c.body, receiver, kind, iv, body, aliases, base_ok, accesses,
@@ -2247,7 +2298,11 @@ pub(crate) fn plan_range_guard(
         bail!("no top-level increment for iv {}", iv);
     };
     if iv_writes > 1 && !extra_iv_writes_are_tail(block, iv, inc_idx) {
-        bail!("iv {} written {} times outside the loop tail", iv, iv_writes);
+        bail!(
+            "iv {} written {} times outside the loop tail",
+            iv,
+            iv_writes
+        );
     }
     if !block.statements[inc_idx + 1..].iter().all(|s| {
         matches!(s, Statement::Continue | Statement::Empty | Statement::Break)
@@ -2482,7 +2537,10 @@ mod tests {
         assert_eq!(plan.iv, "i");
         assert_eq!(plan.receivers[0].accesses.len(), 1);
         assert_eq!(
-            (plan.receivers[0].accesses[0].form.m, plan.receivers[0].accesses[0].form.c),
+            (
+                plan.receivers[0].accesses[0].form.m,
+                plan.receivers[0].accesses[0].form.c
+            ),
             (4, 0)
         );
     }
@@ -2496,10 +2554,7 @@ mod tests {
                 condition: var("miss"),
                 then_branch: Box::new(loop_body(vec![
                     add_assign("i", int(1)),
-                    Statement::Expression(call(
-                        "x_list_get_int",
-                        vec![var("xs"), var("i")],
-                    )),
+                    Statement::Expression(call("x_list_get_int", vec![var("xs"), var("i")])),
                 ])),
                 else_branch: None,
             }),

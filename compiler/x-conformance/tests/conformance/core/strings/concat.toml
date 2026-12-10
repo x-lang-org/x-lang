@@ -1,0 +1,10 @@
+[case]
+id = "core/strings/concat"
+source = """
+print("Hello" + ", " + "X" + "!")
+"""
+stdout = "Hello, X!\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

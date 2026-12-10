@@ -1,6 +1,6 @@
 //! Hover provider handler
 
-use lsp_types::{request::HoverRequest, Hover, HoverContents, MarkedString};
+use lsp_types::{request::HoverRequest, Hover, HoverContents, MarkedString, Range};
 
 use crate::server::LspServer;
 use crate::utils;
@@ -17,7 +17,6 @@ pub fn register(server: &mut LspServer) {
             let content = doc.content();
             let offset = utils::position_to_offset(&position, content);
 
-            // Find symbol at position and provide hover info
             if let Some(hover_info) = get_hover_info(&doc, offset) {
                 let resp = lsp_server::Response::new_ok(req.id, hover_info);
                 return Ok(resp);
@@ -30,96 +29,87 @@ pub fn register(server: &mut LspServer) {
     });
 }
 
-/// Get hover information for a position in the document
+/// Returns hover text for the symbol at `offset`.
+///
+/// Definitions and their rendered declarations come from the driver's cached
+/// symbol query; the hover range covers the identifier under the cursor.
 fn get_hover_info(doc: &crate::state::Document, offset: usize) -> Option<Hover> {
-    // Get AST and try to find symbol at position
-    let ast = doc.ast()?;
-    let program = ast.as_ref();
+    let symbols = doc.symbols()?;
+    let occurrence = symbols.occurrence_at(offset)?;
+    let definition = occurrence
+        .definition
+        .and_then(|index| symbols.definitions().get(index))?;
+    let text = definition
+        .detail
+        .clone()
+        .unwrap_or_else(|| fallback_detail(definition.kind, &definition.name));
+    let content = doc.content();
 
-    // Look for function declarations
-    for decl in &program.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                let func_name_start = func.name.len() + 4; // "fn " or "function "
-                if offset >= func.span.start - func_name_start && offset <= func.span.end {
-                    // Hovering over function name
-                    let mut type_str = String::from("fn ");
-                    type_str.push_str(&func.name);
-                    type_str.push('(');
+    Some(Hover {
+        contents: HoverContents::Scalar(MarkedString::String(text)),
+        range: Some(Range {
+            start: utils::offset_to_position(occurrence.span.start, content),
+            end: utils::offset_to_position(occurrence.span.end, content),
+        }),
+    })
+}
 
-                    let params: Vec<String> = func
-                        .parameters
-                        .iter()
-                        .map(|p| {
-                            let mut s = p.name.clone();
-                            if let Some(ty) = &p.type_annot {
-                                s.push_str(": ");
-                                s.push_str(&ty.to_string());
-                            }
-                            s
-                        })
-                        .collect();
-                    type_str.push_str(&params.join(", "));
-                    type_str.push(')');
+fn fallback_detail(kind: x_driver::SymbolKind, name: &str) -> String {
+    let keyword = match kind {
+        x_driver::SymbolKind::Function => "function",
+        x_driver::SymbolKind::Variable => "let",
+        x_driver::SymbolKind::Type => "type",
+        x_driver::SymbolKind::Module => "module",
+        x_driver::SymbolKind::Other => "name",
+    };
+    format!("{keyword} {name}")
+}
 
-                    if let Some(ret) = &func.return_type {
-                        type_str.push_str(" -> ");
-                        type_str.push_str(&ret.to_string());
-                    }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Document;
 
-                    return Some(Hover {
-                        contents: HoverContents::Scalar(MarkedString::String(type_str)),
-                        range: None,
-                    });
-                }
-            }
-            x_parser::ast::Declaration::Variable(var)
-                if offset >= var.span.start && offset <= var.span.end =>
-            {
-                let mut type_str = String::new();
-                if var.is_mutable {
-                    type_str.push_str("mut ");
-                }
-                type_str.push_str("let ");
-                type_str.push_str(var.simple_name().unwrap_or("<pattern>"));
+    fn document(source: &str) -> Document {
+        Document::new(
+            lsp_types::Url::parse("file:///tmp/hover.x").expect("valid uri"),
+            source.to_string(),
+            1,
+        )
+    }
 
-                if let Some(ty) = &var.type_annot {
-                    type_str.push_str(": ");
-                    type_str.push_str(&ty.to_string());
-                }
-
-                return Some(Hover {
-                    contents: HoverContents::Scalar(MarkedString::String(type_str)),
-                    range: None,
-                });
-            }
-            _ => {}
+    fn hover_text(hover: &Hover) -> &str {
+        match &hover.contents {
+            HoverContents::Scalar(MarkedString::String(text)) => text,
+            other => panic!("expected string hover, got {other:?}"),
         }
     }
 
-    // Look for type annotations in statements
-    for stmt in &program.statements {
-        if let x_parser::ast::StatementKind::Variable(var) = &stmt.node {
-            if offset >= stmt.span.start && offset <= stmt.span.end {
-                let mut type_str = String::new();
-                if var.is_mutable {
-                    type_str.push_str("mut ");
-                }
-                type_str.push_str("let ");
-                type_str.push_str(var.simple_name().unwrap_or("<pattern>"));
+    #[test]
+    fn hovers_function_use_with_signature() {
+        let source = "function add(a: integer, b: integer) -> integer { a + b }\nadd(1, 2)\n";
+        let doc = document(source);
+        let offset = doc.content().rfind("add").expect("use");
 
-                if let Some(ty) = &var.type_annot {
-                    type_str.push_str(": ");
-                    type_str.push_str(&ty.to_string());
-                }
-
-                return Some(Hover {
-                    contents: HoverContents::Scalar(MarkedString::String(type_str)),
-                    range: None,
-                });
-            }
-        }
+        let hover = get_hover_info(&doc, offset).expect("hover");
+        assert_eq!(hover_text(&hover), "function add(a: Int, b: Int) -> Int");
+        assert_eq!(hover.range.expect("range").start.line, 1);
     }
 
-    None
+    #[test]
+    fn hovers_variable_annotation() {
+        let source = "let total: integer = 1\ntotal\n";
+        let doc = document(source);
+        let offset = doc.content().rfind("total").expect("use");
+
+        let hover = get_hover_info(&doc, offset).expect("hover");
+        assert_eq!(hover_text(&hover), "let total: Int");
+    }
+
+    #[test]
+    fn returns_none_outside_identifiers() {
+        let doc = document("let answer = 1\n");
+        assert!(get_hover_info(&doc, 0).is_none());
+        assert!(get_hover_info(&doc, doc.content().len()).is_none());
+    }
 }

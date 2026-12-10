@@ -19,6 +19,8 @@
     clippy::unused_enumerate_index
 )]
 
+pub mod xir;
+
 use std::collections::HashMap;
 use std::fmt::Write;
 use std::path::PathBuf;

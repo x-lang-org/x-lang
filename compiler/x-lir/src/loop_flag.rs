@@ -305,15 +305,15 @@ fn rewrite_tail_writes_block(
         acc = acc && tail_compatible(&block.statements[j]);
     }
     let mut count = 0;
-    for j in 0..n {
-        match &mut block.statements[j] {
+    for (j, stmt) in block.statements.iter_mut().enumerate() {
+        match stmt {
             Statement::Expression(Expression::Assign(lhs, rhs)) => {
                 let is_flag_write =
                     matches!(strip_parens(lhs), Expression::Variable(name) if name == flag);
                 let is_exit_value = literal_int(rhs).is_some_and(|v| v != continue_value);
                 if is_flag_write && after[j] && is_exit_value {
                     if apply {
-                        block.statements[j] = Statement::Break;
+                        *stmt = Statement::Break;
                     }
                     count += 1;
                 }
@@ -347,9 +347,7 @@ fn rewrite_tail_writes_stmt(
     apply: bool,
 ) -> usize {
     match stmt {
-        Statement::Compound(b) => {
-            rewrite_tail_writes_block(b, flag, continue_value, tail, apply)
-        }
+        Statement::Compound(b) => rewrite_tail_writes_block(b, flag, continue_value, tail, apply),
         Statement::Expression(Expression::Assign(lhs, rhs)) => {
             let is_flag_write =
                 matches!(strip_parens(lhs), Expression::Variable(name) if name == flag);
@@ -425,9 +423,7 @@ fn pure_exit_test(e: &Expression) -> bool {
                 && pure_exit_test(a)
                 && pure_exit_test(b)
         }
-        Expression::Ternary(a, b, c) => {
-            pure_exit_test(a) && pure_exit_test(b) && pure_exit_test(c)
-        }
+        Expression::Ternary(a, b, c) => pure_exit_test(a) && pure_exit_test(b) && pure_exit_test(c),
         Expression::Cast(_, a) | Expression::SizeOfExpr(a) => pure_exit_test(a),
         Expression::SizeOf(_) | Expression::AlignOf(_) => true,
         Expression::Comma(items) => items.iter().all(pure_exit_test),
@@ -439,9 +435,9 @@ fn pure_exit_test(e: &Expression) -> bool {
 /// 整型/布尔字面量的值。
 fn literal_int(e: &Expression) -> Option<i64> {
     match strip_parens(e) {
-        Expression::Literal(
-            Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v),
-        ) => Some(*v),
+        Expression::Literal(Literal::Integer(v) | Literal::Long(v) | Literal::LongLong(v)) => {
+            Some(*v)
+        }
         Expression::Literal(
             Literal::UnsignedInteger(v) | Literal::UnsignedLong(v) | Literal::UnsignedLongLong(v),
         ) => i64::try_from(*v).ok(),
@@ -693,10 +689,7 @@ mod tests {
                         }),
                         Statement::If(IfStatement {
                             condition: var("hit"),
-                            then_branch: compound(vec![
-                                assign("r", int(1)),
-                                assign("go", int(0)),
-                            ]),
+                            then_branch: compound(vec![assign("r", int(1)), assign("go", int(0))]),
                             else_branch: Some(compound(vec![
                                 assign(
                                     "k",

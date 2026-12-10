@@ -1,0 +1,12 @@
+[case]
+id = "core/errors/undefined_variable"
+source = """
+print(no_such_var)
+"""
+stdout = ""
+exit_code = 1
+stderr_contains = ["未定义"]
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

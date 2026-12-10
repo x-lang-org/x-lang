@@ -1,0 +1,11 @@
+[case]
+id = "core/stdlib/min_max"
+source = """
+print(min(1, 2))
+print(max(1, 2))
+"""
+stdout = "1\n2\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

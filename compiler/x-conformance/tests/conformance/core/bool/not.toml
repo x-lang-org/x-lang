@@ -1,0 +1,11 @@
+[case]
+id = "core/bool/not"
+source = """
+print(!true)
+print(!false)
+"""
+stdout = "false\ntrue\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -363,6 +363,9 @@ struct FusedListMatmul {
 pub struct MachineCodeGen {
     #[allow(dead_code)]
     os: TargetOS,
+    /// 运行时 `XValue`/`XList` 布局常量，唯一来源 `x-abi`（与
+    /// `library/runtime/xrt.h` 的 `_Static_assert` 和漂移单测互锁）。
+    runtime: x_abi::RuntimeConstants,
 
     text: Vec<u8>,
     rodata: Vec<u8>,
@@ -406,6 +409,10 @@ pub struct MachineCodeGen {
     /// 本函数单次赋值、来自类字段的局部（`t = arg0.field`）。
     hoist_field_aliases: std::collections::HashMap<String, String>,
     /// 本函数循环提升的列表事实（每进入一个循环扫描其循环体）。
+    #[allow(
+        clippy::type_complexity,
+        reason = "three parallel maps form one loop-hoist fact set"
+    )]
     hoist_facts: Option<(
         std::collections::HashMap<String, usize>,
         std::collections::HashMap<String, i64>,
@@ -438,6 +445,10 @@ pub struct MachineCodeGen {
     hoist_spills: Vec<(X86Register, i32)>,
     /// 当前语句的定长数组整体赋值可跳过的元素掩码（帧槽偏移 + 掩码）。
     dead_array_init: Option<(i32, Vec<bool>)>,
+    /// 当前块内直线路径上的“局部量 = 整型字面量”事实（仅标量局部量，
+    /// 控制流/取地址/其它写入会保守失效）。常量计数循环展开据此取得
+    /// 归纳量的初值；随 `gen_block` 保存/恢复，作用域即块。
+    literal_bindings: HashMap<String, i64>,
     /// 函数内取过地址（或作为数组实参传递）的定长数组局部名。
     addr_taken_arrays: HashSet<String>,
     /// 池寄存器原值的保存槽：(寄存器, [rbp - offset])
@@ -534,8 +545,22 @@ pub struct MachineCodeGen {
 
 impl MachineCodeGen {
     pub fn new(os: TargetOS) -> Self {
+        // 本机代码后端只发射 x86_64，指针宽度恒为 64；OS 只影响 C ABI
+        // 分类，不影响运行时布局。
+        let runtime = x_abi::runtime_layout(&x_abi::TargetSpec {
+            arch: x_abi::Arch::X86_64,
+            os: match os {
+                TargetOS::Linux => x_abi::Os::Linux,
+                TargetOS::Windows => x_abi::Os::Windows,
+                TargetOS::MacOS => x_abi::Os::Macos,
+            },
+            pointer_width: 64,
+            endian: x_abi::Endian::Little,
+        })
+        .constants;
         Self {
             os,
+            runtime,
             text: Vec::new(),
             rodata: Vec::new(),
             data: Vec::new(),
@@ -569,6 +594,7 @@ impl MachineCodeGen {
             hoist_spills: Vec::new(),
             hoist_pool_saves: Vec::new(),
             dead_array_init: None,
+            literal_bindings: HashMap::new(),
             addr_taken_arrays: std::collections::HashSet::new(),
             address_taken_scalars: std::collections::HashSet::new(),
             defined_fn_names: std::collections::HashSet::new(),
@@ -816,7 +842,7 @@ impl MachineCodeGen {
         if let Some(&off) = self.f64_offsets.get(&bits) {
             return off;
         }
-        while self.rodata.len() % 8 != 0 {
+        while !self.rodata.len().is_multiple_of(8) {
             self.rodata.push(0);
         }
         let off = self.rodata.len() as u64;
@@ -899,9 +925,9 @@ impl MachineCodeGen {
     ];
 
     /// 在 .text 的 `at` 偏移处插入 `n` 字节 NOP，并同步平移其后所有
-    /// 标签与跳转修补位置。用于循环头相位填充：填充放在循环头标签之前，
-    /// 顺序进入时只执行一次，回边直接跳到填充之后的标签，不进入每次
-    /// 迭代的指令流。
+    /// 标签、跳转修补与重定位位置。用于循环头相位填充：填充放在循环头
+    /// 标签之前，顺序进入时只执行一次，回边直接跳到填充之后的标签，不进入
+    /// 每次迭代的指令流。
     fn insert_text_pad(&mut self, at: usize, n: usize) {
         if n == 0 {
             return;
@@ -927,6 +953,15 @@ impl MachineCodeGen {
         for f in &mut self.call_fixups {
             if f.field >= at {
                 f.field += n;
+            }
+        }
+        // 旋转循环的入口测试在插入填充之前发射：其中的全局/字符串/常量池
+        // 引用已登记重定位，填充后其目标字段随 text 一起后移。漏掉这一步
+        // 会让链接器修补到别的指令（入口测试的全局读取退化为当前 RIP，
+        // 循环被整段跳过；其它形态则可能改写调用位移直接崩溃）。
+        for r in &mut self.relocations {
+            if r.offset >= at as u64 {
+                r.offset += n as u64;
             }
         }
     }
@@ -1229,9 +1264,7 @@ impl MachineCodeGen {
             Expression::Ternary(c, a, b) => {
                 self.expr_reorder_safe(c) && self.expr_reorder_safe(a) && self.expr_reorder_safe(b)
             }
-            Expression::Member(a, _) | Expression::PointerMember(a, _) => {
-                self.expr_reorder_safe(a)
-            }
+            Expression::Member(a, _) | Expression::PointerMember(a, _) => self.expr_reorder_safe(a),
             Expression::Assign(..)
             | Expression::AssignOp(..)
             | Expression::Comma(_)
@@ -2414,7 +2447,7 @@ impl MachineCodeGen {
             Statement::Variable(v) => v
                 .initializer
                 .as_ref()
-                .map_or(true, |init| self.fused_pure_value(init)),
+                .is_none_or(|init| self.fused_pure_value(init)),
             Statement::Expression(Expression::Assign(target, value)) => match target.as_ref() {
                 Expression::Variable(name) => {
                     if matches!(
@@ -2535,9 +2568,7 @@ impl MachineCodeGen {
         ) {
             return None;
         }
-        let Some(out_base) = plan3.dst_base.clone() else {
-            return None;
-        };
+        let out_base = plan3.dst_base.clone()?;
         let Expression::Variable(out_base_var) = &out_base else {
             return None;
         };
@@ -2996,7 +3027,10 @@ impl MachineCodeGen {
                 let recip_bits = if Self::same_div_den(a_den, b_den) {
                     None
                 } else {
-                    match (Self::float_literal_bits(a_num), Self::float_literal_bits(b_num)) {
+                    match (
+                        Self::float_literal_bits(a_num),
+                        Self::float_literal_bits(b_num),
+                    ) {
                         (Some(x), Some(y)) if x == y => Some(x),
                         _ => return Ok(None),
                     }
@@ -3196,9 +3230,7 @@ impl MachineCodeGen {
     // 标量。逐道结果与标量版本逐位一致（加/减/乘/除均按道独立舍入）。
 
     /// `x_list_get_double[_unchecked](list, idx)` 的分解。
-    fn list_get_double_parts<'a>(
-        e: &'a lir::Expression,
-    ) -> Option<(&'a str, &'a str, &'a lir::Expression)> {
+    fn list_get_double_parts(e: &lir::Expression) -> Option<(&str, &str, &lir::Expression)> {
         use lir::Expression;
         let Expression::Call(callee, args) = Self::strip_parens(e) else {
             return None;
@@ -3220,9 +3252,9 @@ impl MachineCodeGen {
     }
 
     /// `x_list_set_double[_unchecked](list, idx, value)` 的分解。
-    fn list_set_double_parts<'a>(
-        stmt: &'a lir::Statement,
-    ) -> Option<(&'a str, &'a str, &'a lir::Expression, &'a lir::Expression)> {
+    fn list_set_double_parts(
+        stmt: &lir::Statement,
+    ) -> Option<(&str, &str, &lir::Expression, &lir::Expression)> {
         use lir::{Expression, Statement};
         let Statement::Expression(Expression::Call(callee, args)) = stmt else {
             return None;
@@ -3245,12 +3277,7 @@ impl MachineCodeGen {
 
     /// 列表浮点访问在当前位置是否按无检查发射（与 `try_emit_list_primitive_into`
     /// 的判定一致：显式 unchecked，或该下标在范围守卫的已证明列表里）。
-    fn double_access_unchecked(
-        &self,
-        func: &str,
-        list: &str,
-        index: &lir::Expression,
-    ) -> bool {
+    fn double_access_unchecked(&self, func: &str, list: &str, index: &lir::Expression) -> bool {
         if self.defined_functions.contains(func) {
             return false;
         }
@@ -3488,30 +3515,31 @@ impl MachineCodeGen {
                     }
                 }
             }
-            PackLeaf::Broadcast(e) => {
-                match self.float_leaf_operand(e) {
-                    Some(XmmOperand::Reg(h)) => emit!(self, vmovddup_xmm(dest, h)),
-                    Some(XmmOperand::RbpMem(off)) => {
-                        emit!(self, vmovddup_mem(dest, X86Register::Rbp, off))
-                    }
-                    Some(XmmOperand::RbpIdxMem(idx, off)) => {
-                        emit!(self, movsd_xmm_mem_idx8_disp(dest, X86Register::Rbp, idx, off));
-                        emit!(self, vmovddup_xmm(dest, dest));
-                    }
-                    Some(XmmOperand::RipConst(bits)) => {
-                        self.emit_movsd_const(dest, bits);
-                        emit!(self, vmovddup_xmm(dest, dest));
-                    }
-                    None => {
-                        if !self.gen_float_leaf_to_xmm(e, dest)? {
-                            return Err(NativeError::CodegenError(
-                                "打包广播叶子无法装入 XMM".to_string(),
-                            ));
-                        }
-                        emit!(self, vmovddup_xmm(dest, dest));
-                    }
+            PackLeaf::Broadcast(e) => match self.float_leaf_operand(e) {
+                Some(XmmOperand::Reg(h)) => emit!(self, vmovddup_xmm(dest, h)),
+                Some(XmmOperand::RbpMem(off)) => {
+                    emit!(self, vmovddup_mem(dest, X86Register::Rbp, off))
                 }
-            }
+                Some(XmmOperand::RbpIdxMem(idx, off)) => {
+                    emit!(
+                        self,
+                        movsd_xmm_mem_idx8_disp(dest, X86Register::Rbp, idx, off)
+                    );
+                    emit!(self, vmovddup_xmm(dest, dest));
+                }
+                Some(XmmOperand::RipConst(bits)) => {
+                    self.emit_movsd_const(dest, bits);
+                    emit!(self, vmovddup_xmm(dest, dest));
+                }
+                None => {
+                    if !self.gen_float_leaf_to_xmm(e, dest)? {
+                        return Err(NativeError::CodegenError(
+                            "打包广播叶子无法装入 XMM".to_string(),
+                        ));
+                    }
+                    emit!(self, vmovddup_xmm(dest, dest));
+                }
+            },
         }
         Ok(())
     }
@@ -3684,10 +3712,7 @@ impl MachineCodeGen {
         let base = match fact.data_reg {
             Some(reg) => reg,
             None => {
-                self.load_local(
-                    X86Register::Rcx,
-                    fact.data_slot.expect("hoisted data slot"),
-                );
+                self.load_local(X86Register::Rcx, fact.data_slot.expect("hoisted data slot"));
                 X86Register::Rcx
             }
         };
@@ -3797,9 +3822,7 @@ impl MachineCodeGen {
         use lir::Expression;
         match e {
             Expression::Variable(n) => *counts.entry(n.clone()).or_insert(0) += 1,
-            Expression::Literal(_)
-            | Expression::SizeOf(_)
-            | Expression::AlignOf(_) => {}
+            Expression::Literal(_) | Expression::SizeOf(_) | Expression::AlignOf(_) => {}
             Expression::Unary(op, a) => {
                 let _ = op;
                 Self::count_reads_expr(a, counts);
@@ -3877,10 +3900,7 @@ impl MachineCodeGen {
         }
     }
 
-    fn count_reads_stmt(
-        s: &lir::Statement,
-        counts: &mut std::collections::HashMap<String, usize>,
-    ) {
+    fn count_reads_stmt(s: &lir::Statement, counts: &mut std::collections::HashMap<String, usize>) {
         use lir::Statement;
         match s {
             Statement::Expression(e) => Self::count_reads_expr(e, counts),
@@ -3956,15 +3976,11 @@ impl MachineCodeGen {
         }
     }
 
-    fn count_reads_block(
-        b: &lir::Block,
-        counts: &mut std::collections::HashMap<String, usize>,
-    ) {
+    fn count_reads_block(b: &lir::Block, counts: &mut std::collections::HashMap<String, usize>) {
         for s in &b.statements {
             Self::count_reads_stmt(s, counts);
         }
     }
-
 
     /// 循环范围守卫 + 循环版本化：
     /// `while iv < bound { ... xs[m*iv + c] ... }`（xs 已证明可提升）进入
@@ -4218,6 +4234,11 @@ impl MachineCodeGen {
         while_stmt: &lir::WhileStatement,
         guarded: Option<HashMap<String, (i64, Vec<lir::Expression>)>>,
     ) -> NativeResult<()> {
+        // 小常量上界计数循环：完全展开（语义与循环逐次执行一致）。范围
+        // 守卫的快速版本（guarded 为 Some）保留循环形态，回退版本照常展开。
+        if guarded.is_none() && self.try_emit_unrolled_while(while_stmt)? {
+            return Ok(());
+        }
         let saved_guarded = std::mem::take(&mut self.range_guarded);
         self.range_guarded = guarded.unwrap_or_default();
         let start_label = self.new_label("while_start");
@@ -4251,8 +4272,7 @@ impl MachineCodeGen {
         if always {
             if let lir::Statement::Compound(block) = &*while_stmt.body {
                 if let Some(lir::Statement::If(head)) = block.statements.first() {
-                    if head.else_branch.is_none()
-                        && Self::stmt_is_break(head.then_branch.as_ref())
+                    if head.else_branch.is_none() && Self::stmt_is_break(head.then_branch.as_ref())
                     {
                         header_break = Some((&head.condition, &block.statements[1..]));
                     }
@@ -4337,7 +4357,679 @@ impl MachineCodeGen {
         Ok(())
     }
 
-    /// 当前被调函数是否（按签名）含定长数组形参 / 返回定长数组。
+    // ========================================================================
+    // 小常量上界计数循环的完全展开
+    // ========================================================================
+
+    /// 展开分析的路径状态位：自增前 / 自增后（0 = 不可达）。
+    const IV_PRE: u8 = 1;
+    const IV_POST: u8 = 2;
+    /// 完全展开的最大迭代次数与总语句数（代码体积上限）。
+    const UNROLL_MAX_TRIPS: i64 = 64;
+    const UNROLL_MAX_STMTS: usize = 800;
+
+    /// 结构化 LIR 的 `while (v < N) body` 总是 `while (true) { if (!(v < N)) break; body }`。
+    /// 当 `v` 在循环前被赋过整型字面量（`literal_bindings`）、`N` 是字面量、
+    /// 循环体不含嵌套循环/switch/goto 且满足读写纪律时，把循环体按
+    /// `v = 起始值 + i*步长` 逐份展开：所有以 `v` 为下标/偏移的访问都变成
+    /// 常量地址（位移直接折进指令），也不再需要循环头测试与回边。
+    /// 这与 LLVM 对定长计数循环做的完全展开一致。展开发生在代码生成阶段，
+    /// 不改变 LIR 语句数，因此不影响内联判定。
+    ///
+    /// 读写纪律（对每条到达循环体末尾/continue 的路径）：
+    /// - `v` 只被 `v = v + k`（k > 0，全循环同一步长）写入，且写入前不得
+    ///   读取过 `v`，写入后不得再读取 `v`；
+    /// - 到达回边（顺序落入下一轮）或 `continue` 的路径必须恰好自增一次；
+    /// - `v` 不被取地址，循环体不含嵌套循环/switch/match/try/label/goto。
+    ///
+    /// 展开后的副本保留自增语句（把字面量写回 `v`），所以循环结束后 `v`
+    /// 的值与逐次执行完全一致；`break` 跳到循环出口，`continue` 跳到下一
+    /// 份副本（最后一份跳到出口）。
+    fn try_emit_unrolled_while(&mut self, w: &lir::WhileStatement) -> NativeResult<bool> {
+        use lir::{BinaryOp, Expression, Literal, Statement, UnaryOp};
+        if !matches!(&w.condition, Expression::Literal(Literal::Bool(true))) {
+            return Ok(false);
+        }
+        let Statement::Compound(block) = &*w.body else {
+            return Ok(false);
+        };
+        let Some(head_idx) = block
+            .statements
+            .iter()
+            .position(|s| !matches!(s, Statement::Empty))
+        else {
+            return Ok(false);
+        };
+        let Statement::If(head) = &block.statements[head_idx] else {
+            return Ok(false);
+        };
+        if head.else_branch.is_some() || !Self::stmt_is_break(head.then_branch.as_ref()) {
+            return Ok(false);
+        }
+        let Expression::Unary(UnaryOp::Not, inner) = Self::strip_parens(&head.condition) else {
+            return Ok(false);
+        };
+        let Expression::Binary(op, lhs, rhs) = Self::strip_parens(inner) else {
+            return Ok(false);
+        };
+        let (iv, inclusive) = match op {
+            BinaryOp::LessThan => (Self::strip_parens(lhs), false),
+            BinaryOp::LessThanEqual => (Self::strip_parens(lhs), true),
+            _ => return Ok(false),
+        };
+        let Expression::Variable(iv) = iv else {
+            return Ok(false);
+        };
+        let Some(bound) = Self::int_literal_value(rhs) else {
+            return Ok(false);
+        };
+        // 初值必须来自同一块内直线路径上的整型字面量赋值。
+        let Some(&start) = self.literal_bindings.get(iv) else {
+            return Ok(false);
+        };
+        if self.is_global_var(iv) || self.address_taken_scalars.contains(iv) {
+            return Ok(false);
+        }
+        let Some(iv_ty) = self.local_and_param_types.get(iv) else {
+            return Ok(false);
+        };
+        if !matches!(
+            Self::peel_qualified_ty(iv_ty),
+            lir::Type::Bool
+                | lir::Type::Char
+                | lir::Type::Schar
+                | lir::Type::Uchar
+                | lir::Type::Short
+                | lir::Type::Ushort
+                | lir::Type::Int
+                | lir::Type::CInt
+                | lir::Type::Uint
+                | lir::Type::Long
+                | lir::Type::Ulong
+                | lir::Type::LongLong
+                | lir::Type::UlongLong
+        ) {
+            return Ok(false);
+        }
+        // 迭代次数上界所需的总跨度（浮点/无符号溢出都被小上限排除）。
+        let span = if inclusive {
+            bound.saturating_add(1).saturating_sub(start)
+        } else {
+            bound.saturating_sub(start)
+        };
+        // 循环条件在入口即为假：整个循环体不会执行，直接省略。
+        if span <= 0 {
+            log::debug!(
+                "native: unroll skip (never runs) loop over {} in {}",
+                iv,
+                self.current_function
+            );
+            return Ok(true);
+        }
+        // 读写纪律检查（确定步长，且每条路径恰好自增一次）。
+        let rest = &block.statements[head_idx + 1..];
+        let mut step = None;
+        let mut state = Self::IV_PRE;
+        for stmt in rest {
+            let Some(next) = Self::iv_check_stmt(stmt, iv, state, &mut step) else {
+                return Ok(false);
+            };
+            state = next;
+        }
+        if state != Self::IV_POST && state != 0 {
+            return Ok(false);
+        }
+        let Some(step) = step else {
+            return Ok(false);
+        };
+        // trips = ceil(span / step)，step > 0。
+        let trips = (span - 1) / step + 1;
+        if trips > Self::UNROLL_MAX_TRIPS {
+            return Ok(false);
+        }
+        let stmt_count: usize = rest.iter().map(Self::unroll_stmt_count).sum();
+        if trips as usize * stmt_count > Self::UNROLL_MAX_STMTS {
+            return Ok(false);
+        }
+        log::debug!(
+            "native: unroll {} x loop over {} in {} (start {}, bound {}, step {}, {} stmts)",
+            trips,
+            iv,
+            self.current_function,
+            start,
+            bound,
+            step,
+            stmt_count
+        );
+        let saved_guarded = std::mem::take(&mut self.range_guarded);
+        // 循环不变列表的数据/长度指针在入口装载一次，供所有副本共用。
+        let hoist_start = self.hoist_regs_active;
+        let saved_hoisted = std::mem::take(&mut self.hoisted);
+        self.hoist_spills.clear();
+        self.begin_loop_hoist(&w.body, &saved_hoisted)?;
+        let spilled = std::mem::take(&mut self.hoist_spills);
+        let end_label = self.new_label("unroll_end");
+        let mut pending_label: Option<String> = None;
+        for i in 0..trips {
+            let val = start + i * step;
+            let here = pending_label.take();
+            let next = if i + 1 < trips {
+                Some(self.new_label("unroll_next"))
+            } else {
+                None
+            };
+            if let Some(l) = &here {
+                self.define_label(l);
+            }
+            let cont = next.clone().unwrap_or_else(|| end_label.clone());
+            self.loop_labels.push((cont, end_label.clone()));
+            // 末尾 continue 与顺序落入下一份副本等价，去掉可省一条跳转。
+            let mut stmts: Vec<lir::Statement> = rest
+                .iter()
+                .map(|s| Self::subst_iv_stmt(s, iv, val))
+                .collect();
+            while matches!(stmts.last(), Some(Statement::Continue | Statement::Empty)) {
+                stmts.pop();
+            }
+            self.gen_statement(&Statement::Compound(lir::Block { statements: stmts }))?;
+            self.loop_labels.pop();
+            pending_label = next;
+        }
+        self.hoisted = saved_hoisted;
+        self.hoist_regs_active = hoist_start;
+        self.define_label(&end_label);
+        for (reg, off) in spilled {
+            emit!(self, mov_reg_mem(reg, X86Register::Rbp, -off));
+        }
+        self.range_guarded = saved_guarded;
+        Ok(true)
+    }
+
+    /// 表达式是否读取 `iv`（裸变量作为赋值目标不算读；自增目标只写不读）。
+    fn iv_expr_reads(e: &lir::Expression, iv: &str) -> bool {
+        use lir::{Expression, UnaryOp};
+        match e {
+            Expression::Literal(_) | Expression::SizeOf(_) | Expression::AlignOf(_) => false,
+            Expression::Variable(n) => n == iv,
+            Expression::Unary(op, inner) => match op {
+                UnaryOp::PreIncrement
+                | UnaryOp::PreDecrement
+                | UnaryOp::PostIncrement
+                | UnaryOp::PostDecrement => match Self::strip_parens(inner) {
+                    // 自增/自减的裸目标只写不读（该写入由分析器拒绝）。
+                    Expression::Variable(_) => false,
+                    other => Self::iv_expr_reads(other, iv),
+                },
+                _ => Self::iv_expr_reads(inner, iv),
+            },
+            Expression::Binary(_, a, b) => Self::iv_expr_reads(a, iv) || Self::iv_expr_reads(b, iv),
+            Expression::Ternary(c, a, b) => {
+                Self::iv_expr_reads(c, iv)
+                    || Self::iv_expr_reads(a, iv)
+                    || Self::iv_expr_reads(b, iv)
+            }
+            Expression::Assign(t, v) => {
+                let target_read = match Self::strip_parens(t) {
+                    Expression::Variable(_) => false,
+                    other => Self::iv_expr_reads(other, iv),
+                };
+                target_read || Self::iv_expr_reads(v, iv)
+            }
+            Expression::AssignOp(_, t, v) => {
+                Self::iv_expr_reads(t, iv) || Self::iv_expr_reads(v, iv)
+            }
+            Expression::Call(f, args) => {
+                let callee_read = match Self::strip_parens(f) {
+                    Expression::Variable(n) => n == iv,
+                    other => Self::iv_expr_reads(other, iv),
+                };
+                callee_read || args.iter().any(|a| Self::iv_expr_reads(a, iv))
+            }
+            Expression::Index(a, i) => Self::iv_expr_reads(a, iv) || Self::iv_expr_reads(i, iv),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::iv_expr_reads(o, iv)
+            }
+            Expression::AddressOf(inner)
+            | Expression::Dereference(inner)
+            | Expression::SizeOfExpr(inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner) => Self::iv_expr_reads(inner, iv),
+            Expression::Comma(items) => items.iter().any(|i| Self::iv_expr_reads(i, iv)),
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                items.iter().any(|i| Self::iv_init_reads(i, iv))
+            }
+        }
+    }
+
+    fn iv_init_reads(init: &lir::Initializer, iv: &str) -> bool {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::iv_expr_reads(e, iv),
+            Initializer::List(items) => items.iter().any(|i| Self::iv_init_reads(i, iv)),
+            Initializer::Named(_, inner) => Self::iv_init_reads(inner, iv),
+            Initializer::Indexed(idx, inner) => {
+                Self::iv_expr_reads(idx, iv) || Self::iv_init_reads(inner, iv)
+            }
+        }
+    }
+
+    /// 表达式是否写入 `iv`（赋值/复合赋值/自增自减的裸目标）。
+    fn iv_expr_writes(e: &lir::Expression, iv: &str) -> bool {
+        use lir::{Expression, UnaryOp};
+        match e {
+            Expression::Literal(_) | Expression::SizeOf(_) | Expression::AlignOf(_) => false,
+            Expression::Variable(_) => false,
+            Expression::Unary(op, inner) => {
+                (matches!(
+                    op,
+                    UnaryOp::PreIncrement
+                        | UnaryOp::PreDecrement
+                        | UnaryOp::PostIncrement
+                        | UnaryOp::PostDecrement
+                ) && matches!(Self::strip_parens(inner), Expression::Variable(n) if n == iv))
+                    || Self::iv_expr_writes(inner, iv)
+            }
+            Expression::Binary(_, a, b) => {
+                Self::iv_expr_writes(a, iv) || Self::iv_expr_writes(b, iv)
+            }
+            Expression::Ternary(c, a, b) => {
+                Self::iv_expr_writes(c, iv)
+                    || Self::iv_expr_writes(a, iv)
+                    || Self::iv_expr_writes(b, iv)
+            }
+            Expression::Assign(t, v) | Expression::AssignOp(_, t, v) => {
+                matches!(Self::strip_parens(t), Expression::Variable(n) if n == iv)
+                    || Self::iv_expr_writes(t, iv)
+                    || Self::iv_expr_writes(v, iv)
+            }
+            Expression::Call(f, args) => {
+                Self::iv_expr_writes(f, iv) || args.iter().any(|a| Self::iv_expr_writes(a, iv))
+            }
+            Expression::Index(a, i) => Self::iv_expr_writes(a, iv) || Self::iv_expr_writes(i, iv),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::iv_expr_writes(o, iv)
+            }
+            Expression::AddressOf(inner)
+            | Expression::Dereference(inner)
+            | Expression::SizeOfExpr(inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner) => Self::iv_expr_writes(inner, iv),
+            Expression::Comma(items) => items.iter().any(|i| Self::iv_expr_writes(i, iv)),
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                items.iter().any(|i| Self::iv_init_writes(i, iv))
+            }
+        }
+    }
+
+    fn iv_init_writes(init: &lir::Initializer, iv: &str) -> bool {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::iv_expr_writes(e, iv),
+            Initializer::List(items) => items.iter().any(|i| Self::iv_init_writes(i, iv)),
+            Initializer::Named(_, inner) => Self::iv_init_writes(inner, iv),
+            Initializer::Indexed(idx, inner) => {
+                Self::iv_expr_writes(idx, iv) || Self::iv_init_writes(inner, iv)
+            }
+        }
+    }
+
+    /// 表达式是否对 `iv` 取地址（指针可能被调用点写入归纳量）。
+    fn iv_expr_escapes(e: &lir::Expression, iv: &str) -> bool {
+        use lir::{Expression, UnaryOp};
+        match e {
+            Expression::Literal(_) | Expression::SizeOf(_) | Expression::AlignOf(_) => false,
+            Expression::Variable(_) => false,
+            Expression::AddressOf(inner) => {
+                matches!(Self::strip_parens(inner), Expression::Variable(n) if n == iv)
+                    || Self::iv_expr_escapes(inner, iv)
+            }
+            Expression::Unary(op, inner) => {
+                (matches!(op, UnaryOp::Reference | UnaryOp::MutableReference)
+                    && matches!(Self::strip_parens(inner), Expression::Variable(n) if n == iv))
+                    || Self::iv_expr_escapes(inner, iv)
+            }
+            Expression::Binary(_, a, b) => {
+                Self::iv_expr_escapes(a, iv) || Self::iv_expr_escapes(b, iv)
+            }
+            Expression::Ternary(c, a, b) => {
+                Self::iv_expr_escapes(c, iv)
+                    || Self::iv_expr_escapes(a, iv)
+                    || Self::iv_expr_escapes(b, iv)
+            }
+            Expression::Assign(t, v) | Expression::AssignOp(_, t, v) => {
+                Self::iv_expr_escapes(t, iv) || Self::iv_expr_escapes(v, iv)
+            }
+            Expression::Call(f, args) => {
+                Self::iv_expr_escapes(f, iv) || args.iter().any(|a| Self::iv_expr_escapes(a, iv))
+            }
+            Expression::Index(a, i) => Self::iv_expr_escapes(a, iv) || Self::iv_expr_escapes(i, iv),
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::iv_expr_escapes(o, iv)
+            }
+            Expression::Dereference(inner)
+            | Expression::SizeOfExpr(inner)
+            | Expression::Cast(_, inner)
+            | Expression::Parenthesized(inner) => Self::iv_expr_escapes(inner, iv),
+            Expression::Comma(items) => items.iter().any(|i| Self::iv_expr_escapes(i, iv)),
+            Expression::InitializerList(items) | Expression::CompoundLiteral(_, items) => {
+                items.iter().any(|i| Self::iv_init_escapes(i, iv))
+            }
+        }
+    }
+
+    fn iv_init_escapes(init: &lir::Initializer, iv: &str) -> bool {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Self::iv_expr_escapes(e, iv),
+            Initializer::List(items) => items.iter().any(|i| Self::iv_init_escapes(i, iv)),
+            Initializer::Named(_, inner) => Self::iv_init_escapes(inner, iv),
+            Initializer::Indexed(idx, inner) => {
+                Self::iv_expr_escapes(idx, iv) || Self::iv_init_escapes(inner, iv)
+            }
+        }
+    }
+
+    /// `iv = iv + k`（k > 0）的步长。
+    fn iv_increment_step(value: &lir::Expression, iv: &str) -> Option<i64> {
+        use lir::{BinaryOp, Expression};
+        let Expression::Binary(BinaryOp::Add, a, b) = Self::strip_parens(value) else {
+            return None;
+        };
+        let k = match (Self::strip_parens(a), Self::strip_parens(b)) {
+            (Expression::Variable(n), other) if n == iv => Self::int_literal_value(other)?,
+            (other, Expression::Variable(n)) if n == iv => Self::int_literal_value(other)?,
+            _ => return None,
+        };
+        (k > 0).then_some(k)
+    }
+
+    /// 逐语句检查归纳量纪律。`state` 是到达该语句的路径状态集合
+    /// （`IV_PRE` / `IV_POST` 的位或，0 = 不可达）；返回顺序落入下一语句
+    /// 的状态集合，`None` 表示不能展开。
+    fn iv_check_stmt(
+        stmt: &lir::Statement,
+        iv: &str,
+        state: u8,
+        step: &mut Option<i64>,
+    ) -> Option<u8> {
+        use lir::Statement;
+        if state == 0 {
+            return Some(0);
+        }
+        match stmt {
+            Statement::Empty => Some(state),
+            Statement::Break => Some(0),
+            Statement::Return(expr) => {
+                if let Some(e) = expr {
+                    if Self::iv_expr_writes(e, iv) || Self::iv_expr_escapes(e, iv) {
+                        return None;
+                    }
+                    if Self::iv_expr_reads(e, iv) && state != Self::IV_PRE {
+                        return None;
+                    }
+                }
+                Some(0)
+            }
+            Statement::Continue => {
+                // continue 回到循环头：路径必须已自增，否则原循环不会前进。
+                if state == Self::IV_POST {
+                    Some(0)
+                } else {
+                    None
+                }
+            }
+            Statement::Expression(e) => Self::iv_check_expr(e, iv, state, step),
+            Statement::Variable(var) => {
+                if var.name == iv {
+                    return None;
+                }
+                if let Some(init) = &var.initializer {
+                    if Self::iv_expr_writes(init, iv) || Self::iv_expr_escapes(init, iv) {
+                        return None;
+                    }
+                    if Self::iv_expr_reads(init, iv) && state != Self::IV_PRE {
+                        return None;
+                    }
+                }
+                Some(state)
+            }
+            Statement::If(i) => {
+                if Self::iv_expr_writes(&i.condition, iv) || Self::iv_expr_escapes(&i.condition, iv)
+                {
+                    return None;
+                }
+                if Self::iv_expr_reads(&i.condition, iv) && state != Self::IV_PRE {
+                    return None;
+                }
+                let then_state = Self::iv_check_stmt(&i.then_branch, iv, state, step)?;
+                let else_state = match &i.else_branch {
+                    Some(b) => Self::iv_check_stmt(b, iv, state, step)?,
+                    None => state,
+                };
+                Some(then_state | else_state)
+            }
+            Statement::Compound(block) => {
+                let mut s = state;
+                for st in &block.statements {
+                    s = Self::iv_check_stmt(st, iv, s, step)?;
+                }
+                Some(s)
+            }
+            // 嵌套循环的 break/continue 属于内层结构；switch/match/try 与
+            // goto/label 的控制流无法按顺序分析：一律拒绝。
+            _ => None,
+        }
+    }
+
+    fn iv_check_expr(
+        e: &lir::Expression,
+        iv: &str,
+        state: u8,
+        step: &mut Option<i64>,
+    ) -> Option<u8> {
+        use lir::Expression;
+        if state == 0 {
+            return Some(0);
+        }
+        if let Expression::Assign(target, value) = e {
+            if matches!(Self::strip_parens(target), Expression::Variable(n) if n == iv) {
+                // `iv = iv + k`：只能在自增前出现，步长全循环一致。
+                if state != Self::IV_PRE {
+                    return None;
+                }
+                let k = Self::iv_increment_step(value, iv)?;
+                match step {
+                    Some(prev) if *prev != k => return None,
+                    Some(_) => {}
+                    None => *step = Some(k),
+                }
+                return Some(Self::IV_POST);
+            }
+        }
+        if Self::iv_expr_writes(e, iv) || Self::iv_expr_escapes(e, iv) {
+            return None;
+        }
+        // 自增之后（IV_POST）不得再读取 iv：副本里读到的值会被常量替换。
+        if Self::iv_expr_reads(e, iv) && state != Self::IV_PRE {
+            return None;
+        }
+        Some(state)
+    }
+
+    /// 展开副本的语句数（代码体积上限用）。
+    fn unroll_stmt_count(stmt: &lir::Statement) -> usize {
+        use lir::Statement;
+        match stmt {
+            Statement::Empty => 0,
+            Statement::If(i) => {
+                1 + Self::unroll_stmt_count(&i.then_branch)
+                    + i.else_branch
+                        .as_ref()
+                        .map_or(0, |b| Self::unroll_stmt_count(b))
+            }
+            Statement::Compound(b) => b.statements.iter().map(Self::unroll_stmt_count).sum(),
+            _ => 1,
+        }
+    }
+
+    /// 把表达式里对 `iv` 的读取替换为字面量 `val`。赋值目标/取地址操作数
+    /// 里的裸 `iv` 保留原样（其运行时值本来就等于 `val`，保留只是不折常量）。
+    fn subst_iv_expr(e: &lir::Expression, iv: &str, val: i64) -> lir::Expression {
+        use lir::{Expression, UnaryOp};
+        match e {
+            Expression::Variable(n) if n == iv => Expression::Literal(lir::Literal::Integer(val)),
+            Expression::Literal(l) => Expression::Literal(l.clone()),
+            Expression::Variable(n) => Expression::Variable(n.clone()),
+            Expression::Unary(op, inner) => {
+                let inner = match op {
+                    UnaryOp::PreIncrement
+                    | UnaryOp::PreDecrement
+                    | UnaryOp::PostIncrement
+                    | UnaryOp::PostDecrement => Self::subst_iv_target(inner, iv, val),
+                    _ => Self::subst_iv_expr(inner, iv, val),
+                };
+                Expression::Unary(*op, Box::new(inner))
+            }
+            Expression::Binary(op, a, b) => Expression::Binary(
+                *op,
+                Box::new(Self::subst_iv_expr(a, iv, val)),
+                Box::new(Self::subst_iv_expr(b, iv, val)),
+            ),
+            Expression::Ternary(c, a, b) => Expression::Ternary(
+                Box::new(Self::subst_iv_expr(c, iv, val)),
+                Box::new(Self::subst_iv_expr(a, iv, val)),
+                Box::new(Self::subst_iv_expr(b, iv, val)),
+            ),
+            Expression::Assign(t, v) => Expression::Assign(
+                Box::new(Self::subst_iv_target(t, iv, val)),
+                Box::new(Self::subst_iv_expr(v, iv, val)),
+            ),
+            Expression::AssignOp(op, t, v) => Expression::AssignOp(
+                *op,
+                Box::new(Self::subst_iv_target(t, iv, val)),
+                Box::new(Self::subst_iv_expr(v, iv, val)),
+            ),
+            Expression::Call(f, args) => Expression::Call(
+                Box::new(Self::subst_iv_target(f, iv, val)),
+                args.iter()
+                    .map(|a| Self::subst_iv_expr(a, iv, val))
+                    .collect(),
+            ),
+            Expression::Index(a, i) => Expression::Index(
+                Box::new(Self::subst_iv_expr(a, iv, val)),
+                Box::new(Self::subst_iv_expr(i, iv, val)),
+            ),
+            Expression::Member(o, name) => {
+                Expression::Member(Box::new(Self::subst_iv_expr(o, iv, val)), name.clone())
+            }
+            Expression::PointerMember(o, name) => {
+                Expression::PointerMember(Box::new(Self::subst_iv_expr(o, iv, val)), name.clone())
+            }
+            Expression::AddressOf(inner) => {
+                Expression::AddressOf(Box::new(Self::subst_iv_target(inner, iv, val)))
+            }
+            Expression::Dereference(inner) => {
+                Expression::Dereference(Box::new(Self::subst_iv_expr(inner, iv, val)))
+            }
+            Expression::Cast(ty, inner) => {
+                Expression::Cast(ty.clone(), Box::new(Self::subst_iv_expr(inner, iv, val)))
+            }
+            Expression::SizeOf(ty) => Expression::SizeOf(ty.clone()),
+            Expression::SizeOfExpr(inner) => {
+                Expression::SizeOfExpr(Box::new(Self::subst_iv_target(inner, iv, val)))
+            }
+            Expression::AlignOf(ty) => Expression::AlignOf(ty.clone()),
+            Expression::Comma(items) => Expression::Comma(
+                items
+                    .iter()
+                    .map(|i| Self::subst_iv_expr(i, iv, val))
+                    .collect(),
+            ),
+            Expression::Parenthesized(inner) => {
+                Expression::Parenthesized(Box::new(Self::subst_iv_expr(inner, iv, val)))
+            }
+            Expression::InitializerList(items) => Expression::InitializerList(
+                items
+                    .iter()
+                    .map(|i| Self::subst_iv_init(i, iv, val))
+                    .collect(),
+            ),
+            Expression::CompoundLiteral(ty, items) => Expression::CompoundLiteral(
+                ty.clone(),
+                items
+                    .iter()
+                    .map(|i| Self::subst_iv_init(i, iv, val))
+                    .collect(),
+            ),
+        }
+    }
+
+    fn subst_iv_target(t: &lir::Expression, iv: &str, val: i64) -> lir::Expression {
+        match Self::strip_parens(t) {
+            lir::Expression::Variable(n) if n == iv => t.clone(),
+            _ => Self::subst_iv_expr(t, iv, val),
+        }
+    }
+
+    fn subst_iv_init(init: &lir::Initializer, iv: &str, val: i64) -> lir::Initializer {
+        use lir::Initializer;
+        match init {
+            Initializer::Expression(e) => Initializer::Expression(Self::subst_iv_expr(e, iv, val)),
+            Initializer::List(items) => Initializer::List(
+                items
+                    .iter()
+                    .map(|i| Self::subst_iv_init(i, iv, val))
+                    .collect(),
+            ),
+            Initializer::Named(name, inner) => {
+                Initializer::Named(name.clone(), Box::new(Self::subst_iv_init(inner, iv, val)))
+            }
+            Initializer::Indexed(idx, inner) => Initializer::Indexed(
+                Self::subst_iv_expr(idx, iv, val),
+                Box::new(Self::subst_iv_init(inner, iv, val)),
+            ),
+        }
+    }
+
+    /// 语句里对 `iv` 的读取替换为字面量（赋值目标保留）。
+    fn subst_iv_stmt(stmt: &lir::Statement, iv: &str, val: i64) -> lir::Statement {
+        use lir::Statement;
+        match stmt {
+            Statement::Expression(e) => Statement::Expression(Self::subst_iv_expr(e, iv, val)),
+            Statement::Variable(var) => {
+                let mut var = var.clone();
+                var.initializer = var
+                    .initializer
+                    .as_ref()
+                    .map(|i| Self::subst_iv_expr(i, iv, val));
+                Statement::Variable(var)
+            }
+            Statement::If(i) => Statement::If(lir::IfStatement {
+                condition: Self::subst_iv_expr(&i.condition, iv, val),
+                then_branch: Box::new(Self::subst_iv_stmt(&i.then_branch, iv, val)),
+                else_branch: i
+                    .else_branch
+                    .as_ref()
+                    .map(|b| Box::new(Self::subst_iv_stmt(b, iv, val))),
+            }),
+            Statement::Compound(block) => Statement::Compound(lir::Block {
+                statements: block
+                    .statements
+                    .iter()
+                    .map(|s| Self::subst_iv_stmt(s, iv, val))
+                    .collect(),
+            }),
+            Statement::Return(Some(e)) => Statement::Return(Some(Self::subst_iv_expr(e, iv, val))),
+            Statement::Return(None) => Statement::Return(None),
+            Statement::Break => Statement::Break,
+            Statement::Continue => Statement::Continue,
+            Statement::Empty => Statement::Empty,
+            // 纪律检查已拒绝的形态（嵌套循环/switch/goto 等）；原样保留时
+            // 运行时读取的 iv 值仍然正确，只是没有折成常量。
+            other => other.clone(),
+        }
+    }
+
     fn array_call_signature(&self, name: &str) -> (Vec<bool>, bool) {
         match self.func_defs.get(name) {
             Some(f) => (
@@ -4609,7 +5301,7 @@ impl MachineCodeGen {
         use lir::Expression;
         match e {
             Expression::Assign(t, v) | Expression::AssignOp(_, t, v) => {
-                Self::expr_contains_var(t, name) || Self::expr_param_unsafe(v, name)
+                Self::assign_target_writes_var(t, name) || Self::expr_param_unsafe(v, name)
             }
             Expression::AddressOf(inner) => Self::expr_contains_var(inner, name),
             Expression::Unary(op, inner) => {
@@ -4619,7 +5311,7 @@ impl MachineCodeGen {
                         | lir::UnaryOp::PreDecrement
                         | lir::UnaryOp::PostIncrement
                         | lir::UnaryOp::PostDecrement
-                ) && Self::expr_contains_var(inner, name))
+                ) && Self::assign_target_writes_var(inner, name))
                     || Self::expr_param_unsafe(inner, name)
             }
             Expression::Binary(_, a, b) => {
@@ -4649,6 +5341,28 @@ impl MachineCodeGen {
                 .iter()
                 .any(|i| Self::initializer_param_unsafe(i, name)),
             _ => false,
+        }
+    }
+
+    /// 赋值目标是否写入 `name` 本身（而不是通过它的值所指向的内存）。
+    /// `p->field = v` / `p[i] = v` / `*p = v` 在 `p` 是形参时写到形参指向
+    /// 的对象，与按值传参语义一致；只有直接写变量或对其取地址才破坏别名。
+    fn assign_target_writes_var(t: &lir::Expression, name: &str) -> bool {
+        use lir::Expression;
+        match t {
+            Expression::Variable(n) => n == name,
+            Expression::Member(o, _) | Expression::PointerMember(o, _) => {
+                Self::expr_param_unsafe(o, name)
+            }
+            Expression::Index(a, i) => {
+                Self::expr_param_unsafe(a, name) || Self::expr_param_unsafe(i, name)
+            }
+            Expression::Dereference(p) => Self::expr_param_unsafe(p, name),
+            Expression::Comma(items) => items
+                .iter()
+                .any(|i| Self::assign_target_writes_var(i, name)),
+            Expression::Parenthesized(inner) => Self::assign_target_writes_var(inner, name),
+            _ => Self::expr_contains_var(t, name),
         }
     }
 
@@ -4775,7 +5489,7 @@ impl MachineCodeGen {
         // 函数入口按 64 字节对齐：热循环在函数内的相对偏移固定时，其所在
         // 缓存行/取指周期不再随前面函数的微小尺寸变化而漂移；也给分支
         // 目标一个整齐的位置。填充字节不会被任何路径执行。
-        while self.text.len() % 64 != 0 {
+        while !self.text.len().is_multiple_of(64) {
             self.text.push(0x90);
         }
         let start = self.text.len() as u64;
@@ -5176,8 +5890,7 @@ impl MachineCodeGen {
         let wants_pool = self.use_hoist_pool && !nested_loop && !lists.is_empty();
         if wants_pool && self.hoist_regs_active > 0 {
             let active = self.hoist_regs_active.min(HOIST_POOL.len());
-            for k in 0..active {
-                let reg = HOIST_POOL[k];
+            for &reg in &HOIST_POOL[..active] {
                 self.stack_size += 8;
                 let off = self.stack_size as i32;
                 self.store_local(off, reg);
@@ -5211,7 +5924,11 @@ impl MachineCodeGen {
                     l.name.clone(),
                     HoistedFact {
                         kind: l.kind.code(),
-                        data_slot: if data_reg.is_none() { f.data_slot } else { None },
+                        data_slot: if data_reg.is_none() {
+                            f.data_slot
+                        } else {
+                            None
+                        },
                         len_slot: f.len_slot,
                         data_reg,
                         receiver: f.receiver.clone(),
@@ -5239,18 +5956,31 @@ impl MachineCodeGen {
                 } else {
                     None
                 };
-            emit!(self, mov_reg_mem(X86Register::Rax, X86Register::Rax, 8));
-            emit!(self, mov_reg_mem(X86Register::Rdx, X86Register::Rax, 8));
+            // 句柄 -> payload（XList*）-> len/data 的字段偏移来自 `x-abi`。
+            let payload_off = self.runtime.value_payload as i32;
+            let len_off = self.runtime.list_len as i32;
+            let data_off = self.runtime.list_data as i32;
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rax, X86Register::Rax, payload_off)
+            );
+            emit!(
+                self,
+                mov_reg_mem(X86Register::Rdx, X86Register::Rax, len_off)
+            );
             self.stack_size += 8;
             let len_slot = self.stack_size as i32;
             self.store_local(len_slot, X86Register::Rdx);
             let data_slot = match data_reg {
                 Some(reg) => {
-                    emit!(self, mov_reg_mem0(reg, X86Register::Rax));
+                    emit!(self, mov_reg_mem(reg, X86Register::Rax, data_off));
                     None
                 }
                 None => {
-                    emit!(self, mov_reg_mem0(X86Register::Rax, X86Register::Rax));
+                    emit!(
+                        self,
+                        mov_reg_mem(X86Register::Rax, X86Register::Rax, data_off)
+                    );
                     self.stack_size += 8;
                     let slot = self.stack_size as i32;
                     self.store_local(slot, X86Register::Rax);
@@ -5278,6 +6008,10 @@ impl MachineCodeGen {
     }
 
     /// 预扫描函数体：是否有任一循环能提升列表（从而需要 rsi/rdi 池）。
+    #[allow(
+        clippy::type_complexity,
+        reason = "three parallel maps form one hoist fact set"
+    )]
     fn loop_may_hoist(
         body: &lir::Block,
         field_aliases: &HashMap<String, String>,
@@ -5530,35 +6264,84 @@ impl MachineCodeGen {
         // 定长数组字面量初始化的死存储：元素在首次读取前就被常量下标写入
         // 覆盖（或整段被块拷贝覆盖）时，跳过对应的初始化存储。
         let masks = self.dead_array_init_masks(block);
+        // 字面量绑定随块保存/恢复：嵌套块的赋值不能泄漏给外层块的循环展开。
+        let saved_literals = std::mem::take(&mut self.literal_bindings);
         let mut i = 0;
         while i < block.statements.len() {
             // 列表拷贝 + 4×4 行循环乘 + 拷贝回：直接读源列表、写目标列表，
             // 省去两个中间栈数组的物化。
             if let Some(next) = self.try_emit_fused_list_matmul(block, i, &masks)? {
+                self.literal_bindings.clear();
                 i = next;
                 continue;
             }
             // 同除数的两条标量除法合并为一条打包除法。
             if let Some(next) = self.try_emit_paired_divide(block, i)? {
+                self.literal_bindings.clear();
                 i = next;
                 continue;
             }
             // 相邻两道的列表元素更新（x/y 两道）合并为 128 位打包运算。
             if let Some(next) = self.try_emit_packed_lane_update(block, i)? {
+                self.literal_bindings.clear();
                 i = next;
                 continue;
             }
             if let Some(next) = self.try_emit_packed_store_pair(block, i)? {
+                self.literal_bindings.clear();
                 i = next;
                 continue;
             }
             self.dead_array_init = masks.get(&i).cloned();
-            let result = self.gen_statement(&block.statements[i]);
+            let stmt = &block.statements[i];
+            let result = self.gen_statement(stmt);
             self.dead_array_init = None;
-            result?;
+            if let Err(e) = result {
+                self.literal_bindings = saved_literals;
+                return Err(e);
+            }
+            self.record_literal_binding(stmt);
             i += 1;
         }
+        self.literal_bindings = saved_literals;
         Ok(())
+    }
+
+    /// 记录刚生成的语句留下的“局部量 = 整型字面量”事实。只跟踪非全局
+    /// 标量局部量；任何引用该名字的其它语句、控制流或取地址都保守失效。
+    fn record_literal_binding(&mut self, stmt: &lir::Statement) {
+        use lir::{Expression, Statement};
+        if matches!(stmt, Statement::Label(_) | Statement::Goto(_)) {
+            // 标签处控制流可能来自任意位置，直线事实不再成立。
+            self.literal_bindings.clear();
+            return;
+        }
+        let direct = match stmt {
+            Statement::Expression(Expression::Assign(t, v)) => match t.as_ref() {
+                Expression::Variable(n) => Self::int_literal_value(v).map(|k| (n.clone(), k)),
+                _ => None,
+            },
+            Statement::Variable(var) => var
+                .initializer
+                .as_ref()
+                .and_then(Self::int_literal_value)
+                .map(|k| (var.name.clone(), k)),
+            _ => None,
+        };
+        if let Statement::Variable(var) = stmt {
+            // 同名声明可能是遮蔽，旧绑定作废。
+            self.literal_bindings.remove(&var.name);
+        }
+        self.literal_bindings
+            .retain(|n, _| !Self::stmt_references_var(stmt, n));
+        if let Some((n, k)) = direct {
+            if !self.is_global_var(&n)
+                && self.local_and_param_types.contains_key(&n)
+                && self.literal_bindings.len() < 128
+            {
+                self.literal_bindings.insert(n, k);
+            }
+        }
     }
 
     /// 语句是否（可能）读写指定变量（含嵌套块）。
@@ -6152,12 +6935,12 @@ impl MachineCodeGen {
                             return Ok(());
                         }
                         self.gen_expr(init)?;
-                    } else {
-                        emit!(self, xor_reg_reg(X86Register::Rax, X86Register::Rax));
+                        if reg != X86Register::Rax {
+                            emit!(self, mov_reg_reg(reg, X86Register::Rax));
+                        }
                     }
-                    if reg != X86Register::Rax {
-                        emit!(self, mov_reg_reg(reg, X86Register::Rax));
-                    }
+                    // 无初始化器的声明只是占位符，MIR 保证使用前一定赋值
+                    // （与帧槽路径一致），这里补零只会浪费一条存储。
                 } else {
                     self.stack_size += 8;
                     let offset = self.stack_size as i32;
@@ -7684,16 +8467,13 @@ impl MachineCodeGen {
     /// directly loadable (checked accesses need it for the slow path).
     fn lookup_hoisted(&self, e: &lir::Expression) -> Option<(lir::Expression, HoistedFact, bool)> {
         let keys = self.hoisted_receiver_keys(e);
-        if log::log_enabled!(log::Level::Debug)
-            && matches!(
-                Self::strip_parens(e),
-                lir::Expression::Member(..) | lir::Expression::PointerMember(..)
-            )
-        {
+        if log::log_enabled!(log::Level::Debug) && keys.iter().any(|k| k.contains('.')) {
+            let found = keys.iter().find(|k| self.hoisted.contains_key(*k));
             log::debug!(
-                "native: hoist lookup {:?} keys={:?} facts={:?} in {}",
+                "native: hoist lookup {:?} keys={:?} found={:?} facts={:?} in {}",
                 e,
                 keys,
+                found,
                 self.hoisted.keys().collect::<Vec<_>>(),
                 self.current_function
             );
@@ -7703,7 +8483,7 @@ impl MachineCodeGen {
                 let handle = fact
                     .receiver
                     .clone()
-                    .unwrap_or_else(|| lir::Expression::Variable(key));
+                    .unwrap_or(lir::Expression::Variable(key));
                 let handle_ok = self.leaf_resolvable(&handle);
                 return Some((handle, fact.clone(), handle_ok));
             }
@@ -8074,11 +8854,7 @@ impl MachineCodeGen {
     /// 数，右值用寄存器/帧槽/rip 常量操作数，省去搬进 xmm0/xmm1 的
     /// movapd。调用方负责随后发射 jcc 或 setcc；返回 false 表示操作数
     /// 不是可比较的叶子，调用方回退到通用求值路径。
-    fn emit_float_leaf_compare(
-        &mut self,
-        left: &lir::Expression,
-        right: &lir::Expression,
-    ) -> bool {
+    fn emit_float_leaf_compare(&mut self, left: &lir::Expression, right: &lir::Expression) -> bool {
         let (Some(lo), Some(ro)) = (
             self.float_leaf_operand(left),
             self.float_leaf_operand(right),
@@ -8092,7 +8868,10 @@ impl MachineCodeGen {
                 0
             }
             XmmOperand::RbpIdxMem(idx, disp) => {
-                emit!(self, movsd_xmm_mem_idx8_disp(0, X86Register::Rbp, idx, disp));
+                emit!(
+                    self,
+                    movsd_xmm_mem_idx8_disp(0, X86Register::Rbp, idx, disp)
+                );
                 0
             }
             XmmOperand::RipConst(bits) => {
@@ -8526,7 +9305,8 @@ impl MachineCodeGen {
             self.gen_float_to_xmm(value, 2)?;
             2
         };
-        emit!(self, vcmpsd_pred(3, lhs_reg, rhs_reg, pred));        if let Some(&home) = self.promoted_xmm.get(name) {
+        emit!(self, vcmpsd_pred(3, lhs_reg, rhs_reg, pred));
+        if let Some(&home) = self.promoted_xmm.get(name) {
             emit!(self, vblendvpd_xmm(home, home, value_reg, 3));
         } else {
             let offset = match self.local_offsets.get(name) {
@@ -8876,17 +9656,23 @@ impl MachineCodeGen {
                         }
                         v = Some(name.as_str());
                     } else {
-                        let Some(v) = v else { return None };
+                        let v = v?;
                         if name != v {
                             return None;
                         }
                         let matched = match step {
-                            1 => Self::pc_step1(value, v, 0x5555_5555_5555_5555)
-                                || Self::pc_step1(value, v, 0x5555_5555),
-                            2 => Self::pc_step2(value, v, 0x3333_3333_3333_3333)
-                                || Self::pc_step2(value, v, 0x3333_3333),
-                            3 => Self::pc_step3(value, v, 0x0F0F_0F0F_0F0F_0F0F)
-                                || Self::pc_step3(value, v, 0x0F0F_0F0F),
+                            1 => {
+                                Self::pc_step1(value, v, 0x5555_5555_5555_5555)
+                                    || Self::pc_step1(value, v, 0x5555_5555)
+                            }
+                            2 => {
+                                Self::pc_step2(value, v, 0x3333_3333_3333_3333)
+                                    || Self::pc_step2(value, v, 0x3333_3333)
+                            }
+                            3 => {
+                                Self::pc_step3(value, v, 0x0F0F_0F0F_0F0F_0F0F)
+                                    || Self::pc_step3(value, v, 0x0F0F_0F0F)
+                            }
                             _ => return None,
                         };
                         if !matched {
@@ -8922,10 +9708,8 @@ impl MachineCodeGen {
         let Expression::Binary(op, a, b) = Self::strip_parens(e) else {
             return false;
         };
-        matches!(
-            op,
-            BinaryOp::RightShift | BinaryOp::RightShiftArithmetic
-        ) && Self::pc_var(a, v)
+        matches!(op, BinaryOp::RightShift | BinaryOp::RightShiftArithmetic)
+            && Self::pc_var(a, v)
             && Self::int_literal_value(b) == Some(k)
     }
 
@@ -8972,27 +9756,17 @@ impl MachineCodeGen {
         let Expression::Binary(BinaryOp::Add, l, r) = Self::strip_parens(a) else {
             return false;
         };
-        Self::int_literal_value(m) == Some(m4)
-            && Self::pc_var(l, v)
-            && Self::pc_shift(r, v, 4)
+        Self::int_literal_value(m) == Some(m4) && Self::pc_var(l, v) && Self::pc_shift(r, v, 4)
     }
 
     /// `((v * MUL) & MASK) >>> S`（MASK 为 None 时只匹配 `(v * MUL) >>> S`）。
-    fn pc_final(
-        e: &lir::Expression,
-        v: &str,
-        mul: i64,
-        mask: Option<i64>,
-        shift: i64,
-    ) -> bool {
+    fn pc_final(e: &lir::Expression, v: &str, mul: i64, mask: Option<i64>, shift: i64) -> bool {
         use lir::{BinaryOp, Expression};
         let Expression::Binary(op, a, b) = Self::strip_parens(e) else {
             return false;
         };
-        if !matches!(
-            op,
-            BinaryOp::RightShift | BinaryOp::RightShiftArithmetic
-        ) || Self::int_literal_value(b) != Some(shift)
+        if !matches!(op, BinaryOp::RightShift | BinaryOp::RightShiftArithmetic)
+            || Self::int_literal_value(b) != Some(shift)
         {
             return false;
         }
@@ -9515,17 +10289,13 @@ impl MachineCodeGen {
                 // 直接寻址装载：基址在 rax，字段值以 movsd 进目标 XMM。
                 // （不能走 gen_expr + movq 位模式搬运。）
                 self.gen_expr(obj)?;
-                let offset = self
-                    .resolve_field_offset(obj, field, false)
-                    .unwrap_or(0);
+                let offset = self.resolve_field_offset(obj, field, false).unwrap_or(0);
                 emit!(self, movsd_xmm_mem(dest, X86Register::Rax, offset as i32));
                 Ok(true)
             }
             Expression::PointerMember(obj, field) if self.expr_is_float(e) => {
                 self.gen_expr(obj)?;
-                let offset = self
-                    .resolve_field_offset(obj, field, true)
-                    .unwrap_or(0);
+                let offset = self.resolve_field_offset(obj, field, true).unwrap_or(0);
                 emit!(self, movsd_xmm_mem(dest, X86Register::Rax, offset as i32));
                 Ok(true)
             }
@@ -9650,17 +10420,14 @@ impl MachineCodeGen {
                 );
                 !stack_array || self.int_expr_may_clobber_xmm(idx)
             }
-            Expression::Binary(op, l, r)
-                if matches!(
-                    op,
-                    lir::BinaryOp::Add
-                        | lir::BinaryOp::Subtract
-                        | lir::BinaryOp::Multiply
-                        | lir::BinaryOp::Divide
-                ) =>
-            {
-                self.float_expr_may_clobber(l) || self.float_expr_may_clobber(r)
-            }
+            Expression::Binary(
+                lir::BinaryOp::Add
+                | lir::BinaryOp::Subtract
+                | lir::BinaryOp::Multiply
+                | lir::BinaryOp::Divide,
+                l,
+                r,
+            ) => self.float_expr_may_clobber(l) || self.float_expr_may_clobber(r),
             // A cast is clobbering only if its inner expression can call or
             // index; a pure integer subtree (e.g. the denominator of
             // `1.0 / ((i+j)*(i+j+1)/2 + i + 1)`) cannot.
@@ -9756,14 +10523,11 @@ impl MachineCodeGen {
                 self.float_base_may_clobber(o)
             }
             Expression::Dereference(inner) => self.float_base_may_clobber(inner),
-            Expression::Binary(op, l, r)
-                if matches!(
-                    op,
-                    lir::BinaryOp::Add | lir::BinaryOp::Subtract | lir::BinaryOp::Multiply
-                ) =>
-            {
-                self.float_base_may_clobber(l) || self.float_base_may_clobber(r)
-            }
+            Expression::Binary(
+                lir::BinaryOp::Add | lir::BinaryOp::Subtract | lir::BinaryOp::Multiply,
+                l,
+                r,
+            ) => self.float_base_may_clobber(l) || self.float_base_may_clobber(r),
             _ => true,
         }
     }
@@ -9926,10 +10690,9 @@ impl MachineCodeGen {
         let zero_ext32 = matches!(op, BinaryOp::BitAnd) && imm == 0xFFFF_FFFF;
         let usable = match op {
             BinaryOp::BitAnd => imm32.is_some() || zero_ext32,
-            BinaryOp::Add
-            | BinaryOp::Subtract
-            | BinaryOp::BitOr
-            | BinaryOp::BitXor => imm32.is_some(),
+            BinaryOp::Add | BinaryOp::Subtract | BinaryOp::BitOr | BinaryOp::BitXor => {
+                imm32.is_some()
+            }
             BinaryOp::Multiply => true,
             BinaryOp::LeftShift | BinaryOp::RightShift | BinaryOp::RightShiftArithmetic => {
                 (0..64).contains(&imm)
@@ -10120,8 +10883,8 @@ impl MachineCodeGen {
                     }
                     return Ok(());
                 }
-                let f64_slot = self.promoted.get(name).is_none()
-                    && self.promoted_xmm.get(name).is_none()
+                let f64_slot = !self.promoted.contains_key(name)
+                    && !self.promoted_xmm.contains_key(name)
                     && self.expr_is_float(value)
                     && self
                         .local_and_param_types
@@ -10319,16 +11082,18 @@ impl MachineCodeGen {
         float_dest: Option<u8>,
         gpr_dest: Option<X86Register>,
     ) -> NativeResult<bool> {
-        const X_TAG_LIST: i64 = 6;
-        const XK_INT: i64 = 1;
-        const XK_FLOAT: i64 = 2;
-        const XK_STR: i64 = 3;
-        const XK_PTR: i64 = 4;
-        const XRT_VALUE_PAYLOAD: i32 = 8;
-        const XRT_LIST_DATA: i32 = 0;
-        const XRT_LIST_LEN: i32 = 8;
-        const XRT_LIST_CAP: i32 = 16;
-        const XRT_LIST_KIND: i32 = 24;
+        // 布局常量唯一来源：`x-abi`（`MachineCodeGen::runtime`，与
+        // `library/runtime/xrt.h` 的 `_Static_assert`/漂移单测互锁）。
+        const X_TAG_LIST: i64 = x_abi::RuntimeConstants::XVALUE_TAG_LIST;
+        const XK_INT: i64 = x_abi::RuntimeConstants::ELEM_KIND_INT;
+        const XK_FLOAT: i64 = x_abi::RuntimeConstants::ELEM_KIND_FLOAT;
+        const XK_STR: i64 = x_abi::RuntimeConstants::ELEM_KIND_STR;
+        const XK_PTR: i64 = x_abi::RuntimeConstants::ELEM_KIND_PTR;
+        let xrt_value_payload: i32 = self.runtime.value_payload as i32;
+        let xrt_list_data: i32 = self.runtime.list_data as i32;
+        let xrt_list_len: i32 = self.runtime.list_len as i32;
+        let xrt_list_cap: i32 = self.runtime.list_cap as i32;
+        let xrt_list_kind: i32 = self.runtime.list_kind as i32;
 
         // 只有运行时 extern 才能内联；用户同名定义优先。
         if self.defined_functions.contains(name) {
@@ -10376,8 +11141,7 @@ impl MachineCodeGen {
         if gpr_dest.is_some() {
             // 直接载入 GPR 目标只支持整型/指针读取原语（double 走 XMM 路径，
             // 写入原语没有返回值）；其它形态保持通用求值。
-            let int_get = matches!(get_kind, Some(k) if k != XK_FLOAT)
-                && float_dest.is_none();
+            let int_get = matches!(get_kind, Some(k) if k != XK_FLOAT) && float_dest.is_none();
             if !int_get {
                 return Ok(false);
             }
@@ -10438,18 +11202,12 @@ impl MachineCodeGen {
                                 self,
                                 movsd_xmm_mem_idx8_disp(d, data_base, index_reg, index_disp)
                             ),
-                            None if index_disp == 0 => emit!(
-                                self,
-                                mov_reg_mem_idx8(load_dest, data_base, index_reg)
-                            ),
+                            None if index_disp == 0 => {
+                                emit!(self, mov_reg_mem_idx8(load_dest, data_base, index_reg))
+                            }
                             None => emit!(
                                 self,
-                                mov_reg_mem_idx8_disp(
-                                    load_dest,
-                                    data_base,
-                                    index_reg,
-                                    index_disp
-                                )
+                                mov_reg_mem_idx8_disp(load_dest, data_base, index_reg, index_disp)
                             ),
                         }
                         if !unchecked {
@@ -10511,9 +11269,7 @@ impl MachineCodeGen {
             // 运行时助手（保留其空句柄、负下标等语义）。值类型（int/str/
             // ptr）都按原样返回 8 字节槽，指针读取与运行时 helper 逐位一致。
             if !unchecked
-                && (kind == XK_INT
-                    || kind == XK_PTR
-                    || (kind == XK_FLOAT && float_dest.is_some()))
+                && (kind == XK_INT || kind == XK_PTR || (kind == XK_FLOAT && float_dest.is_some()))
             {
                 let mut loaded = false;
                 if self.emit_leaf_to_reg(&args[0], X86Register::R11)?
@@ -10538,17 +11294,17 @@ impl MachineCodeGen {
                 self.emit_jcc(Condition::NE, &slow);
                 emit!(
                     self,
-                    mov_reg_mem(X86Register::Rcx, X86Register::R11, XRT_VALUE_PAYLOAD)
+                    mov_reg_mem(X86Register::Rcx, X86Register::R11, xrt_value_payload)
                 );
                 emit!(
                     self,
-                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, xrt_list_kind)
                 );
                 emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
                 self.emit_jcc(Condition::NE, &slow);
                 emit!(
                     self,
-                    mov_reg_mem(X86Register::Rdx, X86Register::Rcx, XRT_LIST_LEN)
+                    mov_reg_mem(X86Register::Rdx, X86Register::Rcx, xrt_list_len)
                 );
                 emit!(self, cmp_reg_reg(X86Register::R10, X86Register::Rdx));
                 self.emit_jcc(Condition::AE, &slow);
@@ -10622,7 +11378,7 @@ impl MachineCodeGen {
                 self.emit_jcc(Condition::NE, &slow);
                 emit!(
                     self,
-                    mov_reg_mem(X86Register::Rcx, X86Register::R11, XRT_VALUE_PAYLOAD)
+                    mov_reg_mem(X86Register::Rcx, X86Register::R11, xrt_value_payload)
                 );
                 emit!(self, mov_reg_mem0(X86Register::Rcx, X86Register::Rcx));
                 match float_dest {
@@ -10889,12 +11645,7 @@ impl MachineCodeGen {
                         } else {
                             emit!(
                                 self,
-                                mov_mem_idx8_disp_reg(
-                                    data_base,
-                                    index_reg,
-                                    index_disp,
-                                    value_reg
-                                )
+                                mov_mem_idx8_disp_reg(data_base, index_reg, index_disp, value_reg)
                             );
                         }
                         if !unchecked {
@@ -10941,12 +11692,12 @@ impl MachineCodeGen {
             }
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rcx, X86Register::R11, XRT_VALUE_PAYLOAD)
+                mov_reg_mem(X86Register::Rcx, X86Register::R11, xrt_value_payload)
             );
             if !proven {
                 emit!(
                     self,
-                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, XRT_LIST_KIND)
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::Rcx, xrt_list_kind)
                 );
                 emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
                 self.emit_jcc(Condition::NE, &slow);
@@ -10954,7 +11705,7 @@ impl MachineCodeGen {
             if !unchecked {
                 emit!(
                     self,
-                    mov_reg_mem(X86Register::R8, X86Register::Rcx, XRT_LIST_LEN)
+                    mov_reg_mem(X86Register::R8, X86Register::Rcx, xrt_list_len)
                 );
                 emit!(self, cmp_reg_reg(X86Register::R10, X86Register::R8));
                 // 越界写入在运行时是静默 no-op，直接跳过（含负索引）。
@@ -10962,7 +11713,7 @@ impl MachineCodeGen {
             }
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rcx, X86Register::Rcx, XRT_LIST_DATA)
+                mov_reg_mem(X86Register::Rcx, X86Register::Rcx, xrt_list_data)
             );
             emit!(
                 self,
@@ -11043,29 +11794,29 @@ impl MachineCodeGen {
             }
             emit!(
                 self,
-                mov_reg_mem(X86Register::R10, X86Register::Rcx, XRT_VALUE_PAYLOAD)
+                mov_reg_mem(X86Register::R10, X86Register::Rcx, xrt_value_payload)
             );
             if !proven {
                 emit!(
                     self,
-                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::R10, XRT_LIST_KIND)
+                    movzx_r64_m8_disp(X86Register::Rdx, X86Register::R10, xrt_list_kind)
                 );
                 emit!(self, cmp_reg_imm32(X86Register::Rdx, kind));
                 self.emit_jcc(Condition::NE, &slow);
             }
             emit!(
                 self,
-                mov_reg_mem(X86Register::R8, X86Register::R10, XRT_LIST_LEN)
+                mov_reg_mem(X86Register::R8, X86Register::R10, xrt_list_len)
             );
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rdx, X86Register::R10, XRT_LIST_CAP)
+                mov_reg_mem(X86Register::Rdx, X86Register::R10, xrt_list_cap)
             );
             emit!(self, cmp_reg_reg(X86Register::R8, X86Register::Rdx));
             self.emit_jcc(Condition::AE, &slow);
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rcx, X86Register::R10, XRT_LIST_DATA)
+                mov_reg_mem(X86Register::Rcx, X86Register::R10, xrt_list_data)
             );
             if kind == XK_FLOAT {
                 emit!(self, movq_gpr_xmm(X86Register::Rax, 0));
@@ -11082,7 +11833,7 @@ impl MachineCodeGen {
             emit!(self, add_reg_imm32(X86Register::R8, 1));
             emit!(
                 self,
-                mov_mem_reg(X86Register::R10, XRT_LIST_LEN, X86Register::R8)
+                mov_mem_reg(X86Register::R10, xrt_list_len, X86Register::R8)
             );
             self.emit_jmp(&done);
 
@@ -11117,11 +11868,11 @@ impl MachineCodeGen {
             self.emit_jcc(Condition::NE, &zero);
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rax, X86Register::Rax, XRT_VALUE_PAYLOAD)
+                mov_reg_mem(X86Register::Rax, X86Register::Rax, xrt_value_payload)
             );
             emit!(
                 self,
-                mov_reg_mem(X86Register::Rax, X86Register::Rax, XRT_LIST_LEN)
+                mov_reg_mem(X86Register::Rax, X86Register::Rax, xrt_list_len)
             );
             self.emit_jmp(&done);
             self.define_label(&zero);
@@ -11473,7 +12224,10 @@ impl MachineCodeGen {
                     | E::Dereference(e)
                     | E::SizeOfExpr(e)
                     | E::Parenthesized(e) => self.expr(e),
-                    E::Binary(_, a, b) | E::Assign(a, b) | E::AssignOp(_, a, b) | E::Index(a, b) => {
+                    E::Binary(_, a, b)
+                    | E::Assign(a, b)
+                    | E::AssignOp(_, a, b)
+                    | E::Index(a, b) => {
                         self.expr(a);
                         self.expr(b);
                     }
@@ -12009,34 +12763,245 @@ impl MachineCodeGen {
         Some((name.to_string(), base.clone(), field.clone()))
     }
 
-    /// Temps of an inlined body bound once, at the block's top level, from a
-    /// field read, with no read before the binding: accesses through them can
-    /// reuse the caller loop's hoisted `base.field` facts. Bodies containing
-    /// labels (arbitrary jumps) are skipped.
+    /// Temps of an inlined body bound once from a field read (`t = base.field`,
+    /// at any block depth), where the binding dominates every read of the
+    /// temp: accesses through them can reuse the caller loop's hoisted
+    /// `base.field` facts. Bodies containing labels (arbitrary jumps) are
+    /// skipped.
     fn collect_inline_field_temps(
         block: &lir::Block,
     ) -> std::collections::HashMap<String, (String, String)> {
-        let mut out = std::collections::HashMap::new();
+        use std::collections::{HashMap, HashSet};
+        let mut cands: HashMap<String, (String, String)> = HashMap::new();
         if Self::block_has_label(block) {
-            return out;
+            return cands;
         }
         let writes = crate::list_view::scope_writes_block(&block.statements);
-        for (i, stmt) in block.statements.iter().enumerate() {
-            let Some((name, base, field)) = Self::inline_temp_binding(stmt) else {
-                continue;
-            };
-            if writes.get(&name).copied().unwrap_or(0) != 1 {
-                continue;
-            }
-            if block.statements[..i]
-                .iter()
-                .any(|s| Self::stmt_reads_var(s, &name))
-            {
-                continue;
-            }
-            out.insert(name, (base, field));
+        Self::collect_field_bindings(&block.statements, &writes, &mut cands);
+        if cands.is_empty() {
+            return cands;
         }
-        out
+        // Definite assignment: a candidate may only be replaced where its
+        // (single) binding has executed on every path reaching the read.
+        // Bindings inside a nested block do not dominate the enclosing level.
+        let mut bad = HashSet::new();
+        Self::check_binding_dominance(&block.statements, &cands, &HashSet::new(), &mut bad);
+        cands.retain(|name, _| !bad.contains(name));
+        cands
+    }
+
+    fn collect_field_bindings(
+        stmts: &[lir::Statement],
+        writes: &std::collections::HashMap<String, usize>,
+        out: &mut std::collections::HashMap<String, (String, String)>,
+    ) {
+        use lir::Statement;
+        for stmt in stmts {
+            if let Some((name, base, field)) = Self::inline_temp_binding(stmt) {
+                if writes.get(&name).copied().unwrap_or(0) == 1 {
+                    out.insert(name, (base, field));
+                }
+            }
+            match stmt {
+                Statement::If(i) => {
+                    Self::collect_field_bindings(std::slice::from_ref(&i.then_branch), writes, out);
+                    if let Some(e) = &i.else_branch {
+                        Self::collect_field_bindings(std::slice::from_ref(e), writes, out);
+                    }
+                }
+                Statement::While(w) => {
+                    Self::collect_field_bindings(std::slice::from_ref(&w.body), writes, out)
+                }
+                Statement::DoWhile(d) => {
+                    Self::collect_field_bindings(std::slice::from_ref(&d.body), writes, out)
+                }
+                Statement::For(f) => {
+                    if let Some(s) = &f.initializer {
+                        Self::collect_field_bindings(std::slice::from_ref(s), writes, out);
+                    }
+                    Self::collect_field_bindings(std::slice::from_ref(&f.body), writes, out);
+                }
+                Statement::Switch(sw) => {
+                    for c in &sw.cases {
+                        Self::collect_field_bindings(std::slice::from_ref(&c.body), writes, out);
+                    }
+                    if let Some(d) = &sw.default {
+                        Self::collect_field_bindings(std::slice::from_ref(d), writes, out);
+                    }
+                }
+                Statement::Match(m) => {
+                    for c in &m.cases {
+                        Self::collect_field_bindings(&c.body.statements, writes, out);
+                    }
+                }
+                Statement::Try(t) => {
+                    Self::collect_field_bindings(&t.body.statements, writes, out);
+                    for c in &t.catch_clauses {
+                        Self::collect_field_bindings(&c.body.statements, writes, out);
+                    }
+                    if let Some(f) = &t.finally_block {
+                        Self::collect_field_bindings(&f.statements, writes, out);
+                    }
+                }
+                Statement::Compound(b) => Self::collect_field_bindings(&b.statements, writes, out),
+                _ => {}
+            }
+        }
+    }
+
+    fn check_binding_dominance(
+        stmts: &[lir::Statement],
+        cands: &std::collections::HashMap<String, (String, String)>,
+        bound: &std::collections::HashSet<String>,
+        bad: &mut std::collections::HashSet<String>,
+    ) {
+        use lir::Statement;
+        let mut bound = bound.clone();
+        for stmt in stmts {
+            Self::check_stmt_reads_dominance(stmt, cands, &bound, bad);
+            if let Some((name, _, _)) = Self::inline_temp_binding(stmt) {
+                if cands.contains_key(&name) {
+                    bound.insert(name);
+                }
+            }
+            match stmt {
+                Statement::If(i) => {
+                    Self::check_binding_dominance(
+                        std::slice::from_ref(&i.then_branch),
+                        cands,
+                        &bound,
+                        bad,
+                    );
+                    if let Some(e) = &i.else_branch {
+                        Self::check_binding_dominance(std::slice::from_ref(e), cands, &bound, bad);
+                    }
+                }
+                Statement::While(w) => {
+                    Self::check_binding_dominance(
+                        std::slice::from_ref(&w.body),
+                        cands,
+                        &bound,
+                        bad,
+                    );
+                }
+                Statement::DoWhile(d) => {
+                    Self::check_binding_dominance(
+                        std::slice::from_ref(&d.body),
+                        cands,
+                        &bound,
+                        bad,
+                    );
+                }
+                Statement::For(f) => {
+                    let mut inner = bound.clone();
+                    if let Some(s) = &f.initializer {
+                        Self::check_stmt_reads_dominance(s, cands, &inner, bad);
+                        if let Some((name, _, _)) = Self::inline_temp_binding(s) {
+                            if cands.contains_key(&name) {
+                                inner.insert(name);
+                            }
+                        }
+                    }
+                    if let Some(c) = &f.condition {
+                        Self::check_expr_reads_dominance(c, cands, &inner, bad);
+                    }
+                    if let Some(i) = &f.increment {
+                        Self::check_expr_reads_dominance(i, cands, &inner, bad);
+                    }
+                    Self::check_binding_dominance(
+                        std::slice::from_ref(&f.body),
+                        cands,
+                        &inner,
+                        bad,
+                    );
+                }
+                Statement::Switch(sw) => {
+                    for c in &sw.cases {
+                        Self::check_expr_reads_dominance(&c.value, cands, &bound, bad);
+                        Self::check_binding_dominance(
+                            std::slice::from_ref(&c.body),
+                            cands,
+                            &bound,
+                            bad,
+                        );
+                    }
+                    if let Some(d) = &sw.default {
+                        Self::check_binding_dominance(std::slice::from_ref(d), cands, &bound, bad);
+                    }
+                }
+                Statement::Match(m) => {
+                    for c in &m.cases {
+                        if let Some(g) = &c.guard {
+                            Self::check_expr_reads_dominance(g, cands, &bound, bad);
+                        }
+                        Self::check_binding_dominance(&c.body.statements, cands, &bound, bad);
+                    }
+                }
+                Statement::Try(t) => {
+                    Self::check_binding_dominance(&t.body.statements, cands, &bound, bad);
+                    for c in &t.catch_clauses {
+                        Self::check_binding_dominance(&c.body.statements, cands, &bound, bad);
+                    }
+                    if let Some(f) = &t.finally_block {
+                        Self::check_binding_dominance(&f.statements, cands, &bound, bad);
+                    }
+                }
+                Statement::Compound(b) => {
+                    Self::check_binding_dominance(&b.statements, cands, &bound, bad)
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Reads of candidate temps in the statement's own expressions (nested
+    /// blocks are handled by the recursion in `check_binding_dominance`).
+    fn check_stmt_reads_dominance(
+        stmt: &lir::Statement,
+        cands: &std::collections::HashMap<String, (String, String)>,
+        bound: &std::collections::HashSet<String>,
+        bad: &mut std::collections::HashSet<String>,
+    ) {
+        use lir::Statement;
+        match stmt {
+            Statement::Expression(e) | Statement::Return(Some(e)) => {
+                Self::check_expr_reads_dominance(e, cands, bound, bad)
+            }
+            Statement::Variable(v) => {
+                if let Some(e) = &v.initializer {
+                    Self::check_expr_reads_dominance(e, cands, bound, bad);
+                }
+            }
+            Statement::If(i) => Self::check_expr_reads_dominance(&i.condition, cands, bound, bad),
+            Statement::While(w) => {
+                Self::check_expr_reads_dominance(&w.condition, cands, bound, bad)
+            }
+            Statement::DoWhile(d) => {
+                Self::check_expr_reads_dominance(&d.condition, cands, bound, bad)
+            }
+            Statement::Switch(sw) => {
+                Self::check_expr_reads_dominance(&sw.expression, cands, bound, bad)
+            }
+            Statement::Match(m) => {
+                Self::check_expr_reads_dominance(&m.scrutinee, cands, bound, bad)
+            }
+            // For is handled in `check_binding_dominance` (its initializer may
+            // bind a temp that dominates the condition and body).
+            _ => {}
+        }
+    }
+
+    fn check_expr_reads_dominance(
+        e: &lir::Expression,
+        cands: &std::collections::HashMap<String, (String, String)>,
+        bound: &std::collections::HashSet<String>,
+        bad: &mut std::collections::HashSet<String>,
+    ) {
+        for name in cands.keys() {
+            if !bound.contains(name) && Self::expr_reads_var(e, name) {
+                bad.insert(name.clone());
+            }
+        }
     }
 
     fn stmt_has_label(stmt: &lir::Statement) -> bool {
@@ -13658,6 +14623,10 @@ impl MachineCodeGen {
     /// 列表句柄）。这些句柄在循环快速版本里不再被读取，句柄本身继续常驻
     /// 一个 callee-saved 寄存器的价值很低，分配时应让位给循环内真正活跃
     /// 的标量（见 `plan_promotion` 中的折扣）。
+    #[allow(
+        clippy::type_complexity,
+        reason = "three parallel maps form one hoist fact set"
+    )]
     fn collect_hoisted_handles(
         body: &lir::Block,
         field_aliases: &HashMap<String, String>,
@@ -13869,7 +14838,11 @@ impl MachineCodeGen {
                     func.name,
                     int_candidates
                         .iter()
-                        .map(|(_, n)| (n.as_str(), ranges.get(n).copied(), promoted.get(n).copied()))
+                        .map(|(_, n)| (
+                            n.as_str(),
+                            ranges.get(n).copied(),
+                            promoted.get(n).copied()
+                        ))
                         .collect::<Vec<_>>()
                 );
                 let fx_eligible = fx_candidates
@@ -14433,6 +15406,99 @@ mod tests {
             .any(|r| matches!(r.target, RelTarget::Section(SecKind::Data))));
     }
 
+    /// 循环头相位填充会把其后指令整体后移；填充之前发射的入口测试里
+    /// 已登记的重定位（全局/字符串/常量池引用）必须同步平移。
+    #[test]
+    fn insert_text_pad_shifts_relocations() {
+        let mut g = MachineCodeGen::new(TargetOS::Linux);
+        g.text.extend_from_slice(&[0x90; 8]);
+        let reloc = |offset: u64| ObjReloc {
+            offset,
+            target: RelTarget::Section(SecKind::Data),
+            kind: RelKind::Pc32,
+            addend: -4,
+        };
+        g.relocations.push(reloc(4));
+        g.relocations.push(reloc(2));
+        g.insert_text_pad(3, 5);
+        assert_eq!(g.text.len(), 13);
+        // 插入点之后的字段后移 n，之前的保持不变。
+        assert_eq!(g.relocations[0].offset, 9);
+        assert_eq!(g.relocations[1].offset, 2);
+    }
+
+    /// 旋转循环的入口测试（`begin_loop_hoist` 之后、填充之前发射）引用
+    /// 全局量时，填充若漏掉重定位平移，全局读取会退化成 `lea rax,[rip+0]`
+    /// 并读取 .text，整段循环被跳过（或修补到调用位移直接崩溃）。
+    #[test]
+    fn rotated_loop_entry_test_keeps_valid_global_relocations() {
+        let mut program = lir::Program::new();
+        program.add(lir::Declaration::Global(lir::GlobalVar {
+            name: "i".into(),
+            type_: Type::Long,
+            initializer: Some(Expression::Literal(lir::Literal::Long(0))),
+            is_static: false,
+            extern_abi: None,
+        }));
+        let mut main = lir::Function::new("main", Type::Long);
+        let cond = Expression::Unary(
+            lir::UnaryOp::Not,
+            Box::new(Expression::Binary(
+                lir::BinaryOp::LessThan,
+                Box::new(Expression::var("i")),
+                Box::new(Expression::int(4)),
+            )),
+        );
+        let body = lir::Block {
+            statements: vec![
+                Statement::If(lir::IfStatement {
+                    condition: cond,
+                    then_branch: Box::new(Statement::Break),
+                    else_branch: None,
+                }),
+                Statement::Expression(Expression::var("i").assign(Expression::Binary(
+                    lir::BinaryOp::Add,
+                    Box::new(Expression::var("i")),
+                    Box::new(Expression::int(1)),
+                ))),
+            ],
+        };
+        main.body
+            .statements
+            .push(Statement::While(lir::WhileStatement {
+                condition: Expression::Literal(lir::Literal::Bool(true)),
+                body: Box::new(Statement::Compound(body)),
+            }));
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::var("i"))));
+        program.add(lir::Declaration::Function(main));
+
+        let obj = gen(&program);
+        let data_relocs: Vec<&ObjReloc> = obj
+            .relocations
+            .iter()
+            .filter(|r| matches!(r.target, RelTarget::Section(SecKind::Data)))
+            .collect();
+        // 入口测试读 i、循环体读/写 i、返回读 i。
+        assert!(
+            data_relocs.len() >= 4,
+            "expected global references, got {data_relocs:?}"
+        );
+        for r in data_relocs {
+            let off = r.offset as usize;
+            assert!(off >= 3 && off + 4 <= obj.text.len());
+            let rex = obj.text[off - 3];
+            let op = obj.text[off - 2];
+            let modrm = obj.text[off - 1];
+            assert!(
+                matches!(rex, 0x48 | 0x4c) && op == 0x8d && modrm & 0xC7 == 0x05,
+                "relocation at {off} is not a lea rip-relative disp32 field: {:02x?}",
+                &obj.text[off.saturating_sub(8)..(off + 4).min(obj.text.len())]
+            );
+        }
+    }
+
     #[test]
     fn test_float_add_uses_sse() {
         let mut program = lir::Program::new();
@@ -14808,9 +15874,7 @@ mod tests {
 
         let obj = gen(&program);
         // Option::payload0 位于偏移 8：字段装载直接折叠为 mov rax,[rax+8]
-        let load_with_offset = [
-            0x48u8, 0x8b, 0x80, 0x08, 0x00, 0x00, 0x00,
-        ];
+        let load_with_offset = [0x48u8, 0x8b, 0x80, 0x08, 0x00, 0x00, 0x00];
         assert!(obj
             .text
             .windows(load_with_offset.len())
@@ -14833,7 +15897,8 @@ mod tests {
     }
 
     /// 常数除法魔术数：全部非幂次除数都有解，且模拟序列与截断除法
-    /// 在边界值和伪随机值上逐一相符（含负除数与 i64::MIN）。    #[test]
+    /// 在边界值和伪随机值上逐一相符（含负除数与 i64::MIN）。
+    #[test]
     fn magic_div_matches_truncating_division() {
         for d in 2..=4096u64 {
             if d.is_power_of_two() {
@@ -14903,9 +15968,8 @@ mod tests {
         use lir::{BinaryOp, Literal};
         let int = |v: i64| Expression::Literal(Literal::Integer(v));
         let var = |n: &str| Expression::Variable(n.to_string());
-        let pair = |op, a: Expression, b: Expression| {
-            Expression::Binary(op, Box::new(a), Box::new(b))
-        };
+        let pair =
+            |op, a: Expression, b: Expression| Expression::Binary(op, Box::new(a), Box::new(b));
         // 非负字面量 / 逻辑右移 ≥1 位 / 与正掩码按位与。
         assert!(MachineCodeGen::expr_is_non_negative(&int(7)));
         assert!(MachineCodeGen::expr_is_non_negative(&pair(

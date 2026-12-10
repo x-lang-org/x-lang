@@ -21,6 +21,7 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#include <malloc.h>
 #else
 #include <time.h>
 #endif
@@ -122,6 +123,719 @@ static void *x_xalloc(size_t n) {
  * hands memory back, matching the current no-op Perceus release. */
 void *x_alloc_bytes(size_t n) { return x_xalloc(n); }
 
+/* -------------------------------------------------- reference-counted heap */
+/* `xrt_alloc` is the reclaimable allocation path described by XCA2 §5.8.2.
+ * The header layout is mirrored by `x-abi` and checked at startup; the
+ * compiler does not emit calls yet (Perceus dup/drop insertion is the next
+ * M4 step), so this is a self-contained foundation that the existing arena
+ * path does not depend on. */
+
+_Static_assert(sizeof(XrtHeader) == XRT_RC_HEADER_SIZE, "XrtHeader size");
+_Static_assert(offsetof(XrtHeader, rc) == XRT_RC_OFFSET_RC, "rc offset");
+_Static_assert(offsetof(XrtHeader, flags) == XRT_RC_OFFSET_FLAGS, "flags offset");
+_Static_assert(offsetof(XrtHeader, kind) == XRT_RC_OFFSET_KIND, "kind offset");
+_Static_assert(offsetof(XrtHeader, len) == XRT_RC_OFFSET_LEN, "len offset");
+_Static_assert(offsetof(XrtHeader, drop) == XRT_RC_OFFSET_DROP, "drop offset");
+_Static_assert(offsetof(XrtHeader, reserved) == XRT_RC_OFFSET_RESERVED,
+               "reserved offset");
+_Static_assert(_Alignof(XrtHeader) <= XRT_RC_HEADER_ALIGN,
+               "XrtHeader alignment");
+
+#if defined(_WIN32)
+static SRWLOCK xrt_rc_lock = SRWLOCK_INIT;
+#define XRT_RC_LOCK() AcquireSRWLockExclusive(&xrt_rc_lock)
+#define XRT_RC_UNLOCK() ReleaseSRWLockExclusive(&xrt_rc_lock)
+#else
+static pthread_mutex_t xrt_rc_lock = PTHREAD_MUTEX_INITIALIZER;
+#define XRT_RC_LOCK() pthread_mutex_lock(&xrt_rc_lock)
+#define XRT_RC_UNLOCK() pthread_mutex_unlock(&xrt_rc_lock)
+#endif
+
+typedef struct XrtDebugAllocation {
+    void *base;
+    size_t size;
+    int dead;
+    struct XrtDebugAllocation *next;
+} XrtDebugAllocation;
+
+static int xrt_debug_state = -1; /* -1 unknown, 0 disabled, 1 enabled */
+static XrtDebugAllocation *xrt_debug_live = NULL;
+static long long xrt_debug_count = 0;
+static long long xrt_debug_bytes = 0;
+static int xrt_debug_registered = 0;
+
+static void xrt_debug_report(void);
+
+/* `XRT_DEBUG_TRACE=1` logs individual allocation/retain/release events. It is
+ * a diagnostics aid for ownership bugs and is independent of the summary
+ * report. */
+static int xrt_trace_state = -1;
+
+static int xrt_trace_enabled(void) {
+    int state = xrt_trace_state;
+    if (state >= 0)
+        return state;
+    {
+        const char *value = getenv("XRT_DEBUG_TRACE");
+        state = value && value[0] != '\0' && value[0] != '0' ? 1 : 0;
+    }
+    xrt_trace_state = state;
+    return state;
+}
+
+static int xrt_debug_enabled(void) {
+    int state = xrt_debug_state;
+    if (state >= 0)
+        return state;
+    XRT_RC_LOCK();
+    if (xrt_debug_state < 0) {
+        const char *value = getenv("XRT_DEBUG_ALLOC");
+        xrt_debug_state =
+            value && value[0] != '\0' && value[0] != '0' ? 1 : 0;
+        if (xrt_debug_state && !xrt_debug_registered) {
+            xrt_debug_registered = 1;
+            atexit(xrt_debug_report);
+        }
+    }
+    state = xrt_debug_state;
+    XRT_RC_UNLOCK();
+    return state;
+}
+
+static void xrt_debug_track_alloc(void *base, size_t size) {
+    XrtDebugAllocation *node = (XrtDebugAllocation *)malloc(sizeof(*node));
+    if (!node) {
+        fprintf(stderr, "xrt: debug allocator out of memory\n");
+        abort();
+    }
+    node->base = base;
+    node->size = size;
+    node->dead = 0;
+    XRT_RC_LOCK();
+    node->next = xrt_debug_live;
+    xrt_debug_live = node;
+    xrt_debug_count++;
+    xrt_debug_bytes += (long long)size;
+    XRT_RC_UNLOCK();
+}
+
+/* Reports whether `base` is currently tracked and live without dereferencing
+ * it; a missing or already released entry is a double free or a release of
+ * memory the runtime never allocated. */
+static int xrt_debug_is_live(void *base) {
+    XrtDebugAllocation *node;
+    int live = 0;
+    XRT_RC_LOCK();
+    node = xrt_debug_live;
+    while (node && node->base != base)
+        node = node->next;
+    if (node && !node->dead)
+        live = 1;
+    XRT_RC_UNLOCK();
+    return live;
+}
+
+static void xrt_debug_invalid(const char *operation, void *base) {
+    fprintf(stderr,
+            "xrt: debug allocator: %s of untracked or already freed object %p\n",
+            operation, base);
+    abort();
+}
+
+/* Marks a block dead. In debug mode the memory stays mapped until exit so a
+ * second release can be diagnosed instead of touching unmapped memory. */
+static void xrt_debug_mark_dead(void *base, size_t *size) {
+    XrtDebugAllocation *node;
+    XRT_RC_LOCK();
+    node = xrt_debug_live;
+    while (node && node->base != base)
+        node = node->next;
+    if (!node || node->dead) {
+        XRT_RC_UNLOCK();
+        xrt_debug_invalid("release", base);
+        return;
+    }
+    node->dead = 1;
+    xrt_debug_count--;
+    xrt_debug_bytes -= (long long)node->size;
+    if (size)
+        *size = node->size;
+    XRT_RC_UNLOCK();
+}
+
+static void xrt_debug_report(void) {
+    long long count;
+    long long bytes;
+    int enabled = xrt_debug_enabled();
+    if (!enabled)
+        return;
+    XRT_RC_LOCK();
+    count = xrt_debug_count;
+    bytes = xrt_debug_bytes;
+    XRT_RC_UNLOCK();
+    if (count == 0) {
+        fprintf(stderr,
+                "xrt: debug allocator: 0 live allocation(s), 0 byte(s)\n");
+    } else {
+        fprintf(stderr,
+                "xrt: debug allocator: %lld live allocation(s), %lld byte(s) "
+                "leaked\n",
+                count, bytes);
+    }
+    /* Released blocks are deliberately left for process teardown: freeing
+     * them here can race a second release and would hide the "already freed"
+     * diagnostic behind an unmapped address. The OS reclaims both the payload
+     * and the registry node. */
+}
+
+static void *xrt_alloc_aligned(size_t size) {
+#if defined(_WIN32)
+    return _aligned_malloc(size, XRT_RC_HEADER_ALIGN);
+#elif defined(__wasi__) || defined(__wasm__)
+    return aligned_alloc(XRT_RC_HEADER_ALIGN, size);
+#else
+    void *p = NULL;
+    if (posix_memalign(&p, XRT_RC_HEADER_ALIGN, size) != 0)
+        return NULL;
+    return p;
+#endif
+}
+
+static void xrt_free_aligned(void *p) {
+#if defined(_WIN32)
+    _aligned_free(p);
+#else
+    free(p);
+#endif
+}
+
+/* Adds `delta` to the count and returns the new value. */
+static unsigned int xrt_rc_add(XrtHeader *header, int delta) {
+    if (header->flags & XRT_RC_FLAG_ATOMIC) {
+#if defined(_WIN32)
+        if (delta > 0)
+            return (unsigned int)InterlockedIncrement(
+                (volatile LONG *)&header->rc);
+        return (unsigned int)InterlockedDecrement((volatile LONG *)&header->rc);
+#else
+        if (delta > 0)
+            return __atomic_add_fetch(&header->rc, 1u, __ATOMIC_RELAXED);
+        return __atomic_sub_fetch(&header->rc, 1u, __ATOMIC_RELAXED);
+#endif
+    }
+    if (delta > 0) {
+        header->rc += 1u;
+        return header->rc;
+    }
+    if (header->rc == 0)
+        return 0;
+    header->rc -= 1u;
+    return header->rc;
+}
+
+XrtHeader *xrt_header_of(const void *object) {
+    if (!object)
+        return NULL;
+    return (XrtHeader *)((char *)object - XRT_RC_HEADER_SIZE);
+}
+
+void *xrt_data(XrtHeader *header) {
+    if (!header)
+        return NULL;
+    return (char *)header + XRT_RC_HEADER_SIZE;
+}
+
+unsigned int xrt_rc(const XrtHeader *header) {
+    return header ? header->rc : 0;
+}
+
+void xrt_retain(XrtHeader *header) {
+    if (!header || (header->flags & XRT_RC_FLAG_STATIC))
+        return;
+    if (xrt_debug_enabled() && !xrt_debug_is_live(header))
+        xrt_debug_invalid("retain", header);
+    (void)xrt_rc_add(header, 1);
+}
+
+/* ------------------------------------------------ live-object registry */
+/* `x_perceus_retain`/`release` receive an untyped pointer: a compiler-
+ * generated aggregate, a runtime string, an XValue handle, or a static/
+ * foreign pointer. Only pointers that this runtime allocated may be touched.
+ * A payload registry gives that test without dereferencing anything before
+ * the object: lookups hit only live `xrt_alloc*` payloads, and untracked
+ * pointers become safe no-ops. Once most allocations move to the RC heap the
+ * registry can be replaced by header tagging/alignment proofs. */
+typedef struct XrtLiveObject {
+    void *payload;
+    XrtHeader *header;
+    unsigned long long field_mask;
+    struct XrtLiveObject *next;
+} XrtLiveObject;
+
+/* The registry is a chained hash table keyed by a mixed payload address. The
+ * bucket array grows on demand: small binaries (and Wasm modules, where static
+ * zeroed data becomes linear memory) must not reserve a large table, while
+ * workloads that keep many objects live at once would otherwise degrade to
+ * long pointer-chasing chains with a fixed small table. */
+#define XRT_REGISTRY_INITIAL_BUCKETS 4096u
+
+static XrtLiveObject **xrt_registry = NULL;
+static unsigned int xrt_registry_buckets = 0;
+/* Released payloads are remembered only under `XRT_DEBUG_ALLOC` so a second
+ * release is diagnosed instead of silently ignored. The dead table is
+ * allocated on demand and keeps its own (fixed) bucket count: diagnostics
+ * only need to find dead entries again, never to rehash them. */
+static XrtLiveObject **xrt_dead_registry = NULL;
+static unsigned int xrt_dead_buckets = 0;
+static long long xrt_registry_count = 0;
+
+#if defined(_WIN32)
+static SRWLOCK xrt_registry_lock = SRWLOCK_INIT;
+#define XRT_REGISTRY_LOCK() AcquireSRWLockExclusive(&xrt_registry_lock)
+#define XRT_REGISTRY_UNLOCK() ReleaseSRWLockExclusive(&xrt_registry_lock)
+#else
+static pthread_mutex_t xrt_registry_lock = PTHREAD_MUTEX_INITIALIZER;
+#define XRT_REGISTRY_LOCK() pthread_mutex_lock(&xrt_registry_lock)
+#define XRT_REGISTRY_UNLOCK() pthread_mutex_unlock(&xrt_registry_lock)
+#endif
+
+static uint64_t xrt_registry_hash(const void *payload) {
+    /* Heap addresses are clustered (the Windows low-fragmentation heap hands
+     * out nearby blocks), so the low address bits alone collide badly once a
+     * large tree is live. Mix the pointer first; the multiplier is the 64-bit
+     * Fibonacci hash constant. */
+    uint64_t mixed = (uint64_t)(uintptr_t)payload;
+    mixed ^= mixed >> 33;
+    mixed *= 0xff51afd7ed558ccdULL;
+    mixed ^= mixed >> 33;
+    return mixed;
+}
+
+static size_t xrt_registry_bucket(const void *payload, unsigned int buckets) {
+    return (size_t)(xrt_registry_hash(payload) & (buckets - 1u));
+}
+
+/* Grows the live table once the load factor would exceed three quarters.
+ * Runs under the registry lock: every live node is relinked into the larger
+ * table. Growth is amortized O(1) per insertion because the table doubles. */
+static void xrt_registry_reserve_locked(void) {
+    unsigned int buckets;
+    XrtLiveObject **table;
+    unsigned int index;
+    if (xrt_registry_buckets != 0 &&
+        xrt_registry_count + 1 <= (long long)xrt_registry_buckets * 3 / 4) {
+        return;
+    }
+    buckets = xrt_registry_buckets ? xrt_registry_buckets * 2
+                                   : XRT_REGISTRY_INITIAL_BUCKETS;
+    table = (XrtLiveObject **)calloc(buckets, sizeof(*table));
+    if (!table) {
+        fprintf(stderr, "xrt: out of memory\n");
+        abort();
+    }
+    for (index = 0; index < xrt_registry_buckets; index++) {
+        XrtLiveObject *node = xrt_registry[index];
+        while (node) {
+            XrtLiveObject *next = node->next;
+            size_t bucket = xrt_registry_bucket(node->payload, buckets);
+            node->next = table[bucket];
+            table[bucket] = node;
+            node = next;
+        }
+    }
+    free(xrt_registry);
+    xrt_registry = table;
+    xrt_registry_buckets = buckets;
+}
+
+static void xrt_registry_insert(void *payload, XrtHeader *header,
+                                unsigned long long field_mask) {
+    XrtLiveObject *node = (XrtLiveObject *)malloc(sizeof(*node));
+    size_t bucket;
+    if (!node) {
+        fprintf(stderr, "xrt: out of memory\n");
+        abort();
+    }
+    node->payload = payload;
+    node->header = header;
+    node->field_mask = field_mask;
+    XRT_REGISTRY_LOCK();
+    xrt_registry_reserve_locked();
+    bucket = xrt_registry_bucket(payload, xrt_registry_buckets);
+    node->next = xrt_registry[bucket];
+    xrt_registry[bucket] = node;
+    xrt_registry_count++;
+    XRT_REGISTRY_UNLOCK();
+}
+
+static XrtLiveObject *xrt_registry_find_locked(void *payload) {
+    XrtLiveObject *node;
+    if (xrt_registry_buckets == 0)
+        return NULL;
+    node = xrt_registry[xrt_registry_bucket(payload, xrt_registry_buckets)];
+    while (node && node->payload != payload)
+        node = node->next;
+    return node;
+}
+
+static XrtLiveObject *xrt_dead_find_locked(void *payload) {
+    XrtLiveObject *node;
+    if (xrt_dead_buckets == 0)
+        return NULL;
+    node = xrt_dead_registry[xrt_registry_bucket(payload, xrt_dead_buckets)];
+    while (node && node->payload != payload)
+        node = node->next;
+    return node;
+}
+
+static int xrt_registry_is_dead_locked(void *payload) {
+    return xrt_dead_find_locked(payload) != NULL;
+}
+
+/* Appends a released node to the dead table (debug mode only). The table is
+ * created on first use; its bucket count is fixed afterwards so entries stay
+ * reachable by the same mask. */
+static void xrt_dead_registry_insert_locked(void *payload,
+                                            XrtLiveObject *node) {
+    size_t bucket;
+    if (xrt_dead_registry == NULL) {
+        xrt_dead_buckets = xrt_registry_buckets ? xrt_registry_buckets
+                                                : XRT_REGISTRY_INITIAL_BUCKETS;
+        xrt_dead_registry = (XrtLiveObject **)calloc(
+            xrt_dead_buckets, sizeof(*xrt_dead_registry));
+        if (!xrt_dead_registry) {
+            fprintf(stderr, "xrt: out of memory\n");
+            abort();
+        }
+    }
+    bucket = xrt_registry_bucket(payload, xrt_dead_buckets);
+    node->next = xrt_dead_registry[bucket];
+    xrt_dead_registry[bucket] = node;
+}
+
+static XrtLiveObject *xrt_registry_take_locked(void *payload) {
+    size_t bucket;
+    XrtLiveObject **link;
+    if (xrt_registry_buckets == 0)
+        return NULL;
+    bucket = xrt_registry_bucket(payload, xrt_registry_buckets);
+    link = &xrt_registry[bucket];
+    while (*link && (*link)->payload != payload)
+        link = &(*link)->next;
+    if (!*link)
+        return NULL;
+    XrtLiveObject *node = *link;
+    *link = node->next;
+    xrt_registry_count--;
+    return node;
+}
+
+/* Releases the references stored in the marked 8-byte slots of an aggregate.
+ * Slots holding untracked pointers are ignored by `xrt_try_release`. */
+static void xrt_drop_fields(void *payload, unsigned long long field_mask,
+                            unsigned int kind) {
+    unsigned int index = 0;
+    if (kind != XRT_KIND_STRUCT)
+        return;
+    while (field_mask != 0) {
+        if ((field_mask & 1u) != 0) {
+            void *child = NULL;
+            memcpy(&child, (char *)payload + (size_t)index * 8u, sizeof(child));
+            if (child)
+                xrt_try_release(child);
+        }
+        field_mask >>= 1;
+        index++;
+    }
+}
+
+void xrt_try_retain(void *object) {
+    XrtHeader *header = NULL;
+    int debug;
+    if (!object)
+        return;
+    debug = xrt_debug_enabled();
+    if (xrt_trace_enabled())
+        fprintf(stderr, "xrt: retain %p\n", object);
+    XRT_REGISTRY_LOCK();
+    XrtLiveObject *node = xrt_registry_find_locked(object);
+    if (node) {
+        header = node->header;
+        (void)xrt_rc_add(header, 1);
+        XRT_REGISTRY_UNLOCK();
+        return;
+    }
+    if (debug) {
+        XrtLiveObject *dead = xrt_dead_find_locked(object);
+        if (dead) {
+            fprintf(stderr,
+                    "xrt: debug allocator: retain of freed object %p (kind=%u len=%u)\n",
+                    object, dead->header ? dead->header->kind : 0u,
+                    dead->header ? dead->header->len : 0u);
+            xrt_debug_invalid("retain", object);
+        }
+    }
+    XRT_REGISTRY_UNLOCK();
+}
+
+void xrt_try_release(void *object) {
+    XrtHeader *header;
+    unsigned long long field_mask;
+    unsigned int kind;
+    XrtLiveObject *node;
+    int debug;
+
+    if (!object)
+        return;
+    debug = xrt_debug_enabled();
+    XRT_REGISTRY_LOCK();
+    node = xrt_registry_find_locked(object);
+    if (!node) {
+        if (debug && xrt_registry_is_dead_locked(object))
+            xrt_debug_invalid("release", object);
+        XRT_REGISTRY_UNLOCK();
+        return;
+    }
+    header = node->header;
+    if (header->flags & XRT_RC_FLAG_STATIC) {
+        XRT_REGISTRY_UNLOCK();
+        return;
+    }
+    if (xrt_rc_add(header, -1) != 0) {
+        XRT_REGISTRY_UNLOCK();
+        return;
+    }
+    field_mask = node->field_mask;
+    kind = header->kind;
+    xrt_registry_take_locked(object);
+    XRT_REGISTRY_UNLOCK();
+
+    if (xrt_trace_enabled())
+        fprintf(stderr, "xrt: free %p (kind=%u len=%u)\n", object, kind,
+                header->len);
+
+    if (header->drop)
+        header->drop(header);
+    else
+        xrt_drop_fields(object, field_mask, kind);
+
+    if (debug) {
+        xrt_debug_mark_dead(header, NULL);
+        XRT_REGISTRY_LOCK();
+        xrt_dead_registry_insert_locked(object, node);
+        XRT_REGISTRY_UNLOCK();
+        return;
+    }
+    xrt_free_aligned(header);
+    free(node);
+}
+
+long long xrt_live_objects(void) {
+    long long count;
+    XRT_REGISTRY_LOCK();
+    count = xrt_registry_count;
+    XRT_REGISTRY_UNLOCK();
+    return count;
+}
+
+static void *xrt_alloc_impl(size_t size, unsigned int kind, XrtDropFn drop,
+                            unsigned int flags,
+                            unsigned long long field_mask) {
+    size_t payload = (size + (XRT_RC_HEADER_ALIGN - 1)) &
+                     ~(size_t)(XRT_RC_HEADER_ALIGN - 1);
+    size_t total;
+    XrtHeader *header;
+    void *object;
+    if (payload == 0)
+        payload = XRT_RC_HEADER_ALIGN;
+    total = XRT_RC_HEADER_SIZE + payload;
+    header = (XrtHeader *)xrt_alloc_aligned(total);
+    if (!header) {
+        fprintf(stderr, "xrt: out of memory\n");
+        abort();
+    }
+    header->rc = 1;
+    header->flags = flags;
+    header->kind = kind;
+    header->len = size > UINT32_MAX ? UINT32_MAX : (uint32_t)size;
+    header->drop = drop;
+    header->reserved = (uint64_t)payload;
+    if (xrt_debug_enabled())
+        xrt_debug_track_alloc(header, total);
+    object = (char *)header + XRT_RC_HEADER_SIZE;
+    if (xrt_trace_enabled())
+        fprintf(stderr, "xrt: alloc %p (kind=%u size=%zu mask=%llu)\n", object,
+                kind, size, field_mask);
+    /* Aggregate allocations do not initialize every field. The reference
+     * mask destructor reads masked fields as pointers, so uninitialized
+     * payload bytes must be zero (treated as "no child"). */
+    memset(object, 0, payload);
+    if ((flags & XRT_RC_FLAG_STATIC) == 0)
+        xrt_registry_insert(object, header, field_mask);
+    return object;
+}
+
+void *xrt_alloc(size_t size, unsigned int kind, XrtDropFn drop,
+                unsigned int flags) {
+    return xrt_alloc_impl(size, kind, drop, flags, 0);
+}
+
+void *xrt_alloc_fields(size_t size, unsigned int kind,
+                       unsigned long long field_mask, unsigned int flags) {
+    return xrt_alloc_impl(size, kind, NULL, flags, field_mask);
+}
+
+void xrt_release(XrtHeader *header) {
+    if (!header || (header->flags & XRT_RC_FLAG_STATIC))
+        return;
+    xrt_try_release((char *)header + XRT_RC_HEADER_SIZE);
+}
+
+void *xrt_reuse(void *object, size_t size, unsigned int kind, XrtDropFn drop,
+                unsigned int flags) {
+    XrtHeader *header = xrt_header_of(object);
+    size_t payload;
+    int debug;
+
+    if (!header || (header->flags & XRT_RC_FLAG_STATIC))
+        return xrt_alloc(size, kind, drop, flags);
+
+    debug = xrt_debug_enabled();
+    if (debug && !xrt_debug_is_live(header))
+        xrt_debug_invalid("reuse", header);
+
+    /* Reuse requires unique ownership. A shared object cannot donate its
+     * storage: release the caller's reference and allocate a fresh object. */
+    if (xrt_rc(header) != 1) {
+        xrt_release(header);
+        return xrt_alloc(size, kind, drop, flags);
+    }
+
+    payload = (size + (XRT_RC_HEADER_ALIGN - 1)) &
+              ~(size_t)(XRT_RC_HEADER_ALIGN - 1);
+    if (payload == 0)
+        payload = XRT_RC_HEADER_ALIGN;
+
+    if (payload > (size_t)header->reserved) {
+        /* Grow: consume the old object (running its destructor and leaving
+         * the registry) and allocate a fresh block. */
+        xrt_try_release(object);
+        return xrt_alloc(size, kind, drop, flags);
+    }
+
+    /* The old contents are overwritten, so run their destructor first. */
+    if (header->drop)
+        header->drop(header);
+
+    header->rc = 1;
+    header->flags = flags;
+    header->kind = kind;
+    header->len = size > UINT32_MAX ? UINT32_MAX : (uint32_t)size;
+    header->drop = drop;
+    /* `reserved` keeps the capacity of the recycled block. */
+    XRT_REGISTRY_LOCK();
+    {
+        XrtLiveObject *node = xrt_registry_find_locked(object);
+        if (node)
+            node->field_mask = 0;
+    }
+    XRT_REGISTRY_UNLOCK();
+    return (char *)header + XRT_RC_HEADER_SIZE;
+}
+
+/* Aggregate counterpart to `xrt_reuse`: recycles a uniquely-owned struct
+ * payload in place, or consumes the caller's reference and allocates a fresh
+ * block. The old masked fields are released before the payload is overwritten,
+ * and the registry entry is updated to the new field mask, so the recycled
+ * block releases its new children exactly like a fresh allocation. */
+void *xrt_reuse_fields(void *object, size_t size, unsigned int kind,
+                       unsigned long long field_mask, unsigned int flags) {
+    XrtHeader *header;
+    XrtLiveObject *node;
+    unsigned long long old_mask;
+    unsigned int old_kind;
+    size_t payload;
+
+    if (!object)
+        return xrt_alloc_fields(size, kind, field_mask, flags);
+
+    payload = (size + (XRT_RC_HEADER_ALIGN - 1)) &
+              ~(size_t)(XRT_RC_HEADER_ALIGN - 1);
+    if (payload == 0)
+        payload = XRT_RC_HEADER_ALIGN;
+
+    XRT_REGISTRY_LOCK();
+    node = xrt_registry_find_locked(object);
+    if (!node) {
+        int dead = xrt_debug_enabled() && xrt_registry_is_dead_locked(object);
+        XRT_REGISTRY_UNLOCK();
+        if (dead)
+            xrt_debug_invalid("reuse", object);
+        return xrt_alloc_fields(size, kind, field_mask, flags);
+    }
+    header = node->header;
+    if ((header->flags & XRT_RC_FLAG_STATIC) || xrt_rc(header) != 1 ||
+        payload > (size_t)header->reserved) {
+        /* Shared, static or too small: consume this reference and allocate a
+         * fresh object. */
+        XRT_REGISTRY_UNLOCK();
+        xrt_try_release(object);
+        return xrt_alloc_fields(size, kind, field_mask, flags);
+    }
+
+    old_mask = node->field_mask;
+    old_kind = header->kind;
+    node->field_mask = field_mask;
+    XRT_REGISTRY_UNLOCK();
+
+    if (header->drop)
+        header->drop(header);
+    else
+        xrt_drop_fields(object, old_mask, old_kind);
+
+    if (xrt_trace_enabled())
+        fprintf(stderr, "xrt: reuse %p (kind=%u size=%zu mask=%llu)\n", object,
+                kind, size, field_mask);
+
+    header->rc = 1;
+    header->flags = flags;
+    header->kind = kind;
+    header->len = size > UINT32_MAX ? UINT32_MAX : (uint32_t)size;
+    header->drop = NULL;
+    /* Uninitialized fields must read as "no child" for the mask destructor. */
+    memset(object, 0, payload);
+    return object;
+}
+
+/* Reuse hook for allocations that are not aggregates (the LIR `Reuse`
+ * placeholder). Aggregate reuse is rewritten to `xrt_reuse_fields`; this
+ * fallback consumes the source reference and returns fresh arena memory. */
+void *x_reuse_bytes(void *object, size_t size) {
+    if (object)
+        xrt_try_release(object);
+    return x_alloc_bytes(size);
+}
+
+long long xrt_live_allocations(void) {
+    long long count;
+    if (!xrt_debug_enabled())
+        return 0;
+    XRT_RC_LOCK();
+    count = xrt_debug_count;
+    XRT_RC_UNLOCK();
+    return count;
+}
+
+long long xrt_live_bytes(void) {
+    long long bytes;
+    if (!xrt_debug_enabled())
+        return 0;
+    XRT_RC_LOCK();
+    bytes = xrt_debug_bytes;
+    XRT_RC_UNLOCK();
+    return bytes;
+}
+
 #define X_VALUE_CHUNK 4096
 static XValue *x_value_chunk = NULL;
 static size_t x_value_chunk_used = 0;
@@ -180,6 +894,18 @@ XValue *x_from_str(const char *s) {
 
 XValue *x_from_ptr(void *p) {
     XValue *x = x_alloc(X_PTR);
+    x->u.p = p;
+    return x;
+}
+
+XValue *x_from_ptr_owned(void *p) {
+    /* Field 1 (`u.p`, offset 8) holds the owned pointer; the masked destructor
+     * releases it when the box's reference count reaches zero. */
+    XValue *x = (XValue *)xrt_alloc_impl(sizeof(XValue), XRT_KIND_STRUCT, NULL,
+                                         0, 1ULL << 1);
+    if (!x)
+        return NULL;
+    x->tag = X_PTR;
     x->u.p = p;
     return x;
 }
@@ -1693,8 +2419,8 @@ long long x_now_ns(void) {
 /* Perceus analysis currently runs at the MIR level, but the runtime never
  * frees values, so ownership hooks are no-ops. They must still exist: LIR
  * emits calls to them for Dup/Drop instructions. */
-void x_perceus_retain(void *p) { (void)p; }
-void x_perceus_release(void *p) { (void)p; }
+void x_perceus_retain(void *p) { xrt_try_retain(p); }
+void x_perceus_release(void *p) { xrt_try_release(p); }
 
 /* ------------------------------------------------------------- task pool */
 /* A small fixed worker pool. `parallel_for` splits [0, count) into chunks of

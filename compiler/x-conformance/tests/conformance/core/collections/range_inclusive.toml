@@ -1,0 +1,12 @@
+[case]
+id = "core/collections/range_inclusive"
+source = """
+for i in 1..=3 {
+    print(i)
+}
+"""
+stdout = "1\n2\n3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

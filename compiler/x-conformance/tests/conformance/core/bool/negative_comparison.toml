@@ -1,0 +1,11 @@
+[case]
+id = "core/bool/negative_comparison"
+source = """
+print(-1 < 0)
+print(0 >= 1)
+"""
+stdout = "true\nfalse\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

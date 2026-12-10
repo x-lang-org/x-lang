@@ -8,8 +8,9 @@ pub mod format;
 pub use errors::{ErrorCategory, Severity, TypeError};
 pub use x_parser::ast::Type;
 
-use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use x_base::CancellationToken;
 use x_lexer::span::Span;
 use x_parser::ast::{
     Block, ClassDecl, ClassMember, Declaration, Expression, ExpressionKind, FunctionDecl, Literal,
@@ -156,6 +157,8 @@ pub struct TypeEnv {
     resolved_modules: HashMap<String, ModuleInfo>,
     /// Unsafe 上下文追踪：栈记录是否在 unsafe 块内
     unsafe_context_stack: Vec<bool>,
+    /// 协作式取消标记；检查器在声明/语句/表达式边界轮询。
+    cancel: Option<CancellationToken>,
 }
 
 impl TypeEnv {
@@ -178,6 +181,21 @@ impl TypeEnv {
             exports: HashSet::with_capacity(16),
             resolved_modules: HashMap::with_capacity(4),
             unsafe_context_stack: Vec::with_capacity(4),
+            cancel: None,
+        }
+    }
+
+    /// Attaches a cancellation token polled at item boundaries.
+    #[must_use]
+    pub fn with_cancel(mut self, cancel: CancellationToken) -> Self {
+        self.cancel = Some(cancel);
+        self
+    }
+
+    fn check_cancelled(&self) -> Result<(), TypeError> {
+        match &self.cancel {
+            Some(cancel) if cancel.is_cancelled() => Err(TypeError::Cancelled),
+            _ => Ok(()),
         }
     }
 
@@ -549,6 +567,7 @@ fn install_core_constructors(env: &mut TypeEnv) {
 fn check_program(program: &Program, env: &mut TypeEnv) -> Result<(), TypeError> {
     // 第一遍：收集所有类型声明（类、trait、类型别名、函数签名、枚举）
     for decl in &program.declarations {
+        env.check_cancelled()?;
         match decl {
             Declaration::Variable(var_decl) => {
                 if let Some(type_annot) = &var_decl.type_annot {
@@ -591,11 +610,13 @@ fn check_program(program: &Program, env: &mut TypeEnv) -> Result<(), TypeError> 
 
     // 第二遍：检查所有声明的详细实现
     for decl in &program.declarations {
+        env.check_cancelled()?;
         check_declaration(decl, env)?;
     }
 
     // 然后检查所有语句
     for stmt in &program.statements {
+        env.check_cancelled()?;
         check_statement(stmt, env)?;
     }
 
@@ -606,6 +627,20 @@ fn check_program(program: &Program, env: &mut TypeEnv) -> Result<(), TypeError> 
 /// 供 HIR 降阶使用来整合类型注解
 pub fn type_check_with_env(program: &Program) -> Result<TypeEnv, TypeError> {
     let mut env = TypeEnv::new();
+    install_core_constructors(&mut env);
+    check_program(program, &mut env)?;
+    Ok(env)
+}
+
+/// 与 [`type_check_with_env`] 相同，但在声明、语句与表达式边界轮询 `cancel`。
+///
+/// 取消时立即返回 [`TypeError::Cancelled`]，不产生部分类型环境；调用方
+/// （driver/LSP）应把该错误映射为查询取消，而不是用户可见的类型错误。
+pub fn type_check_with_env_cancellable(
+    program: &Program,
+    cancel: CancellationToken,
+) -> Result<TypeEnv, TypeError> {
+    let mut env = TypeEnv::new().with_cancel(cancel);
     install_core_constructors(&mut env);
     check_program(program, &mut env)?;
     Ok(env)
@@ -2895,22 +2930,20 @@ impl TypeScheme {
 /// 生成唯一的类型变量名 '_0, '_1, '_2, ...
 #[derive(Debug)]
 pub struct TypeVarGenerator {
-    counter: RefCell<usize>,
+    counter: AtomicUsize,
 }
 
 impl TypeVarGenerator {
     pub fn new() -> Self {
         TypeVarGenerator {
-            counter: RefCell::new(0),
+            counter: AtomicUsize::new(0),
         }
     }
 
     /// 生成一个新鲜的类型变量
     pub fn fresh(&self) -> Type {
-        let mut counter = self.counter.borrow_mut();
-        let name = format!("'_{}", *counter);
-        *counter += 1;
-        Type::Var(name)
+        let id = self.counter.fetch_add(1, Ordering::Relaxed);
+        Type::Var(format!("'_{id}"))
     }
 }
 
@@ -4356,6 +4389,7 @@ fn infer_statement_effects(stmt: &Statement, env: &TypeEnv) -> Result<EffectSet,
 
 /// 检查语句
 fn check_statement(stmt: &Statement, env: &mut TypeEnv) -> Result<(), TypeError> {
+    env.check_cancelled()?;
     let span = stmt.span;
 
     match &stmt.node {
@@ -5068,6 +5102,7 @@ fn is_builtin_type_name(name: &str) -> bool {
 
 /// 推断表达式类型
 fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, TypeError> {
+    env.check_cancelled()?;
     let span = expr.span;
 
     match &expr.node {
@@ -5605,9 +5640,7 @@ fn infer_expression_type(expr: &Expression, env: &mut TypeEnv) -> Result<Type, T
                     // 字符串连接返回 String
                     if matches!(op, x_parser::ast::BinaryOp::Add) && is_string_concat {
                         Ok(Type::String)
-                    } else if is_array_concat {
-                        Ok(left_type)
-                    } else if elemwise_fixed {
+                    } else if is_array_concat || elemwise_fixed {
                         Ok(left_type)
                     } else if is_int_float_mixed {
                         // Int + Float 混合运算返回 Float
@@ -7083,6 +7116,22 @@ let x: integer = 2;
         let program = parse_program(src).expect("parse ok");
         let err = type_check(&program).unwrap_err();
         assert!(matches!(err, TypeError::DuplicateDeclaration { name, .. } if name == "x"));
+    }
+
+    #[test]
+    fn cancelled_type_check_stops_at_first_boundary() {
+        let src = r#"
+let x: integer = 1;
+let y: integer = x + 2;
+"#;
+        let program = parse_program(src).expect("parse ok");
+        let cancel = CancellationToken::new();
+        cancel.cancel();
+        let err = match type_check_with_env_cancellable(&program, cancel) {
+            Ok(_) => panic!("cancelled type check must stop"),
+            Err(error) => error,
+        };
+        assert!(matches!(err, TypeError::Cancelled));
     }
 
     #[test]
@@ -8618,6 +8667,12 @@ let abs_val = (-4).abs();
         let program = parse_program(src).expect("parse ok");
         let result = type_check(&program);
         assert!(result.is_ok(), "{:?}", result);
+    }
+
+    #[test]
+    fn type_env_is_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<TypeEnv>();
     }
 
     #[test]

@@ -15,6 +15,7 @@
 #![allow(clippy::only_used_in_recursion, clippy::useless_format)]
 
 mod list_view;
+pub mod xir;
 
 use std::path::{Path, PathBuf};
 use x_codegen::headers;
@@ -171,6 +172,27 @@ fn extern_function_symbol(name: &str) -> &str {
 }
 
 impl ZigBackend {
+    /// ABI view of the configured target. Runtime layouts and their comptime
+    /// checks come from `x-abi`, never from constants duplicated here.
+    fn abi_target(&self) -> x_abi::TargetSpec {
+        match self.config.target {
+            ZigTarget::Wasm32Wasi | ZigTarget::Wasm32Freestanding => {
+                x_abi::TargetSpec::wasm32_wasi()
+            }
+            ZigTarget::Native => {
+                if cfg!(target_pointer_width = "32") {
+                    x_abi::TargetSpec::wasm32_wasi()
+                } else if cfg!(target_os = "windows") {
+                    x_abi::TargetSpec::x86_64_windows()
+                } else if cfg!(target_arch = "aarch64") {
+                    x_abi::TargetSpec::aarch64_linux()
+                } else {
+                    x_abi::TargetSpec::x86_64_linux()
+                }
+            }
+        }
+    }
+
     /// 收集作为实参传给 C 外部函数的 X 函数名（顶层调用点足够覆盖套件
     /// 与常规用法；嵌套调用中的回调由外层函数的调用链补齐——这里只扫描
     /// 每个函数体内的 Call，参数是 Variable 且目标是 `fn` 声明名）。
@@ -195,50 +217,6 @@ impl ZigBackend {
             .collect();
         if callback_externs.is_empty() {
             return std::collections::HashSet::new();
-        }
-
-        fn scan(
-            expr: &x_lir::Expression,
-            function_names: &std::collections::HashSet<&str>,
-            callback_externs: &[&str],
-            out: &mut std::collections::HashSet<String>,
-        ) {
-            match expr {
-                x_lir::Expression::Call(callee, args) => {
-                    if let x_lir::Expression::Variable(callee_name) = callee.as_ref() {
-                        if callback_externs.contains(&callee_name.as_str()) {
-                            for arg in args {
-                                if let x_lir::Expression::Variable(arg_name) = arg {
-                                    if function_names.contains(arg_name.as_str()) {
-                                        out.insert(arg_name.clone());
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    scan(callee, function_names, callback_externs, out);
-                    for arg in args {
-                        scan(arg, function_names, callback_externs, out);
-                    }
-                }
-                x_lir::Expression::Unary(_, e)
-                | x_lir::Expression::Cast(_, e)
-                | x_lir::Expression::Member(e, _)
-                | x_lir::Expression::PointerMember(e, _)
-                | x_lir::Expression::AddressOf(e)
-                | x_lir::Expression::Dereference(e)
-                | x_lir::Expression::SizeOfExpr(e) => {
-                    scan(e, function_names, callback_externs, out);
-                }
-                x_lir::Expression::Binary(_, l, r)
-                | x_lir::Expression::Assign(l, r)
-                | x_lir::Expression::AssignOp(_, l, r)
-                | x_lir::Expression::Index(l, r) => {
-                    scan(l, function_names, callback_externs, out);
-                    scan(r, function_names, callback_externs, out);
-                }
-                _ => {}
-            }
         }
 
         let mut out = std::collections::HashSet::new();
@@ -514,7 +492,7 @@ impl ZigBackend {
         // functions; each function's plans are consumed in emit order.
         let global_names: std::collections::HashSet<String> =
             global_vars.iter().map(|g| g.name.clone()).collect();
-        let function_refs: Vec<&x_lir::Function> = functions.iter().copied().collect();
+        let function_refs: Vec<&x_lir::Function> = functions.to_vec();
         let callee_facts = crate::list_view::callee_facts(&function_refs, &global_names);
 
         // X 函数作为实参传给 C 外部函数（回调）时，它的 Zig 定义必须带
@@ -615,6 +593,9 @@ impl ZigBackend {
         self.line("return switch (@typeInfo(__x_P)) {")?;
         self.indent();
         self.line(".int, .comptime_int => @ptrFromInt(@as(usize, @intCast(__x_v))),")?;
+        // String literals and other global data are const pointers, while the
+        // C runtime signatures take `void *`; drop const before the cast.
+        self.line(".pointer => @ptrCast(@alignCast(@constCast(__x_v))),")?;
         self.line("else => @ptrCast(@alignCast(__x_v)),")?;
         self.dedent();
         self.line("};")?;
@@ -729,32 +710,16 @@ impl ZigBackend {
         // Typed-list fast paths. Mirror the C helpers in xrt.c: touch a raw
         // 8-byte slot only when the runtime tag is X_LIST (6) and the list
         // kind matches; DYN/cross-kind lists and non-list receivers fall back
-        // to the C helper, which owns every conversion rule. Layout constants
-        // match xrt.h (guarded by the comptime checks below).
-        self.raw_block(
-            r#"const __XValueLayout = extern struct {
-    tag: u32,
-    payload: u64,
-};
-
-const __XListLayout = extern struct {
-    data: ?*anyopaque,
-    len: i64,
-    cap: i64,
-    kind: u8,
-};
-
-comptime {
-    if (@sizeOf(__XValueLayout) != 16 or @offsetOf(__XValueLayout, "payload") != 8)
-        @compileError("xrt XValue layout mismatch");
-    if (@offsetOf(__XListLayout, "len") != 8 or @offsetOf(__XListLayout, "kind") != 24)
-        @compileError("xrt XList layout mismatch");
-}
-
-fn __x_list_parts(__x_h: i64, comptime __x_kind: u8) ?*const __XListLayout {
+        // to the C helper, which owns every conversion rule. Layout types and
+        // their comptime checks are emitted by `x-abi`, the single layout
+        // source shared with the runtime header.
+        let layout_helpers = x_abi::emit_zig_layout_helpers(&self.abi_target());
+        self.raw_block(&format!(
+            "{layout_helpers}\n{}",
+            r#"fn __x_list_parts(__x_h: i64, comptime __x_kind: u8) ?*const __XListLayout {
     if (__x_h == 0) return null;
     const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-    if (__x_v.tag != 6) return null;
+    if (__x_v.tag != __x_tag_list) return null;
     const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
     if (__x_l.kind != __x_kind) return null;
     return __x_l;
@@ -763,7 +728,7 @@ fn __x_list_parts(__x_h: i64, comptime __x_kind: u8) ?*const __XListLayout {
 fn __x_list_get_int(__x_list: anytype, __x_idx: anytype) i64 {
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
-    const __x_l = __x_list_parts(__x_h, 1) orelse return x_list_get_int(__x_h, __x_i);
+    const __x_l = __x_list_parts(__x_h, __x_kind_int) orelse return x_list_get_int(__x_h, __x_i);
     if (__x_i < 0 or __x_i >= __x_l.len) return 0;
     const __x_p = __x_l.data orelse return 0;
     const __x_slots: [*]const i64 = @ptrCast(@alignCast(__x_p));
@@ -773,7 +738,7 @@ fn __x_list_get_int(__x_list: anytype, __x_idx: anytype) i64 {
 fn __x_list_get_double(__x_list: anytype, __x_idx: anytype) f64 {
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
-    const __x_l = __x_list_parts(__x_h, 2) orelse return x_list_get_double(__x_h, __x_i);
+    const __x_l = __x_list_parts(__x_h, __x_kind_float) orelse return x_list_get_double(__x_h, __x_i);
     if (__x_i < 0 or __x_i >= __x_l.len) return 0.0;
     const __x_p = __x_l.data orelse return 0.0;
     const __x_slots: [*]const f64 = @ptrCast(@alignCast(__x_p));
@@ -783,7 +748,7 @@ fn __x_list_get_double(__x_list: anytype, __x_idx: anytype) f64 {
 fn __x_list_get_str(__x_list: anytype, __x_idx: anytype) [*:0]const u8 {
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
-    const __x_l = __x_list_parts(__x_h, 3) orelse return x_list_get_str(__x_h, __x_i);
+    const __x_l = __x_list_parts(__x_h, __x_kind_str) orelse return x_list_get_str(__x_h, __x_i);
     if (__x_i < 0 or __x_i >= __x_l.len) return "";
     const __x_p = __x_l.data orelse return "";
     const __x_slots: [*]const ?[*:0]const u8 = @ptrCast(@alignCast(__x_p));
@@ -793,7 +758,7 @@ fn __x_list_get_str(__x_list: anytype, __x_idx: anytype) [*:0]const u8 {
 fn __x_list_get_ptr(__x_list: anytype, __x_idx: anytype) i64 {
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
-    const __x_l = __x_list_parts(__x_h, 4) orelse return x_list_get_ptr(__x_h, __x_i);
+    const __x_l = __x_list_parts(__x_h, __x_kind_ptr) orelse return x_list_get_ptr(__x_h, __x_i);
     if (__x_i < 0 or __x_i >= __x_l.len) return 0;
     const __x_p = __x_l.data orelse return 0;
     const __x_slots: [*]const i64 = @ptrCast(@alignCast(__x_p));
@@ -821,7 +786,7 @@ fn __x_list_set_int(__x_list: anytype, __x_idx: anytype, __x_value: anytype) voi
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
     const __x_val: i64 = __x_int_arg(__x_value);
-    const __x_l = __x_list_parts(__x_h, 1) orelse return x_list_set_int(__x_h, __x_i, __x_val);
+    const __x_l = __x_list_parts(__x_h, __x_kind_int) orelse return x_list_set_int(__x_h, __x_i, __x_val);
     if (__x_i < 0 or __x_i >= __x_l.len) return;
     const __x_p = __x_l.data orelse return;
     const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_p));
@@ -832,7 +797,7 @@ fn __x_list_set_double(__x_list: anytype, __x_idx: anytype, __x_value: anytype) 
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
     const __x_val: f64 = __x_f64_arg(__x_value);
-    const __x_l = __x_list_parts(__x_h, 2) orelse return x_list_set_double(__x_h, __x_i, __x_val);
+    const __x_l = __x_list_parts(__x_h, __x_kind_float) orelse return x_list_set_double(__x_h, __x_i, __x_val);
     if (__x_i < 0 or __x_i >= __x_l.len) return;
     const __x_p = __x_l.data orelse return;
     const __x_slots: [*]f64 = @ptrCast(@alignCast(__x_p));
@@ -843,7 +808,7 @@ fn __x_list_set_str(__x_list: anytype, __x_idx: anytype, __x_value: anytype) voi
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
     const __x_val: [*:0]const u8 = __x_str_arg(__x_value);
-    const __x_l = __x_list_parts(__x_h, 3) orelse return x_list_set_str(__x_h, __x_i, __x_val);
+    const __x_l = __x_list_parts(__x_h, __x_kind_str) orelse return x_list_set_str(__x_h, __x_i, __x_val);
     if (__x_i < 0 or __x_i >= __x_l.len) return;
     const __x_p = __x_l.data orelse return;
     const __x_slots: [*][*:0]const u8 = @ptrCast(@alignCast(__x_p));
@@ -854,7 +819,7 @@ fn __x_list_set_ptr(__x_list: anytype, __x_idx: anytype, __x_value: anytype) voi
     const __x_h: i64 = __x_int_arg(__x_list);
     const __x_i: i64 = __x_int_arg(__x_idx);
     const __x_val: i64 = __x_ptr_arg(__x_value);
-    const __x_l = __x_list_parts(__x_h, 4) orelse return x_list_set_ptr(__x_h, __x_i, __x_val);
+    const __x_l = __x_list_parts(__x_h, __x_kind_ptr) orelse return x_list_set_ptr(__x_h, __x_i, __x_val);
     if (__x_i < 0 or __x_i >= __x_l.len) return;
     const __x_p = __x_l.data orelse return;
     const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_p));
@@ -870,9 +835,9 @@ inline fn __x_list_push_int(__x_list: anytype, __x_value: anytype) void {
     const __x_val: i64 = __x_int_arg(__x_value);
     if (__x_h != 0) {
         const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-        if (__x_v.tag == 6) {
+        if (__x_v.tag == __x_tag_list) {
             const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
-            if (__x_l.kind == 1 and __x_l.len < __x_l.cap and __x_l.data != null) {
+            if (__x_l.kind == __x_kind_int and __x_l.len < __x_l.cap and __x_l.data != null) {
                 const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_l.data.?));
                 __x_slots[@intCast(__x_l.len)] = __x_val;
                 __x_l.len += 1;
@@ -888,9 +853,9 @@ inline fn __x_list_push_double(__x_list: anytype, __x_value: anytype) void {
     const __x_val: f64 = __x_f64_arg(__x_value);
     if (__x_h != 0) {
         const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-        if (__x_v.tag == 6) {
+        if (__x_v.tag == __x_tag_list) {
             const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
-            if (__x_l.kind == 2 and __x_l.len < __x_l.cap and __x_l.data != null) {
+            if (__x_l.kind == __x_kind_float and __x_l.len < __x_l.cap and __x_l.data != null) {
                 const __x_slots: [*]f64 = @ptrCast(@alignCast(__x_l.data.?));
                 __x_slots[@intCast(__x_l.len)] = __x_val;
                 __x_l.len += 1;
@@ -906,9 +871,9 @@ inline fn __x_list_push_str(__x_list: anytype, __x_value: anytype) void {
     const __x_val: [*:0]const u8 = __x_str_arg(__x_value);
     if (__x_h != 0) {
         const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-        if (__x_v.tag == 6) {
+        if (__x_v.tag == __x_tag_list) {
             const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
-            if (__x_l.kind == 3 and __x_l.len < __x_l.cap and __x_l.data != null) {
+            if (__x_l.kind == __x_kind_str and __x_l.len < __x_l.cap and __x_l.data != null) {
                 const __x_slots: [*][*:0]const u8 = @ptrCast(@alignCast(__x_l.data.?));
                 __x_slots[@intCast(__x_l.len)] = __x_val;
                 __x_l.len += 1;
@@ -924,9 +889,9 @@ inline fn __x_list_push_ptr(__x_list: anytype, __x_value: anytype) void {
     const __x_val: i64 = __x_ptr_arg(__x_value);
     if (__x_h != 0) {
         const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-        if (__x_v.tag == 6) {
+        if (__x_v.tag == __x_tag_list) {
             const __x_l: *__XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
-            if (__x_l.kind == 4 and __x_l.len < __x_l.cap and __x_l.data != null) {
+            if (__x_l.kind == __x_kind_ptr and __x_l.len < __x_l.cap and __x_l.data != null) {
                 const __x_slots: [*]i64 = @ptrCast(@alignCast(__x_l.data.?));
                 __x_slots[@intCast(__x_l.len)] = __x_val;
                 __x_l.len += 1;
@@ -941,7 +906,7 @@ fn __x_list_len(__x_list: anytype) i64 {
     const __x_h: i64 = __x_int_arg(__x_list);
     if (__x_h == 0) return 0;
     const __x_v: *const __XValueLayout = @ptrFromInt(@as(usize, @bitCast(__x_h)));
-    if (__x_v.tag != 6) return 0;
+    if (__x_v.tag != __x_tag_list) return 0;
     const __x_l: *const __XListLayout = @ptrFromInt(@as(usize, @bitCast(__x_v.payload)));
     return __x_l.len;
 }
@@ -959,151 +924,154 @@ fn __x_list_data(__x_h: i64) *anyopaque {
 // Slot accessors for hoisted list views (see the `list_view` pass). They read
 // an already-resolved data pointer and length, so no tag/kind test is paid
 // per element. Out-of-range reads return the same defaults as the per-element
-// helpers (0/""/0.0), and out-of-range writes are no-ops.
-fn __x_lv_get_intd(d: *anyopaque, l: i64, i: i64) i64 {
-    if (i < 0 or i >= l) return 0;
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)];
+// helpers (0/""/0.0), and out-of-range writes are no-ops. All parameters and
+// locals carry the `__x_` prefix: Zig rejects local/parameter shadowing of
+// container-level declarations, and a user program may declare top-level
+// names like `i` or `s`.
+fn __x_lv_get_intd(__x_d: *anyopaque, __x_l: i64, __x_i: i64) i64 {
+    if (__x_i < 0 or __x_i >= __x_l) return 0;
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)];
 }
 
-fn __x_lv_set_intd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
-    if (i < 0 or i >= l) return;
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_int_arg(x);
+fn __x_lv_set_intd(__x_d: *anyopaque, __x_l: i64, __x_i: i64, __x_x: anytype) void {
+    if (__x_i < 0 or __x_i >= __x_l) return;
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_int_arg(__x_x);
 }
 
-fn __x_lv_get_doubled(d: *anyopaque, l: i64, i: i64) f64 {
-    if (i < 0 or i >= l) return 0.0;
-    const s: [*]f64 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)];
+fn __x_lv_get_doubled(__x_d: *anyopaque, __x_l: i64, __x_i: i64) f64 {
+    if (__x_i < 0 or __x_i >= __x_l) return 0.0;
+    const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)];
 }
 
-fn __x_lv_set_doubled(d: *anyopaque, l: i64, i: i64, x: anytype) void {
-    if (i < 0 or i >= l) return;
-    const s: [*]f64 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_f64_arg(x);
+fn __x_lv_set_doubled(__x_d: *anyopaque, __x_l: i64, __x_i: i64, __x_x: anytype) void {
+    if (__x_i < 0 or __x_i >= __x_l) return;
+    const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_f64_arg(__x_x);
 }
 
-fn __x_lv_get_strd(d: *anyopaque, l: i64, i: i64) [*:0]const u8 {
-    if (i < 0 or i >= l) return "";
-    const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)] orelse "";
+fn __x_lv_get_strd(__x_d: *anyopaque, __x_l: i64, __x_i: i64) [*:0]const u8 {
+    if (__x_i < 0 or __x_i >= __x_l) return "";
+    const __x_s: [*]?[*:0]const u8 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)] orelse "";
 }
 
-fn __x_lv_set_strd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
-    if (i < 0 or i >= l) return;
-    const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_str_arg(x);
+fn __x_lv_set_strd(__x_d: *anyopaque, __x_l: i64, __x_i: i64, __x_x: anytype) void {
+    if (__x_i < 0 or __x_i >= __x_l) return;
+    const __x_s: [*]?[*:0]const u8 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_str_arg(__x_x);
 }
 
-fn __x_lv_get_ptrd(d: *anyopaque, l: i64, i: i64) i64 {
-    if (i < 0 or i >= l) return 0;
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)];
+fn __x_lv_get_ptrd(__x_d: *anyopaque, __x_l: i64, __x_i: i64) i64 {
+    if (__x_i < 0 or __x_i >= __x_l) return 0;
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)];
 }
 
-fn __x_lv_set_ptrd(d: *anyopaque, l: i64, i: i64, x: anytype) void {
-    if (i < 0 or i >= l) return;
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_ptr_arg(x);
+fn __x_lv_set_ptrd(__x_d: *anyopaque, __x_l: i64, __x_i: i64, __x_x: anytype) void {
+    if (__x_i < 0 or __x_i >= __x_l) return;
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_ptr_arg(__x_x);
 }
 
-// Guarded slot accessors. `ok` is a loop-invariant range proof emitted before
-// the loop (`iv >= 0 and base >= 0 and base + bound < len`); when it holds,
-// the index needs no per-element bounds test and the load/store is direct.
-// When it does not, the access falls back to the checked helper above, so the
-// generated code keeps the exact out-of-range semantics in every case.
+// Guarded slot accessors. `__x_ok` is a loop-invariant range proof emitted
+// before the loop (`iv >= 0 and base >= 0 and base + bound < len`); when it
+// holds, the index needs no per-element bounds test and the load/store is
+// direct. When it does not, the access falls back to the checked helper above,
+// so the generated code keeps the exact out-of-range semantics in every case.
 // Unchecked slot accessors for the explicit unsafe functions: the caller
 // (an `unsafe` block) guarantees the index is a writable slot.
-fn __x_lv_get_intd_uc(d: *anyopaque, i: i64) i64 {
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)];
+fn __x_lv_get_intd_uc(__x_d: *anyopaque, __x_i: i64) i64 {
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)];
 }
 
-fn __x_lv_set_intd_uc(d: *anyopaque, i: i64, x: anytype) void {
-    const s: [*]i64 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_int_arg(x);
+fn __x_lv_set_intd_uc(__x_d: *anyopaque, __x_i: i64, __x_x: anytype) void {
+    const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_int_arg(__x_x);
 }
 
-fn __x_lv_get_doubled_uc(d: *anyopaque, i: i64) f64 {
-    const s: [*]f64 = @ptrCast(@alignCast(d));
-    return s[@intCast(i)];
+fn __x_lv_get_doubled_uc(__x_d: *anyopaque, __x_i: i64) f64 {
+    const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+    return __x_s[@intCast(__x_i)];
 }
 
-fn __x_lv_set_doubled_uc(d: *anyopaque, i: i64, x: anytype) void {
-    const s: [*]f64 = @ptrCast(@alignCast(d));
-    s[@intCast(i)] = __x_f64_arg(x);
+fn __x_lv_set_doubled_uc(__x_d: *anyopaque, __x_i: i64, __x_x: anytype) void {
+    const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+    __x_s[@intCast(__x_i)] = __x_f64_arg(__x_x);
 }
 
-fn __x_lv_get_intd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) i64 {
-    if (ok) {
-        const s: [*]i64 = @ptrCast(@alignCast(d));
-        return s[@intCast(i)];
+fn __x_lv_get_intd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64) i64 {
+    if (__x_ok) {
+        const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+        return __x_s[@intCast(__x_i)];
     }
-    return __x_lv_get_intd(d, l, i);
+    return __x_lv_get_intd(__x_d, __x_l, __x_i);
 }
 
-fn __x_lv_set_intd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
-    if (ok) {
-        const s: [*]i64 = @ptrCast(@alignCast(d));
-        s[@intCast(i)] = __x_int_arg(x);
+fn __x_lv_set_intd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64, __x_x: anytype) void {
+    if (__x_ok) {
+        const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+        __x_s[@intCast(__x_i)] = __x_int_arg(__x_x);
         return;
     }
-    __x_lv_set_intd(d, l, i, x);
+    __x_lv_set_intd(__x_d, __x_l, __x_i, __x_x);
 }
 
-fn __x_lv_get_doubled_ok(d: *anyopaque, l: i64, ok: bool, i: i64) f64 {
-    if (ok) {
-        const s: [*]f64 = @ptrCast(@alignCast(d));
-        return s[@intCast(i)];
+fn __x_lv_get_doubled_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64) f64 {
+    if (__x_ok) {
+        const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+        return __x_s[@intCast(__x_i)];
     }
-    return __x_lv_get_doubled(d, l, i);
+    return __x_lv_get_doubled(__x_d, __x_l, __x_i);
 }
 
-fn __x_lv_set_doubled_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
-    if (ok) {
-        const s: [*]f64 = @ptrCast(@alignCast(d));
-        s[@intCast(i)] = __x_f64_arg(x);
+fn __x_lv_set_doubled_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64, __x_x: anytype) void {
+    if (__x_ok) {
+        const __x_s: [*]f64 = @ptrCast(@alignCast(__x_d));
+        __x_s[@intCast(__x_i)] = __x_f64_arg(__x_x);
         return;
     }
-    __x_lv_set_doubled(d, l, i, x);
+    __x_lv_set_doubled(__x_d, __x_l, __x_i, __x_x);
 }
 
-fn __x_lv_get_strd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) [*:0]const u8 {
-    if (ok) {
-        const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
-        return s[@intCast(i)] orelse "";
+fn __x_lv_get_strd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64) [*:0]const u8 {
+    if (__x_ok) {
+        const __x_s: [*]?[*:0]const u8 = @ptrCast(@alignCast(__x_d));
+        return __x_s[@intCast(__x_i)] orelse "";
     }
-    return __x_lv_get_strd(d, l, i);
+    return __x_lv_get_strd(__x_d, __x_l, __x_i);
 }
 
-fn __x_lv_set_strd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
-    if (ok) {
-        const s: [*]?[*:0]const u8 = @ptrCast(@alignCast(d));
-        s[@intCast(i)] = __x_str_arg(x);
+fn __x_lv_set_strd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64, __x_x: anytype) void {
+    if (__x_ok) {
+        const __x_s: [*]?[*:0]const u8 = @ptrCast(@alignCast(__x_d));
+        __x_s[@intCast(__x_i)] = __x_str_arg(__x_x);
         return;
     }
-    __x_lv_set_strd(d, l, i, x);
+    __x_lv_set_strd(__x_d, __x_l, __x_i, __x_x);
 }
 
-fn __x_lv_get_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64) i64 {
-    if (ok) {
-        const s: [*]i64 = @ptrCast(@alignCast(d));
-        return s[@intCast(i)];
+fn __x_lv_get_ptrd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64) i64 {
+    if (__x_ok) {
+        const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+        return __x_s[@intCast(__x_i)];
     }
-    return __x_lv_get_ptrd(d, l, i);
+    return __x_lv_get_ptrd(__x_d, __x_l, __x_i);
 }
 
-fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void {
-    if (ok) {
-        const s: [*]i64 = @ptrCast(@alignCast(d));
-        s[@intCast(i)] = __x_ptr_arg(x);
+fn __x_lv_set_ptrd_ok(__x_d: *anyopaque, __x_l: i64, __x_ok: bool, __x_i: i64, __x_x: anytype) void {
+    if (__x_ok) {
+        const __x_s: [*]i64 = @ptrCast(@alignCast(__x_d));
+        __x_s[@intCast(__x_i)] = __x_ptr_arg(__x_x);
         return;
     }
-    __x_lv_set_ptrd(d, l, i, x);
+    __x_lv_set_ptrd(__x_d, __x_l, __x_i, __x_x);
 }
 "#,
-        )?;
+        ))?;
 
         // HTTP Server runtime. 所有局部/参数名加 `_x` 前缀，避免与用户顶层
         // 声明同名（Zig 禁止局部常量遮蔽容器级声明，如顶层 `let n`）。
@@ -1390,10 +1358,9 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
         }
         let (lit, other, other_str) = if let Some(lit) = str_lit(lhs) {
             (lit, rhs, rhs_str)
-        } else if let Some(lit) = str_lit(rhs) {
-            (lit, lhs, lhs_str)
         } else {
-            return None;
+            let lit = str_lit(rhs)?;
+            (lit, lhs, lhs_str)
         };
         if lit.len() > 8 || !lit.is_ascii() || lit.as_bytes().contains(&0) {
             return None;
@@ -1440,7 +1407,7 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
                     .temp_var_types
                     .get(name)
                     .or_else(|| self.temp_var_types.get(key));
-                ty.map_or(false, |t| {
+                ty.is_some_and(|t| {
                     t.starts_with('*') || t.starts_with("[*") || t.contains("XValue")
                 })
             }
@@ -1716,7 +1683,12 @@ fn __x_lv_set_ptrd_ok(d: *anyopaque, l: i64, ok: bool, i: i64, x: anytype) void 
 
         if !output.status.success() {
             // Remove a partial/corrupt emit so callers do not try to exec junk.
-            let _ = std::fs::remove_file(output_file);
+            if let Err(err) = std::fs::remove_file(output_file) {
+                log::warn!(
+                    "failed to remove partial output {}: {err}",
+                    output_file.display()
+                );
+            }
             let stderr = String::from_utf8_lossy(&output.stderr);
             let stdout = String::from_utf8_lossy(&output.stdout);
             return Err(x_codegen::CodeGenError::CompilerError(format!(
@@ -1827,10 +1799,17 @@ impl ZigBackend {
 
         let full_params = format!("({})", params.join(", "));
 
-        let return_type = self.emit_extern_lir_type(&extern_func.return_type);
+        let symbol = extern_function_symbol(&extern_func.name);
+        // `abort` is declared `-> never` in the prelude. Zig only treats a
+        // call as diverging when the extern itself is `noreturn`, so the
+        // enclosing `switch` arm is otherwise considered fallthrough.
+        let return_type = if symbol == "abort" {
+            "noreturn".to_string()
+        } else {
+            self.emit_extern_lir_type(&extern_func.return_type)
+        };
         // POSIX getline is unavailable in the Windows C runtime; xrt.c
         // provides a portable x_getline with the same contract.
-        let symbol = extern_function_symbol(&extern_func.name);
         match &extern_func.abi {
             Some(abi) if abi == "C" => {
                 self.line(&format!(
@@ -2611,6 +2590,48 @@ impl ZigBackend {
         }
     }
 
+    /// Finds the top-level `=` of an assignment expression rendered as a
+    /// statement. A substring test is wrong here: the right-hand side may
+    /// itself contain `==` or `=>`, which previously made a field assignment
+    /// fall through to `_ = (... = ...)`, invalid Zig.
+    fn top_level_assignment(expression: &str) -> Option<usize> {
+        let bytes = expression.as_bytes();
+        let mut depth = 0usize;
+        let mut index = 0usize;
+        while index < bytes.len() {
+            match bytes[index] {
+                b'"' | b'\'' => {
+                    let quote = bytes[index];
+                    index += 1;
+                    while index < bytes.len() {
+                        if bytes[index] == b'\\' {
+                            index += 2;
+                            continue;
+                        }
+                        if bytes[index] == quote {
+                            break;
+                        }
+                        index += 1;
+                    }
+                }
+                b'(' | b'[' | b'{' => depth += 1,
+                b')' | b']' | b'}' => depth = depth.saturating_sub(1),
+                b' ' if depth == 0 && bytes.get(index + 1) == Some(&b'=') => {
+                    let after = bytes.get(index + 2).copied();
+                    let before = index.checked_sub(1).and_then(|i| bytes.get(i)).copied();
+                    let is_operator = matches!(after, Some(b'=' | b'>'))
+                        || matches!(before, Some(b'=' | b'!' | b'<' | b'>'));
+                    if !is_operator {
+                        return Some(index + 1);
+                    }
+                }
+                _ => {}
+            }
+            index += 1;
+        }
+        None
+    }
+
     /// 发出语句（来自 LIR）
     fn emit_lir_statement(&mut self, stmt: &x_lir::Statement) -> ZigResult<()> {
         match stmt {
@@ -2729,7 +2750,7 @@ impl ZigBackend {
                 }
 
                 // 其他赋值表达式
-                if inner.contains(" = ") && !inner.contains("==") {
+                if Self::top_level_assignment(inner).is_some() {
                     self.line(&format!("{};", inner))?;
                     return Ok(());
                 }
@@ -2912,8 +2933,13 @@ impl ZigBackend {
                     // 对于 main 函数，使用 std.process.exit() 来设置退出码
                     // exit 参数类型是 u8，需要将值转换为 u8
                     if self.current_function_name == "main" {
-                        // 简化处理：直接使用退出码 0，不使用表达式的返回值
-                        // 这是最安全的方式，避免 Zig 的类型检查问题
+                        // 退出码目前固定为 0，但表达式仍必须求值：`return f()`
+                        // 要先运行 f（及其副作用）再退出。Zig 拒绝丢弃局部
+                        // 变量/字面量，这两类直接跳过。
+                        match expr {
+                            x_lir::Expression::Variable(_) | x_lir::Expression::Literal(_) => {}
+                            _ => self.line(&format!("_ = {};", expr_str))?,
+                        }
                         self.line("std.process.exit(0);")?;
                     } else if self.current_fn_returns_void {
                         // `-> unit` 方法的尾表达式在 MIR 里是 Return(Some(..))；
@@ -3482,9 +3508,11 @@ impl ZigBackend {
                 x_lir::Type::Void => "*anyopaque".to_string(),
                 // XValue is an opaque boxed handle (i64 on 64-bit), so Pointer(XValue) is i64.
                 x_lir::Type::Named(name) if name == "XValue" => "i64".to_string(),
-                // 整数指针化（`null as *()` / `int as *()`）：用可空不透明指针，
-                // 0 可赋值，C extern 形参也接受 `?*anyopaque`。
-                x_lir::Type::Long => "?*anyopaque".to_string(),
+                // 真正的 64 位整数指针（`&capacity` 传给 C 的 `long*`）必须是
+                // 非可空的 `*i64`，否则无法传给 extern 的 `*i64` 形参。
+                // 可空性只属于指针值本身（NullPointer 字面量按接收位置处理），
+                // 不能靠把所有 `long*` 放宽成 `?*anyopaque` 来绕过。
+                x_lir::Type::Long => "*i64".to_string(),
                 _ => format!("*{}", self.emit_lir_type(inner)),
             },
             x_lir::Type::Array(inner, Some(size)) => {
@@ -4615,6 +4643,39 @@ mod tests {
         assert!(
             code.contains("@as(f64, __x_f64_arg("),
             "float cast must accept integer operands:
+{code}"
+        );
+    }
+
+    /// `main` exits explicitly, so its return expression must be evaluated (for
+    /// side effects) before `std.process.exit`; otherwise `return f()` silently
+    /// skips the call.
+    #[test]
+    fn main_return_expression_is_evaluated_before_exit() {
+        use x_lir::{Expression, Function, Program, Statement, Type};
+
+        let mut program = Program::new();
+        let mut main = Function::new("main", Type::Long);
+        main.body
+            .statements
+            .push(Statement::Return(Some(Expression::Call(
+                Box::new(Expression::Variable("helper".to_string())),
+                Vec::new(),
+            ))));
+        program.add(x_lir::Declaration::Function(main));
+
+        let mut backend = ZigBackend::new(ZigBackendConfig::default());
+        let output = backend.generate_from_lir(&program).unwrap();
+        let code = String::from_utf8_lossy(&output.files[0].content);
+        let main_start = code.find("fn main").expect("main emitted");
+        let main_body = &code[main_start..];
+        let call = main_body.find("helper()").expect("return call emitted");
+        let exit = main_body
+            .find("std.process.exit(0);")
+            .expect("exit emitted");
+        assert!(
+            call < exit,
+            "main must evaluate its return expression before exiting:
 {code}"
         );
     }

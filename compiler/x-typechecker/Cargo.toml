@@ -7,6 +7,7 @@ license = "MIT"
 
 [dependencies]
 # 依赖其他crates
+x-base = { workspace = true }
 x-parser = { workspace = true }
 x-lexer = { workspace = true }
 

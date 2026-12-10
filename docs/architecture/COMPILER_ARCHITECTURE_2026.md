@@ -4,8 +4,8 @@
 
 | 项 | 值 |
 |---|---|
-| 文档版本 | 2.0（第二轮修订，设计提案） |
-| 日期 | 2026-12-08 |
+| 文档版本 | 2.1（第三轮修订：证据评审，设计提案） |
+| 日期 | 2026-12-09 |
 | 状态 | 待评审；本文只做设计与迁移规划，不含代码改动 |
 | 基线 | 2026-12-08 工作树（含未提交的 LIR `const_fold`/`forward` 与 Native 优化改动） |
 | 宪法 | [DESIGN_GOALS.md](../../DESIGN_GOALS.md) 优先于本文；冲突时以宪法为准 |
@@ -19,8 +19,9 @@
 |---|---|---|---|
 | v1.0 | 2026-12-08 | TIOBE 2026-12 + 代码核对 | 第一轮 XCA2：查询/无损 CST/FIR/MIR/XIR/Perceus/12 ADR |
 | v2.0 | 2026-12-08 | TIOBE + GitHub Top 100 | 第二轮修订：Wasm 经 LLVM 导出、driver API、执行分层、包管理/缓存、一致性套件；新增 ADR-013–017 |
+| v2.1 | 2026-12-09 | 证据评审（29 个主来源；25 条 3 票验证，141 条来源提取） | 修正 ADR-004 的 SSA“前提论”、§3.1 的 Roslyn 归类、WASI Preview 2 术语、Perceus/循环收集暂停目标；补充 `.xif` 索引/版本与 driver 稳定性边界 |
 
-> v1.0 可通过 `git show b8e4e243:docs/architecture/COMPILER_ARCHITECTURE_2026.md` 取得；v1→v2 的差异即本轮修订范围。
+> v1.0 可通过 `git show b8e4e243:docs/architecture/COMPILER_ARCHITECTURE_2026.md` 取得；v2.0 是本文件上一版，v2→v2.1 的差异为本轮证据评审修订范围。
 
 ---
 
@@ -49,9 +50,9 @@
 ### 1.1 十二条核心判断
 
 1. **当前流水线是成功的原型，但债务是结构性的。** lex → parse → typecheck → HIR → MIR → LIR → 后端可端到端工作；问题不在某个 pass 缺失，而在 IR 不承载必要信息（类型、span、所有权、效果），导致上游的正确性无法被下游复用。
-2. **Perceus 必须从 HIR 分析搬到 SSA MIR 执行。** 现状分析跑在 HIR 上、控制流是单块、只产出 `Dup`、`Drop` 只出现在测试与未被调用的插入函数里；运行时的 `retain/release` 是 no-op，分配器是永不释放的 arena。这不是“差一个优化”，而是内存契约尚未建立。
+2. **Perceus 必须从 HIR 分析搬到 MIR 执行（在 SSA 构造之后，以获得精确的活跃性/last-use；Perceus 算法本身只要求显式控制流）。** 现状分析跑在 HIR 上、控制流是单块、只产出 `Dup`、`Drop` 只出现在测试与未被调用的插入函数里；运行时的 `retain/release` 是 no-op，分配器是永不释放的 arena。这不是“差一个优化”，而是内存契约尚未建立。
 3. **类型信息必须只计算一次。** HIR 没有 span、trait/effect/newtype 在 HIR→MIR 被擦除、MIR 用 `infer_expr_type`/`type_of` 重推类型，三套类型系统手工转换。XCA2 的 FIR 是唯一类型权威，MIR/XIR 只消费它。
-4. **SSA + phi 是后端质量的分水岭。** 没有 SSA 就没有全局寄存器分配、mem2reg、SCCP、LICM、CSE；Native 现在最多提升 5 个 GPR 的做法不是寄存器分配，而是局部缓存。
+4. **SSA + phi 是重要的工程手段，但不是所有优化的前提。** SSA 让 def-use 明确，并使干涉图成为 chordal graph（可二次时间求最优着色）；Swift SIL、Go 与 LLVM 都采用 SSA。但 rustc 的 MIR 刻意保持非 SSA（Place-based，SSA 在 LLVM 后端构造），RFC 1211 明确 CSE 等优化在有无 SSA 时都直接。XCA2 选择 SSA 是因为成熟算法与调试体验，而不是“没有 SSA 就没有优化”；Native 现在最多提升 5 个 GPR 的根因是缺少全局寄存器分配与全局数据流，而不是单一缺少 SSA。
 5. **LIR 不是编译器 IR。** 它是结构化 C 树：无表达式类型、无 def-use、临时量靠 `tN`/`argN` 名字识别、运行时函数靠字符串匹配、控制流靠后支配子启发式恢复。后端无法在它上面做可靠优化，也无法共享语义。
 6. **后端契约必须能力化。** 现在只有一个 `generate_from_lir`，没有 capabilities/legalize/link/runtime/target 钩子；后端选择是 CLI 里的巨型 `match`，运行时被各后端 `include_str!` 重复嵌入，16 字节值布局在 C/Zig/Native 三处重复。语义漂移已经发生（Java 字符串比较 bug）。
 7. **运行时语义必须有唯一权威。** `xrt.c`/`x-abi` 定义值表示、堆对象头、RC、列表、字符串、panic、效果、并发；所有后端只翻译，不重新定义。
@@ -153,7 +154,7 @@ Top 100 中大量语言闭源（MATLAB、SAS、LabVIEW、ABAP、MQL5、X++ 等�
 - **边界**：#100 `marcobambini/gravity` 4,597 ★；#101 `janet-lang/janet` 4,506 ★；#102–#105 留档。
 - **证据**：Top 20（除 Mojo 为 B）+ 5 个补充源码复核（Elixir、typescript-go、OpenJDK、Graal、ChezScheme）共 24 个 S；其余 75 个读 README/顶层树（D）；Mojo 编译器闭源（B，1 个）。
 - **数据**：`docs/architecture/data/candidates_2026-12-08.json`、`github_top100_2026-12-08.json`、`github_raw_2026-12-08.json`。
-- **局限**：Star 是关注度不是质量；候选池是“已知实现全集”的近似；monorepo 的语言字段常误判；快照会过期。
+- **局限**：Star 是关注度不是质量；候选池是“已知实现全集”的近似；monorepo 的语言字段常误判；快照会过期；Top-100 派生计数本版未独立复算，引用时视为快照输入。
 
 ### 2.6 两个透镜的分工
 
@@ -174,10 +175,11 @@ Top 100 中大量语言闭源（MATLAB、SAS、LabVIEW、ABAP、MQL5、X++ 等�
 
 | 家族 | 代表 | 关键机制 | 对 X 的最高杠杆借鉴 |
 |---|---|---|---|
-| 1. 静态 + SSA + LLVM/机器码 | Clang/GCC、rustc、Swift、Zig、Julia | SSA/phi、pass pipeline、target 描述、DWARF | MIR 必须 SSA；`x-abi` 共享布局/调用约定 |
+| 1. 静态 + SSA + LLVM/机器码 | Clang/GCC、rustc、Swift、Zig、Julia | SSA/phi、pass pipeline、target 描述、DWARF | MIR/XIR 应采用 SSA 或等价的全局数据流表示（rustc 的 MIR 本身非 SSA，SSA 在 LLVM 后端构造）；`x-abi` 共享布局/调用约定 |
 | 2. 托管字节码 + 分层 JIT | JVM/HotSpot、Roslyn/RyuJIT、Kotlin/JVM | 字节码 ABI、分层、去优化、独立编译 | `.xif` 接口文件；debug/release 两档共享 FIR |
 | 3. 动态解释器 + 特化/JIT | CPython、V8、JSC、LuaJIT、Ruby | 特化、inline cache、形状、解释器作 oracle | 解释器做差分 oracle；类型化容器去检查 |
-| 4. 查询驱动/增量/IDE | rustc query、rust-analyzer、Roslyn、K2、tsgo | 查询图、红绿树、错误恢复、取消 | X-Query + X-Syntax 是整个架构的地基 |
+| 4. 查询驱动/增量/IDE | rustc query、rust-analyzer | 查询图、红绿树、错误恢复、取消 | X-Query + X-Syntax 是整个架构的地基 |
+| 4b. 节点级增量 CST | Roslyn、Biome | green/red 子树复用、错误恢复 | X-Syntax 的绿树层；查询层仍需 X-Query |
 | 5. 多层 IR/方言 | LLVM/MLIR、SIL、GHC Core/STG/Cmm、HIR/THIR/MIR | 每层少而不变量、渐进 lowering、legality | FIR/MIR/XIR 分层 + 每层验证器 |
 | 6. 函数式/效果/类型类 | GHC、OCaml、Koka、SBCL、BEAM | 字典传递、模式匹配决策树、尾调用、evidence | 效果 evidence passing；字典为语义、单态化为优化 |
 | 7. RC/所有权 | Swift ARC、Rust、Koka Perceus、Nim ARC/ORC、PHP | borrow/reuse/drop specialization、循环收集 | 堆头 RC + Perceus 六步 + 可选 Bacon–Rajan |
@@ -187,7 +189,7 @@ Top 100 中大量语言闭源（MATLAB、SAS、LabVIEW、ABAP、MQL5、X++ 等�
 
 ### 3.2 2026 年的十个趋势
 
-1. 编译阶段查询化、增量成为标配。
+1. 编译阶段查询化（rustc/rust-analyzer）与构建级增量（TypeScript/Kotlin 等）都已成为主流编译器的核心能力。
 2. 多层 IR 各守少量不变量。
 3. 渐进式 lowering + legality 取代“每个后端复制语义”。
 4. 分层执行（解释器 → 基线 → 优化）仍是动态语言主流；静态语言用 debug/release + 增量。
@@ -210,9 +212,9 @@ Top 100 中大量语言闭源（MATLAB、SAS、LabVIEW、ABAP、MQL5、X++ 等�
 
 **被证实（8 条）**：
 
-1. 查询/增量是大型编译器核心：rustc `rustc_incremental`、TypeScript `--incremental`、Kotlin Gradle 增量、ReScript/Scala.js 增量链接。
+1. 查询/增量是大型编译器核心：rustc/rust-analyzer 的查询级增量；TypeScript `--incremental`、Kotlin Gradle 增量、ReScript/Scala.js 增量链接属于构建级增量。两类机制不能混为一谈。
 2. 多层 IR 各守少量不变量：Swift SIL/OSSA、Zig ZIR/AIR、Julia SSA、Carbon SemIR、Chez nanopass。
-3. SSA 是优化型编译器共识：Go、Rust、Swift、Julia、Zig、V8、Graal、Chez。
+3. SSA/图 IR 是优化型编译器共识：Go、Rust（LLVM 后端）、Swift、Julia、Zig、V8、Graal、Chez。
 4. 接口文件/独立编译：`.rmeta`、`.d.ts`、TASTy、`.cmi/.cmx`、Go export data。
 5. 编译器即库/稳定 API：TypeScript Compiler API、Roslyn、Kotlin FIR/IR、Deno/Bun 嵌入 API。
 6. Wasm 是重要部署目标：15/100 项目把 Wasm 作为语言后端目标，Wasmtime/Wasmer/WAMR 形成独立运行时家族；X 复用 LLVM 后端导出，不设独立后端。
@@ -229,6 +231,8 @@ Top 100 中大量语言闭源（MATLAB、SAS、LabVIEW、ABAP、MQL5、X++ 等�
 | 效果系统是下一代方向 | Top 100 中明确实现效果系统的仅 OCaml 5 等少数；Koka 未进榜 | 保持效果系统作为差异化赌注，增加 evidence passing 开销基准 |
 
 **反例（4 类）**：高星但架构简单（mal、chibicc、fish、Gravity）；低星但架构独特（ChezScheme、Janet、SWI-Prolog）；高星但架构不可验证（Mojo 编译器闭源）；高星但已归档/迁移（typescript-go）。
+
+**计数口径说明**：§3.4 与 ADR-013 的 Top-100 计数（15 个 Wasm 后端、6 个 Wasm 运行时、17 个 JIT、21/25 手写解析器）来自 2026-12-08 快照脚本；v2.1 证据评审未独立复算，引用时视为设计输入而非已复核事实。
 
 ### 3.5 净结论
 
@@ -264,7 +268,7 @@ MIR 的数据结构是：
 
 问题不在“有没有基本块”，而在：
 
-1. **没有 phi**：控制流汇合点的值合并没有 SSA 表示，优化无法做全局数据流。
+1. **没有 phi**：控制流汇合点的值合并没有 SSA 表示，经典 SSA 优化无法直接复用；全局数据流需要额外的到达定值与数据流框架（rustc 的非 SSA MIR 即采用后者）。
 2. **局部变量可变**：`Assign` 到同名 local，def-use 需要额外的到达定值分析。
 3. **没有 Place/Projection**：字段/索引/解引用没有统一抽象，别名与借用分析无处落脚。
 4. **类型在 MIR 被重推**：`infer_expr_type`（`compiler/x-mir/src/lower.rs:3670`）与 `type_of`（`:3244`）在 MIR 层重新推断 HIR 已经知道的类型；HIR 的 trait/effect/impl/newtype 在 `lower.rs:652-660` 被直接跳过。
@@ -395,13 +399,13 @@ XCA2 的选择是：**允许任意环；引用堆提供可选的 Bacon–Rajan �
 
 **建议的澄清措辞**（需用户确认后才可修改宪法文件；本文不代改）：
 
-> X 默认不提供自动垃圾回收：内存由 Perceus 编译期引用计数管理，值类型与无环引用路径零回收开销。对于可能形成环的引用对象，运行时提供一个**可选的、非移动、非 stop-the-world 的增量循环收集器**（Bacon–Rajan），默认关闭；启用时只回收不可达的环，不改变对象地址，不暂停整个程序。启用条件与暂停时间目标由运行时配置与测试门禁定义。因此“无 GC”精确化为“默认无自动回收；环形引用可选非移动循环回收”。
+> X 默认不提供自动垃圾回收：内存由 Perceus 编译期引用计数管理，值类型与无环引用路径零回收开销。对于可能形成环的引用对象，运行时提供一个**可选的、非移动、非 stop-the-world 的增量循环收集器**（Bacon–Rajan），默认关闭；启用时只回收不可达的环，不改变对象地址，只产生有界短暂停顿，不做全堆 STW。启用条件与暂停时间目标由运行时配置与测试门禁定义。因此“无 GC”精确化为“默认无自动回收；环形引用可选非移动循环回收”。
 
 配套约束（ADR-006）：
 
 - 默认构建不链接收集器代码路径（或仅保留空钩子），无环程序不付代价。
 - 启用方式：`X_CYCLE_COLLECTOR=1` 或项目配置；可按模块/类型选择候选对象。
-- 暂停目标：单次增量切片 p99 < 1 ms；不保证硬实时，但不得出现全堆 STW。
+- 暂停目标：单次增量切片 p99 ≤ 10 ms（M4 原型实测后冻结；已知参考：Bacon–Rajan 在 Jalapeño VM 最大暂停约 6 ms，Nim ORC 压力基准最大延迟约 6.24 ms）。不保证硬实时，但不得出现全堆 STW。
 - 正确性：保守标记（线程栈、全局、channel、effect handler 栈均为根）；收集前必须确认对象不可达；drop 函数可能执行用户代码，必须在安全点延迟。
 - 测试：环形分配基准的 RSS 有界；关闭收集器时泄漏可复现（作为对照）；开启时无 use-after-free（ASan/Valgrind）。
 
@@ -420,7 +424,7 @@ GitHub Top 100 没有改变第 4 章的现状事实，但强化了对“哪些�
 
 | 债务 | 第 4 章证据 | 第二轮反衬 | 优先级变化 |
 |---|---|---|---|
-| 无 SSA/phi | `MirFunction` 三地址、无 phi（§4.2） | Go/Rust/Swift/Julia/Zig/V8/Graal/Chez 全部使用 SSA/图 IR | **最高**：M4 不完成，Tier1 无法与主流 AOT 对比 |
+| 无 SSA/phi | `MirFunction` 三地址、无 phi（§4.2） | Go/Rust/Swift/Julia/Zig/V8/Graal/Chez 在优化/后端层使用 SSA 或图 IR（rustc 的 MIR 本身非 SSA，SSA 在 LLVM 后端构造） | **最高**：M4 不完成，Tier1 无法与主流 AOT 对比 |
 | Perceus 未执行 | RC no-op、arena 不释放（§4.3） | Swift SIL 把所有权写入 IR；Pony/Nim/Carp/Roc 证明 RC 路线可产品化 | **最高**：ADR-005/006 的验收必须先于性能优化 |
 | 无稳定 driver/API | `pipeline.rs` 与 CLI 巨 `match`（§4.5、§4.7） | TypeScript/Roslyn/Kotlin/Deno/Bun 均以 API 为生态入口 | **高**：ADR-014；M1 先稳定 Session，M6 前冻结 |
 | Wasm 目标未验证 | Zig 后端附带 Wasm；LLVM 后端未验证 `wasm32`（§4.5） | 15/100 项目把 Wasm 作为后端目标；但 Wasm 可作为 LLVM 的目标，无需独立后端 | **中**：ADR-013；M6 用 LLVM 验证 |
@@ -815,12 +819,16 @@ phi 在 XIR 中可保留为 `x.core.phi` 或降为块参数（block arguments）
 |---|---|---|---|
 | 1. borrow 推断 | FIR/MIR 调用图 + 签名 | 每个参数的 `Owned/Borrow/BorrowMut`；返回值 owned | 跨函数不动点；`.xif` 一致 |
 | 2. dup/drop 插入 | SSA liveness + last use | `Dup`/`Drop` 指令；条件路径用 drop flag | RC 平衡数据流 |
-| 3. reuse/FBIP | `Drop` 后同构构造 | `Reuse` 指令；原地更新 | 布局/别名检查 |
+| 3. reuse（drop-guided） | `Drop` 后同构构造 | `Reuse` 指令；原地更新 | 布局/别名检查；帧限界验证 |
 | 4. drop specialization | 单态化后的具体类型 | 每类型专用 `drop`；动态对象走头部函数指针 | drop 函数覆盖率 |
 | 5. RC elision | 唯一所有权/借用 | 删除不必要的 dup/drop | 计数不变量 |
 | 6. 原子性分析 | 线程/actor/channel 边界 | 共享对象原子 RC；转移所有权非原子 | 并发压力测试 |
 
-**borrow 推断**细节：
+> 采用 **drop-guided reuse**（Koka 后续工作）而非早期 reuse/FBIP 的直接实现：早期方法对小幅程序变换脆弱，可能导致峰值堆任意增长；drop-guided 版本提供“每次函数调用常数因子”的帧限界保证。
+>
+> Perceus 论文的静态 dup/drop 插入前提是**显式控制流**，不是 SSA；SSA 在这里提供活跃性与 last-use 精度，是工程选择而非算法要求。
+
+**borrow 推断**细节（Perceus 论文把 borrowed parameters 归功于 Lean 的先行工作；X 的实现是独立适配）：
 
 - 参数默认 `Borrow`（只读）；需要消费时标 `Owned`；需要原地修改时 `BorrowMut`。
 - 返回值默认 `Owned`；返回借用需要显式生命周期/约束（语言层用 `given`/引用类型表达）。
@@ -1112,10 +1120,10 @@ typedef struct XrtHeader {
 
 - 仅对 `flags & CYCLE_CANDIDATE` 的对象启用；候选由类型分析标记（可包含引用字段的堆类型、闭包、类实例）。
 - 增量 trial deletion：从根（线程栈、全局、channel、handler 栈）出发标记；扫描候选对象，计算外部引用；白色集合回收。
-- **非移动**：对象地址不变；**非 STW**：按时间片（默认 1 ms）推进，安全点执行 drop。
+- **非移动**：对象地址不变；**非 STW**：按时间片推进（默认预算 1 ms，实际暂停受安全点与 drop 延迟影响），安全点执行 drop。
 - 启用：`X_CYCLE_COLLECTOR=1` 或项目配置；默认关闭时与纯 Perceus 行为一致。
 - 正确性保守：不确定可达时保留；收集器 bug 不得导致 use-after-free（宁可泄漏）。
-- 测试：环形链表/闭包自引用/双向图；RSS 有界；暂停 p99 < 1 ms；关闭时泄漏可复现作为对照。
+- 测试：环形链表/闭包自引用/双向图；RSS 有界；暂停 p99 ≤ 10 ms（M4 原型实测后冻结；参考 Bacon–Rajan 6 ms、Nim ORC 6.24 ms）；关闭时泄漏可复现作为对照。
 
 #### 5.8.5 并发运行时
 
@@ -1186,11 +1194,14 @@ pub struct InterfaceFile {
 
 - **规范二进制**：手写 Encoder/Decoder（约 500 行），版本化、确定性、小端；字符串/符号用长度前缀；哈希用内容哈希。
 - **JSON 导出**：`x iface --json` 或 `x precompile --format=json`，服务 AI/工具；JSON 不是编译器的规范输入（避免浮点/顺序歧义）。
-- **稳定性**：format_version 变更需迁移；内容哈希覆盖所有语义字段，不含时间戳/路径。
+- **索引与惰性解码**：items/instances/layouts 分区索引，读取方按需解码；避免 Go “deep” export data 的冗余膨胀。
+- **稳定性**：format_version 变更需迁移；major 不兼容时拒绝加载，minor 未知字段跳过；header 记录 compiler_version 与是否携带函数体。内容哈希覆盖所有语义字段，不含时间戳/路径。
 
 #### 5.9.3 增量与独立编译
 
 - `interface(CrateId)` 查询读取 `.xif`；依赖哈希不变则直接复用类型/实例/布局。
+- 版本兼容：读取方按 major 拒绝、minor 跳过未知字段；完整 IR 接口与编译器版本耦合（Swift `.swiftmodule` 不兼容、rustc 元数据版本锁定），跨版本兼容需显式 reader，不能假设天然稳定。
+- 函数体携带策略：check 模式可省略 body（参考 `cargo check` 省略编码 MIR），release/跨 crate 内联再按需加载。
 - 依赖变化时，只重算受影响 item：item 级指纹（签名 + 效果 + borrow + 布局）比较；未变化 item 的 body 不重算。
 - 编译顺序：拓扑排序 crate 图；循环依赖报错（X 不支持 crate 环）。
 - 链接：`.xif` 的布局哈希与后端 `x-abi` 一致才允许链接；不一致时报 ABI 版本错误。
@@ -1253,15 +1264,16 @@ pub struct InterfaceFile {
 
 | 目标 | 说明 | 优先级 |
 |---|---|---|
-| `wasm32-wasi` | WASI Preview 2；文件/时钟/随机数/环境变量；无线程 | P0（M6） |
+| `wasm32-wasi`（= `wasm32-wasip1`，WASI Preview 1） | 文件/时钟/随机数/环境变量；无线程；core Wasm | P0（M6） |
 | `wasm32-unknown-unknown` | 纯计算/嵌入；无 OS 调用；宿主提供导入 | P1（M6） |
-| 组件模型/Wasm GC/多线程 | LLVM 支持成熟前不承诺 | 非目标 |
+| `wasm32-wasip2`/组件模型 | Preview 2 是组件模型，需原生 `wasm32-wasip2` 或 `wasm-tools component new --adapt`；本轮不承诺 | P2（M6 评估） |
+| Wasm GC/多线程 | LLVM 支持成熟前不承诺 | 非目标 |
 
 #### 5.11.2 实现约束
 
-- `x-codegen-llvm` 发射 `target triple = "wasm32-wasi"`（或 `wasm32-unknown-unknown`）的 LLVM 文本 IR；由 LLVM/Clang 生成 `.wasm`，X 不手写 Wasm 编码、不做 Wasm 结构化。
+- `x-codegen-llvm` 发射 `target triple = "wasm32-wasi"`（WASI Preview 1；或 `wasm32-unknown-unknown`）的 LLVM 文本 IR；由 LLVM/Clang 生成 `.wasm`，X 不手写 Wasm 编码、不做 Wasm 结构化。Preview 2/组件模型需 `wasm32-wasip2` 或 adapter，不在 P0 承诺内。
 - `x-abi` 的 `TargetSpec{pointer_width=32}` 提供 32 位指针/`usize` 布局；`XValue` 仍为 16 字节，在 wasm32 下按 4×i32 或 2×i64 对齐由 `x-abi` 决定。
-- `xrt.c` 用 `clang --target=wasm32-wasi` 编译；线性内存由 wasi-libc/LLVM 运行时管理，RC 头布局不变；不新建 Wasm 专用运行时 crate。
+- `xrt.c` 用 `clang --target=wasm32-wasi`（Preview 1）编译；线性内存由 wasi-libc/LLVM 运行时管理，RC 头布局不变；不新建 Wasm 专用运行时 crate。
 - 跨边界字符串/列表用“指针+长度”；闭包/效果 handler 在 Wasm 内用表索引表示；不允许宿主函数指针进入堆对象。
 
 #### 5.11.3 工具链与调用
@@ -1313,12 +1325,13 @@ pub struct Artifact { pub path: PathBuf, pub kind: ArtifactKind, pub source_map:
 | `Session`/`CheckResult`/`Diagnostic`/`TargetSpec` | 稳定（semver） | 第三方工具只依赖这一层 |
 | `.xif` 格式 | 版本化（major/minor） | 读取方校验版本；未知字段可跳过 |
 | JSON 诊断/`x precompile` | 稳定 schema | 带 `schema_version`；字段只增不删 |
+| 子进程/JSON-RPC 协议 | 独立版本化（非 semver） | 协议版本与兼容测试；不跟随 Rust API 的 semver |
 | 内部 FIR/MIR/XIR 类型 | 私有/不稳定 | 不暴露给插件；需要扩展时走 visitor/接口文件 |
 | 后端 `Backend` trait | 半稳定 | 只对官方后端开放；第三方后端走进程/源码协议 |
 
 #### 5.12.3 跨进程/跨语言形态
 
-- **子进程协议**：参考 TypeScript 的 `syncChannel`（MessagePack over stdin/stdout）；用于 IDE/编辑器嵌入非 Rust 进程。
+- **子进程协议**：参考 TypeScript 的 `syncChannel`（MessagePack over stdin/stdout）；用于 IDE/编辑器嵌入非 Rust 进程。协议单独版本化；TypeScript 明确把 wire protocol 排除在稳定契约外，X 应采用同样边界。
 - **Wasm 形态**：`x-driver` 是 Rust crate，用 Rust 的 `wasm32-wasip1` target 构建（与 X 语言的 Wasm 代码生成无关）；浏览器/边缘环境通过导入调用。
 - **C ABI**：提供最小 `x_session_*` C 函数集，便于非 Rust 宿主；不暴露内部 IR。
 
@@ -1448,7 +1461,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 ### ADR-001：查询引擎自研，而不是引入 Salsa
 
-**背景**：rustc/rust-analyzer 证明查询驱动是增量与 IDE 的正确抽象；但项目约束是零重依赖，Salsa 会引入其运行时、宏与版本耦合。
+**背景**：rustc 自研了 in-tree 查询引擎，rust-analyzer 采用 Salsa；两条路线都有生产先例。项目约束是零重依赖，Salsa 会引入其运行时、宏与版本耦合。
 
 **选项**：
 
@@ -1462,13 +1475,13 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 - 查询模型是架构属性，不能用“以后再加”补；LSP/增量/测试都依赖它。
 - 自研可以把“编译阶段”与“查询键”设计成 X 自己的形状，不受 Salsa 数据结构约束。
-- 3k 行足以覆盖 memoization/失效/取消/并行；复杂特性（持久化、GC）不需要。
+- 3k 行是预算估计而非实测结论；目标覆盖 memoization/失效/取消/并行，复杂特性（持久化、GC）不需要。rustc 的查询化历经多年且仍未覆盖全部阶段，预算需按 M1 实测调整。
 
 **后果**：
 
 - 正面：零新依赖；可与 `x-base` 的稳定 ID/诊断深度集成；并行策略可控。
 - 负面：需要自己处理循环、取消、线程安全；与 Salsa 相比缺少成熟生态与调试工具。
-- 风险：查询键设计错误会导致缓存污染；用 debug 依赖审计与差分测试缓解。
+- 风险：查询键设计错误会导致缓存污染；指纹计算本身是显著开销，rustc 假设“哈希相等即结果未变”，碰撞会漏更新。用 debug 依赖审计、`--query-log` 与差分测试缓解。
 
 **验收**：
 
@@ -1502,7 +1515,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 **后果**：
 
 - 正面：formatter/LSP/诊断统一；增量解析可复用子树。
-- 负面：内存占用高于 AST；红树 facade 需要小心父子/偏移一致性。
+- 负面：内存占用高于 AST（rust-analyzer 实测语法结构可占约 72% 内存；红节点 memoization 会使完全展开树内存超过 2 倍）；红树 facade 需要小心父子/偏移一致性。
 - 风险：绿树 hash-cons 过度会增加复杂度；先不做全局 hash-cons，只做子树复用。
 
 **验收**：
@@ -1510,6 +1523,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 - `validate_cst` 对全部 examples 与 spec 测试通过（逐字节往返）。
 - 任意 fuzz 输入不 panic，且能产出带 `ERROR` 节点的树。
 - 编辑单行只重解析所在 item（重解析字节数/节点数可观测）。
+- M2 记录节点级复用率与语法结构内存占比；参考 Roslyn 自编译的缓存命中率约 55%，表达式节点不复用、错误恢复产物不复用。
 
 **重新评估条件**：CST 内存超过 AST 的 3 倍且无法通过共享/裁剪缓解，或 formatter 仍需要额外 token 流。
 
@@ -1536,7 +1550,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 **后果**：
 
 - 正面：类型只算一次；MIR/XIR 不再 `infer_expr_type`；`.xif` 有稳定来源。
-- 负面：FIR 体积大；需要序列化/版本化；设计不当会变成“第二套 AST”。
+- 负面：FIR 体积大；需要序列化/版本化；设计不当会变成“第二套 AST”。完整类型 IR 作为接口会与编译器版本耦合（Swift `.swiftmodule` 跨版本不兼容；rustc 元数据版本锁定），且 Go “deep” export data 有冗余膨胀——`.xif` 需索引/惰性解码与显式版本兼容策略。
 - 缓解：FIR 只保留语义必需节点；打印/JSON 是视图，不是第二套结构。
 
 **验收**：
@@ -1564,13 +1578,14 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 **理由**：
 
-- SSA 是 SCCP、GVN、LICM、寄存器分配的共同前提。
+- SSA 让 SCCP、GVN、LICM 与寄存器分配的经典算法更直接（干涉图为 chordal graph，可二次时间最优着色），Swift SIL、Go、LLVM 均采用。
+- rustc 的 MIR 是反例：Place-based、刻意非 SSA，SSA 在 LLVM 后端构造；RFC 1211 明确 CSE 等优化在有无 SSA 时都直接。因此本决策是工程权衡，不是“前提”。
 - phi 比块参数更接近传统编译器教材/LLVM，便于复用算法与调试。
 - mem2reg 可复用现有 HIR→MIR 降低逻辑，迁移风险低于“直接生成 SSA”。
 
 **后果**：
 
-- 正面：全局优化与经典寄存器分配成为可能；def-use 明确。
+- 正面：为全局优化与经典寄存器分配提供更直接的基础；def-use 明确。
 - 负面：SSA 构造/销毁（phi 消除）需要正确实现；调试信息需跟随重命名。
 - 风险：address-taken local 无法提升；用 Place/Projection 保留内存语义。
 
@@ -1606,7 +1621,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 **后果**：
 
 - 正面：兼容现有 16 字节假设；RC 只影响堆对象；循环收集器可共用头部。
-- 负面：引用值多一次指针间接；小对象（短字符串）有头部开销。
+- 负面：引用值多一次指针间接；小对象（短字符串）有头部开销。Perceus 的 garbage-free 保证仅限无环程序；早期 reuse 分析对程序变换脆弱，应采用 drop-guided reuse（§5.5.3）。
 - 缓解：短字符串/小数组后续可做 SSO/内联；头部 32 字节保证 16 字节对齐。
 
 **验收**：
@@ -1636,7 +1651,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 **理由**：
 
 - 禁止环会排除大量合法 OOP/闭包程序；`weak` 把负担转给用户且易泄漏。
-- Bacon–Rajan 与 RC 共用头部/drop 函数，增量、非移动，符合“无 STW”的延迟目标。
+- Bacon–Rajan 与 RC 共用头部/drop 函数，增量、非移动，符合“无全堆 STW”的延迟目标；但“非 STW”不等于亚毫秒——Bacon–Rajan 在 Jalapeño VM 的最大 mutator 暂停约 6 ms，Nim ORC 压力基准最大延迟约 6.24 ms。
 - 默认关闭保证无环程序与纯 Perceus 完全一致；需要环的程序显式付费。
 
 **后果**：
@@ -1649,10 +1664,10 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 - 环形链表/自引用闭包/双向图在开启收集器时 RSS 有界（N 次分配后不线性增长）。
 - 关闭收集器时同一程序泄漏可复现（对照测试）。
-- 收集器开启时全部测试通过 ASan/Valgrind；p99 切片 < 1 ms。
+- 收集器开启时全部测试通过 ASan/Valgrind；p99 切片 ≤ 10 ms（M4 原型实测后冻结）。
 - §3 澄清建议提交用户评审；未确认前文档明确标注“设计提案，待宪法澄清”。
 
-**重新评估条件**：收集器无法在 1 ms 切片内完成增量工作，或与并发运行时根集合无法安全集成；届时退回“`weak` + 文档化泄漏”或重新讨论 GC 约束。
+**重新评估条件**：收集器无法在目标切片预算内完成增量工作，或与并发运行时根集合无法安全集成；届时退回“`weak` + 文档化泄漏”或重新讨论 GC 约束。
 
 ---
 
@@ -1671,14 +1686,14 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 **理由**：
 
-- evidence passing 把 handler 变成普通参数，调用点可内联/去虚化，性能可预测。
+- evidence passing 把 handler 变成普通参数，调用点可内联/去虚化，性能可预测。Koka 实测：generalized evidence passing 在 counter1 上比多核 OCaml 快约 1.5×；但 tail-resumptive 快路径是约 10× 的因子（200M 次 get/set：1.14 s vs 11.68 s）。
 - one-shot 覆盖绝大多数 async/exception-like 用法；multi-shot 是少数，显式付费。
 - 与类型类字典共用机制，减少两套 lowering。
 
 **后果**：
 
 - 正面：效果与 trait 统一；FIR 显式字典；后端无需理解效果语义。
-- 负面：签名变长（证据参数）；multi-shot 需要栈复制/CPS，平台相关。
+- 负面：签名变长（证据参数）；multi-shot 需要栈复制/CPS，平台相关。最坏情况（mstate，first-class resumption）Koka 比多核 OCaml 慢约 5×；multi-shot 回溯则因无需 clone continuation 而快约 5×。
 - 风险：evidence 传递错误会导致 handler 错配；用 FIR 验证器（证据类型匹配）缓解。
 
 **验收**：
@@ -1686,6 +1701,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 - 所有效果测试在 Tier1 后端通过；one-shot 的 resume 二次调用在 debug 下报错。
 - handler 嵌套/转发/取消测试通过。
 - 效果调用的生成代码无运行时字典查找（单态化后）。
+- 基准集至少含 counter（tail-resumptive）、mstate（最坏情况）、nqueens（multi-shot）；tail-resumptive 快路径命中率可观测。
 
 **重新评估条件**：one-shot 性能不足以覆盖主流 async 负载，或 multi-shot 使用率 > 20%；届时评估混合方案。
 
@@ -1770,7 +1786,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 2. 仅内存查询缓存（会话内增量）；
 3. `.xif` 接口文件 + 内容哈希 + 模块级增量。
 
-**决策**：选 3。`.xif` 携带签名/效果/borrow/实例/布局；二进制规范 + JSON 导出；M2 写入最小 header/签名骨架，M3 单 crate 完整往返，M5 跨 crate。
+**决策**：选 3。`.xif` 携带签名/效果/borrow/实例/布局；二进制规范带**分区索引与惰性解码**，并提供 JSON 导出；header 声明 format/compiler 版本兼容策略与是否携带函数体；M2 写入最小 header/签名骨架，M3 单 crate 完整往返，M5 跨 crate。
 
 **理由**：
 
@@ -1781,7 +1797,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 **后果**：
 
 - 正面：模块级增量；跨 crate 类型/实例复用；AI 工具可读。
-- 负面：格式版本/兼容性负担；布局哈希不一致会阻断链接。
+- 负面：格式版本/兼容性负担；布局哈希不一致会阻断链接。完整类型 IR 会与编译器版本耦合（Swift `.swiftmodule` 跨版本不兼容；rustc 元数据版本锁定）；Go “deep” export data 的冗余膨胀要求 `.xif` 索引化/浅加载。
 - 风险：接口文件与实现不一致；用“生成时校验 + 加载时验证 + 差分测试”缓解。
 
 **验收**：
@@ -1790,6 +1806,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 - 修改一个不影响签名的函数体，依赖 crate 不重算类型。
 - 修改签名，依赖 crate 只重算受影响 item。
 - 布局哈希不匹配时链接报明确错误。
+- 大模块的 `.xif` 可按 item 惰性解码；读取方在 minor 版本升级后仍能读取旧文件（未知字段跳过）。
 
 **重新评估条件**：`.xif` 体积/加载时间成为瓶颈，或格式版本迁移频繁；届时评估压缩/分片，不放弃接口文件本身。
 
@@ -1880,16 +1897,17 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 - 数据证明“Wasm 有部署需求”，不证明“必须自研发射器”；复用 LLVM 的目标合法化/结构化/链接，成本最低。
 - 与零重依赖不冲突：LLVM 后端本来就是“发射文本 IR + 外部工具”，不是 libLLVM 绑定。
 - 避免 Wasm 组件/GC/多线程提案追踪成为长期维护负担。
+- LLVM 文本路径对 Wasm 高层特性表达力有限：WAMI（2025）指出 LLVM IR 缺 Wasm GC、multiple memories、branch hinting；LLVM 上游 WasmGC 支持截至 2023-11 缺失（需在 M6 重新核实）。因此明确只承诺 core Wasm。
 
 **后果**：
 
 - 正面：无新 crate/ABI/运行时 shim；Wasm 与 Native 共享 XIR/`x-abi`/`xrt.c`；测试矩阵复用。
 - 负面：依赖外部 LLVM/Clang 的 wasm32 支持与版本；调试信息/启动性能受工具链限制。
-- 风险：LLVM 的 Wasm 目标缺能力时，只能回退 Zig 附带输出；不承诺组件模型/GC。
+- 风险：LLVM 的 Wasm 目标缺能力时，只能回退 Zig 附带输出；不承诺组件模型/GC。Wasm 链接格式是工具链约定而非规范，LLVM 多线程 ABI 为实验性，跨工具链互操作需实测。
 
 **验收**：
 
-- `x compile --target wasm32-wasi` 经 `x-codegen-llvm` + `clang` 产出合法 module，在 Node/Wasmer/Wasmtime 三个宿主输出一致。
+- `x compile --target wasm32-wasi`（WASI Preview 1）经 `x-codegen-llvm` + `clang` 产出合法 module，在 Node/Wasmer/Wasmtime 三个宿主输出一致。
 - 线性内存增长有界；无宿主指针泄漏；与 Native 差分输出一致（浮点容差）。
 - `x-abi` 的 32 位 `TargetSpec` 与 C/Zig 静态断言一致。
 
@@ -1907,11 +1925,12 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 2. 暴露内部查询/IR 类型作为 API；
 3. 定义稳定 `Session`/`Diagnostic`/`TargetSpec`/`.xif` 层，内部 IR 私有。
 
-**决策**：选 3。`x-driver` 从 M1 起提供稳定 `Session`；M3 冻结 `.xif` 读取；M7 补子进程/Wasm（driver 自身为 Rust，用 Rust 的 `wasm32-wasip1` target）/C ABI 形态（M6 只做 Rust API 与 JSON 诊断的稳定化）。
+**决策**：选 3。`x-driver` 从 M1 起提供稳定 `Session`；M3 冻结 `.xif` 读取；M7 补子进程/Wasm（driver 自身为 Rust，用 Rust 的 `wasm32-wasip1` target）/C ABI 形态（M6 只做 Rust API 与 JSON 诊断的稳定化）。稳定层明确限定为 `Session`/`CheckResult`/`Diagnostic`/`TargetSpec`/`.xif` reader；JSON 与子进程协议单独版本化，不承诺 semver；内部 IR 与 `Backend` trait 不冻结。
 
 **理由**：
 
 - CLI 无法支撑 LSP/formatter/包管理/第三方工具；重复实现前端是生态浪费。
+- TypeScript 的稳定承诺只覆盖官方 API client，wire protocol 明确排除；rust-analyzer 只承诺 LSP 边界。X 必须显式声明自己的稳定边界。
 - 暴露内部 IR 会把 semver 绑到实现细节；稳定层应只包含“工具需要的语义”。
 - `.xif`/JSON 诊断/visitor 已能覆盖大多数外部需求。
 
@@ -1926,6 +1945,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 - 一个外部 Rust 程序只依赖 `x-driver` 就能完成 check/compile/diagnostics。
 - LSP 与 CLI 对同一文件产生逐字节一致的诊断。
 - `.xif` 读取方在 minor 版本升级后仍能读取旧文件（未知字段跳过）。
+- JSON 诊断/`x precompile` 带 `schema_version`；子进程协议有独立版本号与兼容测试。
 
 **重新评估条件**：稳定 API 阻碍关键重构超过两个里程碑；届时评估“版本化 API”或“进程协议优先”。
 
@@ -2021,13 +2041,14 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 
 - 正面：后端 bug 有回归用例；未来替代实现有共同测试集。
 - 负面：维护 case/黄金文件；目标差异需要显式声明。
-- 风险：套件过大拖慢 CI；分层（smoke/full）运行。
+- 风险：套件过大拖慢 CI；分层（smoke/full）运行。一致性语料本身是移动目标（Wasm testsuite 每周再生成、WASI 套件按运行时记录预期失败），X 的套件必须固定语料版本并按目标记录预期失败。
 
 **验收**：
 
 - M5：Tier1 全绿；Tier2 冒烟。
 - M6：Tier2 全绿（允许声明的差异）；LLVM `wasm32-wasi` 目标全绿。
 - 每个后端语义 bug 修复前先加 case；case 通过率进入 CI 门禁。
+- `x-conformance` 的语料带版本号；每个目标允许显式的 expected-fail 清单，CI 结果按目标汇总。
 
 **重新评估条件**：套件运行时间超过 CI 预算的 30%，或目标差异无法用声明表达；届时评估分层/采样。
 
@@ -2043,6 +2064,7 @@ tier2 = ["c", "js", "jvm", "dotnet"]
 | `x-query` | 查询引擎：input/derived、revision、依赖图、取消、并行 | `x-base` |
 | `x-syntax` | 词法、CST 绿树/红树、错误恢复、增量重解析、formatter | `x-base`、`x-query` |
 | `x-semantic` | HIR、名字解析、类型/效果推断、trait 求解、FIR、`.xif` | `x-base`、`x-syntax`、`x-query` |
+| `x-xif` | **M2 过渡 crate**：`.xif` 二进制头/签名骨架（格式 v2：签名类型为结构化 `TypeRepr` 树，无损往返 AST 类型）；driver 读取导入模块旁的 `.xif` 并与源码重算结果比对（后续并入 `x-semantic`） | `x-base` |
 | `x-mir` | SSA CFG、Perceus、优化管、验证器、闭包转换、单态化 | `x-semantic` |
 | `x-xir` | 方言框架、verifier、conversion、pass manager、结构化控制流 | `x-mir`、`x-abi` |
 | `x-abi` | 布局、调用约定、TargetSpec、运行时符号/内建枚举 | `x-base` |
@@ -2358,7 +2380,7 @@ flowchart LR
 | 6 | XIR 重造 MLIR | 中 | 高 | 六类方言清单、conversion 最小集、预算硬门禁 | 超 8k 行或方言 > 8 |
 | 7 | 后端矩阵膨胀 | 高 | 中 | Tier 分级、Tier2 冒烟+一致性、定期审计/降级 | Tier2 维护 > 30% 预算 |
 | 8 | Native 性能回退 | 中 | 高 | SSA/regalloc 优先于 SIMD；体素/游戏基准门禁；可关闭新 pass | 基准下降 > 10% |
-| 9 | 循环收集器复杂/暂停 | 中 | 高 | 默认关闭、保守标记、增量切片、压力/暂停门禁 | p99 > 1 ms 或 ASan 失败 |
+| 9 | 循环收集器复杂/暂停 | 中 | 高 | 默认关闭、保守标记、增量切片、压力/暂停门禁 | p99 > 10 ms（原型实测后冻结）或 ASan 失败 |
 | 10 | `DESIGN_GOALS §3` 张力 | 高 | 中 | §4.10 澄清建议；默认关闭；文档显式记录；不代改宪法 | 用户未确认前保持“提案”状态 |
 | 11 | 测试 oracle 漂移（解释器 vs 编译后端） | 高 | 高 | 统一 FIR 语义；差分套件；不一致即阻断 | 任一差分失败 |
 | 12 | 跨平台/交叉编译错误 | 中 | 中 | `x-abi` 单一来源；目标特性而非宿主特性；CI 矩阵 | 目标运行失败/非法指令 |
@@ -2457,7 +2479,7 @@ spec = ["§3", "§18"]
 | 借用线性 | MIR 验证器：borrow 不超 owner 生命周期 | debug/CI |
 | 环形回收 | 环形链表/自引用闭包/双向图；N 次分配后 RSS 有界 | 收集器开启时 |
 | 收集器关闭对照 | 同一程序泄漏可复现（RSS 线性增长） | 文档化测试 |
-| 暂停时间 | 收集器切片 p99 < 1 ms | 启用收集器时 |
+| 暂停时间 | 收集器切片 p99 ≤ 10 ms（原型实测后冻结） | 启用收集器时 |
 | 并发 RC | 多线程共享/actor 消息压力测试；TSan | 夜间 |
 
 ### 10.5 IR 验证器测试
@@ -2493,7 +2515,7 @@ spec = ["§3", "§18"]
 | 编译时延 | `x check`/`x compile` 冷/热 | 冷编译不退化 > 20%；热（增量）显著优于冷 |
 | 增量时延 | 单函数编辑到诊断 | p95 < 100 ms（LSP 场景） |
 | 二进制大小 | 典型程序 | 记录趋势；无硬门禁（Tier2 可较大） |
-| 收集器暂停 | p99 切片 | < 1 ms（启用时） |
+| 收集器暂停 | p99 切片 | ≤ 10 ms（启用时；原型实测后冻结） |
 
 - `bench.py --enforce` 接入 CI；阈值先宽松，M6 收紧。
 - 基准环境固定：CPU 型号/OS/编译器版本写入报告；跨环境比较需标注。

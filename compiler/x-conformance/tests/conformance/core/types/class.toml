@@ -1,0 +1,21 @@
+[case]
+id = "core/types/class"
+source = """
+class Point {
+    let x: integer
+    let y: integer
+
+    new(x: integer, y: integer) {
+        this.x = x
+        this.y = y
+    }
+}
+let p = Point(1, 2)
+print(p.x)
+print(p.y)
+"""
+stdout = "1\n2\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

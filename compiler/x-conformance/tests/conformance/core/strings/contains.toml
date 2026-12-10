@@ -1,0 +1,11 @@
+[case]
+id = "core/strings/contains"
+source = """
+print("Hello, World!".contains("World"))
+print("Hello".contains("xyz"))
+"""
+stdout = "true\nfalse\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1,0 +1,12 @@
+[case]
+id = "core/types/mutable_var"
+source = """
+let mutable n = 1
+n = n + 41
+print(n)
+"""
+stdout = "42\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

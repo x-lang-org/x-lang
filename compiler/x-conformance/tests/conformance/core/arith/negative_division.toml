@@ -1,0 +1,11 @@
+[case]
+id = "core/arith/negative_division"
+source = """
+print(-7 / 2)
+print(7 / -2)
+"""
+stdout = "-3\n-3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

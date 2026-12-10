@@ -1,0 +1,12 @@
+[case]
+id = "core/functions/pipe"
+source = """
+function double(x: integer) -> integer { return x * 2 }
+function inc(x: integer) -> integer { return x + 1 }
+print(5 |> double |> inc)
+"""
+stdout = "11\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

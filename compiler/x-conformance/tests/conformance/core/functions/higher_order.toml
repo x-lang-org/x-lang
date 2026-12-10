@@ -1,0 +1,16 @@
+[case]
+id = "core/functions/higher_order"
+source = """
+function apply(f, x) {
+    return f(x)
+}
+function double(n) {
+    return n * 2
+}
+print(apply(double, 21))
+"""
+stdout = "42\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

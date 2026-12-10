@@ -1,0 +1,12 @@
+[case]
+id = "core/strings/split"
+source = """
+let parts = "a,b,c".split(",")
+print(parts[0])
+print(parts[2])
+"""
+stdout = "a\nc\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

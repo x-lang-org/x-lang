@@ -1,0 +1,23 @@
+[package]
+name = "x-driver"
+version = "0.1.0"
+edition = "2024"
+description = "X compiler driver: a query-backed session that orchestrates the compilation pipeline"
+
+[dependencies]
+x-base = { workspace = true }
+x-query = { workspace = true }
+x-parser = { workspace = true }
+x-syntax = { workspace = true }
+x-typechecker = { workspace = true }
+x-hir = { workspace = true }
+x-mir = { workspace = true }
+x-lir = { workspace = true }
+x-xir = { workspace = true }
+x-xif = { workspace = true }
+
+[dev-dependencies]
+x-xif = { workspace = true }
+
+[lints]
+workspace = true

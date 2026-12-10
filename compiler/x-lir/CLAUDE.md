@@ -11,10 +11,11 @@
 
 ## 降阶与优化
 
-- **`lower_mir_to_lir`**（`src/lower.rs`）：MIR → LIR。
+- **`lower_mir_to_lir`**（`src/lower.rs`）：MIR → LIR。CFG 结构化把 `if`/`else` 合流点定为两臂的最近公共**后支配点**：区域出口既包括跳出区域的边，也包括以 `return`/`abort` 结束的终结块；任一侧入口本身可以作为合流点（短路 `or`/`and` 的 MIR 会把第二个条件线程到公共测试块，形成 `b -> a`）。缺了这两条时 `find_join_point` 落到“公共可达块”启发式，把后续语句复制进两个分支，LIR 规模随条件数指数增长（reverse-complement 的 15 条 `if` 曾生成 180 万行 LIR、734 MB Zig）。回归测试 `short_circuit_chain_structuring_stays_linear`。
 - **`peephole_optimize_program`** / `peephole_optimize_function`（`src/peephole.rs`）：窥孔优化。
 - **`optimize_string_builders`**（`src/string_builder.rs`）：把循环内 `s = s + rhs` 提升为 `x_sb_new/x_sb_append/x_sb_finish`；由 `PipelineOptions::string_builder` 对 Native/Zig 开启，不匹配的模式原样保留。
 - **`use_arena_alloc`**（`src/arena.rs`）：把编译器生成的 `malloc` 改走运行时 bump arena；由 `PipelineOptions::arena_alloc` 开启。
+- **`use_rc_alloc`**（`src/rc_alloc.rs`）：把编译器生成的聚合分配与 Perceus 复用接到引用计数堆。`(T *) malloc(size)` / `(T *) x_alloc_bytes(size)` 改写为 `(T *) xrt_alloc_fields(size, XRT_KIND_STRUCT, mask, 0)`；`MirInstruction::Reuse` 降为的 `(T *) x_reuse_bytes(old, size)` 改写为 `(T *) xrt_reuse_fields(old, size, XRT_KIND_STRUCT, mask, 0)`。掩码由 LIR `Struct`/`Class` 声明推导：第 i 位表示 payload 偏移 `8*i` 的字段可能是 RC 值（字符串、`XValue` 盒、聚合指针）；运行时在引用计数归零时递归释放这些字段。`xrt_reuse_fields` 在唯一引用且容量足够时原地回收：先释放旧掩码字段、清零 payload、把注册表项换成新掩码；共享或容量不足时消费旧引用并新分配。仅改写 `(NamedStruct *) ...` 形状，用户 `malloc` 与非聚合分配不受影响。
 - **`forward_single_use_temporaries`**：总是启用的单次使用临时变量前递。
 - **`eliminate_dead_local_stores`**：删除再次写入前从未被读取的纯标量赋值。
 - **`propagate_constant_globals`**：从不写入/取地址的模块级全局在函数体内直接使用字面量。初始化器可以是字面量，也可以是只含字面量与纯运算符的常量表达式（`1 << 20`、`(1 << 20) - 1`），并可引用其它常量全局（`KEYS_PER_CLIP = TRACKS * KEYS`）：按依赖链迭代求值；写入/取地址的过滤先于求值，以被写入全局为输入的表达式自然不求值。

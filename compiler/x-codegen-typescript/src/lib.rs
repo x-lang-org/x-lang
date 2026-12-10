@@ -22,6 +22,8 @@ use std::path::PathBuf;
 use x_codegen::{headers, CodeGenerator, CodegenOutput, FileType, OutputFile};
 use x_lir::Program as LirProgram;
 
+pub mod xir;
+
 /// Escape a string for use as a JavaScript/TypeScript string literal.
 fn escape_js_string(s: &str) -> String {
     let mut result = String::new();

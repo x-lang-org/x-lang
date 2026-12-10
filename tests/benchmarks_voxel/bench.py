@@ -41,6 +41,8 @@ ZIG_DIR = TOML_DIR / "zig"
 RUST_DIR = TOML_DIR / "rust"
 X_DIR = TOML_DIR / "x"
 DEFAULT_CLI = ROOT / "tools" / "target" / "release" / ("x.exe" if sys.platform == "win32" else "x")
+# Parallel C23/MLIR compiler (xllvm/) that lowers to LLVM IR only.
+DEFAULT_XLLVM = ROOT / "xllvm" / "bazel-bin" / ("xllvm.exe" if sys.platform == "win32" else "xllvm")
 EXE = ".exe" if sys.platform == "win32" else ""
 
 BENCHMARKS = [
@@ -185,6 +187,25 @@ RUNTIME_SRC = ROOT / "library" / "runtime" / "xrt.c"
 RUNTIME_HDR_DIR = ROOT / "library" / "runtime"
 
 
+def build_xllvm(kernel: str, scale: str, td: pathlib.Path, cli: pathlib.Path) -> pathlib.Path:
+    """Compile the kernel with xllvm (C23 frontend -> MLIR -> LLVM IR)."""
+    xsrc = td / "xsrc"
+    xsrc.mkdir(exist_ok=True)
+    libdir = xsrc / "xlib"
+    libdir.mkdir(exist_ok=True)
+    for f in (X_DIR / "xlib").glob("*.x"):
+        shutil.copy(f, libdir / f.name)
+    src = xsrc / f"{kernel}.x"
+    text = substituted((X_DIR / f"{kernel}.x").read_text(encoding="utf-8"),
+                       scale_entry(kernel, scale).get("x", []))
+    src.write_text(text, encoding="utf-8")
+    out = td / f"{kernel}_xllvm{EXE}"
+    r = run([str(cli), "compile", str(src), "-o", str(out)])
+    if r.returncode != 0:
+        fatal(f"xllvm build failed for {kernel}:\n{r.stderr[-800:]}")
+    return out
+
+
 def build_zig_ref(kernel: str, scale: str, td: pathlib.Path) -> pathlib.Path | None:
     src_path = ZIG_DIR / f"{kernel}.zig"
     if not src_path.exists():
@@ -278,6 +299,11 @@ def main() -> int:
     ap.add_argument("--reps", type=int, default=5, help="kernel repetitions inside each executable")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--cli", default=str(DEFAULT_CLI))
+    ap.add_argument("--xllvm", action="store_true",
+                    help="also build and run the xllvm (C23/MLIR -> LLVM) lane")
+    ap.add_argument("--xllvm-only", action="store_true",
+                    help="run only the xllvm X lane (implies --xllvm; skips x_zig/x_native)")
+    ap.add_argument("--xllvm-cli", default=str(DEFAULT_XLLVM))
     ap.add_argument("--json", metavar="PATH")
     ap.add_argument("--interleave", action="store_true", default=True)
     ap.add_argument("--no-zig-ref", action="store_true")
@@ -287,6 +313,13 @@ def main() -> int:
     cli = pathlib.Path(args.cli)
     if not cli.exists():
         fatal(f"CLI not found at {cli}; build with: cd tools && cargo build --release")
+    if args.xllvm_only:
+        args.xllvm = True
+        args.backends = []
+    xllvm_cli = pathlib.Path(args.xllvm_cli)
+    if args.xllvm and not xllvm_cli.exists():
+        fatal(f"xllvm not found at {xllvm_cli}; build with: cd xllvm && bazel build //:xllvm")
+    backends = list(args.backends) + (["xllvm"] if args.xllvm else [])
     if not have("zig"):
         fatal("zig is required")
 
@@ -316,6 +349,8 @@ def main() -> int:
                     exes["rust"] = rust_exe
                 for b in args.backends:
                     exes[f"x_{b}"] = build_x(kernel, b, args.scale, kdir, cli)
+                if args.xllvm:
+                    exes["x_xllvm"] = build_xllvm(kernel, args.scale, kdir, xllvm_cli)
             except SystemExit:
                 failures += 1
                 continue
@@ -339,13 +374,13 @@ def main() -> int:
             if "c" in best and best["c"] != float("inf"):
                 row["ratios"] = {
                     b: round(best[f"x_{b}"] / best["c"], 3)
-                    for b in args.backends if f"x_{b}" in best
+                    for b in backends if f"x_{b}" in best
                 }
             ref = min((best[k] for k in ("zig_ref", "rust") if k in best), default=None)
             if ref is not None and ref != float("inf") and "c" in best:
                 row["ref_ratio"] = {
                     b: round(best[f"x_{b}"] / ref, 3)
-                    for b in args.backends if f"x_{b}" in best
+                    for b in backends if f"x_{b}" in best
                 }
             results[kernel] = row
             if not match:
@@ -360,11 +395,11 @@ def main() -> int:
         pathlib.Path(args.json).write_text(json.dumps(results, indent=2), encoding="utf-8")
         print(f"\nresults written to {args.json}")
 
-    print("\n| kernel | C (ms) | " + " | ".join(f"{b}/C" for b in args.backends) + " | checksum |")
-    print("|---" * (3 + len(args.backends)) + "|")
+    print("\n| kernel | C (ms) | " + " | ".join(f"{b}/C" for b in backends) + " | checksum |")
+    print("|---" * (3 + len(backends)) + "|")
     for kernel, row in results.items():
         cells = [f"{row['times_ms'].get('c', float('nan')):.1f}"]
-        for b in args.backends:
+        for b in backends:
             cells.append(f"{row['ratios'][b]:.2f}" if b in row.get("ratios", {}) else "-")
         cells.append("match" if row["match"] else "MISMATCH")
         print(f"| {kernel} | " + " | ".join(cells) + " |")

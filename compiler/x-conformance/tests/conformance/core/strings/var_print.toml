@@ -1,0 +1,11 @@
+[case]
+id = "core/strings/var_print"
+source = """
+let s: string = "typed"
+print(s)
+"""
+stdout = "typed\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

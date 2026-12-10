@@ -1,0 +1,14 @@
+[case]
+id = "core/arith/compound_assign"
+source = """
+let mutable x = 10
+x += 5
+x -= 3
+x *= 2
+print(x)
+"""
+stdout = "24\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

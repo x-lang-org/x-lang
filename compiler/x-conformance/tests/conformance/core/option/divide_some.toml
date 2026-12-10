@@ -1,0 +1,25 @@
+[case]
+id = "core/option/divide_some"
+source = """
+enum Option<T> {
+    Some(T)
+    None
+}
+function divide(a, b) {
+    if b == 0 {
+        Option.None
+    } else {
+        Option.Some(a / b)
+    }
+}
+let r = divide(20, 4)
+when r is {
+    Option.Some(v) => print(v)
+    Option.None => print("none")
+}
+"""
+stdout = "5\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

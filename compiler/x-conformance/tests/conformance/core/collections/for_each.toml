@@ -1,0 +1,14 @@
+[case]
+id = "core/collections/for_each"
+source = """
+let total = 0
+for v in [1, 2, 3, 4] {
+    total = total + v
+}
+print(total)
+"""
+stdout = "10\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

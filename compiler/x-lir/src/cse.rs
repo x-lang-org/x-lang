@@ -849,7 +849,9 @@ fn stmt_may_clobber_memory(stmt: &Statement) -> bool {
     match stmt {
         Statement::Expression(e) | Statement::Return(Some(e)) => expr(e),
         Statement::Variable(v) => v.initializer.as_ref().is_some_and(expr),
-        Statement::Return(None) | Statement::Break | Statement::Continue | Statement::Empty => false,
+        Statement::Return(None) | Statement::Break | Statement::Continue | Statement::Empty => {
+            false
+        }
         _ => true,
     }
 }
@@ -1130,10 +1132,7 @@ mod tests {
     }
 
     fn call(f: &str, args: Vec<Expression>) -> Expression {
-        Expression::Call(
-            Box::new(Expression::Variable(f.to_string())),
-            args,
-        )
+        Expression::Call(Box::new(Expression::Variable(f.to_string())), args)
     }
 
     fn assign(name: &str, rhs: Expression) -> Statement {
@@ -1170,11 +1169,7 @@ mod tests {
             statements: vec![
                 assign(
                     "a",
-                    Expression::Binary(
-                        BinaryOp::BitAnd,
-                        Box::new(read()),
-                        Box::new(int(255)),
-                    ),
+                    Expression::Binary(BinaryOp::BitAnd, Box::new(read()), Box::new(int(255))),
                 ),
                 assign(
                     "b",

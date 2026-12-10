@@ -1,0 +1,13 @@
+[case]
+id = "core/functions/string_fn"
+source = """
+function greet(name: string) -> string {
+    return "Hello, " + name
+}
+print(greet("X"))
+"""
+stdout = "Hello, X\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

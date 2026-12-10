@@ -224,48 +224,64 @@ pub fn exec(
             }
         };
 
-        let parser = x_parser::parser::XParser::new();
-        match parser.parse(&content) {
-            Ok(mut program) => {
-                if let Err(e) = pipeline::inject_std_prelude(&mut program) {
-                    errors.push(format!("{}: 无法加载 prelude: {}", name, e));
-                    failed += 1;
-                    continue;
-                }
-
-                if let Err(e) = x_typechecker::type_check(&program) {
-                    errors.push(format!("{}: 类型检查失败: {}", name, e));
-                    failed += 1;
-                    continue;
-                }
-
-                if !no_run {
-                    let mut interpreter = x_interpreter::Interpreter::new();
-                    match interpreter.run(&program) {
-                        Ok(_) => {
-                            println!("test {} ... {}", name, "ok".green());
-                            passed += 1;
-                        }
-                        Err(e) => {
-                            println!("test {} ... {}", name, "FAILED".red());
-                            errors.push(format!("{}: {}", name, e));
-                            failed += 1;
-                        }
-                    }
-                } else {
-                    println!("test {} ... {}", name, "ok (no run)".yellow());
-                    passed += 1;
-                }
-            }
+        let project_dir = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let (session, file_id) = match pipeline::create_session(&content, project_dir) {
+            Ok(pair) => pair,
             Err(e) => {
+                errors.push(format!("{}: 无法创建编译会话: {}", name, e));
+                failed += 1;
+                continue;
+            }
+        };
+
+        if let Ok(outcome) = session.parse_outcome(file_id) {
+            if let Some(failure) = &outcome.failure {
                 println!("test {} ... {}", name, "FAILED".red());
-                errors.push(pipeline::format_parse_error(
+                errors.push(pipeline::format_parse_failure(
                     &path.display().to_string(),
                     &content,
-                    &e,
+                    failure,
                 ));
                 failed += 1;
+                continue;
             }
+        } else {
+            errors.push(format!("{}: 解析失败", name));
+            failed += 1;
+            continue;
+        }
+
+        let program = match session.prepare(file_id) {
+            Ok(program) => program,
+            Err(e) => {
+                errors.push(format!("{}: 无法加载 prelude/模块: {}", name, e));
+                failed += 1;
+                continue;
+            }
+        };
+
+        if let Err(e) = session.check(file_id) {
+            errors.push(format!("{}: 类型检查失败: {}", name, e));
+            failed += 1;
+            continue;
+        }
+
+        if !no_run {
+            let mut interpreter = x_interpreter::Interpreter::new();
+            match interpreter.run(&program) {
+                Ok(_) => {
+                    println!("test {} ... {}", name, "ok".green());
+                    passed += 1;
+                }
+                Err(e) => {
+                    println!("test {} ... {}", name, "FAILED".red());
+                    errors.push(format!("{}: {}", name, e));
+                    failed += 1;
+                }
+            }
+        } else {
+            println!("test {} ... {}", name, "ok (no run)".yellow());
+            passed += 1;
         }
     }
 

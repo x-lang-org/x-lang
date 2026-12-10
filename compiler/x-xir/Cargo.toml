@@ -1,0 +1,14 @@
+[package]
+name = "x-xir"
+version = "0.1.0"
+edition = "2021"
+description = "XCA2 XIR: minimal multi-dialect low-level IR framework"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause"
+
+[lints]
+workspace = true
+
+[dependencies]
+x-base = { workspace = true }
+x-abi = { workspace = true }
+x-mir = { workspace = true }

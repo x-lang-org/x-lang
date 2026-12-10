@@ -63,6 +63,7 @@ pub mod emitter_coff;
 pub mod emitter_macho;
 pub mod encoding;
 pub mod machine;
+pub mod xir;
 
 pub use arch::{Instruction, MemoryOperand, Register, TargetArch};
 pub use emitter::write_relocatable_elf;

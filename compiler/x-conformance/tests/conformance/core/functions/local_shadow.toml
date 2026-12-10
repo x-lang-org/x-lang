@@ -1,0 +1,16 @@
+[case]
+id = "core/functions/local_shadow"
+source = """
+let x = 10
+function f(x: integer) -> integer {
+    let y = x + 1
+    return y
+}
+print(f(1))
+print(x)
+"""
+stdout = "2\n10\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

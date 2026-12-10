@@ -1,0 +1,13 @@
+[case]
+id = "core/effects/trait_def"
+source = """
+trait Printable {
+    function to_string() -> String
+}
+print("declared")
+"""
+stdout = "declared\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

@@ -1178,9 +1178,17 @@ pub fn insert_perceus_memory_ops(
                             .ok_or_else(|| PerceusError::UndefinedVariable(to.clone()))?;
 
                         // 插入 Reuse 指令
+                        let target_ty = mir_func
+                            .locals
+                            .get(to_id)
+                            .cloned()
+                            .unwrap_or(MirType::Unknown);
+                        let (ty, size) = reuse_allocation_type(&target_ty);
                         entry_block.instructions.push(MirInstruction::Reuse {
                             dest: *to_id,
                             src: MirOperand::Local(*from_id),
+                            ty,
+                            size,
                         });
                     }
                     MemoryOp::Alloc {
@@ -1196,6 +1204,23 @@ pub fn insert_perceus_memory_ops(
     }
 
     Ok(())
+}
+
+/// Best-effort payload type/size for the legacy HIR-driven insertion path.
+///
+/// The real pipeline pairs a `Drop` with an `Alloc` in `perceus_insert`, where
+/// the exact type and byte size are known. This older entry point only has the
+/// target local's type, so it recovers the pointee and a conservative size.
+fn reuse_allocation_type(local_ty: &MirType) -> (MirType, usize) {
+    let payload = match local_ty {
+        MirType::Pointer(inner) => inner.as_ref().clone(),
+        other => other.clone(),
+    };
+    let size = match &payload {
+        MirType::Struct(_, fields) if !fields.is_empty() => fields.len() * 8,
+        _ => 8,
+    };
+    (payload, size)
 }
 
 /// Perceus分析错误

@@ -17,7 +17,6 @@ pub fn register(server: &mut LspServer) {
             let content = doc.content();
             let offset = utils::position_to_offset(&position, content);
 
-            // Find references at position
             let references = find_references(&doc, offset);
             let resp = lsp_server::Response::new_ok(req.id, references);
             return Ok(resp);
@@ -29,94 +28,62 @@ pub fn register(server: &mut LspServer) {
     });
 }
 
-/// Find all references to the symbol at the given offset
+/// Returns every occurrence of the symbol at `offset`, declaration included.
+///
+/// The driver's symbol index resolves identifier tokens by name; ambiguous
+/// names fall back to text matching so references remain useful while editing.
 fn find_references(doc: &crate::state::Document, offset: usize) -> Vec<Location> {
-    let program = match doc.ast() {
-        Some(p) => p.as_ref(),
-        None => return Vec::new(),
-    };
-
-    let mut references = Vec::new();
-    let content = doc.content();
-
-    // First, find the symbol name at the offset
-    let symbol_name = find_symbol_name_at_offset(program, offset);
-    if symbol_name.is_none() {
+    let Some(symbols) = doc.symbols() else {
         return Vec::new();
-    }
-    let symbol_name = symbol_name.unwrap();
-
-    // Now find all references to this symbol
-    // Check declarations
-    for decl in &program.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                if func.name == symbol_name {
-                    let start = func.span.start;
-                    let end = start + func.name.len();
-                    references.push(Location {
-                        uri: doc.uri().clone(),
-                        range: Range {
-                            start: utils::offset_to_position(start, content),
-                            end: utils::offset_to_position(end, content),
-                        },
-                    });
-                }
-            }
-            x_parser::ast::Declaration::Variable(var) => {
-                if let Some(name) = var.simple_name() {
-                    if name == symbol_name {
-                        let start = var.span.start;
-                        let end = start + name.len();
-                        references.push(Location {
-                            uri: doc.uri().clone(),
-                            range: Range {
-                                start: utils::offset_to_position(start, content),
-                                end: utils::offset_to_position(end, content),
-                            },
-                        });
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
-    references
+    };
+    let content = doc.content();
+    symbols
+        .references_at(offset)
+        .into_iter()
+        .map(|span| Location {
+            uri: doc.uri().clone(),
+            range: Range {
+                start: utils::offset_to_position(span.start, content),
+                end: utils::offset_to_position(span.end, content),
+            },
+        })
+        .collect()
 }
 
-/// Find the symbol name at the given offset
-fn find_symbol_name_at_offset(program: &x_parser::ast::Program, offset: usize) -> Option<String> {
-    for decl in &program.declarations {
-        match decl {
-            x_parser::ast::Declaration::Function(func) => {
-                let start = func.span.start;
-                let end = func.span.end;
-                if offset >= start && offset <= end {
-                    return Some(func.name.clone());
-                }
-            }
-            x_parser::ast::Declaration::Variable(var) => {
-                let start = var.span.start;
-                let end = var.span.end;
-                if offset >= start && offset <= end {
-                    return var.simple_name().map(|name| name.to_string());
-                }
-            }
-            _ => {}
-        }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Document;
+
+    fn document(source: &str) -> Document {
+        Document::new(
+            lsp_types::Url::parse("file:///tmp/references.x").expect("valid uri"),
+            source.to_string(),
+            1,
+        )
     }
 
-    // Check statements
-    for stmt in &program.statements {
-        if let x_parser::ast::StatementKind::Variable(var) = &stmt.node {
-            let start = stmt.span.start;
-            let end = stmt.span.end;
-            if offset >= start && offset <= end {
-                return var.simple_name().map(|name| name.to_string());
-            }
-        }
+    #[test]
+    fn finds_declaration_and_uses() {
+        let source = "function add(a: integer) -> integer { a }\nadd(1)\nadd(2)\n";
+        let doc = document(source);
+        let offset = doc.content().rfind("add").expect("use");
+
+        let references = find_references(&doc, offset);
+        assert_eq!(references.len(), 3);
+        assert_eq!(references[0].range.start.line, 0);
+        assert_eq!(references[0].range.start.character, 9);
+        assert_eq!(references[1].range.start.line, 1);
+        assert_eq!(references[2].range.start.line, 2);
     }
 
-    None
+    #[test]
+    fn ambiguous_names_still_return_text_matches() {
+        let source = "let value = 1\nlet value = 2\nvalue\n";
+        let doc = document(source);
+        let offset = doc.content().rfind("value").expect("use");
+
+        let references = find_references(&doc, offset);
+        assert_eq!(references.len(), 3);
+    }
 }

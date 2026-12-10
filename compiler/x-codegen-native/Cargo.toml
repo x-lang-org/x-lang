@@ -9,6 +9,9 @@ x-lir = { workspace = true }
 x-codegen = { path = "../x-codegen" }
 thiserror = { workspace = true }
 log = { workspace = true }
+x-xir = { workspace = true }
+x-abi = { workspace = true }
+x-mir = { workspace = true }
 
 [features]
 default = []

@@ -15,7 +15,11 @@ use std::path::PathBuf;
 use x_codegen::{headers, CodeGenerator, CodegenOutput, FileType, OutputFile};
 use x_lir::Program as LirProgram;
 
+/// XIR emitter (Tier2; dispatch-form Python source from unified XIR).
+pub mod xir;
+
 #[derive(Debug, Clone)]
+
 pub struct PythonBackendConfig {
     pub output_dir: Option<PathBuf>,
     pub optimize: bool,

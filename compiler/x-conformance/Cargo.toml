@@ -1,0 +1,27 @@
+[package]
+name = "x-conformance"
+version = "0.1.0"
+edition = "2021"
+description = "X language conformance cases, TOML loader, and interpreter oracle"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause"
+
+[dependencies]
+x-base = { workspace = true }
+x-driver = { workspace = true }
+x-interpreter = { workspace = true }
+x-mir = { workspace = true }
+x-xir = { workspace = true }
+x-codegen-typescript = { workspace = true }
+x-codegen-zig = { path = "../x-codegen-zig" }
+x-codegen-native = { path = "../x-codegen-native" }
+x-codegen-llvm = { path = "../x-codegen-llvm" }
+x-codegen-python = { path = "../x-codegen-python" }
+x-codegen-rust = { path = "../x-codegen-rust" }
+x-codegen-c = { path = "../x-codegen-c" }
+x-codegen-java = { path = "../x-codegen-java" }
+x-codegen-csharp = { path = "../x-codegen-csharp" }
+x-codegen-swift = { path = "../x-codegen-swift" }
+x-codegen-erlang = { path = "../x-codegen-erlang" }
+
+[lints]
+workspace = true

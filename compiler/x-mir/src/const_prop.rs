@@ -261,7 +261,7 @@ impl ConstantPropagation {
                 let src_val = self.evaluate_operand(src, current_values);
                 current_values.insert(*dest, src_val);
             }
-            MirInstruction::Reuse { dest, src } => {
+            MirInstruction::Reuse { dest, src, .. } => {
                 let src_val = self.evaluate_operand(src, current_values);
                 current_values.insert(*dest, src_val);
             }

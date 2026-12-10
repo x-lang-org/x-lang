@@ -1,0 +1,11 @@
+[case]
+id = "core/lex/no_main_top_level"
+source = """
+let a = 1
+print(a + 1)
+"""
+stdout = "2\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

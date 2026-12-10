@@ -1,0 +1,11 @@
+[case]
+id = "core/strings/length"
+source = """
+print("Hello".length())
+print("".length())
+"""
+stdout = "5\n0\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

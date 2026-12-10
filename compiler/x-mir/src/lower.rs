@@ -22,7 +22,7 @@ use crate::mir::*;
 use x_hir::{
     Hir, HirBinaryOp, HirBlock, HirClassDecl, HirConstructorDecl, HirDeclaration, HirEnumDecl,
     HirEnumVariantData, HirExpression, HirFunctionDecl, HirLiteral, HirParameter, HirPattern,
-    HirRecordDecl, HirStatement, HirType, HirUnaryOp,
+    HirRecordDecl, HirStatement, HirTryStatement, HirType, HirUnaryOp,
 };
 use x_parser::ast::Pattern;
 
@@ -269,11 +269,55 @@ pub fn lower_hir_to_mir_with_options(
         lowerer.lower_toplevel_statements_as_main(&hir.statements)?;
     }
 
+    // 4) 程序退出时释放模块级根：全局对象在进程结束时不再可达，
+    //    但在调试分配器眼里仍是存活的堆对象，需要在 main 的每个出口释放。
+    add_global_teardown(&mut lowerer.module);
+
     let mut module = lowerer.finish();
-    // 4) 整程序死函数消除：仅保留从 main 可达的函数（以及外部声明），
+    // 5) 整程序死函数消除：仅保留从 main 可达的函数（以及外部声明），
     //    避免链接未使用的库函数（及其依赖的内建符号）。
     eliminate_dead_functions(&mut module);
     Ok(module)
+}
+
+/// Releases reference-counted module globals at every exit from `main`.
+///
+/// A store into a global is a Perceus consume site: owned values move into the
+/// global and borrowed ones are retained first, so each global holds one
+/// reference. The reference outlives the function that created it, which is
+/// correct while the program runs, but it keeps the object live at exit. The
+/// debug allocator reports that as a leak for otherwise acyclic programs, so
+/// the entry function releases each RC global before returning.
+///
+/// Drops are added directly as MIR instructions: the operand is a global, not
+/// an SSA value, so Perceus insertion leaves them untouched and they lower to
+/// `x_perceus_release(global)`.
+fn add_global_teardown(module: &mut MirModule) {
+    let rc_globals: Vec<String> = module
+        .globals
+        .iter()
+        .filter(|global| global.extern_abi.is_none() && crate::perceus_ssa::is_rc_type(&global.ty))
+        .map(|global| global.name.clone())
+        .collect();
+    if rc_globals.is_empty() {
+        return;
+    }
+    let Some(main) = module
+        .functions
+        .iter_mut()
+        .find(|function| function.name == "main" && !function.is_extern)
+    else {
+        return;
+    };
+    for block in &mut main.blocks {
+        if matches!(block.terminator, MirTerminator::Return { .. }) {
+            for name in &rc_globals {
+                block.instructions.push(MirInstruction::Drop {
+                    value: MirOperand::Global(name.clone()),
+                });
+            }
+        }
+    }
 }
 
 /// 收集操作数中引用的全局符号名。
@@ -375,6 +419,14 @@ fn eliminate_dead_functions(module: &mut MirModule) {
             for b in &f.blocks {
                 for i in &b.instructions {
                     collect_globals_in_instr(i, &mut globals);
+                    // 闭包对象 alloc 是同名提升函数的根（结构体名即函数名）。
+                    if let MirInstruction::Alloc { ty, .. } = i {
+                        if let MirType::Struct(struct_name, _) = ty {
+                            if struct_name.starts_with("__Closure") {
+                                globals.push(struct_name.clone());
+                            }
+                        }
+                    }
                 }
                 collect_globals_in_term(&b.terminator, &mut globals);
             }
@@ -546,6 +598,24 @@ impl HirToMirLowerer {
                 self.ctx.globals.insert(var.name.clone(), ty);
             }
         }
+
+        // try/catch 错误传播：程序含 Try 时登记合成全局
+        // （__x_err_flag/__x_err_val），无 Try 的模块不引入。
+        if hir_has_try(hir) {
+            for (name, ty, init) in [
+                (ERR_FLAG, MirType::Int(64), MirConstant::Int(0)),
+                (ERR_VAL, MirType::String, MirConstant::String(String::new())),
+            ] {
+                self.ctx.globals.insert(name.to_string(), ty.clone());
+                self.module.globals.push(MirGlobal {
+                    name: name.to_string(),
+                    ty,
+                    initializer: Some(init),
+                    mutable: true,
+                    extern_abi: None,
+                });
+            }
+        }
     }
 
     // ------------------------------------------------------------------
@@ -561,8 +631,15 @@ impl HirToMirLowerer {
     fn lower_declaration(&mut self, decl: &HirDeclaration) -> MirLowerResult<()> {
         match decl {
             HirDeclaration::Function(func) => {
-                let mir_func = FunctionLowerer::lower_function(func, None, &self.ctx)?;
+                let (mir_func, lifts) =
+                    FunctionLowerer::lower_function_full(func, None, &self.ctx)?;
+                // 函数体内推断出的返回类型登记回 ctx：之后降级的调用点与
+                // 全局变量类型推断据此保留调用结果（预扫描只有声明类型）。
+                self.ctx
+                    .functions
+                    .insert(mir_func.name.clone(), mir_func.return_type.clone());
                 self.module.functions.push(mir_func);
+                self.drain_lifts(lifts)?;
             }
             HirDeclaration::Variable(var) => {
                 if matches!(var.ty, HirType::FixedArray(_, _)) {
@@ -571,12 +648,22 @@ impl HirToMirLowerer {
                         var.name
                     )));
                 }
-                let ty = self
-                    .ctx
-                    .globals
-                    .get(&var.name)
-                    .cloned()
-                    .unwrap_or_else(|| lower_type(&var.ty));
+                // ctx.functions 已随先行函数降级更新（如未标注返回类型
+                // 的推断结果）；按当前类型环境重算全局类型，避免预扫描
+                // 缓存滞留为 Unit（如 `let r = divide(..)`）。
+                let ty = var
+                    .initializer
+                    .as_ref()
+                    .map(|init| self.infer_type(init))
+                    .filter(|t| !matches!(t, MirType::Unknown))
+                    .unwrap_or_else(|| {
+                        self.ctx
+                            .globals
+                            .get(&var.name)
+                            .cloned()
+                            .unwrap_or_else(|| lower_type(&var.ty))
+                    });
+                self.ctx.globals.insert(var.name.clone(), ty.clone());
 
                 let init = if let Some(expr) = &var.initializer {
                     // 可变全局只保留原有的“字面量静态初始化”路径：表达式
@@ -695,12 +782,14 @@ impl HirToMirLowerer {
         self.module.structs.push(MirStruct {
             name: class.name.clone(),
             fields: info.fields.clone(),
+            variants: Vec::new(),
         });
 
         // 2) 构造器（Class__new，避免与类型名冲突）
         let ctor = class.constructors.first();
-        let mir_ctor = self.synthesize_constructor(&class.name, &info, ctor)?;
+        let (mir_ctor, ctor_lifts) = self.synthesize_constructor(&class.name, &info, ctor)?;
         self.module.functions.push(mir_ctor);
+        self.drain_lifts(ctor_lifts)?;
 
         // 3) 方法（Class__method，首参为 self；lookup 时 this 别名到 self）
         for method in &class.methods {
@@ -717,8 +806,15 @@ impl HirToMirLowerer {
                     default: None,
                 },
             );
-            let mir_method = FunctionLowerer::lower_function(&decl, None, &self.ctx)?;
+            let (mir_method, lifts) = FunctionLowerer::lower_function_full(&decl, None, &self.ctx)?;
+            // 方法未标注返回类型时已在 lower_function 内推断；登记回
+            // ClassInfo，使方法调用点保留结果。
+            if let Some(info) = self.ctx.classes.get_mut(&class.name) {
+                info.methods
+                    .insert(method.name.clone(), mir_method.return_type.clone());
+            }
             self.module.functions.push(mir_method);
+            self.drain_lifts(lifts)?;
         }
 
         Ok(())
@@ -729,7 +825,7 @@ impl HirToMirLowerer {
         class_name: &str,
         info: &ClassInfo,
         ctor: Option<&HirConstructorDecl>,
-    ) -> MirLowerResult<MirFunction> {
+    ) -> MirLowerResult<(MirFunction, Vec<PendingLift>)> {
         let params: Vec<HirParameter> = ctor.map(|c| c.parameters.clone()).unwrap_or_default();
 
         // 合成构造器体：
@@ -794,7 +890,8 @@ impl HirToMirLowerer {
             .function
             .blocks
             .push(std::mem::take(&mut lowerer.current_block));
-        Ok(lowerer.function)
+        let lifts = std::mem::take(&mut lowerer.lifts);
+        Ok((lowerer.function, lifts))
     }
 
     fn lower_enum(&mut self, enm: &HirEnumDecl) {
@@ -809,6 +906,7 @@ impl HirToMirLowerer {
         self.module.structs.push(MirStruct {
             name: enm.name.clone(),
             fields,
+            variants: info.variants.iter().map(|(n, _)| n.clone()).collect(),
         });
     }
 
@@ -826,6 +924,7 @@ impl HirToMirLowerer {
         self.module.structs.push(MirStruct {
             name: rec.name.clone(),
             fields,
+            variants: Vec::new(),
         });
     }
 
@@ -836,7 +935,7 @@ impl HirToMirLowerer {
     /// - 无用户 `main`：合成 `main` =（初始化 + 顶层语句），作为入口；
     /// - 有用户 `main`：合成 `__x_global_init`（初始化 + 顶层语句），
     ///   并在用户 `main` 的入口块最前面插入一次对该函数的调用。
-    /// 这样不会再出现两个同名 `main`（Native/Zig 会报 duplicate symbol）。
+    ///   这样不会再出现两个同名 `main`（Native/Zig 会报 duplicate symbol）。
     fn lower_toplevel_statements_as_main(
         &mut self,
         statements: &[HirStatement],
@@ -877,7 +976,8 @@ impl HirToMirLowerer {
 
         let global_names: Vec<String> =
             self.module.globals.iter().map(|g| g.name.clone()).collect();
-        let mut mir = FunctionLowerer::lower_function(&synthetic, Some(&global_names), &self.ctx)?;
+        let (mut mir, lifts) =
+            FunctionLowerer::lower_function_full(&synthetic, Some(&global_names), &self.ctx)?;
 
         // 返回 0，避免把 println 等返回值当作退出码
         if let Some(last) = mir.blocks.last_mut() {
@@ -886,6 +986,7 @@ impl HirToMirLowerer {
             };
         }
         self.module.functions.push(mir);
+        self.drain_lifts(lifts)?;
 
         if has_user_main {
             // 用户 main 的开头先执行全局初始化（含顶层语句）。
@@ -908,6 +1009,97 @@ impl HirToMirLowerer {
         }
         Ok(())
     }
+
+    /// 登记并降级一批 lambda 提升：FIFO 处理（创建序 = 登记序），
+    /// 提升体内再产生的嵌套闭包追加到队尾。
+    ///
+    /// 闭包表示：合成结构体 `__Closure…`（字段 `[__fn_id] ++ cap_*`），
+    /// 与同名提升函数配对。`__fn_id` 首字由 alloc 头字（type_id =
+    /// 结构体声明序）占据，构造点**不**写该字段——后端据声明序
+    /// type_id 分发到同名函数。提升函数参数 =
+    /// `[__closure_self] ++ captures ++ 显式参数`。
+    fn drain_lifts(&mut self, mut queue: Vec<PendingLift>) -> MirLowerResult<()> {
+        while !queue.is_empty() {
+            let lift = queue.remove(0);
+            // 结构体声明：__fn_id 头字 + 各捕获字段（原名 -> cap_<原名>）。
+            let mut fields = vec![("__fn_id".to_string(), MirType::Int(64))];
+            for (cap_name, cap_ty) in &lift.captures {
+                fields.push((format!("cap_{cap_name}"), cap_ty.clone()));
+            }
+            self.module.structs.push(MirStruct {
+                name: lift.name.clone(),
+                fields,
+                variants: Vec::new(),
+            });
+            let (func, sub_lifts) = self.lower_lift(&lift)?;
+            self.ctx
+                .functions
+                .insert(func.name.clone(), func.return_type.clone());
+            self.ctx.function_params.insert(
+                func.name.clone(),
+                func.parameters.iter().map(|p| p.ty.clone()).collect(),
+            );
+            self.module.functions.push(func);
+            queue.extend(sub_lifts);
+        }
+        Ok(())
+    }
+
+    /// 降级单个 lambda 提升体：构造 MirFunction（捕获前置为参数）后走
+    /// 常规块降级；返回类型同 lower_function 的推断规则。
+    fn lower_lift(&self, lift: &PendingLift) -> MirLowerResult<(MirFunction, Vec<PendingLift>)> {
+        let mut parameters = vec![MirParameter {
+            name: "__closure_self".to_string(),
+            ty: MirType::Pointer(Box::new(MirType::Struct(lift.name.clone(), Vec::new()))),
+            index: 0,
+        }];
+        for (cap_name, cap_ty) in &lift.captures {
+            // `this` 在方法体中别名到 `self`（lookup_param），捕获时改名避免失配。
+            let param_name = if cap_name == "this" {
+                "self".to_string()
+            } else {
+                cap_name.clone()
+            };
+            let index = parameters.len();
+            parameters.push(MirParameter {
+                name: param_name,
+                ty: cap_ty.clone(),
+                index,
+            });
+        }
+        for (param_name, param_ty) in &lift.params {
+            let index = parameters.len();
+            parameters.push(MirParameter {
+                name: param_name.clone(),
+                ty: param_ty.clone(),
+                index,
+            });
+        }
+        let function = MirFunction {
+            name: lift.name.clone(),
+            type_params: Vec::new(),
+            parameters,
+            return_type: MirType::Unknown,
+            blocks: Vec::new(),
+            locals: HashMap::new(),
+            name_to_local: HashMap::new(),
+            is_extern: false,
+        };
+        let mut lowerer = FunctionLowerer::new(function, &self.ctx);
+        let last_expr_value = lowerer.lower_block(&lift.body)?;
+        if matches!(lowerer.current_block.terminator, MirTerminator::Unreachable) {
+            let return_value = last_expr_value.unwrap_or(MirOperand::Constant(MirConstant::Unit));
+            lowerer.current_block.terminator = MirTerminator::Return {
+                value: Some(return_value),
+            };
+        }
+        lowerer.function.blocks.push(lowerer.current_block);
+        if let Some(inferred) = infer_mir_return_type(&lowerer.function) {
+            lowerer.function.return_type = inferred;
+        }
+        let lifts = std::mem::take(&mut lowerer.lifts);
+        Ok((lowerer.function, lifts))
+    }
 }
 
 /// 循环上下文：`break`/`continue` 的跳转目标
@@ -915,6 +1107,23 @@ struct LoopCtx {
     continue_target: usize,
     break_target: usize,
 }
+
+/// 待提升的 lambda：闭包构造点只知道名字与捕获，函数本体由
+/// `HirToMirLowerer` 在外层函数登记后统一降级（提升函数的参数 =
+/// `[__closure_self] ++ captures ++ params`）。
+struct PendingLift {
+    /// 提升函数名，同时也是闭包结构体名（`__Closure…`）。
+    name: String,
+    /// 捕获：(原名, 类型)，按结构体字段序（`__fn_id` 之后）。
+    captures: Vec<(String, MirType)>,
+    /// 显式参数（lambda 自身参数或命名函数包装参数）：(名, 类型)。
+    params: Vec<(String, MirType)>,
+    body: HirBlock,
+}
+
+/// try/catch 错误状态合成全局名（prescan 发现 Try 时登记）。
+const ERR_FLAG: &str = "__x_err_flag";
+const ERR_VAL: &str = "__x_err_val";
 
 struct FunctionLowerer<'ctx> {
     function: MirFunction,
@@ -926,6 +1135,16 @@ struct FunctionLowerer<'ctx> {
     /// 局部/参数名 -> 类型
     var_types: HashMap<String, MirType>,
     ctx: &'ctx TypeCtx,
+    /// 本函数体内构造的闭包提升队列（由模块层 drain 登记）。
+    lifts: Vec<PendingLift>,
+    /// 本会话内闭包命名序号。
+    closure_seq: usize,
+    /// 活动 try 分发块栈（栈顶 = 最内层在体 try）；仅正文降级期在栈上。
+    try_stack: Vec<usize>,
+    /// catch/finally 降级深度（>0 且无在体 try 时错误检查跳陷阱块）。
+    handler_depth: usize,
+    /// 全函数唯一的未捕获错误陷阱块（惰性创建，内容为 1/0 除法陷阱）。
+    trap_block: Option<usize>,
 }
 
 impl<'ctx> FunctionLowerer<'ctx> {
@@ -953,14 +1172,19 @@ impl<'ctx> FunctionLowerer<'ctx> {
             loop_stack: Vec::new(),
             var_types,
             ctx,
+            lifts: Vec::new(),
+            closure_seq: 0,
+            try_stack: Vec::new(),
+            handler_depth: 0,
+            trap_block: None,
         }
     }
 
-    fn lower_function(
+    fn lower_function_full(
         func: &HirFunctionDecl,
         global_names: Option<&[String]>,
         ctx: &'ctx TypeCtx,
-    ) -> MirLowerResult<MirFunction> {
+    ) -> MirLowerResult<(MirFunction, Vec<PendingLift>)> {
         let type_params = func
             .type_params
             .iter()
@@ -1007,7 +1231,19 @@ impl<'ctx> FunctionLowerer<'ctx> {
         }
 
         lowerer.function.blocks.push(lowerer.current_block);
-        Ok(lowerer.function)
+        // 未标注返回类型（HIR 默认 Unit）的函数：从全部 Return 操作数的
+        // 静态类型推断，使返回聚合/标量的调用点能保留结果（否则调用被
+        // 当作 void，返回值在 SSA 阶段丢失）。
+        if matches!(
+            lowerer.function.return_type,
+            MirType::Unit | MirType::Unknown
+        ) {
+            if let Some(inferred) = infer_mir_return_type(&lowerer.function) {
+                lowerer.function.return_type = inferred;
+            }
+        }
+        let lifts = std::mem::take(&mut lowerer.lifts);
+        Ok((lowerer.function, lifts))
     }
 
     fn alloc_block_id(&mut self) -> usize {
@@ -1038,6 +1274,122 @@ impl<'ctx> FunctionLowerer<'ctx> {
         }
     }
 
+    // --- try/catch 错误传播（合成全局 __x_err_flag/__x_err_val）---------
+
+    /// 未捕获错误陷阱块：内容为恒陷阱除法 1/0（各后端均以错误退出）；惰性创建。
+    fn trap_block_id(&mut self) -> usize {
+        if let Some(id) = self.trap_block {
+            return id;
+        }
+        let id = self.alloc_block_id();
+        let dest = self.new_local(MirType::Int(64));
+        self.function.blocks.push(MirBasicBlock {
+            id,
+            instructions: vec![MirInstruction::BinaryOp {
+                dest,
+                op: MirBinOp::Div,
+                left: MirOperand::Constant(MirConstant::Int(1)),
+                right: MirOperand::Constant(MirConstant::Int(0)),
+            }],
+            terminator: MirTerminator::Unreachable,
+        });
+        self.trap_block = Some(id);
+        id
+    }
+
+    /// 当前错误检查应跳往的分发块：最内在体 try；无在体 try 但处于
+    /// catch/finally 时跳陷阱块（错误须离开本函数）；否则 None（不检查）。
+    fn err_target_block(&mut self) -> Option<usize> {
+        if let Some(dispatch) = self.try_stack.last() {
+            return Some(*dispatch);
+        }
+        if self.handler_depth > 0 {
+            return Some(self.trap_block_id());
+        }
+        None
+    }
+
+    /// 语句/调用边界的错误检查：`__x_err_flag != 0` 时跳 err_target_block。
+    fn emit_error_check(&mut self) {
+        if !self.block_open() {
+            return;
+        }
+        let Some(target) = self.err_target_block() else {
+            return;
+        };
+        let flag = self.new_local(MirType::Int(64));
+        self.current_block
+            .instructions
+            .push(MirInstruction::Assign {
+                dest: flag,
+                value: MirOperand::Global(ERR_FLAG.to_string()),
+            });
+        let is_zero = self.new_local(MirType::Bool);
+        self.current_block
+            .instructions
+            .push(MirInstruction::BinaryOp {
+                dest: is_zero,
+                op: MirBinOp::Eq,
+                left: MirOperand::Local(flag),
+                right: MirOperand::Constant(MirConstant::Int(0)),
+            });
+        let cont = self.alloc_block_id();
+        self.current_block.terminator = MirTerminator::CondBranch {
+            cond: MirOperand::Local(is_zero),
+            then_block: cont,
+            else_block: target,
+        };
+        self.switch_to_block(cont);
+    }
+
+    fn store_err_flag(&mut self, value: MirOperand) {
+        self.current_block.instructions.push(MirInstruction::Store {
+            ptr: MirOperand::Global(ERR_FLAG.to_string()),
+            value,
+        });
+    }
+
+    fn store_err_val(&mut self, value: MirOperand) {
+        self.current_block.instructions.push(MirInstruction::Store {
+            ptr: MirOperand::Global(ERR_VAL.to_string()),
+            value,
+        });
+    }
+
+    /// 读取错误标志/消息到新局部（try 进入保存、catch 绑定用）。
+    fn load_err(&mut self, name: &str, ty: MirType) -> MirLocalId {
+        let dest = self.new_local(ty);
+        self.current_block
+            .instructions
+            .push(MirInstruction::Assign {
+                dest,
+                value: MirOperand::Global(name.to_string()),
+            });
+        dest
+    }
+
+    /// finally 内联（handler 深度内降级；当前块已终结时跳过——return 穿越
+    /// finally 的复制需拦截 Return 降级，属已知限制，见 x-mir CLAUDE.md）。
+    /// 进入时保存并清零错误标志（已挂起的错误保存在局部，finally 正常走完
+    /// 再恢复；finally 自身的新错误标旗为 1 并立即分发——覆盖挂起错误，
+    /// 与解释器 finally 错误优先一致）。
+    fn lower_finally(&mut self, try_stmt: &HirTryStatement) -> MirLowerResult<()> {
+        if self.block_open() {
+            if let Some(finally_block) = &try_stmt.finally_block {
+                let pending = self.load_err(ERR_FLAG, MirType::Int(64));
+                self.store_err_flag(MirOperand::Constant(MirConstant::Int(0)));
+                self.handler_depth += 1;
+                let result = self.lower_block(finally_block);
+                self.handler_depth -= 1;
+                result?;
+                if self.block_open() {
+                    self.store_err_flag(MirOperand::Local(pending));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn lower_block(&mut self, block: &HirBlock) -> MirLowerResult<Option<MirOperand>> {
         self.push_scope();
         let mut last_expr_value: Option<MirOperand> = None;
@@ -1047,6 +1399,8 @@ impl<'ctx> FunctionLowerer<'ctx> {
             } else {
                 last_expr_value = None;
             }
+            // try 正文/handler 内的语句边界错误检查（无 try 上下文时空转）。
+            self.emit_error_check();
         }
         self.pop_scope();
         Ok(last_expr_value)
@@ -1276,19 +1630,59 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 Ok(v)
             }
             HirStatement::Try(try_stmt) => {
-                self.lower_block(&try_stmt.body)?;
-                for catch in &try_stmt.catch_clauses {
+                // 错误传播降级（对齐解释器 execute_try 冻结语义）：
+                // 入口保存外层 __x_err_flag/__x_err_val 并清零；正文经
+                // 语句边界/调用后/除零检查跳分发块；分发块取首个 catch
+                // （exception_type 不参与选择，与解释器一致）绑定错误消息；
+                // finally 在成功/捕获/未捕获三条路径上内联；未捕获路径保
+                // 留 flag=1 落汇合，由外层边界检查或陷阱块接管。
+                let dispatch = self.alloc_block_id();
+                let save_flag = self.load_err(ERR_FLAG, MirType::Int(64));
+                let save_val = self.load_err(ERR_VAL, MirType::String);
+                self.store_err_flag(MirOperand::Constant(MirConstant::Int(0)));
+
+                self.try_stack.push(dispatch);
+                let body_result = self.lower_block(&try_stmt.body);
+                self.try_stack.pop();
+                body_result?;
+
+                let cont = self.alloc_block_id();
+                // 成功路径：恢复外层错误状态，跑 finally，跳汇合。
+                if self.block_open() {
+                    self.store_err_flag(MirOperand::Local(save_flag));
+                    self.store_err_val(MirOperand::Local(save_val));
+                }
+                self.lower_finally(try_stmt)?;
+                self.close_open_with_branch(cont);
+
+                // 分发块：首个 catch 绑定消息后恢复状态并跑 finally；
+                // 无 catch 时仅跑 finally（flag 仍为 1，向外传播）。
+                self.switch_to_block(dispatch);
+                if let Some(catch) = try_stmt.catch_clauses.first() {
                     self.push_scope();
                     if let Some(var) = &catch.variable_name {
-                        let local = self.new_local(MirType::Unknown);
+                        let local = self.load_err(ERR_VAL, MirType::String);
                         self.bind_local(var.clone(), local);
+                        self.var_types.insert(var.clone(), MirType::String);
                     }
-                    self.lower_block(&catch.body)?;
+                    // 错误已被本 catch 认领：清零标志，后续检查只对 catch
+                    // 体内新产生的错误触发。
+                    self.store_err_flag(MirOperand::Constant(MirConstant::Int(0)));
+                    self.handler_depth += 1;
+                    let catch_result = self.lower_block(&catch.body);
+                    self.handler_depth -= 1;
+                    catch_result?;
                     self.pop_scope();
+                    if self.block_open() {
+                        self.store_err_flag(MirOperand::Local(save_flag));
+                        self.store_err_val(MirOperand::Local(save_val));
+                    }
+                    self.lower_finally(try_stmt)?;
+                } else {
+                    self.lower_finally(try_stmt)?;
                 }
-                if let Some(finally_block) = &try_stmt.finally_block {
-                    self.lower_block(finally_block)?;
-                }
+                self.close_open_with_branch(cont);
+                self.switch_to_block(cont);
                 Ok(None)
             }
             HirStatement::Break => {
@@ -1364,7 +1758,8 @@ impl<'ctx> FunctionLowerer<'ctx> {
         if let x_hir::HirExpression::Range(start, end, inclusive) = &for_stmt.iterator {
             let start_op = self.lower_expression(start)?;
             let end_op = self.lower_expression(end)?;
-            let list_local = self.new_local(xvalue_ty());
+            // range 列表的运行时槽 kind 是 Int：值类型同样携带 `List(Int64)`。
+            let list_local = self.new_local(MirType::List(Box::new(MirType::Int(64))));
             self.current_block.instructions.push(MirInstruction::Call {
                 dest: Some(list_local),
                 func: MirOperand::Global("x_list_new_kind".to_string()),
@@ -1423,12 +1818,22 @@ impl<'ctx> FunctionLowerer<'ctx> {
             return self.lower_list_iteration(for_stmt, list_local, MirType::Int(64));
         }
         let iter_ty = self.type_of(&for_stmt.iterator);
+        // `for c in some_string` iterates UTF-8 bytes: lower to a real CFG
+        // loop over `strlen` + `x_str_char_at` so the loop variable is always
+        // defined. This also makes prelude `print` valid SSA instead of a
+        // dead one-shot fallback whose variable was never assigned.
+        if matches!(iter_ty, MirType::String) {
+            let iter_op = self.lower_expression(&for_stmt.iterator)?;
+            let iter_local = self.materialize(iter_op, iter_ty.clone());
+            return self.lower_string_iteration(for_stmt, iter_local);
+        }
         // XValue list handles are represented as *XValue after lower_user_type
         // (e.g. `let xs = [..]` gets HIR type Array(_) -> Pointer(XValue)); treat
         // both the bare struct and the pointer handle as listlike so for-loops
         // over such lists lower to a real CFG loop, not the one-shot fallback.
         let is_listlike = is_xvalue(&iter_ty)
             || matches!(iter_ty, MirType::Array(_, _) | MirType::List(_))
+            || matches!(iter_ty, MirType::Unknown)
             || matches!(&iter_ty, MirType::Pointer(inner) if is_xvalue(inner));
 
         if !is_listlike {
@@ -1457,6 +1862,88 @@ impl<'ctx> FunctionLowerer<'ctx> {
         let iter_local = self.materialize(iter_op, iter_ty.clone());
 
         self.lower_list_iteration(for_stmt, iter_local, elem_ty)
+    }
+
+    /// Emit `i = 0; while i < strlen(s) { c = s[i]; <body>; i += 1 }`.
+    ///
+    /// Strings are UTF-8 byte sequences at the MIR level; the loop variable is
+    /// a `Char` (the byte value), matching `x_str_char_at` and string indexing.
+    fn lower_string_iteration(
+        &mut self,
+        for_stmt: &x_hir::HirForStatement,
+        iter_local: MirLocalId,
+    ) -> MirLowerResult<()> {
+        let len_local = self.new_local(MirType::Int(64));
+        self.current_block.instructions.push(MirInstruction::Call {
+            dest: Some(len_local),
+            func: MirOperand::Global("strlen".to_string()),
+            args: vec![MirOperand::Local(iter_local)],
+        });
+        let idx_local = self.new_local(MirType::Int(64));
+        self.current_block
+            .instructions
+            .push(MirInstruction::Assign {
+                dest: idx_local,
+                value: MirOperand::Constant(MirConstant::Int(0)),
+            });
+
+        let header_id = self.alloc_block_id();
+        let body_id = self.alloc_block_id();
+        let exit_id = self.alloc_block_id();
+        self.current_block.terminator = MirTerminator::Branch { target: header_id };
+        self.switch_to_block(header_id);
+
+        let cond_local = self.new_local(MirType::Bool);
+        self.current_block
+            .instructions
+            .push(MirInstruction::BinaryOp {
+                dest: cond_local,
+                op: MirBinOp::Lt,
+                left: MirOperand::Local(idx_local),
+                right: MirOperand::Local(len_local),
+            });
+        self.current_block.terminator = MirTerminator::CondBranch {
+            cond: MirOperand::Local(cond_local),
+            then_block: body_id,
+            else_block: exit_id,
+        };
+
+        self.switch_to_block(body_id);
+        self.push_scope();
+        let item_local = self.new_local(MirType::Char);
+        self.current_block.instructions.push(MirInstruction::Call {
+            dest: Some(item_local),
+            func: MirOperand::Global("x_str_char_at".to_string()),
+            args: vec![MirOperand::Local(iter_local), MirOperand::Local(idx_local)],
+        });
+        if let HirPattern::Variable(name) = &for_stmt.pattern {
+            self.bind_local(name.clone(), item_local);
+            self.var_types.insert(name.clone(), MirType::Char);
+        } else {
+            self.bind_pattern(&for_stmt.pattern)?;
+        }
+
+        self.loop_stack.push(LoopCtx {
+            continue_target: header_id,
+            break_target: exit_id,
+        });
+        self.lower_block(&for_stmt.body)?;
+        self.loop_stack.pop();
+        self.pop_scope();
+
+        if self.block_open() {
+            self.current_block
+                .instructions
+                .push(MirInstruction::BinaryOp {
+                    dest: idx_local,
+                    op: MirBinOp::Add,
+                    left: MirOperand::Local(idx_local),
+                    right: MirOperand::Constant(MirConstant::Int(1)),
+                });
+        }
+        self.close_open_with_branch(header_id);
+        self.switch_to_block(exit_id);
+        Ok(())
     }
 
     /// Emit the CFG loop `i = 0; while i < x_list_len(list) { item = list[i];
@@ -1569,6 +2056,10 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 } else if let Some((enum_name, _)) = self.ctx.variant_lookup(name) {
                     // 裸的无参枚举变体，如 None
                     self.construct_enum(&enum_name, name, &[])
+                } else if self.ctx.functions.contains_key(name) {
+                    // 命名函数作值（高阶参数/赋值）：走零捕获闭包通道。
+                    // 直接调用点不经此臂（lower_call 先行识别全局函数）。
+                    Ok(self.construct_named_function_closure(name))
                 } else {
                     Ok(MirOperand::Global(name.clone()))
                 }
@@ -1603,7 +2094,13 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     });
                 Ok(MirOperand::Local(dest))
             }
-            HirExpression::Call(callee, args) => self.lower_call(callee, args),
+            HirExpression::Call(callee, args) => {
+                let result = self.lower_call(callee, args)?;
+                // 被调函数内未捕获的错误经 __x_err_flag 返回，调用点立即检查
+                // （try 上下文外为空转）。
+                self.emit_error_check();
+                Ok(result)
+            }
             HirExpression::Binary(op, lhs, rhs) => self.lower_binary(op, lhs, rhs),
             HirExpression::Unary(op, e) => {
                 let operand = self.lower_expression(e)?;
@@ -1816,10 +2313,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     MirOperand::Constant(MirConstant::Unit)
                 })
             }
-            HirExpression::Lambda(_params, _body) => {
-                // Lambda 暂不在此 MIR 阶段完整支持
-                Ok(MirOperand::Constant(MirConstant::Null))
-            }
+            HirExpression::Lambda(params, body) => Ok(self.lower_lambda(params, body)),
             HirExpression::Array(items) => self.construct_list(items),
             HirExpression::Tuple(items) => self.construct_list(items),
             HirExpression::Dictionary(entries) => self.construct_map(entries),
@@ -2107,12 +2601,45 @@ impl<'ctx> FunctionLowerer<'ctx> {
         }
 
         // 普通调用（含构造器：Variable(ClassName) → Class__new）
-        let (func, runtime_name) = if let HirExpression::Variable(name) = callee {
+        // HIR 给函数引用套 Typed(Function(..), ..)：先剥层再按裸名分流。
+        let mut bare = callee;
+        while let HirExpression::Typed(inner, _) = bare {
+            bare = inner;
+        }
+        let (func, runtime_name) = if let HirExpression::Variable(name) = bare {
             if self.lookup_local(name).is_none()
                 && self.lookup_param(name).is_none()
                 && self.ctx.classes.contains_key(name)
             {
                 (MirOperand::Global(format!("{}__new", name)), "")
+            } else if self.lookup_local(name).is_none()
+                && self.lookup_param(name).is_none()
+                && self.ctx.functions.contains_key(name)
+                && !self.ctx.globals.contains_key(name)
+            {
+                // 命名函数的直接调用保持直调（作值才走闭包通道）。
+                (MirOperand::Global(name.clone()), name.as_str())
+            } else if self.lookup_local(name).is_none()
+                && self.lookup_param(name).is_none()
+                && self.ctx.globals.contains_key(name)
+            {
+                // 全局变量作被调函数（如 `let add5 = make_adder(5)` 后
+                // `add5(3)`）：先物化为局部再间接调用，否则 SSA/XIR 会把
+                // Global 操作数误作直调符号。
+                let ty = self
+                    .ctx
+                    .globals
+                    .get(name)
+                    .cloned()
+                    .unwrap_or(MirType::Unknown);
+                let dest = self.new_local(ty);
+                self.current_block
+                    .instructions
+                    .push(MirInstruction::Assign {
+                        dest,
+                        value: MirOperand::Global(name.clone()),
+                    });
+                (MirOperand::Local(dest), name.as_str())
             } else {
                 (self.lower_expression(callee)?, name.as_str())
             }
@@ -2281,7 +2808,17 @@ impl<'ctx> FunctionLowerer<'ctx> {
     }
 
     fn call_return_type(&self, callee: &HirExpression) -> MirType {
-        if let HirExpression::Variable(name) = callee {
+        // `Typed(Variable(f), Function(..))`：函数引用的 HIR 包装形态。
+        let mut bare = callee;
+        while let HirExpression::Typed(inner, _) = bare {
+            bare = inner;
+        }
+        if let HirExpression::Typed(_, ty) = callee {
+            if let Some(MirType::Function(_, ret)) = lower_user_type_opt(ty, self.ctx) {
+                return ret.as_ref().clone();
+            }
+        }
+        if let HirExpression::Variable(name) = bare {
             if name == "__index__" {
                 return xvalue_ty();
             }
@@ -2442,6 +2979,41 @@ impl<'ctx> FunctionLowerer<'ctx> {
         Ok(self.box_scalar(op, &op_ty))
     }
 
+    /// Box a value for storage in an enum payload.
+    ///
+    /// Pointer-shaped reference-counted payloads move their reference into a
+    /// runtime box (`x_from_ptr_owned`): the box is reference counted, and the
+    /// enum's field destructor releases it, which releases the payload. This
+    /// keeps `Result<T, E>` / `Option<T>` ownership sound across function
+    /// boundaries. Scalars and strings keep the arena box used for printing;
+    /// their storage lives for the whole process or owns no reference.
+    fn box_enum_payload(&mut self, arg: &HirExpression) -> MirLowerResult<MirOperand> {
+        let ty = self.type_of(arg);
+        let op = self.lower_expression(arg)?;
+        let op_ty = match &op {
+            MirOperand::Local(id) => self
+                .function
+                .locals
+                .get(id)
+                .cloned()
+                .unwrap_or_else(|| ty.clone()),
+            _ => ty,
+        };
+        if is_xvalue_repr(&op_ty) {
+            return Ok(op);
+        }
+        if matches!(op_ty, MirType::Struct(_, _) | MirType::Pointer(_)) {
+            let dest = self.new_local(xvalue_ty());
+            self.current_block.instructions.push(MirInstruction::Call {
+                dest: Some(dest),
+                func: MirOperand::Global("x_from_ptr_owned".to_string()),
+                args: vec![op],
+            });
+            return Ok(MirOperand::Local(dest));
+        }
+        Ok(self.box_scalar(op, &op_ty))
+    }
+
     /// Lower a call argument, boxing scalars when the formal parameter is `any` / XValue.
     fn lower_arg_for_param(
         &mut self,
@@ -2521,12 +3093,72 @@ impl<'ctx> FunctionLowerer<'ctx> {
     }
 
     // --- 二元运算（含字符串拼接） -------------------------------------
+    /// `a && b` / `a || b` with short-circuit semantics: the RHS is
+    /// evaluated only when the LHS does not decide the outcome. Emits a
+    /// cond_br diamond in MIR so every backend (LIR and XIR alike)
+    /// inherits the interpreter's evaluation order.
+    fn lower_short_circuit(
+        &mut self,
+        op: &HirBinaryOp,
+        lhs: &HirExpression,
+        rhs: &HirExpression,
+    ) -> MirLowerResult<MirOperand> {
+        let is_and = matches!(op, HirBinaryOp::And);
+        let lhs_op = self.lower_expression(lhs)?;
+        let result = self.new_local(MirType::Bool);
+        let rhs_id = self.alloc_block_id();
+        let merge_id = self.alloc_block_id();
+        let lhs_end = self.current_block.id;
+        // The short-circuit arm yields the (unboxed) LHS itself; the
+        // unbox instructions land in the LHS block, before the branch.
+        let lhs_value = self.unbox_dynamic_for(&lhs_op, &MirType::Bool);
+        let (then_block, else_block) = if is_and {
+            (rhs_id, merge_id)
+        } else {
+            (merge_id, rhs_id)
+        };
+        self.current_block.terminator = MirTerminator::CondBranch {
+            cond: lhs_value.clone(),
+            then_block,
+            else_block,
+        };
+        self.switch_to_block(rhs_id);
+        let rhs_op = self.lower_expression(rhs)?;
+        let rhs_value = self.unbox_dynamic_for(&rhs_op, &MirType::Bool);
+        let rhs_end = self.current_block.id;
+        let rhs_open = self.block_open();
+        self.close_open_with_branch(merge_id);
+        self.switch_to_block(merge_id);
+        self.append_assign_in_block(
+            lhs_end,
+            MirInstruction::Assign {
+                dest: result,
+                value: lhs_value,
+            },
+        );
+        if rhs_open {
+            self.append_assign_in_block(
+                rhs_end,
+                MirInstruction::Assign {
+                    dest: result,
+                    value: rhs_value,
+                },
+            );
+        }
+        Ok(MirOperand::Local(result))
+    }
+
     fn lower_binary(
         &mut self,
         op: &HirBinaryOp,
         lhs: &HirExpression,
         rhs: &HirExpression,
     ) -> MirLowerResult<MirOperand> {
+        // Logical operators short-circuit like the interpreter: never
+        // evaluate the RHS eagerly into the current block.
+        if matches!(op, HirBinaryOp::And | HirBinaryOp::Or) && self.block_open() {
+            return self.lower_short_circuit(op, lhs, rhs);
+        }
         let result_ty = binary_result_type(op, &self.type_of(lhs), &self.type_of(rhs));
 
         // 字符串拼接：Concat，或 Add 且结果为字符串
@@ -2591,6 +3223,41 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     rhs: rhs_op,
                 });
             return Ok(MirOperand::Local(dest));
+        }
+        // try 正文中整数除/模零改为错误分发（消息与解释器一致），而非后端陷阱；
+        // 无在体 try 时保持原 BinaryOp（后端陷阱退出）。
+        if matches!(op, HirBinaryOp::Div | HirBinaryOp::Mod)
+            && matches!(result_ty, MirType::Int(_))
+            && self.try_stack.last().is_some()
+        {
+            let dispatch = *self.try_stack.last().unwrap();
+            let is_zero = self.new_local(MirType::Bool);
+            self.current_block
+                .instructions
+                .push(MirInstruction::BinaryOp {
+                    dest: is_zero,
+                    op: MirBinOp::Eq,
+                    left: rhs_op.clone(),
+                    right: MirOperand::Constant(MirConstant::Int(0)),
+                });
+            let then_block = self.alloc_block_id();
+            let cont_block = self.alloc_block_id();
+            self.current_block.terminator = MirTerminator::CondBranch {
+                cond: MirOperand::Local(is_zero),
+                then_block,
+                else_block: cont_block,
+            };
+            self.switch_to_block(then_block);
+            self.store_err_flag(MirOperand::Constant(MirConstant::Int(1)));
+            self.store_err_val(MirOperand::Constant(MirConstant::String(
+                if matches!(op, HirBinaryOp::Div) {
+                    "运行时错误: 除以零".to_string()
+                } else {
+                    "运行时错误: 模除零".to_string()
+                },
+            )));
+            self.close_open_with_branch(dispatch);
+            self.switch_to_block(cont_block);
         }
         let dest = self.new_local(result_ty);
         self.current_block
@@ -2808,11 +3475,11 @@ impl<'ctx> FunctionLowerer<'ctx> {
         } else {
             None
         };
-        let dest_ty = if self.ctx.typed_lists {
-            MirType::List(Box::new(elem.clone()))
-        } else {
-            xvalue_ty()
-        };
+        // 容器类型是一等值类型（R1）：列表值始终携带 `List(elem)`，
+        // 与后端是否消费类型化原语无关。`typed_lists` 只决定构造/读/写
+        // 是否走 `x_list_new_kind`/`x_list_get_*` 等类型化原语；关闭时
+        // 仍用动态原语，但值的静态类型不再擦成 XValue。
+        let dest_ty = MirType::List(Box::new(elem.clone()));
         let list = self.new_local(dest_ty);
         let (new_func, new_args) = match kind {
             Some(k) => (
@@ -2871,6 +3538,129 @@ impl<'ctx> FunctionLowerer<'ctx> {
             });
         }
         Ok(MirOperand::Local(map))
+    }
+
+    /// 闭包命名：`__Closure_<外层函数名净化>_<序号>`，结构体与提升函数同名。
+    fn next_closure_name(&mut self) -> String {
+        let seq = self.closure_seq;
+        self.closure_seq += 1;
+        let base: String = self
+            .function
+            .name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '_' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        format!("__Closure_{base}_{seq}")
+    }
+
+    /// 发射闭包对象：alloc 合成结构体 + 写捕获字段（`__fn_id` 头字不写，
+    /// 由 alloc 的 type_id 头占据）。同时把提升请求排入本会话队列。
+    fn construct_closure(
+        &mut self,
+        lift_name: String,
+        captures: Vec<(String, MirType, MirOperand)>,
+        params: Vec<(String, MirType)>,
+        body: HirBlock,
+    ) -> MirOperand {
+        let struct_ty = MirType::Struct(lift_name.clone(), Vec::new());
+        let obj = self.new_local(MirType::Pointer(Box::new(struct_ty.clone())));
+        self.current_block.instructions.push(MirInstruction::Alloc {
+            dest: obj,
+            ty: struct_ty,
+            size: (1 + captures.len()) * 8,
+        });
+        let mut cap_tys: Vec<(String, MirType)> = Vec::with_capacity(captures.len());
+        for (cap_name, cap_ty, operand) in captures {
+            self.current_block
+                .instructions
+                .push(MirInstruction::SetField {
+                    object: MirOperand::Local(obj),
+                    field: format!("cap_{cap_name}"),
+                    value: operand,
+                });
+            cap_tys.push((cap_name, cap_ty));
+        }
+        self.lifts.push(PendingLift {
+            name: lift_name,
+            captures: cap_tys,
+            params,
+            body,
+        });
+        MirOperand::Local(obj)
+    }
+
+    /// 解析自由变量到捕获操作数：在当前作用域能解析为局部/参数者按
+    /// 值捕获（解释器语义：构造时快照）；全局/函数/枚举变体不捕获，
+    /// 由提升函数体经 ctx 正常解析。
+    fn resolve_captures(&self, free: &[String]) -> Vec<(String, MirType, MirOperand)> {
+        let mut captures = Vec::new();
+        for name in free {
+            if let Some(local) = self.lookup_local(name) {
+                let ty = self
+                    .function
+                    .locals
+                    .get(&local)
+                    .cloned()
+                    .unwrap_or_else(|| {
+                        self.var_types
+                            .get(name)
+                            .cloned()
+                            .unwrap_or(MirType::Unknown)
+                    });
+                captures.push((name.clone(), ty, MirOperand::Local(local)));
+            } else if let Some(param) = self.lookup_param(name) {
+                let ty = self
+                    .function
+                    .parameters
+                    .get(param)
+                    .map(|p| p.ty.clone())
+                    .unwrap_or(MirType::Unknown);
+                captures.push((name.clone(), ty, MirOperand::Param(param)));
+            }
+        }
+        captures
+    }
+
+    /// Lambda 提升：自由变量分析（种子 = lambda 参数名）→ 捕获解析 →
+    /// 排入提升队列并发射闭包对象。
+    fn lower_lambda(&mut self, params: &[HirParameter], body: &HirBlock) -> MirOperand {
+        let mut bound: Vec<String> = params.iter().map(|p| p.name.clone()).collect();
+        let mut free: Vec<String> = Vec::new();
+        collect_free_in_block(body, &mut bound, &mut free);
+        let captures = self.resolve_captures(&free);
+        let lift_params: Vec<(String, MirType)> = params
+            .iter()
+            .map(|p| (p.name.clone(), lower_user_type(&p.ty, self.ctx)))
+            .collect();
+        let lift_name = self.next_closure_name();
+        self.construct_closure(lift_name, captures, lift_params, body.clone())
+    }
+
+    /// 命名函数作值：合成零捕获包装提升 `__Closure…(__closure_self, args…)
+    /// { target(args…) }`，函数名进入闭包通道与其余 lambda 同形。
+    fn construct_named_function_closure(&mut self, target: &str) -> MirOperand {
+        let param_tys = self.params_of(target);
+        let mut args = Vec::with_capacity(param_tys.len());
+        let mut lift_params = Vec::with_capacity(param_tys.len());
+        for (i, ty) in param_tys.iter().enumerate() {
+            let pname = format!("__a{i}");
+            args.push(HirExpression::Variable(pname.clone()));
+            lift_params.push((pname, ty.clone()));
+        }
+        let body = HirBlock {
+            statements: vec![HirStatement::Expression(HirExpression::Call(
+                Box::new(HirExpression::Variable(target.to_string())),
+                args,
+            ))],
+        };
+        let lift_name = self.next_closure_name();
+        self.construct_closure(lift_name, Vec::new(), lift_params, body)
     }
 
     fn construct_record(
@@ -2934,7 +3724,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                 value: MirOperand::Constant(MirConstant::Int(tag as i64)),
             });
         for (i, arg) in args.iter().enumerate() {
-            let boxed = self.box_for_print(arg)?;
+            let boxed = self.box_enum_payload(arg)?;
             self.current_block
                 .instructions
                 .push(MirInstruction::SetField {
@@ -3093,8 +3883,15 @@ impl<'ctx> FunctionLowerer<'ctx> {
         };
 
         let scrut_op = self.lower_expression(discriminant)?;
-        let scrut_local =
-            self.materialize(scrut_op, MirType::Struct(enum_name.to_string(), Vec::new()));
+        // Enums live on the heap; every operand (global, constructor result,
+        // call result) is a pointer. Keep the pointer shape so the following
+        // field accesses lower to `PointerMember`, and fall back to the enum
+        // pointer type when inference is inconclusive.
+        let scrut_ty = match self.type_of(discriminant) {
+            ty @ MirType::Pointer(_) => ty,
+            _ => MirType::Pointer(Box::new(MirType::Struct(enum_name.to_string(), Vec::new()))),
+        };
+        let scrut_local = self.materialize(scrut_op, scrut_ty.clone());
 
         // tag = scrut.tag
         let tag_local = self.new_local(MirType::Int(64));
@@ -3126,7 +3923,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
                     .then(|| self.function.return_type.clone())
             })
             .unwrap_or(MirType::Unknown);
-        let result_local = self.new_local(result_ty);
+        let result_local = self.new_local(result_ty.clone());
         let mut switch_cases: Vec<(MirConstant, usize)> = Vec::new();
 
         struct ArmPlan {
@@ -3176,6 +3973,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
             }
         }
 
+        let case_count = switch_cases.len();
         self.current_block.terminator = MirTerminator::Switch {
             value: MirOperand::Local(tag_local),
             cases: switch_cases,
@@ -3222,6 +4020,18 @@ impl<'ctx> FunctionLowerer<'ctx> {
                             value: v,
                         });
                 }
+            } else if self.block_open() {
+                // Arms without a tail expression (e.g. `None => {}`) still
+                // define the match result so the merge phi has a value on
+                // every edge.
+                let value = default_return_value(&result_ty)
+                    .unwrap_or(MirOperand::Constant(MirConstant::Unit));
+                self.current_block
+                    .instructions
+                    .push(MirInstruction::Assign {
+                        dest: result_local,
+                        value,
+                    });
             }
             self.pop_scope();
             self.close_open_with_branch(merge_id);
@@ -3233,10 +4043,7 @@ impl<'ctx> FunctionLowerer<'ctx> {
             self.push_scope();
             if let Some(name) = &arm.whole_binding {
                 self.bind_local(name.clone(), scrut_local);
-                self.var_types.insert(
-                    name.clone(),
-                    MirType::Struct(enum_name.to_string(), Vec::new()),
-                );
+                self.var_types.insert(name.clone(), scrut_ty.clone());
             }
             if let Some(g) = &arm.guard {
                 let _ = self.lower_expression(g)?;
@@ -3254,10 +4061,33 @@ impl<'ctx> FunctionLowerer<'ctx> {
                             value: v,
                         });
                 }
+            } else if self.block_open() {
+                let value = default_return_value(&result_ty)
+                    .unwrap_or(MirOperand::Constant(MirConstant::Unit));
+                self.current_block
+                    .instructions
+                    .push(MirInstruction::Assign {
+                        dest: result_local,
+                        value,
+                    });
             }
             self.pop_scope();
+            self.close_open_with_branch(merge_id);
+        } else {
+            // 没有通配分支时，检查枚举是否已被所有变体覆盖。覆盖时默认块
+            // 永远不可达；标成 Unreachable 而不是分支到 merge，避免 SSA
+            // 在一个不可能执行的边上要求一个从未定义的 match 结果。
+            let variant_count = self
+                .ctx
+                .enums
+                .get(enum_name)
+                .map_or(0, |info| info.variants.len());
+            if case_count >= variant_count {
+                self.current_block.terminator = MirTerminator::Unreachable;
+            } else {
+                self.close_open_with_branch(merge_id);
+            }
         }
-        self.close_open_with_branch(merge_id);
         self.switch_to_block(merge_id);
         Ok(Some(MirOperand::Local(result_local)))
     }
@@ -3688,7 +4518,417 @@ fn hir_type_name(ty: &HirType) -> Option<String> {
     }
 }
 
+/// 自由变量收集（lambda 提升）：按首次引用序记录未被 `bound` 覆盖的
+/// 变量名；块内 `let`/模式绑定在离开块时恢复。嵌套 lambda 的自由变量
+/// 向上传递（穿过中间 lambda 的捕获由构造点解析保证）。
+fn fv_ref(name: &str, bound: &[String], out: &mut Vec<String>) {
+    if !bound.iter().any(|b| b == name) && !out.iter().any(|o| o == name) {
+        out.push(name.to_string());
+    }
+}
+
+fn collect_free_in_block(block: &HirBlock, bound: &mut Vec<String>, out: &mut Vec<String>) {
+    let saved = bound.len();
+    for stmt in &block.statements {
+        collect_free_in_stmt(stmt, bound, out);
+    }
+    bound.truncate(saved);
+}
+
+/// 模块内是否存在 Try 语句（决定合成错误全局是否登记）。
+fn hir_has_try(hir: &Hir) -> bool {
+    hir.declarations.iter().any(|decl| match decl {
+        HirDeclaration::Function(f) => block_has_try(&f.body),
+        HirDeclaration::Class(c) => {
+            c.methods.iter().any(|m| block_has_try(&m.body))
+                || c.constructors.iter().any(|ctor| block_has_try(&ctor.body))
+        }
+        HirDeclaration::Variable(var) => var
+            .initializer
+            .as_ref()
+            .is_some_and(|init| expr_has_try(init)),
+        _ => false,
+    }) || hir.statements.iter().any(stmt_has_try)
+}
+
+fn block_has_try(block: &HirBlock) -> bool {
+    block.statements.iter().any(stmt_has_try)
+}
+
+fn stmt_has_try(stmt: &HirStatement) -> bool {
+    match stmt {
+        HirStatement::Try(_) => true,
+        HirStatement::Expression(e) | HirStatement::Defer(e) => expr_has_try(e),
+        HirStatement::Variable(var) => var
+            .initializer
+            .as_ref()
+            .is_some_and(|init| expr_has_try(init)),
+        HirStatement::Return(e) | HirStatement::Yield(e) => e.as_ref().is_some_and(expr_has_try),
+        HirStatement::If(if_stmt) => {
+            expr_has_try(&if_stmt.condition)
+                || block_has_try(&if_stmt.then_block)
+                || if_stmt.else_block.as_ref().is_some_and(block_has_try)
+        }
+        HirStatement::For(for_stmt) => {
+            expr_has_try(&for_stmt.iterator) || block_has_try(&for_stmt.body)
+        }
+        HirStatement::While(while_stmt) => {
+            expr_has_try(&while_stmt.condition) || block_has_try(&while_stmt.body)
+        }
+        HirStatement::Match(match_stmt) => {
+            expr_has_try(&match_stmt.expression)
+                || match_stmt.cases.iter().any(|case| {
+                    case.guard.as_ref().is_some_and(expr_has_try) || block_has_try(&case.body)
+                })
+        }
+        HirStatement::Break | HirStatement::Continue => false,
+        HirStatement::Unsafe(block) | HirStatement::Loop(block) => block_has_try(block),
+        HirStatement::WhenGuard(cond, body) => expr_has_try(cond) || expr_has_try(body),
+    }
+}
+
+fn expr_has_try(expr: &HirExpression) -> bool {
+    match expr {
+        HirExpression::Literal(_) | HirExpression::Needs(_) | HirExpression::Variable(_) => false,
+        HirExpression::Member(obj, _) => expr_has_try(obj),
+        HirExpression::Call(callee, args) => expr_has_try(callee) || args.iter().any(expr_has_try),
+        HirExpression::Binary(_, lhs, rhs)
+        | HirExpression::Assign(lhs, rhs)
+        | HirExpression::NullCoalescing(lhs, rhs)
+        | HirExpression::WhenGuard(lhs, rhs) => expr_has_try(lhs) || expr_has_try(rhs),
+        HirExpression::Unary(_, e)
+        | HirExpression::Cast(e, _)
+        | HirExpression::TryPropagate(e)
+        | HirExpression::Typed(e, _)
+        | HirExpression::Await(e)
+        | HirExpression::OptionalChain(e, _)
+        | HirExpression::Given(_, e) => expr_has_try(e),
+        HirExpression::If(cond, then_expr, else_expr) => {
+            expr_has_try(cond) || expr_has_try(then_expr) || expr_has_try(else_expr)
+        }
+        HirExpression::Lambda(params, body) => {
+            params
+                .iter()
+                .any(|p| p.default.as_ref().is_some_and(expr_has_try))
+                || block_has_try(body)
+        }
+        HirExpression::Array(items) | HirExpression::Tuple(items) => items.iter().any(expr_has_try),
+        HirExpression::Dictionary(entries) => entries
+            .iter()
+            .any(|(key, value)| expr_has_try(key) || expr_has_try(value)),
+        HirExpression::Record(_, fields) => fields.iter().any(|(_, value)| expr_has_try(value)),
+        HirExpression::Range(start, end, _) => expr_has_try(start) || expr_has_try(end),
+        HirExpression::Pipe(input, funcs) => expr_has_try(input) || funcs.iter().any(expr_has_try),
+        HirExpression::Wait(wait_ty, exprs) => {
+            matches!(wait_ty, x_hir::HirWaitType::Timeout(e) if expr_has_try(e))
+                || exprs.iter().any(expr_has_try)
+        }
+        HirExpression::Handle(e, handlers) => {
+            expr_has_try(e) || handlers.iter().any(|(_, handler)| expr_has_try(handler))
+        }
+        HirExpression::Match(discriminant, cases) => {
+            expr_has_try(discriminant)
+                || cases.iter().any(|(_, guard, body)| {
+                    guard.as_ref().is_some_and(|g| expr_has_try(g)) || block_has_try(body)
+                })
+        }
+        HirExpression::Block(block) => block_has_try(block),
+    }
+}
+
+fn collect_free_in_stmt(stmt: &HirStatement, bound: &mut Vec<String>, out: &mut Vec<String>) {
+    match stmt {
+        HirStatement::Expression(e) => collect_free_in_expr(e, bound, out),
+        HirStatement::Variable(var) => {
+            if let Some(init) = &var.initializer {
+                collect_free_in_expr(init, bound, out);
+            }
+            if !bound.iter().any(|b| b == &var.name) {
+                bound.push(var.name.clone());
+            }
+        }
+        HirStatement::Return(e) | HirStatement::Yield(e) => {
+            if let Some(e) = e {
+                collect_free_in_expr(e, bound, out);
+            }
+        }
+        HirStatement::If(if_stmt) => {
+            collect_free_in_expr(&if_stmt.condition, bound, out);
+            collect_free_in_block(&if_stmt.then_block, bound, out);
+            if let Some(else_block) = &if_stmt.else_block {
+                collect_free_in_block(else_block, bound, out);
+            }
+        }
+        HirStatement::For(for_stmt) => {
+            collect_free_in_expr(&for_stmt.iterator, bound, out);
+            let saved = bound.len();
+            let mut binders = Vec::new();
+            pattern_binders_hir(&for_stmt.pattern, &mut binders);
+            bound.extend(binders);
+            collect_free_in_block(&for_stmt.body, bound, out);
+            bound.truncate(saved);
+        }
+        HirStatement::While(while_stmt) => {
+            collect_free_in_expr(&while_stmt.condition, bound, out);
+            collect_free_in_block(&while_stmt.body, bound, out);
+        }
+        HirStatement::Match(match_stmt) => {
+            collect_free_in_expr(&match_stmt.expression, bound, out);
+            for case in &match_stmt.cases {
+                let saved = bound.len();
+                let mut binders = Vec::new();
+                pattern_binders_hir(&case.pattern, &mut binders);
+                bound.extend(binders);
+                if let Some(guard) = &case.guard {
+                    collect_free_in_expr(guard, bound, out);
+                }
+                collect_free_in_block(&case.body, bound, out);
+                bound.truncate(saved);
+            }
+        }
+        HirStatement::Try(try_stmt) => {
+            collect_free_in_block(&try_stmt.body, bound, out);
+            for clause in &try_stmt.catch_clauses {
+                let saved = bound.len();
+                if let Some(var_name) = &clause.variable_name {
+                    bound.push(var_name.clone());
+                }
+                collect_free_in_block(&clause.body, bound, out);
+                bound.truncate(saved);
+            }
+            if let Some(finally_block) = &try_stmt.finally_block {
+                collect_free_in_block(finally_block, bound, out);
+            }
+        }
+        HirStatement::Break | HirStatement::Continue => {}
+        HirStatement::Unsafe(block) | HirStatement::Loop(block) => {
+            collect_free_in_block(block, bound, out);
+        }
+        HirStatement::Defer(e) => collect_free_in_expr(e, bound, out),
+        HirStatement::WhenGuard(cond, body) => {
+            collect_free_in_expr(cond, bound, out);
+            collect_free_in_expr(body, bound, out);
+        }
+    }
+}
+
+fn collect_free_in_expr(expr: &HirExpression, bound: &mut Vec<String>, out: &mut Vec<String>) {
+    match expr {
+        HirExpression::Literal(_) | HirExpression::Needs(_) => {}
+        HirExpression::Variable(name) => fv_ref(name, bound, out),
+        HirExpression::Member(obj, _) => collect_free_in_expr(obj, bound, out),
+        HirExpression::Call(callee, args) => {
+            collect_free_in_expr(callee, bound, out);
+            for arg in args {
+                collect_free_in_expr(arg, bound, out);
+            }
+        }
+        HirExpression::Binary(_, lhs, rhs)
+        | HirExpression::Assign(lhs, rhs)
+        | HirExpression::NullCoalescing(lhs, rhs)
+        | HirExpression::WhenGuard(lhs, rhs) => {
+            collect_free_in_expr(lhs, bound, out);
+            collect_free_in_expr(rhs, bound, out);
+        }
+        HirExpression::Unary(_, e)
+        | HirExpression::Cast(e, _)
+        | HirExpression::TryPropagate(e)
+        | HirExpression::Typed(e, _)
+        | HirExpression::Await(e)
+        | HirExpression::OptionalChain(e, _)
+        | HirExpression::Given(_, e) => collect_free_in_expr(e, bound, out),
+        HirExpression::If(cond, then_expr, else_expr) => {
+            collect_free_in_expr(cond, bound, out);
+            collect_free_in_expr(then_expr, bound, out);
+            collect_free_in_expr(else_expr, bound, out);
+        }
+        HirExpression::Lambda(params, body) => {
+            for p in params {
+                if let Some(default) = &p.default {
+                    collect_free_in_expr(default, bound, out);
+                }
+            }
+            let saved = bound.len();
+            bound.extend(params.iter().map(|p| p.name.clone()));
+            collect_free_in_block(body, bound, out);
+            bound.truncate(saved);
+        }
+        HirExpression::Array(items) | HirExpression::Tuple(items) => {
+            for item in items {
+                collect_free_in_expr(item, bound, out);
+            }
+        }
+        HirExpression::Dictionary(entries) => {
+            for (key, value) in entries {
+                collect_free_in_expr(key, bound, out);
+                collect_free_in_expr(value, bound, out);
+            }
+        }
+        HirExpression::Record(_, fields) => {
+            for (_, value) in fields {
+                collect_free_in_expr(value, bound, out);
+            }
+        }
+        HirExpression::Range(start, end, _) => {
+            collect_free_in_expr(start, bound, out);
+            collect_free_in_expr(end, bound, out);
+        }
+        HirExpression::Pipe(input, funcs) => {
+            collect_free_in_expr(input, bound, out);
+            for f in funcs {
+                collect_free_in_expr(f, bound, out);
+            }
+        }
+        HirExpression::Wait(wait_ty, exprs) => {
+            if let x_hir::HirWaitType::Timeout(e) = wait_ty {
+                collect_free_in_expr(e, bound, out);
+            }
+            for e in exprs {
+                collect_free_in_expr(e, bound, out);
+            }
+        }
+        HirExpression::Handle(e, handlers) => {
+            collect_free_in_expr(e, bound, out);
+            for (_, handler) in handlers {
+                collect_free_in_expr(handler, bound, out);
+            }
+        }
+        HirExpression::Match(discriminant, cases) => {
+            collect_free_in_expr(discriminant, bound, out);
+            for (pattern, guard, body) in cases {
+                let saved = bound.len();
+                let mut binders = Vec::new();
+                pattern_binders_parser(pattern, &mut binders);
+                bound.extend(binders);
+                if let Some(guard) = guard {
+                    collect_free_in_expr(guard, bound, out);
+                }
+                collect_free_in_block(body, bound, out);
+                bound.truncate(saved);
+            }
+        }
+        HirExpression::Block(block) => collect_free_in_block(block, bound, out),
+    }
+}
+
+fn pattern_binders_hir(pattern: &HirPattern, out: &mut Vec<String>) {
+    match pattern {
+        HirPattern::Variable(name) => out.push(name.clone()),
+        HirPattern::Array(items) | HirPattern::Tuple(items) => {
+            for p in items {
+                pattern_binders_hir(p, out);
+            }
+        }
+        HirPattern::Dictionary(entries) => {
+            for (key, value) in entries {
+                pattern_binders_hir(key, out);
+                pattern_binders_hir(value, out);
+            }
+        }
+        HirPattern::Record(_, fields) => {
+            for (_, p) in fields {
+                pattern_binders_hir(p, out);
+            }
+        }
+        HirPattern::Or(lhs, rhs) => {
+            pattern_binders_hir(lhs, out);
+            pattern_binders_hir(rhs, out);
+        }
+        HirPattern::EnumConstructor(_, _, fields) => {
+            for p in fields {
+                pattern_binders_hir(p, out);
+            }
+        }
+        HirPattern::Wildcard | HirPattern::Literal(_) => {}
+    }
+}
+
+fn pattern_binders_parser(pattern: &Pattern, out: &mut Vec<String>) {
+    match pattern {
+        Pattern::Variable(name) => out.push(name.clone()),
+        Pattern::Array(items) | Pattern::Tuple(items) => {
+            for p in items {
+                pattern_binders_parser(p, out);
+            }
+        }
+        Pattern::Dictionary(entries) => {
+            for (key, value) in entries {
+                pattern_binders_parser(key, out);
+                pattern_binders_parser(value, out);
+            }
+        }
+        Pattern::Record(_, fields) => {
+            for (_, p) in fields {
+                pattern_binders_parser(p, out);
+            }
+        }
+        Pattern::Or(lhs, rhs) => {
+            pattern_binders_parser(lhs, out);
+            pattern_binders_parser(rhs, out);
+        }
+        Pattern::Guard(inner, _) => pattern_binders_parser(inner, out),
+        Pattern::EnumConstructor(_, _, fields) => {
+            for p in fields {
+                pattern_binders_parser(p, out);
+            }
+        }
+        Pattern::Wildcard | Pattern::Literal(_) => {}
+    }
+}
+
 /// 表达式类型推断（ctx + 可选的局部类型表）
+/// 从 MIR 函数的全部 `Return` 操作数推断返回类型：所有非
+/// Unit/Unknown 操作数类型必须两两兼容（`mir_types_compatible`），
+/// 出现冲突或全为空则不推断（返回 `None`）。
+fn infer_mir_return_type(function: &MirFunction) -> Option<MirType> {
+    let mut found: Option<MirType> = None;
+    // 全部 Return 操作数都静态 Unknown（如经未标注函数类型参数的间接
+    // 调用 `return f(x)`）：返回 Unknown 而非保持 Unit，调用点保留结果。
+    let mut saw_unknown_return = false;
+    for block in &function.blocks {
+        let MirTerminator::Return { value: Some(value) } = &block.terminator else {
+            continue;
+        };
+        let ty = match value {
+            MirOperand::Local(id) => function.locals.get(id).cloned(),
+            MirOperand::Param(index) => function
+                .parameters
+                .get(*index)
+                .map(|param| param.ty.clone()),
+            MirOperand::Constant(literal) => Some(match literal {
+                MirConstant::Int(_) => MirType::Int(64),
+                MirConstant::Float(_) => MirType::Float(64),
+                MirConstant::Bool(_) => MirType::Bool,
+                MirConstant::Char(_) => MirType::Char,
+                MirConstant::String(_) => MirType::String,
+                MirConstant::Null => MirType::Unknown,
+                MirConstant::Unit => MirType::Unit,
+            }),
+            MirOperand::Global(_) => None,
+        };
+        let Some(ty) = ty else { continue };
+        if matches!(ty, MirType::Unknown) {
+            saw_unknown_return = true;
+            continue;
+        }
+        if matches!(ty, MirType::Unit) {
+            continue;
+        }
+        match &found {
+            None => found = Some(ty),
+            Some(prev) if mir_types_compatible(prev, &ty) => {}
+            Some(_) => return None,
+        }
+    }
+    found.or_else(|| {
+        if saw_unknown_return {
+            Some(MirType::Unknown)
+        } else {
+            None
+        }
+    })
+}
+
 fn infer_expr_type(
     expr: &HirExpression,
     ctx: &TypeCtx,
@@ -4368,6 +5608,44 @@ mod tests {
             statements: vec![],
             type_env: empty_env(),
             perceus_info: x_hir::HirPerceusInfo::default(),
+        }
+    }
+
+    /// R1：构造出的列表值始终携带 `List(elem)`，与 `typed_lists` 无关；
+    /// 该选项只切换元素读写/构造原语。
+    #[test]
+    fn constructed_lists_carry_list_type_in_both_modes() {
+        let hir = function_decl_hir(
+            "make",
+            vec![HirStatement::Return(Some(HirExpression::Array(vec![
+                HirExpression::Literal(HirLiteral::Integer(1)),
+                HirExpression::Literal(HirLiteral::Integer(2)),
+            ])))],
+        );
+        let list_ty = MirType::List(Box::new(MirType::Int(64)));
+        for typed_lists in [false, true] {
+            let mir = lower_hir_to_mir_with_options(&hir, &MirLowerOptions { typed_lists })
+                .expect("list lowering should succeed");
+            let function = &mir.functions[0];
+            let carries_list_type = function
+                .blocks
+                .iter()
+                .flat_map(|b| &b.instructions)
+                .any(|i| {
+                    matches!(
+                        i,
+                        MirInstruction::Call {
+                            dest: Some(dest),
+                            func: MirOperand::Global(name),
+                            ..
+                        } if (name == "x_list_new" || name == "x_list_new_kind")
+                            && function.locals.get(dest) == Some(&list_ty)
+                    )
+                });
+            assert!(
+                carries_list_type,
+                "typed_lists={typed_lists}: constructed list must carry List(i64)"
+            );
         }
     }
 

@@ -1,0 +1,11 @@
+[case]
+id = "core/stdlib/abs_fn"
+source = """
+print(abs(-5))
+print(abs(5))
+"""
+stdout = "5\n5\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

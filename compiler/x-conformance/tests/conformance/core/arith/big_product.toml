@@ -1,0 +1,10 @@
+[case]
+id = "core/arith/big_product"
+source = """
+print(123 * 1000)
+"""
+stdout = "123000\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

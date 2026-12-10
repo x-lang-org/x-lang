@@ -1,0 +1,15 @@
+[case]
+id = "core/control/else_fallback"
+source = """
+let score = 50
+if score >= 90 {
+    print("A")
+} else {
+    print("F")
+}
+"""
+stdout = "F\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]

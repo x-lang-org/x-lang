@@ -1,0 +1,12 @@
+[case]
+id = "core/collections/nested_array"
+source = """
+let m = [[1, 2], [3, 4]]
+print(m[0][1])
+print(m[1][0])
+"""
+stdout = "2\n3\n"
+
+[targets]
+tier1 = ["native", "zig", "llvm"]
+tier2 = ["c", "js", "jvm", "dotnet"]
