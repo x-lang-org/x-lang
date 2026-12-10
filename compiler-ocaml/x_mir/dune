@@ -1,0 +1,4 @@
+(library
+ (flags (:standard -w -A))
+ (name x_mir)
+ (libraries x_base x_semantic x_syntax))

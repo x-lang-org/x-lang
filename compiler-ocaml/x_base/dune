@@ -1,0 +1,3 @@
+(library
+ (flags (:standard -w -A))
+ (name x_base))

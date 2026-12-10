@@ -1,0 +1,4 @@
+(executable
+ (flags (:standard -w -A))
+ (name x_cli)
+ (libraries x_base x_driver x_codegen))

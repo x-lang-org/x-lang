@@ -1,0 +1,5 @@
+(tests
+ (names tests)
+ (flags (:standard -w -A))
+ (libraries x_base x_query x_abi x_syntax x_semantic x_mir x_xir
+  x_codegen x_interpreter x_driver x_package x_conformance))

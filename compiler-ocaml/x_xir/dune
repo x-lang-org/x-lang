@@ -1,0 +1,4 @@
+(library
+ (flags (:standard -w -A))
+ (name x_xir)
+ (libraries x_base x_mir x_abi))

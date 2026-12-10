@@ -1,0 +1,7 @@
+(lang dune 3.0)
+
+(name x_compiler_ocaml)
+
+;; XCA2 (docs/architecture/COMPILER_ARCHITECTURE_2026.md) implemented in OCaml.
+;; Zero third-party dependencies: only the OCaml standard library is used,
+;; mirroring ADR-001/002/008 ("all self-developed, no heavy dependencies").

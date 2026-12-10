@@ -1,0 +1,4 @@
+(library
+ (flags (:standard -w -A))
+ (name x_codegen)
+ (libraries x_base x_xir x_abi))

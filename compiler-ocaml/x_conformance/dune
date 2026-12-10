@@ -1,0 +1,4 @@
+(library
+ (flags (:standard -w -A))
+ (name x_conformance)
+ (libraries x_base x_driver))

@@ -1,0 +1,4 @@
+(library
+ (flags (:standard -w -A))
+ (name x_query)
+ (libraries x_base))
