@@ -13,7 +13,7 @@ real `mlir-opt` binary.
   → MLIR op tree                  (src/mlir_gen.c, include/xllvm/mlir.h)
   → .mlir text                    (src/mlir_print.c)
   → LLVM IR (.ll)                 (src/mlir_lower.c, or real mlir-opt via glue)
-  → executable                    (clang / zig cc + runtime/runtime.c)
+  → executable                    (clang / zig cc + libx)
 ```
 
 The emitted IR uses the `func`, `arith`, `memref`, `vector`, `cf` and `llvm`
@@ -47,6 +47,7 @@ xllvm compile prog.x -o prog            # MLIR -> LLVM IR -> executable
 xllvm compile prog.x -o prog --no-link  # stop after writing prog.ll
 xllvm compile prog.x --emit-mlir out.mlir
 xllvm compile prog.x --emit-llvm out.ll
+xllvm compile lib.x --emit-library -o lib  # emit lib.mlir and lib.ll
 ```
 
 `import xlib.hash` / `module xlib.hash` resolve relative to the main source
@@ -65,12 +66,16 @@ equality, `if` statements and expressions (including trailing if-expressions
 as function values), `while`, `loop`, `for x in a..b`, `break`/`continue`,
 `return`, top-level `let` globals.
 
-## Runtime ABI (runtime/runtime.c)
+## Runtime ABI (libx)
+
+The driver compiles the X runtime modules imported by `library/libx/libx.x`
+into LLVM IR and includes them in the link. Set `XLLVM_LIBX_DIR` to the
+directory containing that entry file when running outside the source tree.
 
 Dynamic arrays are `XArr { i64 len; i64 cap; i64 esize; u8 *data }` with
 8-byte elements. Helpers include `x_array_new`, `x_array_filled_{i64,f64,ptr}`,
 `x_array_push_*`, `x_array_len`, `x_list_get/set_{int,double}_unchecked`,
-`x_float_bits`, `x_fabs`, `x_now_ns` (QPC / `CLOCK_MONOTONIC`), `x_substring`,
+`x_fabs`, `x_now_ns` (QPC / `CLOCK_MONOTONIC`), `x_substring`,
 `x_str_eq`, `x_string_length`, and the deterministic inline task pool
 (`x_task_pool_create/parallel_for/destroy`).
 

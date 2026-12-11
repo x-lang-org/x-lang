@@ -31,6 +31,8 @@ typedef enum {
     MOP_LABEL,        /* name = block label (without '^') */
     MOP_ALLOCA,       /* result = slot ptr; llvm_ty = allocated element type */
     MOP_LOAD,         /* result = load(arg0) : llvm_ty */
+    MOP_ATOMIC_LOAD,  /* i32 load from an atomic address */
+    MOP_ATOMIC_ADD,   /* old i32 = atomic add(ptr, delta) */
     MOP_STORE,        /* store(arg0 value -> arg1 ptr) : arg_llvm_tys[0] */
     MOP_ZERO,         /* store zeroinitializer -> arg0 ptr : llvm_ty */
     MOP_CONST,        /* result = constant arg0; llvm_ty = type */
@@ -62,6 +64,8 @@ typedef struct {
     bool is_float;
     bool is_ptr_cmp;
     bool is_variadic;
+    size_t fixed_arg_count;
+    bool is_indirect;
     char **args;       /* operand SSA names / literals */
     char **arg_tys;    /* MLIR types parallel to args */
     char **arg_llvm_tys;
@@ -85,6 +89,7 @@ typedef struct {
     char *ret_llvm_ty;    /* LLVM return type, "void" for void */
     int ssa_counter;
     int label_counter;
+    bool internal_linkage;
     MlirBlock body;       /* single entry block; labels/branches inside */
 } MlirFunc;
 
@@ -93,6 +98,7 @@ typedef struct {
     char *name;      /* symbol, without '@' */
     char *mlir_ty;
     char *llvm_ty;
+    bool is_external;
 } MlirGlobal;
 
 /* A module under construction. */
@@ -113,7 +119,7 @@ typedef struct {
 } MlirBuilder;
 
 /* Lower the whole program (typed AST + sema) to the MLIR op tree. */
-bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out);
+bool xllvm_mlir_build(Program *prog, SemaResult *sema, bool library, MlirBuilder *out);
 void xllvm_mlir_builder_free(MlirBuilder *b);
 
 /* Print the op tree as MLIR dialect text. */

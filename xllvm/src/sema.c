@@ -28,7 +28,7 @@ FnDecl *xllvm_find_function(Program *prog, const char *name) {
 
 ExternDecl *xllvm_find_extern(Program *prog, const char *name) {
     for (size_t i = 0; i < prog->extern_count; i++)
-        if (strcmp(prog->externs[i].name, name) == 0) return &prog->externs[i];
+        if (!prog->externs[i].is_variable && strcmp(prog->externs[i].name, name) == 0) return &prog->externs[i];
     return NULL;
 }
 
@@ -153,7 +153,7 @@ static ConstDecl *find_const(Program *prog, const char *name) {
 
 static bool is_builtin_name(const char *n) {
     static const char *names[] = {
-        "println", "print", "printf", "put_char", "sqrt", "fabs", "exp",
+        "address_of", "atomic_load_i32", "atomic_fetch_add_i32", "println", "print", "printf", "snprintf", "put_char", "sqrt", "fabs", "exp",
         "log", "pow", "cos", "sin",
         "array_filled_int", "array_filled_double", "array_filled_ptr",
         "array_length", "argument_count", "argument", "atoi", "atof",
@@ -243,6 +243,20 @@ static Type *fn_signature_type(FnDecl *fn) {
 }
 
 static Type *type_call(Sema *s, Expr *e) {
+    Binding *binding = !e->c && e->name ? lookup(s, e->name) : NULL;
+    if (binding && binding->type->kind == TY_FN) {
+        Type *fn = binding->type;
+        e->slot = binding->slot;
+        if (e->arg_count != fn->param_count)
+            sema_error(s, e->line, "wrong number of arguments for", e->name);
+        for (size_t i = 0; i < e->arg_count; i++) {
+            Type *arg = type_expr(s, e->args[i]);
+            if (i < fn->param_count && !type_assignable(fn->params[i], arg))
+                sema_error(s, e->line, "argument type mismatch for", e->name);
+        }
+        e->type = fn->ret;
+        return e->type;
+    }
     /* method call: receiver in e->c, method name in e->name */
     if (e->c) {
         /* `Enum.Variant(args)` is an enum constructor, not a method call. */
@@ -444,7 +458,9 @@ static Type *type_call(Sema *s, Expr *e) {
         e->builtin = xstrdup(e->name);
         const char *n = e->name;
         size_t want = (size_t)-1;
-        if (strcmp(n, "println") == 0 || strcmp(n, "print") == 0) want = 1;
+        if (strcmp(n, "address_of") == 0 || strcmp(n, "atomic_load_i32") == 0) want = 1;
+        else if (strcmp(n, "atomic_fetch_add_i32") == 0) want = 2;
+        else if (strcmp(n, "println") == 0 || strcmp(n, "print") == 0) want = 1;
         else if (strcmp(n, "put_char") == 0) want = 1;
         else if (strcmp(n, "sqrt") == 0 || strcmp(n, "fabs") == 0 ||
                  strcmp(n, "exp") == 0 || strcmp(n, "log") == 0 ||
@@ -467,16 +483,32 @@ static Type *type_call(Sema *s, Expr *e) {
                  strcmp(n, "x_list_get_double_unchecked") == 0) want = 2;
         else if (strcmp(n, "x_list_set_int_unchecked") == 0 ||
                  strcmp(n, "x_list_set_double_unchecked") == 0) want = 3;
+        if (strcmp(n, "snprintf") == 0 && e->arg_count < 3)
+            sema_error(s, e->line, "snprintf expects at least three arguments", NULL);
         if (want != (size_t)-1 && e->arg_count != want)
             sema_error(s, e->line, "wrong number of arguments for builtin", n);
         for (size_t i = 0; i < e->arg_count; i++) (void)type_expr(s, e->args[i]);
 
-        if (strcmp(n, "println") == 0 || strcmp(n, "print") == 0 ||
+        if (strcmp(n, "address_of") == 0) {
+            if (e->arg_count == 1 &&
+                (e->args[0]->kind != EX_VAR || e->args[0]->slot < 0))
+                sema_error(s, e->line, "address_of expects a variable with storage", NULL);
+            e->type = type_ptr();
+        } else if (strcmp(n, "atomic_load_i32") == 0) {
+            if (e->arg_count == 1 && e->args[0]->type->kind != TY_PTR)
+                sema_error(s, e->line, "atomic_load_i32 expects a raw pointer", NULL);
+            e->type = type_new(TY_C_INT);
+        } else if (strcmp(n, "atomic_fetch_add_i32") == 0) {
+            if (e->arg_count == 2 &&
+                (e->args[0]->type->kind != TY_PTR || e->args[1]->type->kind != TY_C_INT))
+                sema_error(s, e->line, "atomic_fetch_add_i32 expects a raw pointer and c_int", NULL);
+            e->type = type_new(TY_C_INT);
+        } else if (strcmp(n, "println") == 0 || strcmp(n, "print") == 0 ||
             strcmp(n, "put_char") == 0 ||
             strcmp(n, "x_list_set_int_unchecked") == 0 ||
             strcmp(n, "x_list_set_double_unchecked") == 0) {
             e->type = ty_void();
-        } else if (strcmp(n, "printf") == 0) {
+        } else if (strcmp(n, "printf") == 0 || strcmp(n, "snprintf") == 0) {
             e->type = ty_int();
         } else if (strcmp(n, "sqrt") == 0 || strcmp(n, "fabs") == 0 ||
                    strcmp(n, "atof") == 0 || strcmp(n, "exp") == 0 ||
@@ -514,16 +546,19 @@ static Type *type_cast(Sema *s, Expr *e) {
     TypeKind f = from->kind, t = to->kind;
     bool ok = false;
     if (f == t) ok = true;
+    else if ((f == TY_C_INT && t == TY_INT) || (f == TY_INT && t == TY_C_INT)) ok = true;
     else if ((f == TY_INT && t == TY_FLOAT) || (f == TY_FLOAT && t == TY_INT)) ok = true;
     else if (f == TY_INT && t == TY_STRING) ok = true;
     else if (f == TY_FLOAT && t == TY_STRING) ok = true;
     else if (f == TY_BOOL && t == TY_STRING) ok = true;
-    else if (t == TY_ARRAY && (f == TY_ARRAY ||
+    else if (t == TY_ARRAY && (f == TY_ARRAY || f == TY_PTR ||
              (e->a->kind == EX_ARRAY_LIT && e->a->elem_count == 0))) ok = true;
     else if (t == TY_FIXED && f == TY_ARRAY) ok = true;
     else if (t == TY_INT && f == TY_BOOL) ok = true;
     else if (f == TY_INT && t == TY_BOOL) ok = true;
-    else if (t == TY_PTR && type_is_pointer(f)) ok = true;
+    else if (t == TY_PTR && (type_is_pointer(f) || f == TY_INT)) ok = true;
+    else if (t == TY_INT && f == TY_PTR) ok = true;
+    else if (t == TY_STRING && f == TY_PTR) ok = true;
     else if (t == TY_CLASS && type_is_pointer(f)) ok = true;
     else if (type_is_pointer(t) && f == TY_NULL) ok = true;
     if (!ok) sema_error(s, e->line, "unsupported cast", NULL);
@@ -957,9 +992,22 @@ bool xllvm_sema(Program *prog, const char *filename, SemaResult *out) {
         out->globals[out->global_count].type =
             st->declared_type ? st->declared_type : guess_type(prog, st->value);
         out->globals[out->global_count].mutable_flag = st->mutable_flag;
+        out->globals[out->global_count].is_external = false;
         st->is_global = true;
         st->slot = (int)out->global_count;
         out->global_count++;
+    }
+
+    for (size_t i = 0; i < prog->extern_count; i++) {
+        ExternDecl *decl = &prog->externs[i];
+        if (!decl->is_variable || xllvm_global_index(out, decl->name) >= 0) continue;
+        out->globals = (GlobalSlot *)realloc(out->globals,
+                                             (out->global_count + 1) * sizeof(GlobalSlot));
+        GlobalSlot *global = &out->globals[out->global_count++];
+        global->name = xstrdup(decl->name);
+        global->type = decl->return_type;
+        global->mutable_flag = false;
+        global->is_external = true;
     }
 
     Sema s;

@@ -2550,6 +2550,20 @@ impl LlvmBackend {
 
         let result = self.new_temp();
 
+        // The runtime bit cast preserves all 64 bits, including NaN payloads.
+        if func_name == "x_float_bits"
+            && self.extern_decls.contains_key(&func_name)
+            && arg_types.len() == 1
+            && arg_types[0] == "double"
+            && llvm_ret == "i64"
+        {
+            self.emit_indent(
+                2,
+                &format!("{result} = bitcast double {} to i64", arg_values[0]),
+            );
+            return Ok((result, ret_type));
+        }
+
         // 构建参数列表
         let args_str: Vec<String> = arg_types
             .iter()
@@ -3408,6 +3422,45 @@ mod tests {
 
         let content = String::from_utf8(result.unwrap().files[0].content.clone()).unwrap();
         assert!(content.contains("declare i64 @external_func"));
+    }
+
+    #[test]
+    fn test_float_bits_emits_llvm_bitcast() {
+        let mut backend = LlvmBackend::new(LlvmBackendConfig::default());
+        let name = "x_float_bits".to_string();
+        let lir = Program {
+            declarations: vec![
+                Declaration::ExternFunction(x_lir::ExternFunction {
+                    name: name.clone(),
+                    type_params: vec![],
+                    return_type: Type::Int,
+                    parameters: vec![Type::Double],
+                    abi: None,
+                }),
+                Declaration::Function(Function {
+                    name: "as_bits".to_string(),
+                    type_params: vec![],
+                    return_type: Type::Int,
+                    parameters: vec![Parameter {
+                        name: "value".to_string(),
+                        type_: Type::Double,
+                    }],
+                    body: Block {
+                        statements: vec![Statement::Return(Some(Expression::Call(
+                            Box::new(Expression::Variable(name)),
+                            vec![Expression::Variable("value".to_string())],
+                        )))],
+                    },
+                    is_static: false,
+                    is_inline: false,
+                }),
+            ],
+        };
+
+        let output = backend.generate_from_lir(&lir).unwrap();
+        let ir = std::str::from_utf8(&output.files[0].content).unwrap();
+        assert!(ir.contains("bitcast double"), "{ir}");
+        assert!(!ir.contains("call i64 @x_float_bits"), "{ir}");
     }
 
     #[test]

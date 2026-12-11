@@ -40,3 +40,5 @@ cd tools && cargo test -p x-cli
 ## 依赖提示
 
 需要 **Zig 0.16+** 在 `PATH` 中才能走完 Zig/Wasm 完整链接；纯 `run`/`check` 不依赖 Zig。
+
+Rust LLVM 和有 Clang 的 Native 宿主链接优先使用系统库。若缺少 `x_now_ns` 、`x_string_hash`、`compute_pi_digits` 或正则辅助符号，可通过 `XLLVM` 指定 xllvm 可执行文件，或将 xllvm 加入 PATH，让 CLI 编译并链接 相应的 X 版 libx 模块。仍有旧运行时符号时，CLI 会继续链接 xrt 中尚未迁移的实现。

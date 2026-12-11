@@ -141,6 +141,7 @@ typedef struct {
     Param *params;
     size_t param_count;
     Type *return_type;
+    bool is_variable;
 } ExternDecl;
 
 typedef struct {

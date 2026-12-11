@@ -469,7 +469,8 @@ pub fn exec(
 
             // 目标文件扩展名按 OS
             let obj_ext = if os == TargetOS::Windows { "obj" } else { "o" };
-            let temp_dir = std::env::temp_dir();
+            let temp = tempfile::tempdir().map_err(|e| format!("无法创建链接临时目录: {e}"))?;
+            let temp_dir = temp.path();
             let obj_path = temp_dir.join(format!("x_native_output.{}", obj_ext));
             std::fs::write(&obj_path, obj_bytes).map_err(|e| format!("无法写入目标文件: {}", e))?;
             // 调试辅助：保留本次生成的目标文件（含符号表）。
@@ -483,24 +484,19 @@ pub fn exec(
                 output_path.set_extension("exe");
             }
 
-            // 写出捆绑的 C 运行时（xrt.c + xrt.h），与目标文件一并编译链接。
-            let runtime_path = temp_dir.join("xrt.c");
-            let header_path = temp_dir.join("xrt.h");
-            std::fs::write(&header_path, X_RUNTIME_HDR)
-                .map_err(|e| format!("无法写入运行时头文件: {}", e))?;
-            std::fs::write(&runtime_path, X_RUNTIME_SRC)
-                .map_err(|e| format!("无法写入运行时源文件: {}", e))?;
-
-            if is_host && cfg!(target_os = "linux") {
-                // 主机 Linux：直接用系统链接器（cc）
-                link_object_linux(&obj_path, &output_path, &runtime_path, release)?;
+            if is_host && which::which("clang").is_ok() {
+                link_host_object(&obj_path, &output_path, release)?;
             } else {
-                // 交叉或非 Linux 主机：用 zig cc -target <triple>（自带各平台 libc/交叉链接）
-                link_object_zig(&obj_path, &output_path, arch, os, &runtime_path, release)?;
+                let runtime_path = temp_dir.join("xrt.c");
+                std::fs::write(temp_dir.join("xrt.h"), X_RUNTIME_HDR)
+                    .and_then(|_| std::fs::write(&runtime_path, X_RUNTIME_SRC))
+                    .map_err(|e| format!("无法写入运行时源码: {e}"))?;
+                if is_host && cfg!(target_os = "linux") {
+                    link_object_linux(&obj_path, &output_path, &runtime_path, release)?;
+                } else {
+                    link_object_zig(&obj_path, &output_path, arch, os, &runtime_path, release)?;
+                }
             }
-
-            let _ = std::fs::remove_file(&runtime_path);
-            let _ = std::fs::remove_file(&header_path);
 
             #[cfg(unix)]
             {
@@ -676,47 +672,7 @@ pub fn exec(
                 return Err("clang 编译失败".to_string());
             }
 
-            // 编译捆绑的 C 运行时（xrt.c），与 LLVM 目标文件一同链接。
-            let temp_dir = std::env::temp_dir();
-            let runtime_path = temp_dir.join("xrt_llvm.c");
-            let header_path = temp_dir.join("xrt.h");
-            std::fs::write(&header_path, X_RUNTIME_HDR)
-                .map_err(|e| format!("无法写入运行时头文件: {}", e))?;
-            std::fs::write(&runtime_path, X_RUNTIME_SRC)
-                .map_err(|e| format!("无法写入运行时源文件: {}", e))?;
-            let rt_obj_path = temp_dir.join("xrt_llvm.o");
-            let rt_compile = std::process::Command::new("clang")
-                .arg("-c")
-                .arg("-o")
-                .arg(&rt_obj_path)
-                .arg(&runtime_path)
-                .status()
-                .map_err(|e| format!("编译C运行时失败: {}", e))?;
-            if !rt_compile.success() {
-                return Err("C 运行时编译失败".to_string());
-            }
-
-            let linker = which::which("cc")
-                .or_else(|_| which::which("clang"))
-                .or_else(|_| which::which("gcc"))
-                .map_err(|_| "未找到 cc/clang/gcc 链接器".to_string())?;
-
-            let link_status = std::process::Command::new(&linker)
-                .arg("-o")
-                .arg(&output_path)
-                .arg(&obj_path)
-                .arg(&rt_obj_path)
-                .arg("-lm")
-                .status()
-                .map_err(|e| format!("链接失败: {}", e))?;
-
-            if !link_status.success() {
-                return Err("链接失败".to_string());
-            }
-
-            let _ = std::fs::remove_file(&rt_obj_path);
-            let _ = std::fs::remove_file(&runtime_path);
-            let _ = std::fs::remove_file(&header_path);
+            link_host_object(&obj_path, &output_path, release)?;
 
             #[cfg(unix)]
             {
@@ -1790,6 +1746,371 @@ fn arch_matches_host(arch: x_codegen_native::TargetArch) -> bool {
             | (TargetArch::AArch64, "aarch64")
             | (TargetArch::RiscV64, "riscv64")
     )
+}
+
+fn link_host_object(
+    object: &std::path::Path,
+    output: &std::path::Path,
+    release: bool,
+) -> Result<(), String> {
+    use std::process::Command;
+
+    let link = |libx: &[std::path::PathBuf], runtime: Option<&std::path::Path>| {
+        let mut command = Command::new("clang");
+        command.arg(if release { "-O2" } else { "-O0" });
+        command.arg("-o").arg(output).arg(object);
+        command.args(libx);
+        if let Some(runtime) = runtime {
+            command.arg(runtime);
+        }
+        #[cfg(unix)]
+        command.args(["-lm", "-pthread"]);
+        #[cfg(windows)]
+        command.arg("-fuse-ld=lld");
+        command.output()
+    };
+
+    let direct = link(&[], None).map_err(|e| format!("无法运行 LLVM 链接器: {e}"))?;
+    if direct.status.success() {
+        return Ok(());
+    }
+
+    // Keep the legacy runtime available while its remaining symbols migrate to libx.
+    let temp = tempfile::tempdir().map_err(|e| format!("无法创建运行时临时目录: {e}"))?;
+    let mut libx = Vec::new();
+    let mut replaced = Vec::new();
+    let unresolved = String::from_utf8_lossy(&direct.stderr);
+    let needs_clock = unresolved.contains("x_now_ns");
+    let needs_hash = unresolved.contains("x_string_hash");
+    let needs_pi = unresolved.contains("compute_pi_digits");
+    let needs_regex = unresolved.contains("regex_match_count") || unresolved.contains("regex_replace_all");
+    let needs_getline = unresolved.contains("x_getline");
+    let needs_numeric = ["x_float_bits", "x_vec_add_d", "x_vec_sub_d", "x_vec_mul_d"]
+        .iter()
+        .any(|symbol| unresolved.contains(symbol));
+    let needs_tasks = unresolved.contains("x_task_pool_");
+    let needs_stdio = ["xrt_stdin", "xrt_stdout", "xrt_stderr"]
+            .iter()
+            .any(|symbol| unresolved.contains(symbol));
+    let strings = [
+        ("x_str_char_at", "-DX_LIBX_STR_CHAR_AT"),
+        ("x_ptr_to_str", "-DX_LIBX_STRING_FFI"),
+        ("x_substring", "-DX_LIBX_SUBSTRING"),
+    ];
+    let string_exports: Vec<_> = strings
+        .into_iter()
+        .filter(|(symbol, _)| unresolved.contains(symbol))
+        .collect();
+    let xllvm = std::env::var_os("XLLVM")
+        .map(std::path::PathBuf::from)
+        .or_else(|| which::which("xllvm").ok());
+    if needs_clock
+        || needs_hash
+        || needs_pi
+        || needs_regex
+        || needs_getline
+        || needs_numeric
+        || needs_tasks
+        || needs_stdio
+        || !string_exports.is_empty()
+    {
+        if let Some(xllvm) = xllvm.as_deref() {
+            if needs_clock {
+                libx.push(compile_libx_clock(xllvm, temp.path())?);
+                replaced.push("-DX_LIBX_CLOCK");
+            }
+            if needs_hash {
+                libx.push(compile_libx_module(
+                    xllvm,
+                    temp.path(),
+                    "string_hash",
+                    include_str!("../../../../library/libx/string_hash.x"),
+                    &[],
+                )?);
+                replaced.push("-DX_LIBX_STRING_HASH");
+            }
+            if needs_pi || needs_regex {
+                libx.push(compile_libx_benchmarks(xllvm, temp.path(), needs_pi, needs_regex)?);
+                if needs_pi {
+                    replaced.push("-DX_LIBX_PI");
+                }
+                if needs_regex {
+                    replaced.push("-DX_LIBX_REGEX");
+                }
+            }
+            if needs_getline {
+                let source = if cfg!(windows) {
+                    include_str!("../../../../library/libx/getline_windows.x")
+                } else {
+                    include_str!("../../../../library/libx/getline_posix.x")
+                };
+                write_libx_memory(temp.path())?;
+                libx.push(compile_libx_module(xllvm, temp.path(), "getline_bridge", source, &["x_getline"])?);
+                replaced.push("-DX_LIBX_GETLINE");
+            }
+            if needs_numeric {
+                write_libx_memory(temp.path())?;
+                libx.push(compile_libx_module(
+                    xllvm,
+                    temp.path(),
+                    "rust_numeric",
+                    include_str!("../../../../library/libx/rust_numeric.x"),
+                    &["x_float_bits", "x_vec_add_d", "x_vec_sub_d", "x_vec_mul_d"],
+                )?);
+                replaced.push("-DX_LIBX_NUMERIC");
+            }
+            if needs_tasks && cfg!(target_pointer_width = "64") {
+                write_libx_memory(temp.path())?;
+                let platform = if cfg!(windows) {
+                    include_str!("../../../../library/libx/rust_task_windows.x")
+                } else {
+                    include_str!("../../../../library/libx/rust_task_posix.x")
+                };
+                std::fs::write(temp.path().join("rust_task_platform.x"), platform)
+                    .map_err(|e| format!("无法写入 libx 任务池平台模块: {e}"))?;
+                let source = concat!(
+                    "import rust_task_platform\n",
+                    include_str!("../../../../library/libx/rust_task.x"),
+                );
+                libx.push(compile_libx_module(
+                    xllvm,
+                    temp.path(),
+                    "rust_task",
+                    source,
+                    &["x_task_pool_create", "x_task_pool_parallel_for", "x_task_pool_destroy"],
+                )?);
+                replaced.push("-DX_LIBX_TASK_POOL");
+            }
+            if needs_stdio {
+                let source = if cfg!(windows) {
+                    include_str!("../../../../library/libx/rust_stdio_windows.x")
+                } else if cfg!(target_os = "macos") {
+                    include_str!("../../../../library/libx/rust_stdio_macos.x")
+                } else {
+                    include_str!("../../../../library/libx/rust_stdio_linux.x")
+                };
+                libx.push(compile_libx_module(
+                    xllvm,
+                    temp.path(),
+                    "rust_stdio",
+                    source,
+                    &[],
+                )?);
+                replaced.push("-DX_LIBX_STDIO");
+            }
+            if !string_exports.is_empty() {
+                write_libx_memory(temp.path())?;
+                let exports: Vec<_> = string_exports.iter().map(|&(symbol, _)| symbol).collect();
+                libx.push(compile_libx_module(
+                    xllvm,
+                    temp.path(),
+                    "rust_string",
+                    include_str!("../../../../library/libx/rust_string.x"),
+                    &exports,
+                )?);
+                replaced.extend(string_exports.iter().map(|&(_, flag)| flag));
+            }
+            let linked = link(&libx, None)
+                .map_err(|e| format!("无法运行 LLVM 链接器: {e}"))?;
+            if linked.status.success() {
+                return Ok(());
+            }
+        }
+    }
+    if let Some(xllvm) = xllvm.as_deref().filter(|_| cfg!(target_pointer_width = "64")) {
+        write_libx_memory(temp.path())?;
+        std::fs::write(
+            temp.path().join("rc_registry.x"),
+            include_str!("../../../../library/libx/rc_registry.x"),
+        )
+        .map_err(|e| format!("无法写入 libx 注册表模块: {e}"))?;
+        std::fs::write(
+            temp.path().join("rc_debug.x"),
+            include_str!("../../../../library/libx/rc_debug.x"),
+        )
+        .map_err(|e| format!("无法写入 libx 调试模块: {e}"))?;
+        let rc_platform = if cfg!(windows) {
+            include_str!("../../../../library/libx/rc_platform_windows.x")
+        } else {
+            include_str!("../../../../library/libx/rc_platform_posix.x")
+        };
+        std::fs::write(temp.path().join("rc_platform.x"), rc_platform)
+            .map_err(|e| format!("无法写入 libx 平台模块: {e}"))?;
+        std::fs::write(temp.path().join("arena.x"), include_str!("../../../../library/libx/arena.x"))
+            .map_err(|e| format!("无法写入 libx arena 模块: {e}"))?;
+        std::fs::write(temp.path().join("value.x"), include_str!("../../../../library/libx/value.x"))
+            .map_err(|e| format!("无法写入 libx 盒装值模块: {e}"))?;
+        std::fs::write(
+            temp.path().join("rust_list.x"),
+            include_str!("../../../../library/libx/rust_list.x"),
+        )
+        .map_err(|e| format!("无法写入 libx 列表模块: {e}"))?;
+        for (name, source) in [
+            ("rust_map.x", include_str!("../../../../library/libx/rust_map.x")),
+            ("rust_format.x", include_str!("../../../../library/libx/rust_format.x")),
+            ("rust_builder.x", include_str!("../../../../library/libx/rust_builder.x")),
+            ("string_hash.x", include_str!("../../../../library/libx/string_hash.x")),
+        ] {
+            std::fs::write(temp.path().join(name), source)
+                .map_err(|e| format!("无法写入 libx 模块 {name}: {e}"))?;
+        }
+        let rc_source = concat!(
+            "import rc_platform\nimport arena\nimport value\nimport rust_list\nimport rust_map\nimport rust_format\nimport rust_builder\n",
+            include_str!("../../../../library/libx/rc_header.x"),
+        );
+        let exports = [
+                "xrt_header_of", "xrt_data", "xrt_rc", "xrt_rc_add",
+                "xrt_alloc", "xrt_alloc_fields", "xrt_drop_fields",
+                "xrt_retain", "xrt_try_retain", "xrt_try_release", "xrt_release", "xrt_reuse", "xrt_reuse_fields",
+                "xrt_registry_insert", "xrt_registry_find_locked", "xrt_dead_find_locked",
+                "xrt_dead_registry_insert_locked", "xrt_registry_take_locked", "xrt_live_objects",
+                "xrt_debug_report", "xrt_debug_track_alloc", "xrt_debug_is_live",
+                "xrt_debug_mark_dead", "xrt_live_allocations", "xrt_live_bytes",
+                "x_perceus_retain", "x_perceus_release", "x_alloc_bytes", "x_reuse_bytes",
+                "x_libx_value_alloc", "x_from_int", "x_from_double", "x_from_bool",
+                "x_from_char", "x_from_str", "x_from_ptr", "x_from_ptr_owned",
+                "x_as_int", "x_as_double", "x_as_bool", "x_as_ptr",
+                "x_list_new_kind", "x_list_new", "x_list_len", "x_list_get",
+                "x_list_reserve", "x_list_new_filled_int", "x_list_new_filled_double",
+                "x_map_new", "x_map_put", "x_map_get",
+                "x_fmt_value", "x_to_str", "x_as_str", "x_print", "x_print_inline", "x_print_newline",
+                "x_list_push", "x_list_push_int", "x_list_push_double", "x_list_push_str", "x_list_push_ptr",
+                "x_list_set", "x_list_set_int", "x_list_set_double", "x_list_set_str", "x_list_set_ptr",
+                "x_list_get_int_unchecked", "x_list_get_double_unchecked",
+                "x_list_set_int_unchecked", "x_list_set_double_unchecked",
+                "__index__", "x_list_get_int", "x_list_get_double", "x_list_get_str", "x_list_get_ptr",
+                "x_str_concat", "x_sb_from", "x_sb_new", "x_sb_append", "x_sb_finish",
+                "x_sb_reset", "x_sb_len", "x_sb_snapshot", "x_sb_set",
+        ];
+        libx.push(compile_libx_module(xllvm, temp.path(), "rc_header", rc_source, &exports)?);
+        replaced.push("-DX_LIBX_RC_HEADER");
+        let linked = link(&libx, None)
+            .map_err(|e| format!("无法运行 LLVM 链接器: {e}"))?;
+        if linked.status.success() {
+            return Ok(());
+        }
+
+        replaced.push("-DX_LIBX_LIST_WRITES");
+    }
+    let source = temp.path().join("xrt.c");
+    let header = temp.path().join("xrt.h");
+    let runtime = temp.path().join("xrt.o");
+    std::fs::write(&source, X_RUNTIME_SRC)
+        .and_then(|_| std::fs::write(&header, X_RUNTIME_HDR))
+        .map_err(|e| format!("无法写入运行时源码: {e}"))?;
+    let mut compiler = Command::new("clang");
+    compiler.args(replaced);
+    let compile = compiler.arg(if release { "-O2" } else { "-O0" }).arg("-c").arg(&source)
+        .arg("-o")
+        .arg(&runtime)
+        .output()
+        .map_err(|e| format!("无法编译运行时: {e}"))?;
+    if !compile.status.success() {
+        return Err(format!(
+            "直接链接失败:\n{}\n编译运行时失败:\n{}",
+            String::from_utf8_lossy(&direct.stderr),
+            String::from_utf8_lossy(&compile.stderr),
+        ));
+    }
+    let linked = link(&libx, Some(&runtime)).map_err(|e| format!("无法运行 LLVM 链接器: {e}"))?;
+    if !linked.status.success() {
+        return Err(format!("LLVM 链接失败:\n{}", String::from_utf8_lossy(&linked.stderr)));
+    }
+    Ok(())
+}
+
+fn write_libx_memory(dir: &std::path::Path) -> Result<(), String> {
+    std::fs::write(
+        dir.join("memory.x"),
+        include_str!("../../../../library/libx/memory.x"),
+    )
+    .map_err(|e| format!("无法写入 libx 内存模块: {e}"))
+}
+
+fn compile_libx_clock(
+    xllvm: &std::path::Path,
+    dir: &std::path::Path,
+) -> Result<std::path::PathBuf, String> {
+    let posix = include_str!("../../../../library/libx/clock_posix.x");
+    let source = if cfg!(windows) {
+        include_str!("../../../../library/libx/clock_windows.x")
+    } else if cfg!(target_os = "macos") {
+        include_str!("../../../../library/libx/clock_macos.x")
+    } else {
+        include_str!("../../../../library/libx/clock_linux.x")
+    };
+    write_libx_memory(dir)?;
+    std::fs::write(dir.join("clock_posix.x"), posix)
+        .map_err(|e| format!("无法写入 libx 源码: {e}"))?;
+    compile_libx_module(xllvm, dir, "clock", source, &["x_now_ns"])
+}
+
+fn compile_libx_benchmarks(
+    xllvm: &std::path::Path,
+    dir: &std::path::Path,
+    pi: bool,
+    regex: bool,
+) -> Result<std::path::PathBuf, String> {
+    for (name, source) in [
+        ("memory.x", include_str!("../../../../library/libx/memory.x")),
+        ("string_hash.x", include_str!("../../../../library/libx/string_hash.x")),
+        ("array.x", include_str!("../../../../library/libx/array.x")),
+        ("text.x", include_str!("../../../../library/libx/text.x")),
+        ("io.x", include_str!("../../../../library/libx/io.x")),
+        ("pi.x", include_str!("../../../../library/libx/pi.x")),
+        ("regex.x", include_str!("../../../../library/libx/regex.x")),
+    ] {
+        std::fs::write(dir.join(name), source)
+            .map_err(|e| format!("无法写入 libx 模块 {name}: {e}"))?;
+    }
+    let mut imports = String::from("import memory\nimport string_hash\nimport array\nimport text\nimport io\n");
+    let mut exports = Vec::new();
+    if pi {
+        imports.push_str("import pi\n");
+        exports.push("compute_pi_digits");
+    }
+    if regex {
+        imports.push_str("import regex\n");
+        exports.extend(["regex_match_count", "regex_replace_all"]);
+    }
+    compile_libx_module(xllvm, dir, "benchmarks", &imports, &exports)
+}
+
+fn compile_libx_module(
+    xllvm: &std::path::Path,
+    dir: &std::path::Path,
+    name: &str,
+    source: &str,
+    exports: &[&str],
+) -> Result<std::path::PathBuf, String> {
+    let base = dir.join(name);
+    let entry = base.with_extension("x");
+    std::fs::write(&entry, source).map_err(|e| format!("无法写入 libx 源码: {e}"))?;
+    let mut command = std::process::Command::new(xllvm);
+    command.arg("compile").arg(&entry).arg("--emit-library").arg("-o").arg(&base);
+    for export in exports {
+        command.arg("--library-export").arg(export);
+    }
+    let result = command.output()
+        .map_err(|e| format!("无法运行 xllvm: {e}"))?;
+    if !result.status.success() {
+        return Err(format!("编译 libx 失败:\n{}", String::from_utf8_lossy(&result.stderr)));
+    }
+    let object = base.with_extension("o");
+    let compiled = std::process::Command::new("clang")
+        .args(["-O1", "-ffp-contract=off", "-c"])
+        .arg(base.with_extension("ll"))
+        .arg("-o")
+        .arg(&object)
+        .output()
+        .map_err(|e| format!("无法运行 Clang 编译 libx: {e}"))?;
+    if !compiled.status.success() {
+        return Err(format!(
+            "编译 libx 目标文件失败:\n{}",
+            String::from_utf8_lossy(&compiled.stderr)
+        ));
+    }
+    Ok(object)
 }
 
 /// 交叉链接：用 `zig cc -target <triple>` 把目标文件链接为可执行文件。

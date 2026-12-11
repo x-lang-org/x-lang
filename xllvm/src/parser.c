@@ -154,6 +154,7 @@ Type *parse_type_impl(Parser *p) {
         return type_new(TY_ERROR);
     }
     advance(p);
+    if (strcmp(t->text, "c_int") == 0) return type_new(TY_C_INT);
     if (strcmp(t->text, "integer") == 0 || strcmp(t->text, "Integer") == 0 ||
         strcmp(t->text, "Int") == 0) return ty_int();
     if (strcmp(t->text, "float") == 0 || strcmp(t->text, "Float") == 0) return ty_float();
@@ -820,20 +821,29 @@ Program *xllvm_parse(TokenStream *ts) {
         } else if (check(&p, TOK_EXTERNAL)) {
             advance(&p);
             if (check(&p, TOK_STRING)) advance(&p); /* "c" */
-            if (!match(&p, TOK_FUNCTION)) error_at(&p, peek(&p), "expected 'function' after 'external'");
             ExternDecl ed; memset(&ed, 0, sizeof(ed));
+            if (check(&p, TOK_IDENT) && strcmp(peek(&p)->text, "variable") == 0) {
+                advance(&p);
+                ed.is_variable = true;
+            } else if (!match(&p, TOK_FUNCTION)) {
+                error_at(&p, peek(&p), "expected 'function' or 'variable' after 'external'");
+            }
             Token *n = peek(&p);
-            if (n->kind != TOK_IDENT) error_at(&p, n, "expected an external function name");
+            if (n->kind != TOK_IDENT) error_at(&p, n, "expected an external name");
             else advance(&p);
             ed.name = xstrdup(n->text);
-            FnDecl tmp; memset(&tmp, 0, sizeof(tmp));
-            if (!match(&p, TOK_LPAREN)) error_at(&p, peek(&p), "expected '(' in external declaration");
-            parse_params(&p, &tmp);
-            if (!match(&p, TOK_RPAREN)) error_at(&p, peek(&p), "expected ')' in external declaration");
-            if (match(&p, TOK_ARROW)) ed.return_type = parse_type(&p);
-            else ed.return_type = ty_void();
-            ed.params = tmp.params;
-            ed.param_count = tmp.param_count;
+            if (ed.is_variable) {
+                if (!match(&p, TOK_COLON)) error_at(&p, peek(&p), "expected ':' after external variable");
+                ed.return_type = parse_type(&p);
+            } else {
+                FnDecl tmp; memset(&tmp, 0, sizeof(tmp));
+                if (!match(&p, TOK_LPAREN)) error_at(&p, peek(&p), "expected '(' in external declaration");
+                parse_params(&p, &tmp);
+                if (!match(&p, TOK_RPAREN)) error_at(&p, peek(&p), "expected ')' in external declaration");
+                ed.return_type = match(&p, TOK_ARROW) ? parse_type(&p) : ty_void();
+                ed.params = tmp.params;
+                ed.param_count = tmp.param_count;
+            }
             match(&p, TOK_SEMI);
             prog->externs = (ExternDecl *)realloc(prog->externs, (prog->extern_count + 1) * sizeof(ExternDecl));
             prog->externs[prog->extern_count++] = ed;

@@ -35,13 +35,6 @@ cc_library(
     copts = _CPP23_COPTS,
 )
 
-cc_library(
-    name = "xllvm_runtime",
-    srcs = ["runtime/runtime.c"],
-    hdrs = ["runtime/runtime.h"],
-    copts = _C23_COPTS,
-)
-
 cc_binary(
     name = "xllvm",
     srcs = ["src/main.c"],

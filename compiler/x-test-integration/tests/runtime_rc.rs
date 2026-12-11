@@ -187,6 +187,18 @@ fn runtime_refcount_reclaims_and_reports_leaks() {
     assert!(stdout(&grow).contains("mode=grow old_drops=1 new_drops=1 live=0"));
     assert!(stderr(&grow).contains("debug allocator: 0 live allocation(s)"));
 
+    let boxed = run_harness(&executable, "boxed");
+    assert!(boxed.status.success(), "{}", stderr(&boxed));
+    assert!(stdout(&boxed).contains("mode=boxed live=0"));
+
+    let growth = run_harness(&executable, "registry_growth");
+    assert!(growth.status.success(), "{}", stderr(&growth));
+    assert!(stdout(&growth).contains("mode=registry_growth live=0"));
+
+    let shared = run_harness(&executable, "reuse_shared");
+    assert!(shared.status.success(), "{}", stderr(&shared));
+    assert!(stdout(&shared).contains("mode=reuse_shared same=0 live=0"));
+
     let fields = run_harness(&executable, "fields");
     assert!(
         fields.status.success(),

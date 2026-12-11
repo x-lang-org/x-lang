@@ -1,0 +1,6 @@
+export function x_fabs(value: float) -> float {
+    if value < 0.0 {
+        return -value
+    }
+    return value
+}

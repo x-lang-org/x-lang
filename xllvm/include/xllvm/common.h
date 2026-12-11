@@ -63,6 +63,7 @@ static inline void sb_putc(StrBuf *sb, char c) {
 typedef enum {
     TY_VOID,
     TY_INT,     /* i64 */
+    TY_C_INT,   /* i32, C interoperability */
     TY_FLOAT,   /* f64 */
     TY_BOOL,    /* i1  */
     TY_STRING,  /* char* */

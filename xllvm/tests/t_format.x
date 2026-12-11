@@ -1,0 +1,6 @@
+println((-9223372036854775807 - 1) as string)
+println(1.25 as string)
+println(true as string)
+println(to_string_u32(-1))
+println(format_float(1.25, 3))
+println(format_float(1.25, -1))

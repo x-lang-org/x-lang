@@ -106,6 +106,14 @@ static void lower_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, LowerCtx *ctx) {
         sb_putf(sb, "  %s = load %s, ptr %s\n", op->result, op->llvm_ty,
                 alias_get(ctx, op->args[0]));
         return;
+    case MOP_ATOMIC_LOAD:
+        sb_putf(sb, "  %s = load atomic i32, ptr %s seq_cst, align 4\n",
+                op->result, alias_get(ctx, op->args[0]));
+        return;
+    case MOP_ATOMIC_ADD:
+        sb_putf(sb, "  %s = atomicrmw add ptr %s, i32 %s seq_cst, align 4\n",
+                op->result, alias_get(ctx, op->args[0]), alias_get(ctx, op->args[1]));
+        return;
     case MOP_STORE:
         sb_putf(sb, "  store %s %s, ptr %s\n", op->arg_llvm_tys[0],
                 alias_get(ctx, op->args[0]), alias_get(ctx, op->args[1]));
@@ -151,6 +159,9 @@ static void lower_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, LowerCtx *ctx) {
         else if (strcmp(op->op, "zext") == 0)
             sb_putf(sb, "  %s = zext %s %s to %s\n", op->result, from,
                     alias_get(ctx, op->args[0]), to);
+        else if (strcmp(op->op, "bitcast") == 0)
+            sb_putf(sb, "  %s = bitcast %s %s to %s\n", op->result, from,
+                    alias_get(ctx, op->args[0]), to);
         else if (strcmp(op->op, "ptrtoint") == 0)
             sb_putf(sb, "  %s = ptrtoint %s %s to %s\n", op->result, from,
                     alias_get(ctx, op->args[0]), to);
@@ -173,12 +184,16 @@ static void lower_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, LowerCtx *ctx) {
         }
         bool has_result = op->result && op->result[0];
         if (op->is_variadic) {
-            const char *fty0 = op->arg_count > 0 ? op->arg_llvm_tys[0] : "ptr";
-            if (has_result)
-                sb_putf(sb, "  %s = call %s (%s, ...) @%s(%s)\n", op->result, op->llvm_ty,
-                        fty0, op->name, args.buf);
-            else
-                sb_putf(sb, "  call %s (%s, ...) @%s(%s)\n", op->llvm_ty, fty0, op->name, args.buf);
+            sb_puts(sb, "  ");
+            if (has_result) sb_putf(sb, "%s = ", op->result);
+            sb_putf(sb, "call %s (", op->llvm_ty);
+            for (size_t i = 0; i < op->fixed_arg_count; i++)
+                sb_putf(sb, "%s, ", op->arg_llvm_tys[i]);
+            sb_putf(sb, "...) @%s(%s)\n", op->name, args.buf);
+        } else if (op->is_indirect) {
+            sb_puts(sb, "  ");
+            if (has_result) sb_putf(sb, "%s = ", op->result);
+            sb_putf(sb, "call %s %s(%s)\n", op->llvm_ty, alias_get(ctx, op->name), args.buf);
         } else if (has_result)
             sb_putf(sb, "  %s = call %s @%s(%s)\n", op->result, op->llvm_ty, op->name, args.buf);
         else
@@ -290,7 +305,7 @@ static void add_sig(ExternMap *m, MlirOp *op) {
     memset(s, 0, sizeof(*s));
     s->name = xstrdup(op->name);
     s->ret = xstrdup(op->llvm_ty && op->llvm_ty[0] ? op->llvm_ty : "void");
-    s->arg_count = op->arg_count;
+    s->arg_count = op->fixed_arg_count;
     s->variadic = op->is_variadic;
     s->args = (char **)calloc(op->arg_count ? op->arg_count : 1, sizeof(char *));
     for (size_t i = 0; i < op->arg_count; i++) s->args[i] = xstrdup(op->arg_llvm_tys[i]);
@@ -314,7 +329,8 @@ char *xllvm_mlir_lower_llvm(MlirBuilder *b) {
     if (b->string_count) sb_putc(&sb, '\n');
 
     for (size_t i = 0; i < b->global_count; i++)
-        sb_putf(&sb, "@%s = internal global %s zeroinitializer\n",
+        sb_putf(&sb, b->globals[i].is_external ? "@%s = external global %s\n" :
+                                                "@%s = internal global %s zeroinitializer\n",
                 b->globals[i].name, b->globals[i].llvm_ty);
     if (b->global_count) sb_putc(&sb, '\n');
 
@@ -325,7 +341,7 @@ char *xllvm_mlir_lower_llvm(MlirBuilder *b) {
         MlirFunc *f = &b->funcs[fi];
         for (size_t oi = 0; oi < f->body.op_count; oi++) {
             MlirOp *op = &f->body.ops[oi];
-            if (op->kind == MOP_CALL && !find_func(b, op->name)) add_sig(&ex, op);
+            if (op->kind == MOP_CALL && !op->is_indirect && !find_func(b, op->name)) add_sig(&ex, op);
             if (op->kind == MOP_ARRAY_LEN) need_array_len = true;
             if (op->kind == MOP_STR_EQ) need_str_eq = true;
         }
@@ -336,8 +352,8 @@ char *xllvm_mlir_lower_llvm(MlirBuilder *b) {
         for (size_t j = 0; j < s->arg_count; j++) {
             if (j) sb_puts(&sb, ", ");
             sb_puts(&sb, s->args[j]);
-            if (s->variadic) { sb_puts(&sb, ", ..."); break; }
         }
+        if (s->variadic) sb_puts(&sb, ", ...");
         sb_puts(&sb, ")\n");
     }
     bool have_array_len = find_func(b, "x_array_len") != NULL;
@@ -354,7 +370,7 @@ char *xllvm_mlir_lower_llvm(MlirBuilder *b) {
 
     for (size_t fi = 0; fi < b->func_count; fi++) {
         MlirFunc *fn = &b->funcs[fi];
-        sb_putf(&sb, "define %s @%s(", fn->ret_llvm_ty, fn->name);
+        sb_putf(&sb, "define %s%s @%s(", fn->internal_linkage ? "internal " : "", fn->ret_llvm_ty, fn->name);
         for (size_t pi = 0; pi < fn->param_count; pi++) {
             if (pi) sb_puts(&sb, ", ");
             sb_putf(&sb, "%s %s", fn->param_llvm_tys[pi], fn->param_names[pi]);

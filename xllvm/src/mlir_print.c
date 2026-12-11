@@ -73,6 +73,14 @@ static void print_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, int *aux) {
     case MOP_LOAD:
         sb_putf(sb, "  %s = memref.load %s[] : memref<%s>\n", op->result, op->args[0], op->ty);
         return;
+    case MOP_ATOMIC_LOAD:
+        sb_putf(sb, "  %s = llvm.load %s atomic seq_cst {alignment = 4 : i64} : !llvm.ptr -> i32\n",
+                op->result, op->args[0]);
+        return;
+    case MOP_ATOMIC_ADD:
+        sb_putf(sb, "  %s = llvm.atomicrmw add %s, %s seq_cst : !llvm.ptr, i32\n",
+                op->result, op->args[0], op->args[1]);
+        return;
     case MOP_STORE:
         sb_putf(sb, "  memref.store %s, %s[] : memref<%s>\n", op->args[0], op->args[1], op->arg_tys[0]);
         return;
@@ -110,6 +118,10 @@ static void print_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, int *aux) {
         const char *to = op->ty;
         if (strcmp(op->op, "sitofp") == 0) sb_putf(sb, "  %s = arith.sitofp %s : %s to %s\n", op->result, op->args[0], from, to);
         else if (strcmp(op->op, "fptosi") == 0) sb_putf(sb, "  %s = arith.fptosi %s : %s to %s\n", op->result, op->args[0], from, to);
+        else if (strcmp(op->op, "bitcast") == 0)
+            sb_putf(sb, "  %s = arith.bitcast %s : %s to %s\n", op->result, op->args[0], from, to);
+        else if (strcmp(op->op, "ptrtoint") == 0 || strcmp(op->op, "inttoptr") == 0)
+            sb_putf(sb, "  %s = llvm.%s %s : %s to %s\n", op->result, op->op, op->args[0], from, to);
         else if (strcmp(op->op, "trunc") == 0) sb_putf(sb, "  %s = arith.trunci %s : %s to %s\n", op->result, op->args[0], from, to);
         else if (strcmp(op->op, "extsi") == 0) sb_putf(sb, "  %s = arith.extsi %s : %s to %s\n", op->result, op->args[0], from, to);
         else if (strcmp(op->op, "zext") == 0) sb_putf(sb, "  %s = arith.extui %s : %s to %s\n", op->result, op->args[0], from, to);
@@ -132,7 +144,12 @@ static void print_op(StrBuf *sb, MlirBuilder *b, MlirOp *op, int *aux) {
         bool has_result = op->result && op->result[0];
         const char *ret = has_result ? op->ty : "()";
         const char *dialect = op->is_variadic ? "llvm.call" : "func.call";
-        if (has_result)
+        if (op->is_indirect) {
+            sb_puts(sb, "  ");
+            if (has_result) sb_putf(sb, "%s = ", op->result);
+            sb_putf(sb, "llvm.call %s(%s) : !llvm.ptr, (%s) -> %s\n",
+                    op->name, args.buf, tys.buf, ret);
+        } else if (has_result)
             sb_putf(sb, "  %s = %s @%s(%s) : (%s) -> %s\n", op->result, dialect, op->name,
                     args.buf, tys.buf, ret);
         else
@@ -230,7 +247,7 @@ static void add_psig(PSigMap *m, MlirOp *op) {
     memset(s, 0, sizeof(*s));
     s->name = xstrdup(op->name);
     s->ret = xstrdup(op->result && op->result[0] ? op->ty : "()");
-    s->count = op->arg_count;
+    s->count = op->fixed_arg_count;
     s->args = (char **)calloc(op->arg_count ? op->arg_count : 1, sizeof(char *));
     for (size_t i = 0; i < op->arg_count; i++) s->args[i] = xstrdup(op->arg_tys[i]);
     s->variadic = op->is_variadic;
@@ -253,7 +270,8 @@ char *xllvm_mlir_print(MlirBuilder *b) {
     if (b->string_count) sb_putc(&sb, '\n');
 
     for (size_t i = 0; i < b->global_count; i++)
-        sb_putf(&sb, "llvm.mlir.global internal @%s : %s\n",
+        sb_putf(&sb, b->globals[i].is_external ? "llvm.mlir.global external @%s() : %s\n" :
+                                                "llvm.mlir.global internal @%s : %s\n",
                 b->globals[i].name, b->globals[i].mlir_ty);
     if (b->global_count) sb_putc(&sb, '\n');
 
@@ -262,7 +280,7 @@ char *xllvm_mlir_print(MlirBuilder *b) {
         MlirFunc *f = &b->funcs[fi];
         for (size_t oi = 0; oi < f->body.op_count; oi++) {
             MlirOp *op = &f->body.ops[oi];
-            if (op->kind == MOP_CALL && !find_func(b, op->name)) add_psig(&ex, op);
+            if (op->kind == MOP_CALL && !op->is_indirect && !find_func(b, op->name)) add_psig(&ex, op);
         }
     }
     for (size_t i = 0; i < ex.count; i++) {
@@ -271,15 +289,15 @@ char *xllvm_mlir_print(MlirBuilder *b) {
         for (size_t j = 0; j < s->count; j++) {
             if (j) sb_puts(&sb, ", ");
             sb_puts(&sb, s->args[j]);
-            if (s->variadic) { sb_puts(&sb, ", ..."); break; }
         }
+        if (s->variadic) sb_puts(&sb, ", ...");
         sb_putf(&sb, ") -> %s\n", s->ret);
     }
     if (ex.count) sb_putc(&sb, '\n');
 
     for (size_t fi = 0; fi < b->func_count; fi++) {
         MlirFunc *fn = &b->funcs[fi];
-        sb_putf(&sb, "func.func @%s(", fn->name);
+        sb_putf(&sb, "func.func %s@%s(", fn->internal_linkage ? "private " : "", fn->name);
         for (size_t pi = 0; pi < fn->param_count; pi++) {
             if (pi) sb_puts(&sb, ", ");
             sb_putf(&sb, "%s: %s", fn->param_names[pi], fn->param_tys[pi]);

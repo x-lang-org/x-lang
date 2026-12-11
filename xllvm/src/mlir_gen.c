@@ -47,6 +47,7 @@ static const char *mlir_ty(Type *t) {
     if (!t) return "i64";
     switch (t->kind) {
     case TY_INT: return "i64";
+    case TY_C_INT: return "i32";
     case TY_FLOAT: return "f64";
     case TY_BOOL: return "i1";
     case TY_VOID: return "()";
@@ -59,6 +60,7 @@ static const char *llvm_ty(Type *t) {
     if (!t) return "i64";
     switch (t->kind) {
     case TY_INT: return "i64";
+    case TY_C_INT: return "i32";
     case TY_FLOAT: return "double";
     case TY_BOOL: return "i1";
     case TY_VOID: return "void";
@@ -71,6 +73,7 @@ static long long llvm_type_size(Type *t) {
     if (!t) return 8;
     switch (t->kind) {
     case TY_BOOL: return 1;
+    case TY_C_INT: return 4;
     case TY_FIXED: return t->count * 8;
     default: return 8;
     }
@@ -79,6 +82,7 @@ static long long llvm_type_size(Type *t) {
 static long long llvm_type_align(Type *t) {
     if (!t) return 8;
     if (t->kind == TY_BOOL) return 1;
+    if (t->kind == TY_C_INT) return 4;
     return 8;
 }
 
@@ -313,11 +317,11 @@ static char *emit_call_typed(Gen *g, const char *callee, Type *ret,
     MlirOp *op = xllvm_mlir_push(g->fn, MOP_CALL);
     op_set_name(op, callee);
     op->is_variadic = variadic;
+    op->fixed_arg_count = variadic ? (strcmp(callee, "snprintf") == 0 ? 3 : 1) : n;
     if (ret && ret->kind != TY_VOID) {
         r = xllvm_mlir_ssa(g->fn);
         op_set_result(op, r);
-        if (variadic && strcmp(callee, "printf") == 0) op_set_ty(op, "i32", "i32");
-        else op_set_ty(op, mlir_ty(ret), llvm_ty(ret));
+        op_set_ty(op, mlir_ty(ret), llvm_ty(ret));
     } else {
         op_set_ty(op, "()", "void");
     }
@@ -504,19 +508,27 @@ static char *gen_print_call(Gen *g, Expr *e, bool newline) {
 }
 
 static char *gen_printf_call(Gen *g, Expr *e) {
+    bool to_buffer = strcmp(e->builtin, "snprintf") == 0;
     size_t n = e->arg_count;
     char **vals = (char **)calloc(n ? n : 1, sizeof(char *));
     Type **tys = (Type **)calloc(n ? n : 1, sizeof(Type *));
     for (size_t i = 0; i < n; i++) {
         vals[i] = gen_expr(g, e->args[i]);
         Expr *a = e->args[i];
-        if (i == 0) tys[i] = ty_string();
+        if (to_buffer && i == 0) tys[i] = type_ptr();
+        else if (to_buffer && i == 1) tys[i] = ty_int();
+        else if (i == (to_buffer ? 2 : 0)) tys[i] = ty_string();
+        else if (a->type && a->type->kind == TY_C_INT) tys[i] = a->type;
         else if (a->type && a->type->kind == TY_FLOAT) tys[i] = ty_float();
         else if (a->type && (a->type->kind == TY_STRING || a->type->kind == TY_NULL)) tys[i] = ty_string();
         else tys[i] = ty_int();
         vals[i] = convert_to(g, vals[i], a->type, tys[i]);
     }
-    char *r = emit_call_typed(g, "printf", ty_int(), vals, tys, n, true);
+    Type *c_result = type_new(TY_C_INT);
+    char *raw = emit_call_typed(g, e->builtin, c_result, vals, tys, n, true);
+    char *r = emit_cast_op(g, "extsi", raw, c_result, ty_int());
+    free(raw);
+    free(c_result);
     for (size_t i = 0; i < n; i++) free(vals[i]);
     free(vals); free(tys);
     return r;
@@ -548,9 +560,33 @@ static char *gen_list_unchecked(Gen *g, Expr *e) {
 
 static char *gen_builtin(Gen *g, Expr *e) {
     const char *n = e->builtin;
+    if (strcmp(n, "address_of") == 0) return gen_lvalue_ptr(g, e->args[0]);
+    if (strcmp(n, "atomic_load_i32") == 0) {
+        char *pointer = gen_expr(g, e->args[0]);
+        char *result = xllvm_mlir_ssa(g->fn);
+        MlirOp *op = xllvm_mlir_push(g->fn, MOP_ATOMIC_LOAD);
+        op_set_result(op, result);
+        op_set_ty(op, "i32", "i32");
+        xllvm_mlir_op_add_arg(op, pointer, "!llvm.ptr", "ptr");
+        free(pointer);
+        return result;
+    }
+    if (strcmp(n, "atomic_fetch_add_i32") == 0) {
+        char *pointer = gen_expr(g, e->args[0]);
+        char *delta = gen_expr(g, e->args[1]);
+        char *result = xllvm_mlir_ssa(g->fn);
+        MlirOp *op = xllvm_mlir_push(g->fn, MOP_ATOMIC_ADD);
+        op_set_result(op, result);
+        op_set_ty(op, "i32", "i32");
+        xllvm_mlir_op_add_arg(op, pointer, "!llvm.ptr", "ptr");
+        xllvm_mlir_op_add_arg(op, delta, "i32", "i32");
+        free(pointer);
+        free(delta);
+        return result;
+    }
     if (strcmp(n, "println") == 0) return gen_print_call(g, e, true);
     if (strcmp(n, "print") == 0) return gen_print_call(g, e, false);
-    if (strcmp(n, "printf") == 0) return gen_printf_call(g, e);
+    if (strcmp(n, "printf") == 0 || strcmp(n, "snprintf") == 0) return gen_printf_call(g, e);
     if (strcmp(n, "put_char") == 0) {
         char *v = gen_expr(g, e->args[0]);
         v = convert_to(g, v, e->args[0]->type, ty_int());
@@ -688,7 +724,7 @@ static char *gen_builtin(Gen *g, Expr *e) {
             iv = emit_cast_op(g, "ptrtoint", v, vt, ty_int());
             free(v);
         } else if (vt && vt->kind == TY_FLOAT) {
-            iv = emit_call1(g, "x_float_bits", ty_int(), v, ty_float());
+            iv = emit_cast_op(g, "bitcast", v, ty_float(), ty_int());
             free(v);
         }
         char *r = emit_call3(g, "x_map_put", type_class("Option"), m, type_class("Map"),
@@ -728,6 +764,20 @@ static FnDecl *method_of_expr(Gen *g, Expr *e) {
 }
 
 static char *gen_call(Gen *g, Expr *e) {
+    if (e->slot >= 0) {
+        Type *fn = g->locals->slots[e->slot].type;
+        char *callee = emit_load(g, g->slot_ptrs[e->slot], fn);
+        size_t n = e->arg_count;
+        char **args = (char **)calloc(n ? n : 1, sizeof(char *));
+        for (size_t i = 0; i < n; i++)
+            args[i] = convert_to(g, gen_expr(g, e->args[i]), e->args[i]->type, fn->params[i]);
+        char *result = emit_call_typed(g, callee, e->type, args, fn->params, n, false);
+        g->fn->body.ops[g->fn->body.op_count - 1].is_indirect = true;
+        for (size_t i = 0; i < n; i++) free(args[i]);
+        free(args);
+        free(callee);
+        return result ? result : emit_int_const(g, 0);
+    }
     /* enum constructor: Enum.Variant(payload) */
     if (e->is_variant) {
         char *payload = NULL;
@@ -817,8 +867,9 @@ static char *gen_call(Gen *g, Expr *e) {
             long long size = class_size(cd);
             char szbuf[32]; snprintf(szbuf, sizeof(szbuf), "%lld", size);
             char *sz = emit_const_typed(g, ty_int(), szbuf);
-            char *obj = emit_call1(g, "malloc", type_ptr(), sz, ty_int());
-            emit_call2(g, "x_zero_bytes", ty_void(), obj, type_ptr(), sz, ty_int());
+            char *one = emit_int_const(g, 1);
+            char *obj = emit_call2(g, "calloc", type_ptr(), one, ty_int(), sz, ty_int());
+            free(one);
             free(sz);
             for (size_t i = 0; i < e->arg_count && i < cd->field_count; i++) {
                 char buf[16]; snprintf(buf, sizeof(buf), "%zu", i);
@@ -1003,7 +1054,7 @@ static char *gen_enum_alloc(Gen *g, int tag, char *payload, Type *payload_ty) {
             pv = emit_cast_op(g, "ptrtoint", payload, payload_ty, ty_int());
             free(payload);
         } else if (payload_ty && payload_ty->kind == TY_FLOAT) {
-            pv = emit_call1(g, "x_float_bits", ty_int(), payload, ty_float());
+            pv = emit_cast_op(g, "bitcast", payload, ty_float(), ty_int());
             free(payload);
         }
         char *idx = emit_int_const(g, 1);
@@ -1040,7 +1091,7 @@ static void gen_match_binding(Gen *g, const char *scrut, MatchArm *arm) {
     if (type_is_pointer(bt->kind))
         v = emit_cast_op(g, "inttoptr", payload, ty_int(), bt);
     else if (bt->kind == TY_FLOAT)
-        v = emit_call1(g, "x_bits_float", ty_float(), payload, ty_int());
+        v = emit_cast_op(g, "bitcast", payload, ty_int(), ty_float());
     emit_store(g, v, g->slot_ptrs[arm->slot], bt);
     free(v);
 }
@@ -1284,6 +1335,18 @@ static char *gen_expr(Gen *g, Expr *e) {
         }
         if (to->kind == TY_FIXED) return gen_expr(g, e->a);
         char *v = gen_expr(g, e->a);
+        if ((to->kind == TY_C_INT && from->kind == TY_INT) ||
+            (to->kind == TY_INT && from->kind == TY_C_INT)) {
+            char *r = emit_cast_op(g, to->kind == TY_C_INT ? "trunc" : "extsi", v, from, to);
+            free(v);
+            return r;
+        }
+        if ((to->kind == TY_PTR && from->kind == TY_INT) ||
+            (to->kind == TY_INT && from->kind == TY_PTR)) {
+            char *r = emit_cast_op(g, to->kind == TY_PTR ? "inttoptr" : "ptrtoint", v, from, to);
+            free(v);
+            return r;
+        }
         if (to->kind == TY_STRING) {
             const char *callee = NULL;
             if (from && from->kind == TY_INT) callee = "x_to_string_i64";
@@ -1814,8 +1877,9 @@ static void gen_constructor(Gen *g, ClassDecl *cd, FnDecl *ctor, FnLocals *local
     long long size = class_size(cd);
     char szbuf[32]; snprintf(szbuf, sizeof(szbuf), "%lld", size);
     char *sz = emit_const_typed(g, ty_int(), szbuf);
-    char *obj = emit_call1(g, "malloc", type_ptr(), sz, ty_int());
-    emit_call2(g, "x_zero_bytes", ty_void(), obj, type_ptr(), sz, ty_int());
+    char *one = emit_int_const(g, 1);
+    char *obj = emit_call2(g, "calloc", type_ptr(), one, ty_int(), sz, ty_int());
+    free(one);
     free(sz);
     /* `this` is slot 0; declared parameters were stored into slots 1.. by
      * setup_function with a slot offset of one. */
@@ -1829,7 +1893,7 @@ static void gen_constructor(Gen *g, ClassDecl *cd, FnDecl *ctor, FnLocals *local
     free(obj);
 }
 
-bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out) {
+bool xllvm_mlir_build(Program *prog, SemaResult *sema, bool library, MlirBuilder *out) {
     memset(out, 0, sizeof(*out));
     for (size_t i = 0; i < prog->class_count; i++)
         register_class_struct(out, &prog->classes[i]);
@@ -1838,8 +1902,10 @@ bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out) {
     for (size_t i = 0; i < sema->global_count; i++) {
         Type *t = sema->globals[i].type ? sema->globals[i].type : ty_int();
         char sym[256];
-        snprintf(sym, sizeof(sym), "g_%s", sema->globals[i].name);
-        xllvm_mlir_add_global(out, sym, mlir_ty(t), llvm_ty(t));
+        bool external = sema->globals[i].is_external;
+        snprintf(sym, sizeof(sym), external ? "%s" : "g_%s", sema->globals[i].name);
+        int index = xllvm_mlir_add_global(out, sym, mlir_ty(t), llvm_ty(t));
+        out->globals[index].is_external = external;
     }
 
     Gen g; memset(&g, 0, sizeof(g));
@@ -1851,7 +1917,7 @@ bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out) {
     for (size_t i = 0; i < prog->function_count; i++) {
         FnDecl *fn = &prog->functions[i];
         Type *ret = fn->resolved_return ? fn->resolved_return : ty_void();
-        bool is_entry = prog->has_user_main && strcmp(fn->name, "main") == 0;
+        bool is_entry = !library && prog->has_user_main && strcmp(fn->name, "main") == 0;
         MlirFunc *mf = builder_add_func(out, is_entry ? "x_user_main" : fn->name);
         char **names = (char **)calloc(fn->param_count ? fn->param_count : 1, sizeof(char *));
         Type **types = (Type **)calloc(fn->param_count ? fn->param_count : 1, sizeof(Type *));
@@ -1959,7 +2025,7 @@ bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out) {
     }
 
     /* top-level initialiser */
-    {
+    if (!library) {
         MlirFunc *mf = builder_add_func(out, "x_top_level_init");
         set_func_signature(mf, NULL, NULL, 0, ty_void());
         setup_function(&g, mf, &sema->units[sema->top_unit], ty_void(), 0);
@@ -1969,7 +2035,7 @@ bool xllvm_mlir_build(Program *prog, SemaResult *sema, MlirBuilder *out) {
     }
 
     /* C entry point: runtime init, top-level init, user main */
-    {
+    if (!library) {
         static char *names[2] = { "%argc", "%argv" };
         static Type *types[2];
         types[0] = ty_int(); types[1] = type_ptr();

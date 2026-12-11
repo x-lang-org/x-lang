@@ -15,6 +15,7 @@
  */
 #include "xrt.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -119,6 +120,57 @@ int main(int argc, char **argv) {
             return 57;
         printf("mode=grow old_drops=%d new_drops=%d live=0\n", old_drop_count,
                new_drop_count);
+        return 0;
+    }
+
+    if (strcmp(mode, "boxed") == 0) {
+        if (x_as_int(x_from_int(-42)) != -42 ||
+            x_as_int(x_from_double(-2.5)) != -2 ||
+            x_as_double(x_from_double(2.5)) != 2.5 ||
+            x_as_int(x_from_bool(8)) != 1 ||
+            x_as_int(x_from_char(255)) != 255 ||
+            x_as_bool(x_from_str("")) != 0 ||
+            x_as_bool(x_from_double(-0.0)) != 0 ||
+            x_as_bool(x_from_double(NAN)) != 1)
+            return 63;
+        void *child = xrt_alloc(8, XRT_KIND_GENERIC, NULL, 0);
+        XValue *box = x_from_ptr_owned(child);
+        if (x_as_ptr(box) != child || xrt_live_objects() != 2)
+            return 64;
+        xrt_try_release(box);
+        if (xrt_live_objects() != 0)
+            return 65;
+        printf("mode=boxed live=0\n");
+        return 0;
+    }
+
+    if (strcmp(mode, "registry_growth") == 0) {
+        enum { object_count = 6500 };
+        void *objects[object_count];
+        for (int i = 0; i < object_count; ++i)
+            objects[i] = xrt_alloc_fields(8, XRT_KIND_STRUCT, 0, 0);
+        if (xrt_live_objects() != object_count)
+            return 61;
+        for (int i = object_count - 1; i >= 0; --i)
+            xrt_try_release(objects[i]);
+        if (xrt_live_objects() != 0 || xrt_live_allocations() != 0)
+            return 62;
+        printf("mode=registry_growth live=0\n");
+        return 0;
+    }
+
+    if (strcmp(mode, "reuse_shared") == 0) {
+        void *original = xrt_alloc_fields(16, XRT_KIND_STRUCT, 0, 0);
+        XrtHeader *header = xrt_header_of(original);
+        xrt_try_retain(original);
+        void *replacement = xrt_reuse_fields(original, 16, XRT_KIND_STRUCT, 0, 0);
+        if (!replacement || replacement == original || xrt_rc(header) != 1)
+            return 58;
+        xrt_try_release(original);
+        xrt_try_release(replacement);
+        if (xrt_live_allocations() != 0)
+            return 59;
+        printf("mode=reuse_shared same=0 live=0\n");
         return 0;
     }
 

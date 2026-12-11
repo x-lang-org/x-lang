@@ -25,6 +25,7 @@ typedef struct {
     char *name;
     Type *type;
     bool mutable_flag;
+    bool is_external;
 } GlobalSlot;
 
 typedef struct {

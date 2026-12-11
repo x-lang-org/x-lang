@@ -5,7 +5,7 @@
  *             -> MLIR op tree (func/arith/memref/vector/cf/llvm dialects)
  *             -> .mlir text --(optional real mlir-opt)--> .ll
  *             -> LLVM IR text (.ll)
- *             -> clang / zig cc (LLVM) + C23 runtime -> executable
+ *             -> clang / zig cc (LLVM) + libx -> executable
  */
 
 #include "xllvm/ast.h"
@@ -66,32 +66,6 @@ static char *dir_of(const char *path) {
     if (s2 && (!s1 || s2 > s1)) s1 = s2;
     if (!s1) return xstrdup(".");
     return xstrndup(path, (size_t)(s1 - path));
-}
-
-static const char *find_runtime_c(const char *argv0) {
-    static char exe_dir[1024];
-    const char *candidates[6];
-    int n = 0;
-    const char *env = getenv("XLLVM_RUNTIME_C");
-    if (env && env[0]) return env;
-    candidates[n++] = "runtime/runtime.c";
-    candidates[n++] = "xllvm/runtime/runtime.c";
-    const char *slash = strrchr(argv0, '/');
-    const char *bslash = strrchr(argv0, '\\');
-    if (bslash && (!slash || bslash > slash)) slash = bslash;
-    if (slash) {
-        size_t len = (size_t)(slash - argv0);
-        if (len >= sizeof(exe_dir)) len = sizeof(exe_dir) - 1;
-        memcpy(exe_dir, argv0, len); exe_dir[len] = '\0';
-        static char cand1[1200], cand2[1200];
-        snprintf(cand1, sizeof(cand1), "%s/runtime/runtime.c", exe_dir);
-        candidates[n++] = cand1;
-        snprintf(cand2, sizeof(cand2), "%s/../runtime/runtime.c", exe_dir);
-        candidates[n++] = cand2;
-    }
-    for (int i = 0; i < n; i++)
-        if (file_exists(candidates[i])) return candidates[i];
-    return NULL;
 }
 
 /* Try to pick an LLVM-backed C driver: --cc, $XLLVM_CC, clang, zig cc. */
@@ -246,6 +220,77 @@ static Program *merge_modules(ModList *list) {
     return p;
 }
 
+static bool library_has_entry_code(const Program *prog) {
+    if (prog->has_user_main) return true;
+    for (size_t i = 0; i < prog->top_level->stmt_count; i++) {
+        const Stmt *statement = prog->top_level->stmts[i];
+        if (statement->kind != ST_LET || statement->value) return true;
+    }
+    return false;
+}
+
+static bool emit_libx(const char *executable, const char *output) {
+    const char *root = getenv("XLLVM_LIBX_DIR");
+    char *exe_dir = dir_of(executable);
+    const char *roots[] = { root, "library/libx", "../library/libx", exe_dir };
+    Program *prog = NULL;
+    for (size_t i = root && *root ? 0 : 1; i < (root && *root ? 1 : 4); i++) {
+        StrBuf path; sb_init(&path);
+        sb_puts(&path, roots[i]);
+        if (i == 3) sb_puts(&path, "/../../library/libx");
+        sb_puts(&path, "/libx.x");
+        if (file_exists(path.buf)) {
+            ModList mods = {0};
+            StrList seen = {0};
+            char *base = dir_of(path.buf);
+#if defined(_WIN32)
+            const char *clock_file = "/clock_windows.x";
+#elif defined(__APPLE__)
+            const char *clock_file = "/clock_macos.x";
+#else
+            const char *clock_file = "/clock_linux.x";
+#endif
+            StrBuf clock; sb_init(&clock);
+            sb_puts(&clock, base);
+            sb_puts(&clock, clock_file);
+            if (load_module(path.buf, base, &mods, &seen) &&
+                load_module(clock.buf, base, &mods, &seen))
+                prog = merge_modules(&mods);
+            sb_free(&clock);
+            free(base);
+            sb_free(&path);
+            break;
+        }
+        sb_free(&path);
+    }
+    free(exe_dir);
+    if (!prog) {
+        fprintf(stderr, "xllvm: cannot load libx sources (set XLLVM_LIBX_DIR)\n");
+        return false;
+    }
+
+    if (library_has_entry_code(prog)) {
+        fprintf(stderr, "xllvm: libx requires explicit initialization functions\n");
+        return false;
+    }
+    SemaResult sema;
+    if (!xllvm_sema(prog, "libx", &sema)) {
+        xllvm_sema_free(&sema);
+        return false;
+    }
+    MlirBuilder builder;
+    bool ok = xllvm_mlir_build(prog, &sema, true, &builder);
+    if (ok) {
+        char *ir = xllvm_mlir_lower_llvm(&builder);
+        ok = write_file(output, ir);
+        if (!ok) fprintf(stderr, "xllvm: cannot write %s\n", output);
+        free(ir);
+    }
+    xllvm_mlir_builder_free(&builder);
+    xllvm_sema_free(&sema);
+    return ok;
+}
+
 static int usage(void) {
     fprintf(stderr,
         "xllvm 0.2.0 - X compiler (C23 frontend, MLIR middle layer, LLVM backend)\n\n"
@@ -258,8 +303,10 @@ static int usage(void) {
         "  --emit-llvm <path>   write LLVM IR (.ll) to path\n"
         "  --mlir-opt <path>    lower .mlir with a real mlir-opt binary\n"
         "  --cc <cmd>           LLVM C driver to use (clang, zig cc, ...)\n"
+        "  --emit-library      emit LLVM IR for library modules without entry code\n"
+        "  --library-export <name>  export only named routines (repeatable)\n"
         "  --no-link            stop after emitting LLVM IR (frontend check)\n"
-        "  --keep-temp          keep intermediate runtime object file\n");
+        "  --keep-temp          keep intermediate libx LLVM IR\n");
     return 2;
 }
 
@@ -278,18 +325,28 @@ int main(int argc, char **argv) {
     const char *cc = NULL;
     bool keep_temp = false;
     bool no_link = false;
+    bool library = false;
+    const char **exports = (const char **)calloc((size_t)argc, sizeof(*exports));
+    size_t export_count = 0;
     for (int i = 3; i < argc; i++) {
         if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) output = argv[++i];
         else if (strcmp(argv[i], "--emit-mlir") == 0 && i + 1 < argc) emit_mlir = argv[++i];
         else if (strcmp(argv[i], "--emit-llvm") == 0 && i + 1 < argc) emit_llvm = argv[++i];
         else if (strcmp(argv[i], "--mlir-opt") == 0 && i + 1 < argc) mlir_opt = argv[++i];
         else if (strcmp(argv[i], "--cc") == 0 && i + 1 < argc) cc = argv[++i];
+        else if (strcmp(argv[i], "--emit-library") == 0) library = true;
+        else if (strcmp(argv[i], "--library-export") == 0 && i + 1 < argc) exports[export_count++] = argv[++i];
         else if (strcmp(argv[i], "--no-link") == 0) no_link = true;
         else if (strcmp(argv[i], "--keep-temp") == 0) keep_temp = true;
         else { fprintf(stderr, "xllvm: unknown option '%s'\n", argv[i]); return usage(); }
     }
+    if (export_count && (!library || mlir_opt)) {
+        fprintf(stderr, "xllvm: --library-export requires --emit-library and built-in LLVM lowering\n");
+        free(exports);
+        return 2;
+    }
     if (!output) output = default_output_name(input);
-    char mlir_auto[1024], ll_auto[1024], obj_auto[1024];
+    char mlir_auto[1024], ll_auto[1024];
     if (!emit_mlir) {
         snprintf(mlir_auto, sizeof(mlir_auto), "%s.mlir", output);
         emit_mlir = mlir_auto;
@@ -298,7 +355,6 @@ int main(int argc, char **argv) {
         snprintf(ll_auto, sizeof(ll_auto), "%s.ll", output);
         emit_llvm = ll_auto;
     }
-    snprintf(obj_auto, sizeof(obj_auto), "%s.runtime.o", output);
 
     /* load the main module and its library imports */
     char *base_dir = dir_of(input);
@@ -310,7 +366,12 @@ int main(int argc, char **argv) {
     }
     Program *prog = merge_modules(&mods);
 
-    if (!prog->has_user_main && prog->top_level->stmt_count == 0) {
+    if (library && library_has_entry_code(prog)) {
+        fprintf(stderr, "xllvm: library modules require explicit initialization functions\n");
+        free(base_dir);
+        return 1;
+    }
+    if (!library && !prog->has_user_main && prog->top_level->stmt_count == 0) {
         fprintf(stderr, "xllvm: %s has no top-level statements and no main\n", input);
         return 1;
     }
@@ -323,13 +384,35 @@ int main(int argc, char **argv) {
     }
 
     MlirBuilder builder;
-    if (!xllvm_mlir_build(prog, &sema, &builder)) {
+    if (!xllvm_mlir_build(prog, &sema, library, &builder)) {
         fprintf(stderr, "xllvm: MLIR generation failed\n");
         xllvm_mlir_builder_free(&builder);
         xllvm_sema_free(&sema);
         return 1;
     }
 
+    if (export_count) {
+        for (size_t i = 0; i < builder.func_count; i++) builder.funcs[i].internal_linkage = true;
+        for (size_t j = 0; j < export_count; j++) {
+            bool found = false;
+            for (size_t i = 0; i < builder.func_count; i++) {
+                if (strcmp(builder.funcs[i].name, exports[j]) == 0) {
+                    builder.funcs[i].internal_linkage = false;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                fprintf(stderr, "xllvm: undefined library export '%s'\n", exports[j]);
+                free(exports);
+                xllvm_mlir_builder_free(&builder);
+                xllvm_sema_free(&sema);
+                free(base_dir);
+                return 1;
+            }
+        }
+    }
+    free(exports);
     char *mlir_text = xllvm_mlir_print(&builder);
     if (!write_file(emit_mlir, mlir_text)) {
         fprintf(stderr, "xllvm: cannot write %s\n", emit_mlir);
@@ -367,7 +450,7 @@ int main(int argc, char **argv) {
     xllvm_mlir_builder_free(&builder);
     xllvm_sema_free(&sema);
 
-    if (no_link) {
+    if (no_link || library) {
         printf("xllvm: emitted %s (no link)\n", emit_llvm);
         free(base_dir);
         return 0;
@@ -387,23 +470,12 @@ int main(int argc, char **argv) {
     }
     bool llvm_driver = strstr(chosen, "clang") != NULL || strstr(chosen, "zig") != NULL;
 
-    const char *runtime_c = find_runtime_c(argv[0]);
-    if (!runtime_c) {
-        fprintf(stderr, "xllvm: cannot find runtime/runtime.c (set XLLVM_RUNTIME_C)\n");
+    StrBuf libx_ir; sb_init(&libx_ir);
+    sb_puts(&libx_ir, output);
+    sb_puts(&libx_ir, ".libx.ll");
+    if (!emit_libx(argv[0], libx_ir.buf)) {
+        sb_free(&libx_ir);
         return 1;
-    }
-
-    {
-        StrBuf cmd; sb_init(&cmd);
-        sb_puts(&cmd, chosen);
-        if (llvm_driver) sb_puts(&cmd, " -O2 -ffp-contract=off");
-        sb_puts(&cmd, " -c ");
-        shell_quote(&cmd, runtime_c);
-        sb_puts(&cmd, " -o ");
-        shell_quote(&cmd, obj_auto);
-        int rc = run_command(&cmd);
-        sb_free(&cmd);
-        if (rc != 0) { fprintf(stderr, "xllvm: runtime compilation failed\n"); return 1; }
     }
     {
         StrBuf cmd; sb_init(&cmd);
@@ -412,7 +484,7 @@ int main(int argc, char **argv) {
         if (llvm_driver) sb_puts(&cmd, "-O2 -ffp-contract=off ");
         shell_quote(&cmd, emit_llvm);
         sb_putc(&cmd, ' ');
-        shell_quote(&cmd, obj_auto);
+        shell_quote(&cmd, libx_ir.buf);
         sb_puts(&cmd, " -o ");
         shell_quote(&cmd, output);
 #ifndef _WIN32
@@ -420,7 +492,8 @@ int main(int argc, char **argv) {
 #endif
         int rc = run_command(&cmd);
         sb_free(&cmd);
-        if (!keep_temp) remove(obj_auto);
+        if (!keep_temp) remove(libx_ir.buf);
+        sb_free(&libx_ir);
         if (rc != 0) {
             fprintf(stderr, "xllvm: LLVM link failed (driver: %s)\n", chosen);
             return 1;

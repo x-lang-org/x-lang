@@ -24,6 +24,7 @@
 #include <malloc.h>
 #else
 #include <time.h>
+#include <pthread.h>
 #endif
 
 struct XValue {
@@ -71,6 +72,9 @@ struct XMap {
     long long slot_cap;
 };
 
+#ifdef X_LIBX_RC_HEADER
+#define x_xalloc x_alloc_bytes
+#else
 /* Values are never freed (Perceus-style ownership is not yet wired into the
  * C runtime), so all runtime-owned allocations come from a bump arena.  A
  * single bump costs a few instructions instead of a full malloc, which
@@ -82,12 +86,10 @@ static char *x_arena_cur = NULL;
 static size_t x_arena_left = 0;
 
 #if defined(_WIN32)
-#include <windows.h>
 static SRWLOCK x_arena_lock = SRWLOCK_INIT;
 #define X_ARENA_LOCK() AcquireSRWLockExclusive(&x_arena_lock)
 #define X_ARENA_UNLOCK() ReleaseSRWLockExclusive(&x_arena_lock)
 #else
-#include <pthread.h>
 static pthread_mutex_t x_arena_lock = PTHREAD_MUTEX_INITIALIZER;
 #define X_ARENA_LOCK() pthread_mutex_lock(&x_arena_lock)
 #define X_ARENA_UNLOCK() pthread_mutex_unlock(&x_arena_lock)
@@ -122,6 +124,7 @@ static void *x_xalloc(size_t n) {
 /* Compiler-generated object allocation (LIR `Alloc`).  The arena never
  * hands memory back, matching the current no-op Perceus release. */
 void *x_alloc_bytes(size_t n) { return x_xalloc(n); }
+#endif
 
 /* -------------------------------------------------- reference-counted heap */
 /* `xrt_alloc` is the reclaimable allocation path described by XCA2 §5.8.2.
@@ -141,6 +144,7 @@ _Static_assert(offsetof(XrtHeader, reserved) == XRT_RC_OFFSET_RESERVED,
 _Static_assert(_Alignof(XrtHeader) <= XRT_RC_HEADER_ALIGN,
                "XrtHeader alignment");
 
+#ifndef X_LIBX_RC_HEADER
 #if defined(_WIN32)
 static SRWLOCK xrt_rc_lock = SRWLOCK_INIT;
 #define XRT_RC_LOCK() AcquireSRWLockExclusive(&xrt_rc_lock)
@@ -158,13 +162,14 @@ typedef struct XrtDebugAllocation {
     struct XrtDebugAllocation *next;
 } XrtDebugAllocation;
 
-static int xrt_debug_state = -1; /* -1 unknown, 0 disabled, 1 enabled */
 static XrtDebugAllocation *xrt_debug_live = NULL;
 static long long xrt_debug_count = 0;
 static long long xrt_debug_bytes = 0;
-static int xrt_debug_registered = 0;
 
 static void xrt_debug_report(void);
+
+static int xrt_debug_state = -1; /* -1 unknown, 0 disabled, 1 enabled */
+static int xrt_debug_registered = 0;
 
 /* `XRT_DEBUG_TRACE=1` logs individual allocation/retain/release events. It is
  * a diagnostics aid for ownership bugs and is independent of the summary
@@ -242,9 +247,21 @@ static void xrt_debug_invalid(const char *operation, void *base) {
     abort();
 }
 
+static void x_libx_rc_report_counts(long long count, long long bytes) {
+    if (count == 0) {
+        fprintf(stderr,
+                "xrt: debug allocator: 0 live allocation(s), 0 byte(s)\n");
+    } else {
+        fprintf(stderr,
+                "xrt: debug allocator: %lld live allocation(s), %lld byte(s) "
+                "leaked\n",
+                count, bytes);
+    }
+}
+
 /* Marks a block dead. In debug mode the memory stays mapped until exit so a
  * second release can be diagnosed instead of touching unmapped memory. */
-static void xrt_debug_mark_dead(void *base, size_t *size) {
+static void xrt_debug_mark_dead(void *base) {
     XrtDebugAllocation *node;
     XRT_RC_LOCK();
     node = xrt_debug_live;
@@ -258,8 +275,6 @@ static void xrt_debug_mark_dead(void *base, size_t *size) {
     node->dead = 1;
     xrt_debug_count--;
     xrt_debug_bytes -= (long long)node->size;
-    if (size)
-        *size = node->size;
     XRT_RC_UNLOCK();
 }
 
@@ -273,15 +288,7 @@ static void xrt_debug_report(void) {
     count = xrt_debug_count;
     bytes = xrt_debug_bytes;
     XRT_RC_UNLOCK();
-    if (count == 0) {
-        fprintf(stderr,
-                "xrt: debug allocator: 0 live allocation(s), 0 byte(s)\n");
-    } else {
-        fprintf(stderr,
-                "xrt: debug allocator: %lld live allocation(s), %lld byte(s) "
-                "leaked\n",
-                count, bytes);
-    }
+    x_libx_rc_report_counts(count, bytes);
     /* Released blocks are deliberately left for process teardown: freeing
      * them here can race a second release and would hide the "already freed"
      * diagnostic behind an unmapped address. The OS reclaims both the payload
@@ -308,8 +315,12 @@ static void xrt_free_aligned(void *p) {
     free(p);
 #endif
 }
+#endif
 
 /* Adds `delta` to the count and returns the new value. */
+#ifdef X_LIBX_RC_HEADER
+extern unsigned int xrt_rc_add(XrtHeader *header, int delta);
+#else
 static unsigned int xrt_rc_add(XrtHeader *header, int delta) {
     if (header->flags & XRT_RC_FLAG_ATOMIC) {
 #if defined(_WIN32)
@@ -333,6 +344,9 @@ static unsigned int xrt_rc_add(XrtHeader *header, int delta) {
     return header->rc;
 }
 
+#endif
+
+#ifndef X_LIBX_RC_HEADER
 XrtHeader *xrt_header_of(const void *object) {
     if (!object)
         return NULL;
@@ -348,7 +362,9 @@ void *xrt_data(XrtHeader *header) {
 unsigned int xrt_rc(const XrtHeader *header) {
     return header ? header->rc : 0;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void xrt_retain(XrtHeader *header) {
     if (!header || (header->flags & XRT_RC_FLAG_STATIC))
         return;
@@ -356,6 +372,7 @@ void xrt_retain(XrtHeader *header) {
         xrt_debug_invalid("retain", header);
     (void)xrt_rc_add(header, 1);
 }
+#endif
 
 /* ------------------------------------------------ live-object registry */
 /* `x_perceus_retain`/`release` receive an untyped pointer: a compiler-
@@ -372,6 +389,11 @@ typedef struct XrtLiveObject {
     struct XrtLiveObject *next;
 } XrtLiveObject;
 
+#ifdef X_LIBX_RC_HEADER
+_Static_assert(offsetof(XrtLiveObject, header) == 8, "libx registry header offset");
+_Static_assert(offsetof(XrtLiveObject, field_mask) == 16, "libx registry mask offset");
+#endif
+
 /* The registry is a chained hash table keyed by a mixed payload address. The
  * bucket array grows on demand: small binaries (and Wasm modules, where static
  * zeroed data becomes linear memory) must not reserve a large table, while
@@ -379,6 +401,7 @@ typedef struct XrtLiveObject {
  * long pointer-chasing chains with a fixed small table. */
 #define XRT_REGISTRY_INITIAL_BUCKETS 4096u
 
+#ifndef X_LIBX_RC_HEADER
 static XrtLiveObject **xrt_registry = NULL;
 static unsigned int xrt_registry_buckets = 0;
 /* Released payloads are remembered only under `XRT_DEBUG_ALLOC` so a second
@@ -388,7 +411,9 @@ static unsigned int xrt_registry_buckets = 0;
 static XrtLiveObject **xrt_dead_registry = NULL;
 static unsigned int xrt_dead_buckets = 0;
 static long long xrt_registry_count = 0;
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 #if defined(_WIN32)
 static SRWLOCK xrt_registry_lock = SRWLOCK_INIT;
 #define XRT_REGISTRY_LOCK() AcquireSRWLockExclusive(&xrt_registry_lock)
@@ -398,7 +423,17 @@ static pthread_mutex_t xrt_registry_lock = PTHREAD_MUTEX_INITIALIZER;
 #define XRT_REGISTRY_LOCK() pthread_mutex_lock(&xrt_registry_lock)
 #define XRT_REGISTRY_UNLOCK() pthread_mutex_unlock(&xrt_registry_lock)
 #endif
+#endif
 
+#ifdef X_LIBX_RC_HEADER
+
+extern void xrt_registry_insert(void *payload, XrtHeader *header,
+                                unsigned long long field_mask);
+extern XrtLiveObject *xrt_registry_find_locked(void *payload);
+extern XrtLiveObject *xrt_dead_find_locked(void *payload);
+extern void xrt_dead_registry_insert_locked(void *payload, XrtLiveObject *node);
+extern XrtLiveObject *xrt_registry_take_locked(void *payload);
+#else
 static uint64_t xrt_registry_hash(const void *payload) {
     /* Heap addresses are clustered (the Windows low-fragmentation heap hands
      * out nearby blocks), so the low address bits alone collide badly once a
@@ -488,10 +523,6 @@ static XrtLiveObject *xrt_dead_find_locked(void *payload) {
     return node;
 }
 
-static int xrt_registry_is_dead_locked(void *payload) {
-    return xrt_dead_find_locked(payload) != NULL;
-}
-
 /* Appends a released node to the dead table (debug mode only). The table is
  * created on first use; its bucket count is fixed afterwards so entries stay
  * reachable by the same mask. */
@@ -529,7 +560,16 @@ static XrtLiveObject *xrt_registry_take_locked(void *payload) {
     xrt_registry_count--;
     return node;
 }
+#endif
 
+static int xrt_registry_is_dead_locked(void *payload) {
+    return xrt_dead_find_locked(payload) != NULL;
+}
+
+#ifdef X_LIBX_RC_HEADER
+extern void xrt_drop_fields(void *payload, unsigned long long field_mask,
+                            unsigned int kind);
+#else
 /* Releases the references stored in the marked 8-byte slots of an aggregate.
  * Slots holding untracked pointers are ignored by `xrt_try_release`. */
 static void xrt_drop_fields(void *payload, unsigned long long field_mask,
@@ -548,7 +588,9 @@ static void xrt_drop_fields(void *payload, unsigned long long field_mask,
         index++;
     }
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void xrt_try_retain(void *object) {
     XrtHeader *header = NULL;
     int debug;
@@ -577,7 +619,9 @@ void xrt_try_retain(void *object) {
     }
     XRT_REGISTRY_UNLOCK();
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void xrt_try_release(void *object) {
     XrtHeader *header;
     unsigned long long field_mask;
@@ -620,7 +664,7 @@ void xrt_try_release(void *object) {
         xrt_drop_fields(object, field_mask, kind);
 
     if (debug) {
-        xrt_debug_mark_dead(header, NULL);
+        xrt_debug_mark_dead(header);
         XRT_REGISTRY_LOCK();
         xrt_dead_registry_insert_locked(object, node);
         XRT_REGISTRY_UNLOCK();
@@ -629,7 +673,9 @@ void xrt_try_release(void *object) {
     xrt_free_aligned(header);
     free(node);
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 long long xrt_live_objects(void) {
     long long count;
     XRT_REGISTRY_LOCK();
@@ -637,7 +683,9 @@ long long xrt_live_objects(void) {
     XRT_REGISTRY_UNLOCK();
     return count;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 static void *xrt_alloc_impl(size_t size, unsigned int kind, XrtDropFn drop,
                             unsigned int flags,
                             unsigned long long field_mask) {
@@ -684,13 +732,17 @@ void *xrt_alloc_fields(size_t size, unsigned int kind,
                        unsigned long long field_mask, unsigned int flags) {
     return xrt_alloc_impl(size, kind, NULL, flags, field_mask);
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void xrt_release(XrtHeader *header) {
     if (!header || (header->flags & XRT_RC_FLAG_STATIC))
         return;
     xrt_try_release((char *)header + XRT_RC_HEADER_SIZE);
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void *xrt_reuse(void *object, size_t size, unsigned int kind, XrtDropFn drop,
                 unsigned int flags) {
     XrtHeader *header = xrt_header_of(object);
@@ -806,7 +858,9 @@ void *xrt_reuse_fields(void *object, size_t size, unsigned int kind,
     memset(object, 0, payload);
     return object;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* Reuse hook for allocations that are not aggregates (the LIR `Reuse`
  * placeholder). Aggregate reuse is rewritten to `xrt_reuse_fields`; this
  * fallback consumes the source reference and returns fresh arena memory. */
@@ -815,7 +869,9 @@ void *x_reuse_bytes(void *object, size_t size) {
         xrt_try_release(object);
     return x_alloc_bytes(size);
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 long long xrt_live_allocations(void) {
     long long count;
     if (!xrt_debug_enabled())
@@ -835,7 +891,12 @@ long long xrt_live_bytes(void) {
     XRT_RC_UNLOCK();
     return bytes;
 }
+#endif
 
+#ifdef X_LIBX_RC_HEADER
+extern XValue *x_libx_value_alloc(XTag tag);
+#define x_alloc x_libx_value_alloc
+#else
 #define X_VALUE_CHUNK 4096
 static XValue *x_value_chunk = NULL;
 static size_t x_value_chunk_used = 0;
@@ -852,16 +913,20 @@ static XValue *x_alloc(XTag tag) {
     v->tag = tag;
     return v;
 }
+#endif
 
 /* Return a stable copy of an interior value.  List/map storage is contiguous
  * and reallocates as it grows, so handing out a pointer into it would dangle
  * after the next push/insert (`let a = xs[0]; xs.push(x); use(a)`). */
+#ifndef X_LIBX_RC_HEADER
 static XValue *x_copy(const XValue *src) {
     XValue *v = x_alloc(src->tag);
     v->u = src->u;
     return v;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 XValue *x_from_int(long long v) {
     XValue *x = x_alloc(X_INT);
     x->u.i = v;
@@ -901,14 +966,15 @@ XValue *x_from_ptr(void *p) {
 XValue *x_from_ptr_owned(void *p) {
     /* Field 1 (`u.p`, offset 8) holds the owned pointer; the masked destructor
      * releases it when the box's reference count reaches zero. */
-    XValue *x = (XValue *)xrt_alloc_impl(sizeof(XValue), XRT_KIND_STRUCT, NULL,
-                                         0, 1ULL << 1);
+    XValue *x = (XValue *)xrt_alloc_fields(sizeof(XValue), XRT_KIND_STRUCT,
+                                           1ULL << 1, 0);
     if (!x)
         return NULL;
     x->tag = X_PTR;
     x->u.p = p;
     return x;
 }
+#endif
 
 /* ----------------------------------------------------------------- lists */
 
@@ -916,6 +982,9 @@ static XValue *x_map_int_key(long long index);
 
 /* --------------------------------------------------------- list slot ops */
 
+#ifdef X_LIBX_RC_HEADER
+extern void x_list_reserve(struct XList *list, long long extra);
+#else
 static size_t x_kind_slot(unsigned char kind) {
     return kind == XK_DYN ? sizeof(XValue) : XRT_TYPED_SLOT;
 }
@@ -936,6 +1005,7 @@ static void x_list_reserve(struct XList *l, long long extra) {
     l->data = data;
     l->cap = cap;
 }
+#endif
 
 static XValue x_make_int(long long i) {
     XValue v;
@@ -981,6 +1051,7 @@ static XValue x_slot_value(const struct XList *l, long long i) {
     }
 }
 
+#ifndef X_LIBX_LIST_WRITES
 /* Convert `v` into this list's storage kind. */
 static void x_store_value(struct XList *l, long long i, const XValue *v) {
     switch (l->kind) {
@@ -1010,7 +1081,9 @@ static void x_list_append_value(struct XList *l, XValue v) {
         x_store_value(l, l->len, &v);
     l->len++;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 XValue *x_list_new_kind(long long kind) {
     XValue *x = x_alloc(X_LIST);
     struct XList *l = (struct XList *)x_xalloc(sizeof(struct XList));
@@ -1027,7 +1100,9 @@ XValue *x_list_new_kind(long long kind) {
 }
 
 XValue *x_list_new(void) { return x_list_new_kind(XK_DYN); }
+#endif
 
+#ifndef X_LIBX_LIST_WRITES
 void x_list_push(XValue *list, XValue *item) {
     if (!list || list->tag != X_LIST || !item)
         return;
@@ -1061,7 +1136,9 @@ void x_list_push_ptr(XValue *list, long long value) {
     x_list_append_value(list->u.list,
                         x_make_ptr((void *)(intptr_t)value));
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* Unchecked typed-list access: no bounds test and no element-kind coercions.
  * The caller must hold a writable slot index (the `unsafe` contract); the
  * handle is still tag-checked so a NULL/non-list handle is a no-op instead of
@@ -1089,7 +1166,9 @@ void x_list_set_double_unchecked(XValue *list, long long index, double value) {
         return;
     ((double *)list->u.list->data)[index] = value;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* A typed list of `n` copies of one value, allocated and filled in one step.
  * The caller frees nothing (lists live in the runtime arena), and the slots
  * are write-once until the program stores into them. */
@@ -1124,7 +1203,9 @@ XValue *x_list_new_filled_double(long long n, double value) {
     l->len = base + n;
     return list;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 XValue *x_list_get(XValue *list, long long index) {
     if (!list || list->tag != X_LIST)
         return x_from_int(0);
@@ -1141,7 +1222,9 @@ XValue *x_list_get(XValue *list, long long index) {
     out->u = v.u;
     return out;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* Fused read + unbox for `xs[i]` used directly in a numeric expression.
  * Codegen rewrites `x_as_double(x_list_get(xs, i))` into a single call so
  * the hot array-loop path pays one extern call and no intermediate value.
@@ -1274,7 +1357,9 @@ long long x_list_get_ptr(XValue *list, long long index) {
         return 0;
     }
 }
+#endif
 
+#ifndef X_LIBX_STR_CHAR_AT
 long long x_str_char_at(const char *s, long long index) {
     if (!s || index < 0)
         return 0;
@@ -1283,7 +1368,9 @@ long long x_str_char_at(const char *s, long long index) {
         return 0;
     return (long long)(unsigned char)s[index];
 }
+#endif
 
+#ifndef X_LIBX_LIST_WRITES
 void x_list_set(XValue *list, long long index, XValue *item) {
     if (!list || !item)
         return;
@@ -1333,13 +1420,17 @@ void x_list_set_str(XValue *list, long long index, const char *value) {
 void x_list_set_ptr(XValue *list, long long index, long long value) {
     x_list_set_boxed(list, index, x_make_ptr((void *)(intptr_t)value));
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 long long x_list_len(XValue *list) {
     if (!list || list->tag != X_LIST)
         return 0;
     return list->u.list->len;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* Numeric map keys are stored by their decimal representation, matching the
  * interpreter (m[1] and m["1"] are the same entry). The returned string is
  * heap-allocated and intentionally leaked, like every other runtime string. */
@@ -1369,9 +1460,11 @@ XValue *__index__(XValue *collection, long long index) {
     }
     return x_from_int(0);
 }
+#endif
 
 /* ------------------------------------------------------------------ maps */
 
+#ifndef X_LIBX_RC_HEADER
 XValue *x_map_new(void) {
     XValue *x = x_alloc(X_MAP);
     struct XMap *m = (struct XMap *)x_xalloc(sizeof(struct XMap));
@@ -1530,9 +1623,11 @@ XValue *x_map_get(XValue *map, XValue *key) {
     }
     return x_from_int(0);
 }
+#endif
 
 /* ------------------------------------------------------------- unboxing */
 
+#ifndef X_LIBX_RC_HEADER
 long long x_as_int(XValue *v) {
     if (!v)
         return 0;
@@ -1582,7 +1677,9 @@ long long x_as_bool(XValue *v) {
         return 0;
     }
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 char *x_as_str(XValue *v) {
     if (!v)
         return (char *)"";
@@ -1590,7 +1687,9 @@ char *x_as_str(XValue *v) {
         return v->u.s ? v->u.s : (char *)"";
     return x_fmt_value(v);
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 void *x_as_ptr(XValue *v) {
     if (!v)
         return NULL;
@@ -1598,6 +1697,7 @@ void *x_as_ptr(XValue *v) {
         return v->u.p;
     return (void *)v;
 }
+#endif
 
 /* ------------------------------------------------------------ formatting */
 
@@ -1641,6 +1741,7 @@ static void buf_puts(struct XBuf *b, const char *s) {
     b->data[b->len] = '\0';
 }
 
+#ifndef X_LIBX_RC_HEADER
 /* Format a double the way the interpreter does. */
 static void fmt_double_to(char *tmp, size_t cap, double d) {
     double t = d < 0 ? -d : d;
@@ -1755,7 +1856,9 @@ char *x_fmt_value(XValue *v) {
 }
 
 char *x_to_str(XValue *v) { return x_fmt_value(v); }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 char *x_str_concat(const char *a, const char *b) {
     if (!a)
         a = "";
@@ -1888,14 +1991,18 @@ void x_sb_set(void *handle, const char *s) {
     memcpy(b->data, s, n + 1);
     b->len = n;
 }
+#endif
 
 /* ------------------------------------------------------------ substrings */
 
+#ifndef X_LIBX_STRING_FFI
 /* Adopt a raw C `char *` as an X string without boxing.  X strings are
  * NUL-terminated `char *`, so this is an identity conversion for FFI shims
  * that already hold a character pointer (e.g. getline's buffer). */
 char *x_ptr_to_str(void *p) { return (char *)p; }
+#endif
 
+#ifndef X_LIBX_SUBSTRING
 char *x_substring(const char *s, long long start, long long end) {    if (!s)
         s = "";
     size_t len = strlen(s);
@@ -1909,7 +2016,9 @@ char *x_substring(const char *s, long long start, long long end) {    if (!s)
     out[n] = '\0';
     return out;
 }
+#endif
 
+#ifndef X_LIBX_STRING_HASH
 long long x_string_hash(const char *s) {
     unsigned long long h = 1469598103934665603ULL;
     if (s) {
@@ -1920,7 +2029,9 @@ long long x_string_hash(const char *s) {
     }
     return (long long)h;
 }
+#endif
 
+#ifndef X_LIBX_RC_HEADER
 /* ------------------------------------------------------------- printing */
 
 /* Buffer stdout explicitly: workloads that print line by line otherwise pay
@@ -2007,7 +2118,9 @@ void x_print_newline(void) {
     x_ensure_stdout_buffer();
     fputc('\n', stdout);
 }
+#endif
 
+#ifndef X_LIBX_PI
 /* ------------------------------------------- pi digits (Rabinowitz–Wagon) */
 
 char *compute_pi_digits(long long n) {
@@ -2060,7 +2173,9 @@ char *compute_pi_digits(long long n) {
     out[n] = '\0';
     return out;
 }
+#endif
 
+#ifndef X_LIBX_REGEX
 /* ------------------------------------------------------- compiled regex */
 /*
  * Historical pattern syntax: literal bytes and `[...]` classes, with
@@ -2280,6 +2395,7 @@ char *regex_replace_all(const char *text, const char *pattern,
     }
     return b.data;
 }
+#endif
 
 /* Portable accessors for the C standard streams.
  *
@@ -2288,16 +2404,19 @@ char *regex_replace_all(const char *text, const char *pattern,
  * that declares `extern var stdin` cannot link there.  Generated Zig calls
  * these accessors instead; xrt.c itself is compiled by the host C compiler,
  * where the macros resolve correctly on every platform. */
+#ifndef X_LIBX_STDIO
 void *xrt_stdin(void) { return (void *)stdin; }
 void *xrt_stdout(void) { return (void *)stdout; }
 void *xrt_stderr(void) { return (void *)stderr; }
+#endif
 
+#ifndef X_LIBX_GETLINE
 /* x_getline implementation - wrapper around POSIX getline.
  *
  * Windows' C runtime has no getline(), so provide a portable fallback with
  * the same contract: grow *lineptr as needed, include the trailing newline,
  * and return -1 at EOF. */
-ssize_t x_getline(char **lineptr, size_t *n, FILE *stream) {
+ptrdiff_t x_getline(char **lineptr, size_t *n, FILE *stream) {
     if (!lineptr || !n || !stream) return -1;
 #if defined(_WIN32)
     if (*lineptr == NULL || *n == 0) {
@@ -2321,12 +2440,14 @@ ssize_t x_getline(char **lineptr, size_t *n, FILE *stream) {
     }
     if (len == 0) return -1;
     (*lineptr)[len] = '\0';
-    return (ssize_t)len;
+    return (ptrdiff_t)len;
 #else
     return getline(lineptr, n, stream);
 #endif
 }
+#endif
 
+#ifndef X_LIBX_NUMERIC
 /* IEEE-754 bit pattern as a signed 64-bit value (memcpy avoids aliasing UB
  * and stays exact for NaN/Inf/subnormals). */
 long long x_float_bits(double v) {
@@ -2395,6 +2516,9 @@ void x_vec_mul_d(double *out, const double *a, const double *b, long long n) {
 /* Monotonic nanoseconds. Windows uses QPC (frequency is usually a divisor of
  * 1e9, but split the multiplication anyway: counter * 1e9 overflows 64 bits
  * after ~15 minutes at 1 MHz). POSIX uses CLOCK_MONOTONIC. */
+#endif
+
+#ifndef X_LIBX_CLOCK
 long long x_now_ns(void) {
 #if defined(_WIN32)
     static LARGE_INTEGER freq;
@@ -2414,14 +2538,18 @@ long long x_now_ns(void) {
     return (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;
 #endif
 }
+#endif
 
 /* ----------------------------------------------------- Perceus ownership */
 /* Perceus analysis currently runs at the MIR level, but the runtime never
  * frees values, so ownership hooks are no-ops. They must still exist: LIR
  * emits calls to them for Dup/Drop instructions. */
+#ifndef X_LIBX_RC_HEADER
 void x_perceus_retain(void *p) { xrt_try_retain(p); }
 void x_perceus_release(void *p) { xrt_try_release(p); }
+#endif
 
+#ifndef X_LIBX_TASK_POOL
 /* ------------------------------------------------------------- task pool */
 /* A small fixed worker pool. `parallel_for` splits [0, count) into chunks of
  * at most `grain` and hands every chunk to `fn(i, j, data)` once, then waits
@@ -2657,3 +2785,4 @@ void x_task_pool_destroy(void *opaque) {
 #endif
     free(pool);
 }
+#endif
