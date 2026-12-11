@@ -38,9 +38,10 @@ let is_trivia (t : token) : bool =
 
 let keywords =
   [
-    "let"; "mutable"; "const"; "function"; "return"; "if"; "else"; "when";
+    "let"; "mutable"; "const"; "function"; "return"; "break"; "continue"; "if"; "else"; "when";
     "is"; "match"; "while"; "for"; "in"; "each"; "import"; "export"; "enum";
-    "record"; "class"; "trait"; "impl"; "extern"; "newtype"; "effect";
+    "record"; "class"; "trait"; "impl"; "extern"; "external"; "module";
+    "newtype"; "effect"; "mut";
     "given"; "needs"; "requires"; "await"; "atomic"; "can"; "async";
     "as"; "and"; "or"; "not"; "true"; "false"; "unsafe"; "where"; "sort";
     "by"; "with"; "handler"; "resume"; "perform"; "spawn"; "together";
@@ -296,6 +297,8 @@ and expr_kind =
   | E_needs of string * expr list (* effect path, arguments *)
   | E_given of string * expr
   | E_return of expr option
+  | E_break of string option  (** optional loop label *)
+  | E_continue of string option
   | E_error of string
 
 and expr = { ekind : expr_kind; espan : span }
@@ -309,6 +312,7 @@ type function_decl = {
   fn_body : expr;
   fn_exported : bool;
   fn_extern : bool;
+  fn_lang : string option; (** external tag: Some "c" / Some "rt" *)
 }
 
 type let_item_decl = {
@@ -336,6 +340,7 @@ type record_decl = {
 
 type item_kind =
   | I_function of function_decl
+  | I_extern_function of function_decl
   | I_let of let_item_decl
   | I_import of string
   | I_enum of enum_decl
@@ -419,6 +424,7 @@ exception Depth_exceeded
 
 type parser = {
   file : file_id;
+  src : string;
   src_len : int;
   sig_toks : token array;
   eof_token : token;
@@ -540,7 +546,21 @@ let lit_of_token (t : token) : lit option =
 
 let rec parse_type (p : parser) : type_expr =
   let s0 = (cur p).span.start in
-  if is_punct p "(" then begin
+  (* `[T]` — list type (stdlib spelling; List<T> also accepted) *)
+  if is_punct p "[" then begin
+    ignore (advance p);
+    let inner = parse_type p in
+    ignore (expect_punct p "]");
+    { ty_kind = Ty_name ([ "list" ], [ inner ]); ty_span = span_since p s0 }
+  end
+  (* `*T` / `**T` — raw C pointer types (stdlib FFI declarations) *)
+  else if is_punct p "*" then begin
+    ignore (advance p);
+    let mut_ = eat_kw p "mut" in
+    let inner = parse_type p in
+    { ty_kind = Ty_ref (inner, mut_); ty_span = span_since p s0 }
+  end
+  else if is_punct p "(" then begin
     ignore (advance p);
     if eat_punct p ")" then
       { ty_kind = Ty_name ([ "unit" ], []); ty_span = span_since p s0 }
@@ -561,13 +581,56 @@ let rec parse_type (p : parser) : type_expr =
     end
   end else if is_punct p "&" then begin
     ignore (advance p);
-    let mut_ = eat_kw p "mutable" in
+    let mut_ = eat_kw p "mutable" || eat_kw p "mut" in
     let inner = parse_type p in
     { ty_kind = Ty_ref (inner, mut_); ty_span = span_since p s0 }
   end else
     match (cur p).kind with
     | T_ident | T_keyword _ ->
-        let comps = ref [ (advance p).text ] in
+        (* Multi-word integer types from SPEC 2.1.9: `signed 32-bit integer`,
+           `unsigned 64-bit integer` (and `32-bit float`, `16-bit float`). *)
+        let first = (advance p).text in
+        let first =
+          if first = "signed" || first = "unsigned" then begin
+            let bits =
+              match (cur p).kind with
+              | T_int -> (advance p).text
+              | T_ident when String.length (cur p).text > 0
+                             && (cur p).text.[0] >= '0'
+                             && (cur p).text.[0] <= '9' -> (advance p).text
+              | _ -> ""
+            in
+            if bits = "" then first
+            else begin
+              (* optional '-', then 'bit', then 'integer' *)
+              if is_punct p "-" then ignore (advance p);
+              if (match (cur p).kind with
+                  | T_ident -> (cur p).text = "bit"
+                  | _ -> false)
+              then ignore (advance p);
+              if (match (cur p).kind with
+                  | T_ident -> (cur p).text = "integer"
+                  | T_keyword "integer" -> true
+                  | _ -> false)
+              then ignore (advance p);
+              "integer"
+            end
+          end
+          else if String.length first > 1 && first.[String.length first - 1] = '-'
+                  && (match (cur p).kind with
+                      | T_ident -> (cur p).text = "bit"
+                      | _ -> false) then begin
+            ignore (advance p);
+            let base = String.sub first 0 (String.length first - 1) in
+            if (match (cur p).kind with
+                | T_ident -> (cur p).text = "float" || (cur p).text = "integer"
+                | _ -> false)
+            then ignore (advance p);
+            base ^ "-bit " ^ (if base = "" then "integer" else "float")
+          end
+          else first
+        in
+        let comps = ref [ first ] in
         while is_punct p "." && (match (peek_at p 1).kind with T_ident | T_keyword _ -> true | _ -> false) do
           ignore (advance p);
           comps := (advance p).text :: !comps
@@ -839,6 +902,14 @@ and parse_primary (p : parser) : expr =
           else Some (parse_expr p)
         in
         mk (E_return arg) (span_since p s0)
+      end else if is_kw p "break" then begin
+        ignore (advance p);
+        let label = parse_jump_label p in
+        mk (E_break label) (span_since p s0)
+      end else if is_kw p "continue" then begin
+        ignore (advance p);
+        let label = parse_jump_label p in
+        mk (E_continue label) (span_since p s0)
       end else if is_kw p "atomic" || is_kw p "unsafe" then begin
         ignore (advance p);
         parse_block_or_expr p
@@ -1105,7 +1176,7 @@ and parse_let_expr (p : parser) : expr =
   let s0 = (cur p).span.start in
   let is_const = is_kw p "const" in
   ignore (advance p); (* let / const *)
-  let mutable_ = eat_kw p "mutable" in
+  let mutable_ = eat_kw p "mutable" || eat_kw p "mut" in
   let name = expect_ident p in
   let ty = if eat_punct p ":" then Some (parse_type p) else None in
   let init =
@@ -1138,6 +1209,14 @@ and parse_stmt (p : parser) : expr =
       else Some (parse_expr p)
     in
     { ekind = E_return arg; espan = span_since p s0 }
+  end else if is_kw p "break" then begin
+    let s0 = (cur p).span.start in
+    ignore (advance p);
+    { ekind = E_break (parse_jump_label p); espan = span_since p s0 }
+  end else if is_kw p "continue" then begin
+    let s0 = (cur p).span.start in
+    ignore (advance p);
+    { ekind = E_continue (parse_jump_label p); espan = span_since p s0 }
   end else begin
     let e = parse_expr p in
     if eat_punct p "=" then begin
@@ -1157,6 +1236,26 @@ and parse_stmt (p : parser) : expr =
         espan = span_union e.espan value.espan }
     end else e
   end
+
+and parse_jump_label (p : parser) : string option =
+  (* `break label` / `continue label`: a bare identifier on the same line as
+     the keyword.  A newline ends the statement, so the next line's first
+     identifier is never taken as a label. *)
+  match (cur p).kind with
+  | T_ident ->
+      let prev_end = if p.pos > 0 then p.sig_toks.(p.pos - 1).span.end_ else 0 in
+      let gap_end = (cur p).span.start in
+      let has_newline =
+        gap_end > prev_end
+        && String.contains (String.sub p.src prev_end (gap_end - prev_end)) '
+'
+      in
+      if has_newline then None
+      else begin
+        let name = (advance p).text in
+        if name = "_" then None else Some name
+      end
+  | _ -> None
 
 and parse_function_expr (p : parser) : string option * expr =
   let s0 = (cur p).span.start in
@@ -1284,9 +1383,79 @@ let parse_path_string (p : parser) : string =
   loop ();
   String.concat "." (List.rev !comps)
 
+(** Import path forms:
+      import std.types               whole module
+      import std.types;              (trailing semicolon)
+      import std.math.{sqrt, pi};    named symbols
+      import std.list.*;             glob
+      import std::io::*;             legacy :: form
+    The selected-symbol list is appended as ":{a,b}" or ":*". *)
+let parse_import_path (p : parser) : string =
+  let base = parse_path_string p in
+  let base =
+    if String.length base > 0 && base.[String.length base - 1] = '*'
+    then String.sub base 0 (String.length base - 1)
+    else base
+  in
+  let base =
+    if String.length base > 0 && base.[String.length base - 1] = '.'
+    then String.sub base 0 (String.length base - 1)
+    else base
+  in
+  let sel =
+    if is_punct p "." && is_punct_at p 1 "{" then begin
+      ignore (advance p);
+      ignore (advance p);
+      let names = ref [] in
+      let rec loop () =
+        if not (is_punct p "}") && not (at_eof p) then begin
+          (match (cur p).kind with
+           | T_ident | T_keyword _ -> names := (advance p).text :: !names
+           | _ -> ignore (advance p));
+          ignore (eat_punct p ",")
+        end;
+        if not (is_punct p "}") && not (at_eof p) then loop ()
+      in
+      loop ();
+      ignore (expect_punct p "}");
+      if !names = [] then "" else ":{" ^ String.concat "," (List.rev !names) ^ "}"
+    end
+    else if is_punct p "." && is_punct_at p 1 "*" then begin
+      ignore (advance p);
+      ignore (advance p);
+      ":*"
+    end
+    else if is_punct p "{" then begin
+      ignore (advance p);
+      let names = ref [] in
+      let rec loop () =
+        if not (is_punct p "}") && not (at_eof p) then begin
+          (match (cur p).kind with
+           | T_ident | T_keyword _ -> names := (advance p).text :: !names
+           | _ -> ignore (advance p));
+          ignore (eat_punct p ",")
+        end;
+        if not (is_punct p "}") && not (at_eof p) then loop ()
+      in
+      loop ();
+      ignore (expect_punct p "}");
+      if !names = [] then "" else ":{" ^ String.concat "," (List.rev !names) ^ "}"
+    end
+    else if String.length base > 0 && base.[String.length base - 1] = '*'
+    then ":*"
+    else if is_punct p ".*" then begin
+      ignore (advance p);
+      ":*"
+    end
+    else ""
+  in
+  ignore (eat_punct p ";");
+  base ^ sel
+
 let item_node_kind (k : item_kind) : string =
   match k with
   | I_function _ -> "ItemFunction"
+  | I_extern_function _ -> "ItemExternFunction"
   | I_let _ -> "ItemLet"
   | I_import _ -> "ItemImport"
   | I_enum _ -> "ItemEnum"
@@ -1308,7 +1477,31 @@ let parse_item (p : parser) : item =
   let kind : item_kind =
     if is_kw p "import" then begin
       ignore (advance p);
-      I_import (parse_path_string p)
+      I_import (parse_import_path p)
+    end else if is_kw p "module" then begin
+      (* `module std.types` / `module a.b` — a module header, not runtime *)
+      ignore (advance p);
+      I_other ("module " ^ parse_path_string p)
+    end else if is_kw p "external" || (is_kw p "extern" && is_kw_at p 1 "function") then begin
+      (* `external "c" function f(...) -> T` or `external function f(...)`:
+         a bodiless declaration.  The language tag ("c"/"rt") is kept for
+         code generation; stdlib uses "rt" only. *)
+      ignore (advance p);
+      let lang =
+        match (cur p).kind with
+        | T_string -> Some (decode_string_token (advance p).text)
+        | _ -> None
+      in
+      ignore (eat_kw p "function");
+      let name = expect_ident p in
+      let type_params = parse_type_params p in
+      let params = parse_params p in
+      let ret = if eat_punct p "->" then Some (parse_type p) else None in
+      ignore (eat_punct p ";");
+      I_extern_function
+        { fn_name = name; fn_type_params = type_params; fn_params = params;
+          fn_ret = ret; fn_effects = []; fn_body = { ekind = E_error "external"; espan = span_since p s0 };
+          fn_exported = false; fn_extern = true; fn_lang = lang }
     end else if is_kw p "function" then begin
       ignore (advance p);
       let name = expect_ident p in
@@ -1340,7 +1533,7 @@ let parse_item (p : parser) : item =
       I_function
         { fn_name = name; fn_type_params = type_params; fn_params = params;
           fn_ret = ret; fn_effects = List.rev !effects; fn_body = body;
-          fn_exported = exported; fn_extern = extern }
+          fn_exported = exported; fn_extern = extern; fn_lang = None }
     end else if is_kw p "let" || is_kw p "const" then begin
       let e = parse_let_expr p in
       match e.ekind with
@@ -1393,7 +1586,7 @@ let parse_item (p : parser) : item =
         ignore (advance p);
         let rec loop () =
           if not (is_punct p close) && not (at_eof p) then begin
-            let mutable_ = eat_kw p "mutable" in
+            let mutable_ = eat_kw p "mutable" || eat_kw p "mut" in
             let fname = expect_ident p in
             let fty =
               if eat_punct p ":" then parse_type p else dummy_type p
@@ -1543,7 +1736,7 @@ let parse (file : file_id) (src : string) : parse_result =
           span = { file; start = String.length src; end_ = String.length src } }
   in
   let p : parser =
-    { file; src_len = String.length src; sig_toks; eof_token;
+    { file; src; src_len = String.length src; sig_toks; eof_token;
       pos = 0; diags = ref (List.rev lex_diags); nodes = ref []; depth = ref 0 }
   in
   let items = ref [] in
@@ -1697,6 +1890,10 @@ let rec expr_to_string (e : expr) : string =
   | E_given (path, body) -> "given " ^ path ^ " " ^ expr_to_string body
   | E_return None -> "return"
   | E_return (Some v) -> "return " ^ expr_to_string v
+  | E_break None -> "break"
+  | E_break (Some l) -> "break " ^ l
+  | E_continue None -> "continue"
+  | E_continue (Some l) -> "continue " ^ l
   | E_error s -> "/* error: " ^ s ^ " */"
 
 and arms_to_string (arms : arm list) : string =
@@ -1722,6 +1919,12 @@ let item_to_string (it : item) : string =
       ^ (match f.fn_body.ekind with
          | E_block _ -> " " ^ expr_to_string f.fn_body
          | _ -> " = " ^ expr_to_string f.fn_body)
+  | I_extern_function f ->
+      "external"
+      ^ (match f.fn_lang with Some l -> " \"" ^ l ^ "\"" | None -> "")
+      ^ " function " ^ f.fn_name
+      ^ "(" ^ params_to_string f.fn_params ^ ")"
+      ^ (match f.fn_ret with Some t -> " -> " ^ type_to_string t | None -> "")
   | I_let l ->
       (if l.li_exported then "export " else "") ^ "let "
       ^ (if l.li_mutable then "mutable " else "") ^ l.li_name

@@ -42,7 +42,7 @@ small self-contained version instead and note it in README.md.
 | `x_semantic` | §5.4 | HM inference (occurs check), effect rows, FIR, decision trees, `.xif` |
 | `x_mir` | §5.5 | SSA MIR, Perceus 6 steps, RC-balance verifier, opt pipeline |
 | `x_xir` | §5.6 | Dialect framework, verifier, conversion/legality |
-| `x_codegen` | §5.7 | Backend contract for 12 backends: `c`, `llvm` (+wasm target), `js`, `zig`, `x86` (direct machine code → ELF64 object; the Benchmarks Game "native" backend), `python`, `rust`, `ts`, `java`, `csharp`, `swift`, `erlang`. All 12 pass 10/10 in `benchmarks/run_backends.py`; Swift's runner falls back to a WSL-hosted toolchain when no native `swift` is on `PATH`. |
+| `x_codegen` | §5.7 | Backend contract for 12 backends: `c`, `llvm` (+wasm target), `js`, `zig`, `x86` (freestanding direct machine code → static ELF executable with its own syscalls + allocator; the Benchmarks Game "native" backend), `python`, `rust`, `ts`, `java`, `csharp`, `swift`, `erlang`. All 12 pass 10/10 in `benchmarks/run_backends.py`; Swift's runner falls back to a WSL-hosted toolchain when no native `swift` is on `PATH`. |
 | `x_interpreter` | §5.13 | FIR interpreter — the differential oracle |
 | `x_driver` | §5.12 | Stable Session API; every phase is a query |
 | `x_package` | §5.14 | x.toml subset, lockfile, content-addressed cache |

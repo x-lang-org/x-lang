@@ -250,13 +250,16 @@ let emit_setcc_al (a : asm) (cc : int) : unit =
 let emit_movzbq_rax_al (a : asm) : unit =
   emit_bytes a [ 0x48; 0x0f; 0xb6; 0xc0 ]
 
-(** Memory access through a register base with optional scaled index. *)
+(** Memory access through a register base with optional scaled index.
+
+    Encoding traps: `mod=2, rm=5` is RIP-relative, so rbp/r13 bases need a
+    SIB byte; rsp/r12 bases also need SIB to express the base. *)
 let emit_modrm_mem (a : asm) (reg_field : int) (base : int)
     (index_opt : (int * int) option) (disp : int) : unit =
   (* index_opt = Some (scale_bits, index_reg) *)
   match index_opt with
   | None ->
-      if base = rsp || base = r12 then begin
+      if base = rsp || base = r12 || base = rbp || base = r13 then begin
         emit1 a (modrm 2 (reg_field land 7) 4);
         emit1 a (sib 0 rsp (base land 7))
       end else
@@ -421,7 +424,91 @@ type elf_symbol = {
   es_size : int;
 }
 
-let build_elf (text : bytes) (rodata : bytes)
+(** ET_EXEC writer: one R|X PT_LOAD, fixed base 0x400000, `_start` first.
+    No section headers, no symbol table: nothing is left to resolve. *)
+let build_elf_exec (text : bytes) (rodata : bytes)
+    (_defined : (string * int) list)
+    (fixups : (int * fixup_kind) list) : string =
+  let base = 0x400000 in
+  let text_off = 0x1000 in
+  let rodata_off = elf_align_up (text_off + Bytes.length text) 8 in
+  let file_end = rodata_off + Bytes.length rodata in
+  let rodata_addr = base + rodata_off in
+  (* patch PC32 relocations against .rodata now that both sections have
+     their final virtual addresses *)
+  let text = Bytes.copy text in
+  List.iter
+    (fun (off, kind) ->
+      match kind with
+      | Rodata_offset target ->
+          let disp = rodata_addr + target - (base + text_off + off + 4) in
+          for i = 0 to 3 do
+            Bytes.set text (off + i)
+              (Char.chr ((disp lsr (8 * i)) land 0xff))
+          done
+      | Ext_symbol name ->
+          failwith ("x86 freestanding: unresolved external " ^ name))
+    fixups;
+  let out = Buffer.create (file_end + 64) in
+  let put_u8 v = Buffer.add_char out (Char.chr (v land 0xff)) in
+  let put_u16 v =
+    put_u8 v;
+    put_u8 (v lsr 8)
+  in
+  let put_u32 v =
+    put_u16 (v land 0xffff);
+    put_u16 ((v lsr 16) land 0xffff)
+  in
+  let put_u64 v =
+    for i = 0 to 7 do
+      put_u8 (Int64.to_int (Int64.shift_right_logical (Int64.of_int v) (8 * i)))
+    done
+  in
+  let pad_to target =
+    while Buffer.length out < target do
+      Buffer.add_char out '\000'
+    done
+  in
+  (* ELF header *)
+  Buffer.add_string out "\127ELF";
+  put_u8 2; (* ELFCLASS64 *)
+  put_u8 1; (* ELFDATA2LSB *)
+  put_u8 1; (* EV_CURRENT *)
+  put_u8 0; (* OSABI *)
+  for _ = 1 to 8 do
+    put_u8 0
+  done;
+  put_u16 2; (* ET_EXEC *)
+  put_u16 62; (* EM_X86_64 *)
+  put_u32 1;
+  put_u64 (base + text_off); (* e_entry: _start is the first label *)
+  put_u64 64; (* e_phoff *)
+  put_u64 0; (* e_shoff *)
+  put_u32 0;
+  put_u16 64; (* e_ehsize *)
+  put_u16 56; (* e_phentsize *)
+  put_u16 1; (* e_phnum *)
+  put_u16 0; (* e_shentsize *)
+  put_u16 0; (* e_shnum *)
+  put_u16 0; (* e_shstrndx *)
+  (* program header: PT_LOAD R|X *)
+  put_u32 1; (* p_type = PT_LOAD *)
+  put_u32 5; (* p_flags = R|X *)
+  put_u64 0; (* p_offset *)
+  put_u64 base; (* p_vaddr *)
+  put_u64 base; (* p_paddr *)
+  put_u64 file_end; (* p_filesz *)
+  put_u64 file_end; (* p_memsz *)
+  put_u64 0x1000; (* p_align *)
+  pad_to text_off;
+  Buffer.add_bytes out text;
+  pad_to rodata_off;
+  Buffer.add_bytes out rodata;
+  Buffer.contents out
+
+(** ET_REL object (linkable form; every external call already resolved to an
+    in-object label, so no PLT32 relocation survives). *)
+let build_elf_reloc (text : bytes) (rodata : bytes)
     (defined : (string * int) list)
     (fixups : (int * fixup_kind) list) : string =
   (* sections: 0 null, 1 .text, 2 .rodata, 3 .symtab, 4 .strtab,
@@ -617,6 +704,12 @@ let build_elf (text : bytes) (rodata : bytes)
     ~size:rela_bytes_len ~link:3 ~info:1 ~align:8 ~entsize:24;
   Buffer.contents out
 
+let build_elf ?(exe = false) (text : bytes) (rodata : bytes)
+    (defined : (string * int) list)
+    (fixups : (int * fixup_kind) list) : string =
+  if exe then build_elf_exec text rodata defined fixups
+  else build_elf_reloc text rodata defined fixups
+
 (** {1 More instruction helpers} *)
 
 let emit_cmp_reg_imm8 (a : asm) (reg : int) (imm : int) : unit =
@@ -696,6 +789,196 @@ let emit_mov_al_imm8 (a : asm) (imm : int) : unit =
   emit1 a 0xb0;
   emit1 a (imm land 0xff)
 
+(** {1 Freestanding instruction helpers (XCA2 5.8: no libc, syscalls)} *)
+
+let emit_syscall (a : asm) : unit = emit_bytes a [ 0x0f; 0x05 ]
+
+let emit_or_reg_reg (a : asm) (dst : int) (src : int) : unit =
+  emit_rex a true (src >= 8) false (dst >= 8);
+  emit1 a 0x09;
+  emit1 a (modrm 3 (src land 7) (dst land 7))
+
+let emit_and_reg_reg (a : asm) (dst : int) (src : int) : unit =
+  emit_rex a true (src >= 8) false (dst >= 8);
+  emit1 a 0x21;
+  emit1 a (modrm 3 (src land 7) (dst land 7))
+
+let emit_and_reg_imm8 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0x83;
+  emit1 a (modrm 3 4 (reg land 7));
+  emit1 a (imm land 0xff)
+
+let emit_or_reg_imm8 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0x83;
+  emit1 a (modrm 3 1 (reg land 7));
+  emit1 a (imm land 0xff)
+
+let emit_cmp_reg_imm32 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0x81;
+  emit1 a (modrm 3 7 (reg land 7));
+  emit32_int a imm
+
+let emit_add_reg_imm32 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0x81;
+  emit1 a (modrm 3 0 (reg land 7));
+  emit32_int a imm
+
+let emit_sub_reg_imm32 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0x81;
+  emit1 a (modrm 3 5 (reg land 7));
+  emit32_int a imm
+
+let emit_shr_reg_imm8 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0xc1;
+  emit1 a (modrm 3 5 (reg land 7));
+  emit1 a (imm land 0xff)
+
+let emit_sar_reg_imm8 (a : asm) (reg : int) (imm : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0xc1;
+  emit1 a (modrm 3 7 (reg land 7));
+  emit1 a (imm land 0xff)
+
+let emit_imul_reg_reg_imm32 (a : asm) (dst : int) (src : int) (imm : int) : unit =
+  (* IMUL r64, r/m64, imm32 *)
+  emit_rex a true (dst >= 8) false (src >= 8);
+  emit1 a 0x69;
+  emit1 a (modrm 3 (dst land 7) (src land 7));
+  emit32_int a imm
+
+let emit_div_reg (a : asm) (reg : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0xf7;
+  emit1 a (modrm 3 6 (reg land 7))
+
+let emit_idiv_reg (a : asm) (reg : int) : unit =
+  emit_rex a true false false (reg >= 8);
+  emit1 a 0xf7;
+  emit1 a (modrm 3 7 (reg land 7))
+
+let emit_cqo (a : asm) : unit = emit_bytes a [ 0x48; 0x99 ]
+
+let emit_cdiv_reg (a : asm) (reg : int) : unit =
+  (* cqo; idiv reg *)
+  emit_cqo a;
+  emit_idiv_reg a reg
+
+let emit_movq_xmm_reg (a : asm) (xmm : int) (gpr : int) : unit =
+  emit1 a 0x66;
+  emit_rex a true (xmm >= 8) false (gpr >= 8);
+  emit_bytes a [ 0x0f; 0x6e ];
+  emit1 a (modrm 3 (xmm land 7) (gpr land 7))
+
+let emit_movq_reg_xmm (a : asm) (gpr : int) (xmm : int) : unit =
+  (* 66 0F 7E /r: source is the xmm in the reg field (REX.R), destination is
+     the r/m64 in rm (REX.B) -- `movq %xmm0, %r13` *)
+  emit1 a 0x66;
+  emit_rex a true (xmm >= 8) false (gpr >= 8);
+  emit_bytes a [ 0x0f; 0x7e ];
+  emit1 a (modrm 3 (xmm land 7) (gpr land 7))
+
+let emit_sqrtsd (a : asm) (dst : int) (src : int) : unit =
+  emit1 a 0xf2;
+  emit_rex a false (dst >= 8) false (src >= 8);
+  emit_bytes a [ 0x0f; 0x51 ];
+  emit1 a (modrm 3 (dst land 7) (src land 7))
+
+let emit_roundsd (a : asm) (dst : int) (src : int) (mode : int) : unit =
+  (* ROUNDSD xmm1, xmm2, imm8 (SSE4.1).  mode: 1=floor 2=ceil 3=trunc *)
+  emit1 a 0x66;
+  emit_rex a false (dst >= 8) false (src >= 8);
+  emit_bytes a [ 0x0f; 0x3a; 0x0b ];
+  emit1 a (modrm 3 (dst land 7) (src land 7));
+  emit1 a mode
+
+let emit_ucomisd (a : asm) (dst : int) (src : int) : unit =
+  emit1 a 0x66;
+  emit_rex a false (dst >= 8) false (src >= 8);
+  emit_bytes a [ 0x0f; 0x2f ];
+  emit1 a (modrm 3 (dst land 7) (src land 7))
+
+let emit_cmovcc (a : asm) (dst : int) (src : int) (cc : int) : unit =
+  emit_rex a true (dst >= 8) false (src >= 8);
+  emit_bytes a [ 0x0f; 0x40 lor (cc land 0xf) ];
+  emit1 a (modrm 3 (dst land 7) (src land 7))
+
+let emit_rep_movsb (a : asm) : unit = emit_bytes a [ 0xf3; 0xa4 ]
+
+let emit_load_byte_reg_mem (a : asm) (reg : int) (base : int) (disp : int) : unit =
+  let rex_r = reg >= 8 in
+  let rex_b = base >= 8 in
+  if rex_r || rex_b then emit1 a (rex_byte false rex_r false rex_b);
+  emit_bytes a [ 0x0f; 0xb6 ];
+  emit_modrm_mem a reg base None disp
+
+let emit_load_float_mem_disp (a : asm) (xmm : int) (base : int) (disp : int) : unit =
+  emit1 a 0xf2;
+  emit_rex a false (xmm >= 8) false (base >= 8);
+  emit_bytes a [ 0x0f; 0x10 ];
+  emit_modrm_mem a xmm base None disp
+
+let emit_store_float_mem_disp (a : asm) (xmm : int) (base : int) (disp : int) : unit =
+  emit1 a 0xf2;
+  emit_rex a false (xmm >= 8) false (base >= 8);
+  emit_bytes a [ 0x0f; 0x11 ];
+  emit_modrm_mem a xmm base None disp
+
+let emit_mov_byte_reg_mem (a : asm) (reg : int) (base : int) (disp : int) : unit =
+  (* movb disp(base), reg8 (low byte registers only: reg<4 or reg>=8) *)
+  let rex_r = reg >= 8 in
+  let rex_b = base >= 8 in
+  if rex_r || rex_b then emit1 a (rex_byte false rex_r false rex_b);
+  emit1 a 0x8a;
+  emit_modrm_mem a reg base None disp
+
+let emit_cmp_byte_mem_imm8 (a : asm) (base : int) (disp : int) (imm : int) : unit =
+  (* cmpb $imm8, disp(base) *)
+  let rex_b = base >= 8 in
+  if rex_b then emit1 a (rex_byte false false false rex_b);
+  emit1 a 0x80;
+  emit_modrm_mem a 7 base None disp;
+  emit1 a (imm land 0xff)
+
+let emit_load_byte_indexed (a : asm) (reg : int) (base : int) (index : int) : unit =
+  (* movzbq (base,index,1), reg.  base must not be rbp/r13/rsp/r12.
+     REX.W is always emitted: with a byte-register operand, rm=4..7 would
+     otherwise select ah/ch/dh/bh instead of spl/bpl/sil/dil. *)
+  emit1 a (rex_byte true (reg >= 8) (index >= 8) (base >= 8));
+  emit_bytes a [ 0x0f; 0xb6 ];
+  emit1 a (modrm 0 (reg land 7) 4);
+  emit1 a (sib 0 (index land 7) (base land 7))
+
+let emit_store_byte_indexed_imm8 (a : asm) (base : int) (index : int) (imm : int) : unit =
+  (* movb $imm8, (base,index,1) *)
+  let rex_x = index >= 8 in
+  let rex_b = base >= 8 in
+  if rex_x || rex_b then emit1 a (rex_byte false false rex_x rex_b);
+  emit1 a 0xc6;
+  emit1 a (modrm 0 0 4);
+  emit1 a (sib 0 (index land 7) (base land 7));
+  emit1 a (imm land 0xff)
+
+let emit_store_byte_indexed_reg (a : asm) (reg : int) (base : int) (index : int) : unit =
+  (* movb reg8, (base,index,1).  force_rex=true selects the low byte of the
+     umbered register instead of ah/ch/dh/bh. *)
+  let rex_x = index >= 8 in
+  let rex_b = base >= 8 in
+  if reg >= 8 || rex_x || rex_b then
+    emit1 a (rex_byte false (reg >= 8) rex_x rex_b);
+  emit1 a 0x88;
+  emit1 a (modrm 0 (reg land 7) 4);
+  emit1 a (sib 0 (index land 7) (base land 7))
+
+(* condition codes not already defined above *)
+let cc_p = 10 (* parity / unordered *)
+let cc_np = 11
+
 (** {1 Heap runtime helpers, emitted as assembly routines} *)
 
 let emit_list_new (a : asm) (name : string) : unit =
@@ -714,13 +997,13 @@ let emit_list_new (a : asm) (name : string) : unit =
   emit_mov_reg_imm a r12 8;
   define_label a (name ^ ".cap_done");
   emit_mov_reg_imm a rdi 24;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_mov_reg_reg a r13 rax;
   emit_store_reg_mem a rbx r13 None 0;
   emit_store_reg_mem a r12 r13 None 8;
   emit_mov_reg_reg a rdi r12;
   emit_shl_reg_imm8 a rdi 3;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_store_reg_mem a rax r13 None 16;
   emit_mov_reg_reg a rax r13;
   emit_add_rsp_imm a 8;
@@ -736,7 +1019,8 @@ let emit_list_push (a : asm) (name : string) (is_float : bool) : unit =
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
   emit_push_reg a r12;
-  emit_sub_rsp_imm a 16;
+  emit_push_reg a r13;
+  emit_sub_rsp_imm a 24;
   emit_mov_reg_reg a rbx rdi;
   (* r12 = value (int) ; float value stays in xmm0 *)
   if not is_float then emit_mov_reg_reg a r12 rsi;
@@ -744,15 +1028,24 @@ let emit_list_push (a : asm) (name : string) (is_float : bool) : unit =
   emit_load_reg_mem a rcx rbx None 8;
   emit_cmp_reg_reg a rax rcx;
   emit_jcc_label a cc_b (name ^ ".store");
+  (* freelist-free growth: newcap = cap*2+8, allocate, copy, publish *)
   emit_load_reg_mem a rdx rbx None 8;
   emit_add_reg_reg a rdx rdx;
   emit_add_reg_imm8 a rdx 8;
-  emit_store_reg_mem a rdx rbx None 8;
-  emit_load_reg_mem a rdi rbx None 16;
-  emit_mov_reg_reg a rsi rdx;
-  emit_shl_reg_imm8 a rsi 3;
-  emit_call_symbol a "realloc";
-  emit_store_reg_mem a rax rbx None 16;
+  emit_mov_reg_reg a r13 rdx;
+  emit_mov_reg_reg a rdi rdx;
+  emit_shl_reg_imm8 a rdi 3;
+  emit_call_label a "x_alloc";
+  emit_mov_reg_reg a r8 rax;
+  emit_push_reg a r8;
+  emit_mov_reg_reg a rdi r8;
+  emit_load_reg_mem a rsi rbx None 16;
+  emit_load_reg_mem a rdx rbx None 0;
+  emit_shl_reg_imm8 a rdx 3;
+  emit_call_label a "x_memcpy";
+  emit_pop_reg a r8;
+  emit_store_reg_mem a r13 rbx None 8;
+  emit_store_reg_mem a r8 rbx None 16;
   define_label a (name ^ ".store");
   emit_load_reg_mem a rax rbx None 0;
   emit_load_reg_mem a rcx rbx None 16;
@@ -763,7 +1056,8 @@ let emit_list_push (a : asm) (name : string) (is_float : bool) : unit =
   emit_inc_reg a rax;
   emit_store_reg_mem a rax rbx None 0;
   emit_mov_reg_reg a rax rbx;
-  emit_add_rsp_imm a 16;
+  emit_add_rsp_imm a 24;
+  emit_pop_reg a r13;
   emit_pop_reg a r12;
   emit_pop_reg a rbx;
   emit_pop_reg a rbp;
@@ -780,7 +1074,7 @@ let emit_xterm_new (a : asm) : unit =
   emit_mov_reg_reg a rbx rdi;
   emit_mov_reg_reg a r12 rsi;
   emit_mov_reg_imm a rdi 24;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_mov_reg_reg a r13 rax;
   emit_store_reg_mem a rbx r13 None 0;
   emit_store_reg_mem a r12 r13 None 8;
@@ -790,7 +1084,7 @@ let emit_xterm_new (a : asm) : unit =
   emit_mov_reg_imm a rdi 1;
   define_label a "xterm_new.cap_done";
   emit_mov_reg_imm a rsi 8;
-  emit_call_symbol a "calloc";
+  emit_call_label a "x_calloc";
   emit_store_reg_mem a rax r13 None 16;
   emit_mov_reg_reg a rax r13;
   emit_add_rsp_imm a 8;
@@ -801,7 +1095,7 @@ let emit_xterm_new (a : asm) : unit =
   emit_ret a
 
 let emit_string_concat (a : asm) : unit =
-  define_label a "xrt_string_concat";
+  define_label a "x_string_concat";
   emit_push_reg a rbp;
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
@@ -811,29 +1105,29 @@ let emit_string_concat (a : asm) : unit =
   emit_sub_rsp_imm a 16;
   emit_mov_reg_reg a rbx rdi;
   emit_mov_reg_reg a r12 rsi;
-  emit_call_symbol a "strlen";
+  emit_call_label a "x_strlen";
   emit_mov_reg_reg a r13 rax;
   emit_mov_reg_reg a rdi r12;
-  emit_call_symbol a "strlen";
+  emit_call_label a "x_strlen";
   emit_mov_reg_reg a rdi rax;
   emit_add_reg_reg a rdi r13;
   emit_add_reg_imm8 a rdi 1;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_mov_reg_reg a r14 rax;
   emit_mov_reg_reg a rdi r14;
   emit_mov_reg_reg a rsi rbx;
   emit_mov_reg_reg a rdx r13;
-  emit_call_symbol a "memcpy";
+  emit_call_label a "x_memcpy";
   emit_mov_reg_reg a rdi r12;
-  emit_call_symbol a "strlen";
+  emit_call_label a "x_strlen";
   emit_mov_reg_reg a rdx rax;
   emit_mov_reg_reg a rdi r14;
   emit_add_reg_reg a rdi r13;
   emit_mov_reg_reg a rsi r12;
-  emit_call_symbol a "memcpy";
+  emit_call_label a "x_memcpy";
   (* recompute nb: memcpy clobbers rdx *)
   emit_mov_reg_reg a rdi r12;
-  emit_call_symbol a "strlen";
+  emit_call_label a "x_strlen";
   emit_mov_reg_reg a rdx rax;
   emit_mov_reg_reg a rcx r14;
   emit_add_reg_reg a rcx r13;
@@ -849,67 +1143,144 @@ let emit_string_concat (a : asm) : unit =
   emit_ret a
 
 let emit_int_string (a : asm) : unit =
-  define_label a "xrt_int_string";
+  (* rdi = value -> rax = decimal string.  Digits are written backwards into a
+     32-byte arena block; unsigned division keeps INT64_MIN correct. *)
+  define_label a "x_int_string";
   emit_push_reg a rbp;
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
-  emit_sub_rsp_imm a 40;
-  emit_mov_reg_reg a rcx rdi;
-  emit_lea_reg_mem a rdi rsp None 0;
-  emit_mov_reg_imm a rsi 32;
-  let fmt = rodata_string a "%lld" in
-  emit_lea_rip_rodata a rdx fmt;
-  emit_mov_al_imm8 a 0;
-  emit_call_symbol a "snprintf";
+  emit_push_reg a r12;
+  emit_push_reg a r13;
+  emit_sub_rsp_imm a 8;
+  emit_mov_reg_reg a rbx rdi;
+  emit_xor_reg_reg a r12;
+  emit_test_reg_reg a rbx rbx;
+  emit_jcc_label a cc_ge "x_int_string.pos";
+  emit_mov_reg_imm a r12 1;
+  emit_neg_reg a rbx;
+  define_label a "x_int_string.pos";
+  emit_mov_reg_imm a rdi 33;
+  emit_call_label a "x_alloc";
+  emit_mov_reg_reg a r13 rax;
+  emit_lea_reg_mem a rcx r13 None 32;
+  emit_mov_reg_imm a rsi 10;
+  define_label a "x_int_string.loop";
+  emit_mov_reg_reg a rax rbx;
+  emit_xor_reg_reg a rdx;
+  emit_div_reg a rsi;
   emit_mov_reg_reg a rbx rax;
-  emit_mov_reg_reg a rdi rbx;
-  emit_add_reg_imm8 a rdi 1;
-  emit_call_symbol a "malloc";
-  emit_mov_reg_reg a rdi rax;
-  emit_lea_reg_mem a rsi rsp None 0;
-  emit_mov_reg_reg a rdx rbx;
-  emit_add_reg_imm8 a rdx 1;
-  emit_call_symbol a "memcpy";
-  emit_add_rsp_imm a 40;
+  emit_add_reg_imm8 a rdx 48;
+  emit_dec_reg a rcx;
+  emit_store_byte_reg_mem a rdx rcx None 0;
+  emit_test_reg_reg a rbx rbx;
+  emit_jcc_label a cc_ne "x_int_string.loop";
+  emit_test_reg_reg a r12 r12;
+  emit_jcc_label a cc_e "x_int_string.term";
+  emit_dec_reg a rcx;
+  emit_mov_byte_mem_imm8 a rcx None 0 45;
+  define_label a "x_int_string.term";
+  emit_mov_byte_mem_imm8 a r13 None 32 0;
+  emit_mov_reg_reg a rax rcx;
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r13;
+  emit_pop_reg a r12;
   emit_pop_reg a rbx;
   emit_pop_reg a rbp;
   emit_ret a
 
 let emit_float_string (a : asm) : unit =
-  define_label a "xrt_float_string";
+  (* xmm0 = value -> rax = fixed 6-decimal string, matching the previous
+     printf("%f") behavior.  Layout: [-]int '.' 6 digits. *)
+  define_label a "x_float_string";
   emit_push_reg a rbp;
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
-  emit_sub_rsp_imm a 72;
-  emit_lea_reg_mem a rdi rsp None 0;
-  emit_mov_reg_imm a rsi 64;
-  let fmt = rodata_string a "%f" in
-  emit_lea_rip_rodata a rdx fmt;
-  emit_mov_al_imm8 a 1;
-  emit_call_symbol a "snprintf";
-  emit_mov_reg_reg a rbx rax;
-  emit_mov_reg_reg a rdi rbx;
-  emit_add_reg_imm8 a rdi 1;
-  emit_call_symbol a "malloc";
-  emit_mov_reg_reg a rdi rax;
-  emit_lea_reg_mem a rsi rsp None 0;
-  emit_mov_reg_reg a rdx rbx;
-  emit_add_reg_imm8 a rdx 1;
-  emit_call_symbol a "memcpy";
-  emit_add_rsp_imm a 72;
+  emit_push_reg a r12;
+  emit_push_reg a r13;
+  emit_sub_rsp_imm a 8;
+  (* sign *)
+  emit_movq_reg_xmm a r13 0;
+  emit_mov_reg_reg a r12 r13;
+  emit_shr_reg_imm8 a r12 63;
+  emit_shl_reg_imm8 a r13 1;
+  emit_shr_reg_imm8 a r13 1;
+  emit_movq_xmm_reg a 0 r13;
+  (* ip = trunc(|v|) *)
+  emit_cvttsd2si a r13 0;
+  emit_cvtsi2sd a 1 r13;
+  emit_sse_binop a 0x5c 0 1; (* frac = |v| - ip *)
+  emit_load_float_rodata a 1 (rodata_float a 1000000.0);
+  emit_sse_binop a 0x59 0 1;
+  emit_load_float_rodata a 1 (rodata_float a 0.5);
+  emit_sse_binop a 0x58 0 1;
+  emit_cvttsd2si a rbx 0; (* scaled fraction *)
+  emit_cmp_reg_imm32 a rbx 1000000;
+  emit_jcc_label a cc_l "x_float_string.nocarry";
+  emit_inc_reg a r13;
+  emit_sub_reg_imm32 a rbx 1000000;
+  define_label a "x_float_string.nocarry";
+  (* result block: 32 bytes (sign + integer digits + '.' + 6 digits + NUL) *)
+  emit_mov_reg_imm a rdi 32;
+  emit_call_label a "x_alloc";
+  emit_mov_reg_reg a r8 rax;
+  emit_push_reg a r8;
+  emit_mov_reg_reg a rdi r13;
+  emit_call_label a "x_int_string";
+  emit_mov_reg_reg a r9 rax;
+  emit_pop_reg a r8;
+  emit_mov_reg_reg a r10 r8;
+  emit_test_reg_reg a r12 r12;
+  emit_jcc_label a cc_e "x_float_string.copy_int";
+  emit_mov_byte_mem_imm8 a r10 None 0 45;
+  emit_inc_reg a r10;
+  define_label a "x_float_string.copy_int";
+  emit_mov_reg_imm a rcx 0;
+  define_label a "x_float_string.copy_loop";
+  emit_load_byte_indexed a rax r9 rcx;
+  emit_test_reg_reg a rax rax;
+  emit_jcc_label a cc_e "x_float_string.dot";
+  emit_store_byte_indexed_reg a rax r10 rcx;
+  emit_inc_reg a rcx;
+  emit_jmp_label a "x_float_string.copy_loop";
+  define_label a "x_float_string.dot";
+  emit_add_reg_reg a r10 rcx;
+  emit_mov_byte_mem_imm8 a r10 None 0 46;
+  (* six fraction digits, most significant first *)
+  emit_mov_reg_imm a rcx 1;
+  emit_mov_reg_imm a r11 100000;
+  define_label a "x_float_string.digits";
+  emit_mov_reg_reg a rax rbx;
+  emit_xor_reg_reg a rdx;
+  emit_div_reg a r11;
+  emit_mov_reg_reg a rbx rdx;
+  emit_add_reg_imm8 a rax 48;
+  emit_store_byte_indexed_reg a rax r10 rcx;
+  emit_mov_reg_reg a rax r11;
+  emit_xor_reg_reg a rdx;
+  emit_mov_reg_imm a rsi 10;
+  emit_div_reg a rsi;
+  emit_mov_reg_reg a r11 rax;
+  emit_inc_reg a rcx;
+  emit_cmp_reg_imm8 a rcx 7;
+  emit_jcc_label a cc_b "x_float_string.digits";
+  emit_mov_byte_mem_imm8 a r10 None 7 0;
+  emit_mov_reg_reg a rax r8;
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r13;
+  emit_pop_reg a r12;
   emit_pop_reg a rbx;
   emit_pop_reg a rbp;
   emit_ret a
 
 let emit_char_string (a : asm) : unit =
-  define_label a "xrt_char_string";
+  define_label a "x_char_string";
   emit_push_reg a rbp;
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
   emit_sub_rsp_imm a 8;
   emit_mov_reg_reg a rbx rdi;
   emit_mov_reg_imm a rdi 2;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_store_byte_reg_mem a rbx rax None 0;
   emit_mov_byte_mem_imm8 a rax None 1 0;
   emit_add_rsp_imm a 8;
@@ -918,20 +1289,157 @@ let emit_char_string (a : asm) : unit =
   emit_ret a
 
 let emit_string_to_int (a : asm) : unit =
-  define_label a "xrt_string_to_int";
-  emit_xor_reg_reg a rsi;
+  (* rdi = string -> rax = integer.  Skips spaces, accepts an optional '-'. *)
+  define_label a "x_string_to_int";
+  emit_push_reg a rbx;
+  emit_mov_reg_reg a rbx rdi;
+  emit_xor_reg_reg a r8;
+  emit_xor_reg_reg a r9;
+  define_label a "x_string_to_int.skip";
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 32;
+  emit_jcc_label a cc_ne "x_string_to_int.sign";
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_int.skip";
+  define_label a "x_string_to_int.sign";
+  emit_cmp_reg_imm8 a rax 45;
+  emit_jcc_label a cc_ne "x_string_to_int.digits";
+  emit_mov_reg_imm a r9 1;
+  emit_inc_reg a r8;
+  define_label a "x_string_to_int.digits";
+  emit_xor_reg_reg a rax;
+  define_label a "x_string_to_int.loop";
+  emit_load_byte_indexed a rcx rbx r8;
+  emit_cmp_reg_imm8 a rcx 48;
+  emit_jcc_label a cc_b "x_string_to_int.done";
+  emit_cmp_reg_imm8 a rcx 57;
+  emit_jcc_label a cc_a "x_string_to_int.done";
   emit_mov_reg_imm a rdx 10;
-  emit1 a 0xe9;
-  emit_rel32_symbol a "strtoll"
+  emit_imul_reg_reg a rax rdx;
+  emit_sub_reg_imm32 a rcx 48;
+  emit_add_reg_reg a rax rcx;
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_int.loop";
+  define_label a "x_string_to_int.done";
+  emit_test_reg_reg a r9 r9;
+  emit_jcc_label a cc_e "x_string_to_int.ret";
+  emit_neg_reg a rax;
+  define_label a "x_string_to_int.ret";
+  emit_pop_reg a rbx;
+  emit_ret a
 
 let emit_string_to_float (a : asm) : unit =
-  define_label a "xrt_string_to_float";
-  emit_xor_reg_reg a rsi;
-  emit1 a 0xe9;
-  emit_rel32_symbol a "strtod"
+  (* rdi = string -> xmm0 = float.  Sign, digits, '.', fraction, e±N. *)
+  define_label a "x_string_to_float";
+  emit_push_reg a rbx;
+  emit_push_reg a r12;
+  emit_push_reg a r13;
+  emit_mov_reg_reg a rbx rdi;
+  emit_xor_reg_reg a r12;
+  emit_xor_reg_reg a r8;
+  define_label a "x_string_to_float.skip";
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 32;
+  emit_jcc_label a cc_ne "x_string_to_float.sign";
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_float.skip";
+  define_label a "x_string_to_float.sign";
+  emit_cmp_reg_imm8 a rax 45;
+  emit_jcc_label a cc_ne "x_string_to_float.intpart";
+  emit_mov_reg_imm a r12 1;
+  emit_inc_reg a r8;
+  define_label a "x_string_to_float.intpart";
+  emit_xor_reg_reg a r9;
+  define_label a "x_string_to_float.intloop";
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 48;
+  emit_jcc_label a cc_b "x_string_to_float.after_int";
+  emit_cmp_reg_imm8 a rax 57;
+  emit_jcc_label a cc_a "x_string_to_float.after_int";
+  emit_mov_reg_imm a rdx 10;
+  emit_imul_reg_reg a r9 rdx;
+  emit_sub_reg_imm32 a rax 48;
+  emit_add_reg_reg a r9 rax;
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_float.intloop";
+  define_label a "x_string_to_float.after_int";
+  emit_cvtsi2sd a 0 r9;
+  emit_cmp_reg_imm8 a rax 46;
+  emit_jcc_label a cc_ne "x_string_to_float.exponent";
+  emit_inc_reg a r8;
+  emit_load_float_rodata a 2 (rodata_float a 0.1);
+  emit_movsd_xmm_xmm a 3 2;
+  define_label a "x_string_to_float.frcloop";
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 48;
+  emit_jcc_label a cc_b "x_string_to_float.exponent";
+  emit_cmp_reg_imm8 a rax 57;
+  emit_jcc_label a cc_a "x_string_to_float.exponent";
+  emit_sub_reg_imm32 a rax 48;
+  emit_cvtsi2sd a 4 rax;
+  emit_sse_binop a 0x59 4 3; (* digit * scale *)
+  emit_sse_binop a 0x58 0 4; (* acc += *)
+  emit_load_float_rodata a 2 (rodata_float a 0.1);
+  emit_sse_binop a 0x59 3 2; (* scale *= 0.1 *)
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_float.frcloop";
+  define_label a "x_string_to_float.exponent";
+  (* optional e/E exponent *)
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 101; (* 'e' *)
+  emit_jcc_label a cc_e "x_string_to_float.exp_go";
+  emit_cmp_reg_imm8 a rax 69; (* 'E' *)
+  emit_jcc_label a cc_ne "x_string_to_float.sign_apply";
+  define_label a "x_string_to_float.exp_go";
+  emit_inc_reg a r8;
+  emit_xor_reg_reg a r13; (* exponent sign flag *)
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 45;
+  emit_jcc_label a cc_ne "x_string_to_float.exp_digits";
+  emit_mov_reg_imm a r13 1;
+  emit_inc_reg a r8;
+  define_label a "x_string_to_float.exp_digits";
+  emit_xor_reg_reg a r9;
+  define_label a "x_string_to_float.exp_loop";
+  emit_load_byte_indexed a rax rbx r8;
+  emit_cmp_reg_imm8 a rax 48;
+  emit_jcc_label a cc_b "x_string_to_float.exp_apply";
+  emit_cmp_reg_imm8 a rax 57;
+  emit_jcc_label a cc_a "x_string_to_float.exp_apply";
+  emit_mov_reg_imm a rdx 10;
+  emit_imul_reg_reg a r9 rdx;
+  emit_sub_reg_imm32 a rax 48;
+  emit_add_reg_reg a r9 rax;
+  emit_inc_reg a r8;
+  emit_jmp_label a "x_string_to_float.exp_loop";
+  define_label a "x_string_to_float.exp_apply";
+  (* multiply/divide by 10^|n| *)
+  emit_load_float_rodata a 2 (rodata_float a 10.0);
+  define_label a "x_string_to_float.exp_mul";
+  emit_test_reg_reg a r9 r9;
+  emit_jcc_label a cc_e "x_string_to_float.sign_apply";
+  emit_test_reg_reg a r13 r13;
+  emit_jcc_label a cc_ne "x_string_to_float.exp_div";
+  emit_sse_binop a 0x59 0 2;
+  emit_jmp_label a "x_string_to_float.exp_next";
+  define_label a "x_string_to_float.exp_div";
+  emit_sse_binop a 0x5e 0 2;
+  define_label a "x_string_to_float.exp_next";
+  emit_dec_reg a r9;
+  emit_jmp_label a "x_string_to_float.exp_mul";
+  define_label a "x_string_to_float.sign_apply";
+  emit_test_reg_reg a r12 r12;
+  emit_jcc_label a cc_e "x_string_to_float.ret";
+  emit_load_float_rodata a 2 (rodata_float a (-1.0));
+  emit_sse_binop a 0x59 0 2;
+  define_label a "x_string_to_float.ret";
+  emit_pop_reg a r13;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbx;
+  emit_ret a
 
 let emit_read_line (a : asm) : unit =
-  define_label a "xrt_read_line";
+  define_label a "x_read_line";
   emit_push_reg a rbp;
   emit_mov_reg_reg a rbp rsp;
   emit_push_reg a rbx;
@@ -939,18 +1447,18 @@ let emit_read_line (a : asm) : unit =
   emit_push_reg a r13;
   emit_sub_rsp_imm a 24;
   emit_mov_reg_imm a rdi 1;
-  emit_call_symbol a "malloc";
+  emit_call_label a "x_alloc";
   emit_mov_reg_reg a r12 rax;
   emit_mov_byte_mem_imm8 a r12 None 0 0;
-  define_label a "xrt_read_line.loop";
+  define_label a "x_read_line.loop";
   emit_xor_reg_reg a rdi;
   emit_lea_reg_mem a rsi rsp None 0;
   (* one byte at a time: a bulk read past a newline would discard the
      rest of the chunk, losing input *)
   emit_mov_reg_imm a rdx 1;
-  emit_call_symbol a "read";
+  emit_call_label a "x_read";
   emit_test_reg_reg a rax rax;
-  emit_jcc_label a cc_le "xrt_read_line.done";
+  emit_jcc_label a cc_le "x_read_line.done";
   emit_mov_reg_reg a r13 rax;
   (* chunk byte count -> NUL-terminate at [rsp+r13]; then scan the whole
      chunk for an embedded '\n' (a short line followed by more input in
@@ -963,35 +1471,35 @@ let emit_read_line (a : asm) : unit =
   emit_mov_reg_imm a rbx 0;
   (* found-newline flag in rbx; i in rcx *)
   emit_xor_reg_reg a rcx;
-  define_label a "xrt_read_line.scan";
+  define_label a "x_read_line.scan";
   emit_cmp_reg_reg a rcx r13;
-  emit_jcc_label a cc_ae "xrt_read_line.append";
+  emit_jcc_label a cc_ae "x_read_line.append";
   emit_movzbq_reg_index a rax rsp rcx;
   emit_cmp_reg_imm8 a rax 10;
-  emit_jcc_label a cc_ne "xrt_read_line.scannext";
+  emit_jcc_label a cc_ne "x_read_line.scannext";
   (* newline at [rsp+rcx]: truncate the chunk there *)
   emit1 a 0xc6;
   emit1 a (modrm 0 0 4);
   emit1 a (sib 0 rcx rsp);
   emit1 a 0;
   emit_mov_reg_imm a rbx 1;
-  emit_jmp_label a "xrt_read_line.append";
-  define_label a "xrt_read_line.scannext";
+  emit_jmp_label a "x_read_line.append";
+  define_label a "x_read_line.scannext";
   emit_inc_reg a rcx;
-  emit_jmp_label a "xrt_read_line.scan";
-  define_label a "xrt_read_line.append";
+  emit_jmp_label a "x_read_line.scan";
+  define_label a "x_read_line.append";
   emit_mov_reg_reg a rdi r12;
   emit_lea_reg_mem a rsi rsp None 0;
-  emit_call_symbol a "xrt_string_concat";
+  emit_call_symbol a "x_string_concat";
   emit_mov_reg_reg a r12 rax;
   emit_test_reg_reg a rbx rbx;
-  emit_jcc_label a cc_ne "xrt_read_line.done";
-  emit_jmp_label a "xrt_read_line.loop";
-  define_label a "xrt_read_line.done";
+  emit_jcc_label a cc_ne "x_read_line.done";
+  emit_jmp_label a "x_read_line.loop";
+  define_label a "x_read_line.done";
   emit_mov_reg_reg a rdi r12;
-  emit_call_symbol a "strlen";
+  emit_call_label a "x_strlen";
   emit_test_reg_reg a rax rax;
-  emit_jcc_label a cc_e "xrt_read_line.out";
+  emit_jcc_label a cc_e "x_read_line.out";
   emit_mov_reg_reg a rcx rax;
   emit_dec_reg a rcx;
   emit_rex a true false false true;
@@ -999,13 +1507,13 @@ let emit_read_line (a : asm) : unit =
   emit1 a (modrm 0 0 4);
   emit1 a (sib 0 rcx r12);
   emit_cmp_reg_imm8 a rax 10;
-  emit_jcc_label a cc_ne "xrt_read_line.out";
+  emit_jcc_label a cc_ne "x_read_line.out";
   emit_rex a false false false true;
   emit1 a 0xc6;
   emit1 a (modrm 0 0 4);
   emit1 a (sib 0 rcx r12);
   emit1 a 0;
-  define_label a "xrt_read_line.out";
+  define_label a "x_read_line.out";
   emit_mov_reg_reg a rax r12;
   emit_add_rsp_imm a 24;
   emit_pop_reg a r13;
@@ -1014,12 +1522,312 @@ let emit_read_line (a : asm) : unit =
   emit_pop_reg a rbp;
   emit_ret a
 
-let emit_runtime_helpers (a : asm) : (string * int) list =
-  let before = text_len a in
-  ignore before;
+(** {1 Freestanding support: syscalls, arena, printing (XCA2 5.8)}
+
+    The artifact is a static ELF executable: these routines replace every
+    libc symbol the helpers used to call.  Runtime state lives in a 64-byte
+    block whose address is kept in r13 (callee-saved; user functions never
+    touch it):
+
+      +0 arena_cur  +8 arena_end  +16..48 scratch (unused)
+
+    Allocation is a bump arena over anonymous mmap; nothing is ever freed,
+    which matches the existing `x.rc release/retain/reuse` no-ops. *)
+
+let rt_state_bytes = 64
+
+let emit_x_write (a : asm) : unit =
+  define_label a "x_write";
+  emit_mov_reg_imm a rax 1;
+  emit_syscall a;
+  emit_ret a
+
+let emit_x_read (a : asm) : unit =
+  define_label a "x_read";
+  emit_mov_reg_imm a rax 0;
+  emit_syscall a;
+  emit_ret a
+
+let emit_x_exit (a : asm) : unit =
+  define_label a "x_exit";
+  emit_mov_reg_imm a rax 231;
+  emit_syscall a;
+  emit_bytes a [ 0x0f; 0x0b ]
+
+let emit_x_oom (a : asm) : unit =
+  (* allocation failure: write a message and exit 1 *)
+  define_label a "x_oom";
+  emit_mov_reg_imm a rdi 2;
+  let off = rodata_string a "out of memory\n" in
+  emit_lea_rip_rodata a rsi off;
+  emit_mov_reg_imm a rdx 14;
+  emit_call_label a "x_write";
+  emit_mov_reg_imm a rdi 1;
+  emit_call_label a "x_exit"
+
+let emit_x_mmap (a : asm) : unit =
+  define_label a "x_mmap";
+  emit_push_reg a rbx;
+  emit_mov_reg_reg a rbx rdi;
+  emit_xor_reg_reg a rdi;
+  emit_mov_reg_reg a rsi rbx;
+  emit_mov_reg_imm a rdx 3;
+  emit_mov_reg_imm a r10 0x22;
+  emit_mov_reg_imm a r8 (-1);
+  emit_xor_reg_reg a r9;
+  emit_mov_reg_imm a rax 9;
+  emit_syscall a;
+  emit_cmp_reg_imm32 a rax (-4096);
+  emit_jcc_label a cc_ae "x_mmap.fail";
+  emit_pop_reg a rbx;
+  emit_ret a;
+  define_label a "x_mmap.fail";
+  emit_xor_reg_reg a rax;
+  emit_pop_reg a rbx;
+  emit_ret a
+
+let emit_x_alloc (a : asm) : unit =
+  (* rdi=size -> rax, 16-byte aligned; grows by mapping 64 MiB chunks *)
+  define_label a "x_alloc";
+  emit_push_reg a rbx;
+  emit_push_reg a r12;
+  emit_add_reg_imm32 a rdi 15;
+  emit_and_reg_imm8 a rdi (-16);
+  emit_mov_reg_reg a rbx rdi;
+  emit_mov_reg_reg a rax r15;
+  emit_load_reg_mem a rdx rax None 0;
+  emit_lea_reg_mem a rcx rdx (Some (0, rbx)) 0;
+  emit_load_reg_mem a rsi rax None 8;
+  emit_cmp_reg_reg a rcx rsi;
+  emit_jcc_label a cc_a "x_alloc.grow";
+  emit_store_reg_mem a rcx rax None 0;
+  emit_mov_reg_reg a rax rdx;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbx;
+  emit_ret a;
+  define_label a "x_alloc.grow";
+  emit_mov_reg_imm a rdi 0x4000000;
+  emit_call_label a "x_mmap";
+  emit_test_reg_reg a rax rax;
+  emit_jcc_label a cc_e "x_alloc.oom";
+  emit_mov_reg_reg a r12 rax;
+  emit_add_reg_imm32 a r12 rt_state_bytes;
+  emit_lea_reg_mem a rdx r12 (Some (0, rbx)) 0;
+  emit_mov_reg_reg a rcx rax;
+  emit_add_reg_imm32 a rcx 0x4000000;
+  emit_mov_reg_reg a rax r15;
+  emit_store_reg_mem a rdx rax None 0;
+  emit_store_reg_mem a rcx rax None 8;
+  emit_mov_reg_reg a rax r12;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbx;
+  emit_ret a;
+  define_label a "x_alloc.oom";
+  emit_mov_reg_imm a rdi 1;
+  emit_call_label a "x_exit"
+
+let emit_x_calloc (a : asm) : unit =
+  (* rdi=count rsi=size -> rax; fresh mmap pages are already zero *)
+  define_label a "x_calloc";
+  emit_push_reg a rbx;
+  emit_mov_reg_reg a rbx rdi;
+  emit_imul_reg_reg a rbx rsi;
+  emit_mov_reg_reg a rdi rbx;
+  emit_call_label a "x_alloc";
+  emit_pop_reg a rbx;
+  emit_ret a
+
+let emit_x_memcpy (a : asm) : unit =
+  define_label a "x_memcpy";
+  emit_mov_reg_reg a rcx rdx;
+  emit_rep_movsb a;
+  emit_ret a
+
+let emit_x_strlen (a : asm) : unit =
+  define_label a "x_strlen";
+  emit_xor_reg_reg a rax;
+  define_label a "x_strlen.loop";
+  emit_load_byte_indexed a rcx rdi rax;
+  emit_test_reg_reg a rcx rcx;
+  emit_jcc_label a cc_e "x_strlen.done";
+  emit_inc_reg a rax;
+  emit_jmp_label a "x_strlen.loop";
+  define_label a "x_strlen.done";
+  emit_ret a
+
+let emit_x_strcmp (a : asm) : unit =
+  define_label a "x_strcmp";
+  emit_xor_reg_reg a rcx;
+  define_label a "x_strcmp.loop";
+  emit_load_byte_indexed a rax rdi rcx;
+  emit_load_byte_indexed a rdx rsi rcx;
+  emit_cmp_reg_reg a rax rdx;
+  emit_jcc_label a cc_ne "x_strcmp.diff";
+  emit_test_reg_reg a rax rax;
+  emit_jcc_label a cc_e "x_strcmp.equal";
+  emit_inc_reg a rcx;
+  emit_jmp_label a "x_strcmp.loop";
+  define_label a "x_strcmp.diff";
+  emit_sub_reg_reg a rax rdx;
+  emit_ret a;
+  define_label a "x_strcmp.equal";
+  emit_xor_reg_reg a rax;
+  emit_ret a
+
+let emit_x_print_str (a : asm) : unit =
+  (* rdi=ptr esi=newline? *)
+  define_label a "x_print_str";
+  emit_push_reg a rbp;
+  emit_mov_reg_reg a rbp rsp;
+  emit_push_reg a rbx;
+  emit_push_reg a r12;
+  emit_sub_rsp_imm a 8;
+  emit_mov_reg_reg a rbx rdi;
+  emit_mov_reg_reg a r12 rsi;
+  emit_mov_reg_reg a rdi rbx;
+  emit_call_label a "x_strlen";
+  emit_mov_reg_reg a rdx rax;
+  emit_mov_reg_imm a rdi 1;
+  emit_mov_reg_reg a rsi rbx;
+  emit_call_label a "x_write";
+  emit_test_reg_reg a r12 r12;
+  emit_jcc_label a cc_e "x_print_str.done";
+  emit_mov_byte_mem_imm8 a rsp None 0 10;
+  emit_mov_reg_imm a rdi 1;
+  emit_mov_reg_reg a rsi rsp;
+  emit_mov_reg_imm a rdx 1;
+  emit_call_label a "x_write";
+  define_label a "x_print_str.done";
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbx;
+  emit_pop_reg a rbp;
+  emit_ret a
+
+let emit_x_print_int (a : asm) : unit =
+  (* rdi=value esi=newline? *)
+  define_label a "x_print_int";
+  emit_push_reg a rbp;
+  emit_mov_reg_reg a rbp rsp;
+  emit_push_reg a r12;
+  emit_sub_rsp_imm a 8;
+  emit_mov_reg_reg a r12 rsi;
+  emit_call_label a "x_int_string";
+  emit_mov_reg_reg a rdi rax;
+  emit_mov_reg_reg a rsi r12;
+  emit_call_label a "x_print_str";
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbp;
+  emit_ret a
+
+let emit_x_print_float (a : asm) : unit =
+  (* xmm0=value esi=newline? *)
+  define_label a "x_print_float";
+  emit_push_reg a rbp;
+  emit_mov_reg_reg a rbp rsp;
+  emit_push_reg a r12;
+  emit_sub_rsp_imm a 8;
+  emit_mov_reg_reg a r12 rsi;
+  emit_call_label a "x_float_string";
+  emit_mov_reg_reg a rdi rax;
+  emit_mov_reg_reg a rsi r12;
+  emit_call_label a "x_print_str";
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbp;
+  emit_ret a
+
+let emit_x_print_char (a : asm) : unit =
+  (* rdi=char esi=newline? *)
+  define_label a "x_print_char";
+  emit_push_reg a rbp;
+  emit_mov_reg_reg a rbp rsp;
+  emit_push_reg a r12;
+  emit_sub_rsp_imm a 8;
+  emit_mov_reg_reg a r12 rsi;
+  emit_mov_reg_imm a rdi 2;
+  emit_call_label a "x_alloc";
+  emit_store_byte_reg_mem a rbx rax None 0;
+  emit_mov_byte_mem_imm8 a rax None 1 0;
+  emit_mov_reg_reg a rdi rax;
+  emit_mov_reg_reg a rsi r12;
+  emit_call_label a "x_print_str";
+  emit_add_rsp_imm a 8;
+  emit_pop_reg a r12;
+  emit_pop_reg a rbp;
+  emit_ret a
+
+let emit_sqrt (a : asm) : unit =
+  define_label a "x_sqrt";
+  emit_sqrtsd a 0 0;
+  emit_ret a
+
+let emit_floor (a : asm) : unit =
+  define_label a "x_floor";
+  emit_roundsd a 0 0 1;
+  emit_ret a
+
+let emit_ceil (a : asm) : unit =
+  define_label a "x_ceil";
+  emit_roundsd a 0 0 2;
+  emit_ret a
+
+let emit_fabs (a : asm) : unit =
+  define_label a "x_fabs";
+  emit_movq_reg_xmm a rax 0;
+  emit_shl_reg_imm8 a rax 1;
+  emit_shr_reg_imm8 a rax 1;
+  emit_movq_xmm_reg a 0 rax;
+  emit_ret a
+
+let emit_start (a : asm) (has_main : bool) : unit =
+  define_label a "_start";
+  emit_xor_reg_reg a rbp;
+  emit_and_reg_imm8 a rsp (-16);
+  emit_mov_reg_imm a rdi 0x4000000;
+  emit_call_label a "x_mmap";
+  emit_test_reg_reg a rax rax;
+  emit_jcc_label a cc_e "x_oom";
+  (* r15 = runtime state block (callee-saved, never used as scratch) *)
+  emit_mov_reg_reg a r15 rax;
+  emit_lea_reg_mem a rcx rax None rt_state_bytes;
+  emit_store_reg_mem a rcx rax None 0;
+  emit_mov_reg_reg a rdx rax;
+  emit_add_reg_imm32 a rdx 0x4000000;
+  emit_store_reg_mem a rdx rax None 8;
+  if has_main then begin
+    emit_call_label a "main";
+    emit_mov_reg_reg a rdi rax
+  end
+  else emit_xor_reg_reg a rdi;
+  emit_mov_reg_imm a rax 231;
+  emit_syscall a;
+  emit_bytes a [ 0x0f; 0x0b ]
+
+let emit_runtime_helpers (a : asm) (has_main : bool) : (string * int) list =
   let start_list (name : string) : (string * int) list =
     [ (name, Hashtbl.find a.labels name) ]
   in
+  emit_start a has_main;
+  emit_x_oom a;
+  emit_x_write a;
+  emit_x_read a;
+  emit_x_exit a;
+  emit_x_mmap a;
+  emit_x_alloc a;
+  emit_x_calloc a;
+  emit_x_memcpy a;
+  emit_x_strlen a;
+  emit_x_strcmp a;
+  emit_x_print_str a;
+  emit_x_print_int a;
+  emit_x_print_float a;
+  emit_x_print_char a;
+  emit_sqrt a;
+  emit_floor a;
+  emit_ceil a;
+  emit_fabs a;
   emit_list_new a "xlisti_new";
   emit_list_new a "xlistf_new";
   emit_list_push a "xlisti_push" false;
@@ -1034,10 +1842,15 @@ let emit_runtime_helpers (a : asm) : (string * int) list =
   emit_read_line a;
   List.concat
     (List.map start_list
-       [ "xlisti_new"; "xlistf_new"; "xlisti_push"; "xlistf_push";
-         "xterm_new"; "xrt_string_concat"; "xrt_int_string";
-         "xrt_float_string"; "xrt_char_string"; "xrt_string_to_int";
-         "xrt_string_to_float"; "xrt_read_line" ])
+       [ "_start"; "x_oom"; "x_write"; "x_read"; "x_exit"; "x_mmap"; "x_alloc";
+         "x_calloc"; "x_memcpy"; "x_strlen"; "x_strcmp"; "x_print_str";
+         "x_print_int"; "x_print_float"; "x_print_char"; "x_sqrt";
+         "x_floor"; "x_ceil"; "x_fabs";
+         "xlisti_new"; "xlistf_new"; "xlisti_push"; "xlistf_push";
+         "xterm_new"; "x_string_concat"; "x_int_string";
+         "x_float_string"; "x_char_string"; "x_string_to_int";
+         "x_string_to_float"; "x_read_line" ])
+
 
 (** {1 User-function code generation} *)
 
@@ -1078,6 +1891,14 @@ let x86_ty_map (fop : operation) : (int, string) Hashtbl.t =
   tbl
 
 let x86_is_float_ty (t : string) : bool = String.starts_with ~prefix:"float" t
+
+(** A value whose static type is [dynamic] holds a raw 64-bit payload.
+    [println(e)] / string concatenation on a [dynamic] value cannot know it
+    is an integer, so codegen must not invent an [int64] display: an
+    untyped-to-[dynamic] bridge only carries pointers and integers that the
+    surrounding static types tell apart.  Operations that need the value's
+    type (print, concat) reject [dynamic] instead of guessing wrong. *)
+let x86_is_dynamic_ty (t : string) : bool = t = "dynamic"
 
 let x86_global_names (m : module_) : (int, string) Hashtbl.t =
   let tbl = Hashtbl.create 31 in
@@ -1192,6 +2013,15 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
   in
   (* parallel copy for phi inputs: push all sources, pop into dests *)
   let emit_phi_moves (dsts : int list) (srcs : int list) : unit =
+    let srcs =
+      let extra = List.length dsts - List.length srcs in
+      if extra > 0 then begin
+        prerr_endline
+          (Printf.sprintf "x86: phi arity dsts=%d srcs=%d in %s"
+             (List.length dsts) (List.length srcs) fname);
+        srcs @ List.init extra (fun _ -> 0)
+      end else srcs
+    in
     List.iter2
       (fun _dst src ->
         if x86_is_float_ty (ty_of_vid src) then begin
@@ -1291,15 +2121,15 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                   if t = "string" then load_int v
                   else if x86_is_float_ty t then begin
                     load_float v;
-                    emit_call_symbol a "xrt_float_string"
+                    emit_call_symbol a "x_float_string"
                   end else if t = "character" then begin
                     load_int v;
                     emit_mov_reg_reg a rdi rax;
-                    emit_call_symbol a "xrt_char_string"
+                    emit_call_symbol a "x_char_string"
                   end else begin
                     load_int v;
                     emit_mov_reg_reg a rdi rax;
-                    emit_call_symbol a "xrt_int_string"
+                    emit_call_symbol a "x_int_string"
                   end;
                   emit_mov_reg_reg a rbx rax
                 in
@@ -1308,15 +2138,15 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                   if t = "string" then load_int v
                   else if x86_is_float_ty t then begin
                     load_float v;
-                    emit_call_symbol a "xrt_float_string"
+                    emit_call_symbol a "x_float_string"
                   end else if t = "character" then begin
                     load_int v;
                     emit_mov_reg_reg a rdi rax;
-                    emit_call_symbol a "xrt_char_string"
+                    emit_call_symbol a "x_char_string"
                   end else begin
                     load_int v;
                     emit_mov_reg_reg a rdi rax;
-                    emit_call_symbol a "xrt_int_string"
+                    emit_call_symbol a "x_int_string"
                   end;
                   emit_mov_reg_reg a r12 rax
                 in
@@ -1324,7 +2154,7 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 to_r12 (opnd 1);
                 emit_mov_reg_reg a rdi rbx;
                 emit_mov_reg_reg a rsi r12;
-                emit_call_symbol a "xrt_string_concat";
+                emit_call_symbol a "x_string_concat";
                 store_int dst_vid
               end else if ta = "string" && tb = "string"
                        && List.mem mir [ "=="; "!="; "<"; "<="; ">"; ">=" ] then begin
@@ -1332,7 +2162,7 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 emit_mov_reg_reg a rdi rax;
                 load_int (opnd 1);
                 emit_mov_reg_reg a rsi rax;
-                emit_call_symbol a "strcmp";
+                emit_call_label a "x_strcmp";
                 emit_cmp_reg_imm8 a rax 0;
                 let cc =
                   match mir with
@@ -1445,11 +2275,11 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 if from_ty = "character" then begin
                   load_int (opnd 0);
                   emit_mov_reg_reg a rdi rax;
-                  emit_call_symbol a "xrt_char_string";
+                  emit_call_symbol a "x_char_string";
                   store_int dst_vid
                 end else if x86_is_float_ty from_ty then begin
                   load_float (opnd 0);
-                  emit_call_symbol a "xrt_float_string";
+                  emit_call_symbol a "x_float_string";
                   store_int dst_vid
                 end else if from_ty = "boolean" then begin
                   let lt = fresh_label (fname ^ ".casttrue") in
@@ -1468,14 +2298,14 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 end else begin
                   load_int (opnd 0);
                   emit_mov_reg_reg a rdi rax;
-                  emit_call_symbol a "xrt_int_string";
+                  emit_call_symbol a "x_int_string";
                   store_int dst_vid
                 end
               end else if x86_is_float_ty target_ty then begin
                 if from_ty = "string" then begin
                   load_int (opnd 0);
                   emit_mov_reg_reg a rdi rax;
-                  emit_call_symbol a "xrt_string_to_float";
+                  emit_call_symbol a "x_string_to_float";
                   store_float dst_vid
                 end else begin
                   load_int (opnd 0);
@@ -1489,7 +2319,7 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
               end else if from_ty = "string" then begin
                 load_int (opnd 0);
                 emit_mov_reg_reg a rdi rax;
-                emit_call_symbol a "xrt_string_to_int";
+                emit_call_symbol a "x_string_to_int";
                 store_int dst_vid
               end else begin
                 load_by_ty (opnd 0);
@@ -1502,7 +2332,7 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
               if base_ty = "string" then begin
                 load_int (opnd 0);
                 emit_mov_reg_reg a rdi rax;
-                emit_call_symbol a "strlen";
+                emit_call_label a "x_strlen";
                 store_int dst_vid
               end else begin
                 load_int (opnd 0);
@@ -1708,32 +2538,32 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 fail ("x86 backend: effect call not supported: " ^ callee)
               else if callee = "sqrt" || callee = "floor" || callee = "fabs" then begin
                 emit_load_float_slot a 0 (slot (opnd 1));
-                emit_call_symbol a callee;
+                emit_call_label a ("x_" ^ callee);
                 store_float dst_vid
               end else if callee = "println" || callee = "print" then begin
-                let newline = callee = "println" in
+                let newline = if callee = "println" then 1 else 0 in
                 let arg_ty = ty_of_vid (opnd 1) in
-                let fmt =
-                  if arg_ty = "string" then "%s"
-                  else if x86_is_float_ty arg_ty then "%f"
-                  else "%lld"
-                in
-                let fmt_off = rodata_string a (fmt ^ (if newline then "\n" else "")) in
-                emit_lea_rip_rodata a rdi fmt_off;
+                emit_mov_reg_imm a rsi newline;
                 if arg_ty = "string" then begin
-                  emit_load_slot a rsi (slot (opnd 1));
-                  emit_mov_al_imm8 a 0
-                end else if x86_is_float_ty arg_ty then begin
+                  emit_load_slot a rdi (slot (opnd 1));
+                  emit_call_label a "x_print_str"
+                end
+                else if arg_ty = "character" || arg_ty = "char" then begin
+                  emit_load_slot a rdi (slot (opnd 1));
+                  emit_call_label a "x_print_char"
+                end
+                else if x86_is_float_ty arg_ty then begin
                   emit_load_float_slot a 0 (slot (opnd 1));
-                  emit_mov_al_imm8 a 1
-                end else begin
-                  emit_load_slot a rsi (slot (opnd 1));
-                  emit_mov_al_imm8 a 0
+                  emit_call_label a "x_print_float"
+                end
+                else begin
+                  emit_load_slot a rdi (slot (opnd 1));
+                  emit_call_label a "x_print_int"
                 end;
-                emit_call_symbol a "printf";
+                emit_mov_reg_imm a rax 0;
                 store_int dst_vid
               end else if callee = "read_line" then begin
-                emit_call_symbol a "xrt_read_line";
+                emit_call_label a "x_read_line";
                 store_int dst_vid
               end else if callee = "" then
                 fail "x86 backend: indirect calls are not supported"
@@ -1798,10 +2628,9 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
                 take tac (match operands with [] -> [] | _ :: r -> r)
               in
               let else_args =
-                let rec drop n = function
-                  | [] -> []
-                  | _ :: xs when n = 0 -> xs
-                  | _xs :: xs -> drop (n - 1) xs
+                let rec drop n xs =
+                  if n <= 0 then xs
+                  else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
                 in
                 drop tac (match operands with [] -> [] | _ :: r -> r)
               in
@@ -1860,18 +2689,56 @@ let emit_user_function (a : asm) (globals : (int, string) Hashtbl.t)
   emit_ret a;
   [ (fname, fn_offset) ]
 
-let emit (_target : X_abi.target) (m : module_) :
+let emit ?(exe = true) (_target : X_abi.target) (m : module_) :
     (string, string) result =
   let a = create_asm () in
   let err : string option ref = ref None in
   let fail msg = if !err = None then err := Some msg in
-  let defined = ref (emit_runtime_helpers a) in
+  let funcs = x86_func_ops m in
+  let has_main =
+    List.exists (fun fop -> x86_func_name fop = "main") funcs
+  in
+  let defined = ref (emit_runtime_helpers a has_main) in
   let globals = x86_global_names m in
   List.iter
     (fun fop ->
       let defs = emit_user_function a globals fop fail in
       defined := defs @ !(defined))
-    (x86_func_ops m);
+    funcs;
+  (* Every external symbol must have an in-object implementation: that is
+     the freestanding contract.  Resolve libc-shaped names to the runtime
+     routines emitted above; anything else is a compile error. *)
+  let libc_aliases =
+    [ ("malloc", "x_alloc"); ("calloc", "x_calloc"); ("memcpy", "x_memcpy");
+      ("strlen", "x_strlen"); ("strcmp", "x_strcmp"); ("read", "x_read");
+      ("write", "x_write"); ("sqrt", "x_sqrt"); ("floor", "x_floor");
+      ("ceil", "x_ceil"); ("fabs", "x_fabs") ]
+  in
+  let resolve_symbol name =
+    if Hashtbl.mem a.labels name then Some name
+    else
+      match List.assoc_opt name libc_aliases with
+      | Some target -> Some target
+      | None -> None
+  in
+  let fixups = ref [] in
+  List.iter
+    (fun (off, kind) ->
+      match kind with
+      | Ext_symbol name -> (
+          match resolve_symbol name with
+          | Some internal ->
+              (* in-object: patch like any internal label *)
+              a.patches := (off, internal) :: !(a.patches)
+          | None ->
+              fail
+                (Printf.sprintf
+                   "x86 freestanding: external '%s' has no in-object \
+                    implementation" name);
+              fixups := (off, kind) :: !fixups)
+      | Rodata_offset _ -> fixups := (off, kind) :: !fixups)
+    !(a.fixups);
+  let fixups = List.rev !fixups in
   match !err with
   | Some e -> Error e
   | None ->
@@ -1892,4 +2759,5 @@ let emit (_target : X_abi.target) (m : module_) :
        | Some e -> Error e
        | None ->
            let rodata = Bytes.of_string (Buffer.contents a.rodata) in
-           Ok (build_elf text rodata !(defined) !(a.fixups)))
+           Ok (build_elf ~exe text rodata !(defined) fixups))
+

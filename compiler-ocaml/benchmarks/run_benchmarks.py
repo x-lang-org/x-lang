@@ -6,16 +6,16 @@ canonical suite, mirroring https://benchmarksgame-team.pages.debian.net/benchmar
 
   1. run the program with the FIR interpreter (semantic oracle),
   2. compile it with the OCaml compiler's x86-64 native backend
-     (x_cli compile --backend x86: XIR -> ELF64 x86-64 object, no C
-     compiler involved in code generation),
-  3. link the object with cc and run the native executable
+     (x_cli compile --backend x86: XIR -> x86-64 machine code -> a static
+     ELF executable; no C compiler, no linker, no libc),
+  3. run the native executable
      (the x86 backend targets System V / Linux; on Windows hosts the
-     link+run step happens inside WSL Ubuntu),
+     run step happens inside WSL Ubuntu),
   4. require byte-identical outputs between (1) and (3), and require the
      TOML suite's expected output substrings in the native output.
 
 Usage:  python3 benchmarks/run_benchmarks.py [--only NAME ...] [--timeout N]
-Env:    X_CLI=/path/to/x_cli[.exe]   CC=cc
+Env:    X_CLI=/path/to/x_cli[.exe]
 Build the compiler first:  dune build   (in compiler-ocaml/)
 """
 
@@ -109,14 +109,13 @@ def check_case(name: str, x_cli: Path, timeout: int, tmp: Path) -> tuple[bool, s
     if rc_i != 0:
         return False, f"interpreter exited {rc_i}: {err_i.decode(errors='replace')[:400]}"
 
-    # 2. x86-64 native compile: XIR -> ELF object (no C compiler), then
-    #    link with cc. The object targets System V/Linux.
-    obj_base = tmp / name
-    obj = Path(str(obj_base) + ".o")
+    # 2. x86-64 native compile: XIR -> static ELF executable (no C
+    #    compiler, no linker, no libc).
+    exe_base = tmp / name
     try:
         rc_c, _out_c, err_c, t_c = run_cmd(
             [str(x_cli), "compile", str(src), "--backend", "x86",
-             "--no-link", "-o", str(obj_base)],
+             "-o", str(exe_base)],
             b"",
             timeout,
         )
@@ -124,29 +123,30 @@ def check_case(name: str, x_cli: Path, timeout: int, tmp: Path) -> tuple[bool, s
         return False, f"x86 compile timed out after {timeout}s"
     if rc_c != 0:
         return False, f"x86 compile failed ({rc_c}): {err_c.decode(errors='replace')[:600]}"
-    if not obj.exists():
-        return False, f"x86 backend did not produce {obj}"
+    if not exe_base.exists():
+        return False, f"x86 backend did not produce {exe_base}"
 
-    # 3. link + run natively
+    # 3. run natively
     try:
         if platform.system() == "Windows":
-            wsl_obj = win_to_wsl_path(obj)
-            script = f"gcc -o /tmp/{name} {wsl_obj} -lm && /tmp/{name}"
+            wsl_exe = win_to_wsl_path(exe_base)
+            # install onto ext4 so the file is executable regardless of
+            # drvfs mount options
+            script = (
+                f"install -m 755 {wsl_exe} /tmp/xb_{name} && /tmp/xb_{name}"
+            )
             rc_n, out_n, err_n, t_n = run_cmd(
                 ["wsl.exe", "-d", "Ubuntu", "--", "bash", "-lc", script],
                 stdin_data,
                 timeout,
             )
         else:
-            exe = tmp / name
-            rc_l, _o, err_l, _t = run_cmd(
-                ["cc", "-o", str(exe), str(obj), "-lm"], b"", timeout
+            os.chmod(exe_base, 0o755)
+            rc_n, out_n, err_n, t_n = run_cmd(
+                [str(exe_base)], stdin_data, timeout
             )
-            if rc_l != 0:
-                return False, f"x86 link failed ({rc_l}): {err_l.decode(errors='replace')[:400]}"
-            rc_n, out_n, err_n, t_n = run_cmd([str(exe)], stdin_data, timeout)
     except subprocess.TimeoutExpired:
-        return False, f"x86 link/run timed out after {timeout}s"
+        return False, f"native run timed out after {timeout}s"
     if rc_n != 0:
         return False, f"native run exited {rc_n}: {err_n.decode(errors='replace')[:400]}"
 

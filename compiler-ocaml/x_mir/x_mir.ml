@@ -29,7 +29,23 @@ open X_syntax
 
 type mir_ty = { ty_str : string; heap : bool }
 
+(** [resolve_var] turns an unconstrained type variable into [dynamic]: MIR
+    has no polymorphic values, and an unresolved variable can only mean a
+    value of unknown type (e.g. an un-annotated parameter used generically),
+    which the heap representation handles uniformly. *)
+let rec mir_ty_of_ty_resolve (t : ty) : ty =
+  match prune t with
+  | T_var _ -> T_dynamic
+  | T_list e -> T_list (mir_ty_of_ty_resolve e)
+  | T_tuple ts -> T_tuple (List.map mir_ty_of_ty_resolve ts)
+  | T_adt (n, args) -> T_adt (n, List.map mir_ty_of_ty_resolve args)
+  | T_fn (ps, r, eff) ->
+      T_fn (List.map mir_ty_of_ty_resolve ps, mir_ty_of_ty_resolve r, eff)
+  | T_ref (inner, m) -> T_ref (mir_ty_of_ty_resolve inner, m)
+  | other -> other
+
 let mir_ty_of_ty (t : ty) : mir_ty =
+  let t = mir_ty_of_ty_resolve t in
   let heap =
     let rec go t =
       match prune t with
@@ -298,6 +314,11 @@ type builder = {
   enums : (string, string list * (string * X_syntax.type_expr list) list) Hashtbl.t;
   tags : (string, int) Hashtbl.t; (** ctor/record tag ids, shared program-wide *)
   next_tag : int ref;
+  (** Active loop targets for [break]/[continue] lowering, innermost
+      first: break block, continue block, the loop phis (name, local) for
+      carried values, and the loop's induction variable for `for` loops
+      ([None] for `while`). *)
+  loops : (int * int * (string * int) list * int option) list ref;
 }
 
 let fresh_local (b : builder) (ty : mir_ty) (kind : local_kind)
@@ -428,10 +449,23 @@ let collect_assigned_names (root : fir) : string list =
     | F_cast (a, _) -> go a
     | F_effect_op (_, _, _, args) -> List.iter go args
     | F_return o -> Option.iter go o
+    | F_break _ | F_continue _ -> ()
     | F_given_marker (_, body) -> go body
   in
   go root;
   !acc
+
+(** Resolve a [break]/[continue] to its loop frame.  Unlabelled jumps take
+    the innermost loop; a label must name an enclosing loop's [loop]
+    statement label, so `break outer` inside two loops leaves both. *)
+let resolve_loop (b : builder) (label : string option)
+    : (int * int * (string * int) list * int option) option =
+  match label with
+  | None -> ( match !(b.loops) with [] -> None | f :: _ -> Some f)
+  | Some name ->
+      List.find_opt
+        (fun (_, _, phis, _) -> List.exists (fun (n, _) -> n = "@" ^ name) phis)
+        !(b.loops)
 
 let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
     operand =
@@ -808,7 +842,9 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
       in
       let header_blk = new_block b (List.map snd phis) in
       let body_blk = new_block b [] in
-      let exit_blk = new_block b [] in
+      (* The exit block takes the carried values as block arguments: SSA's
+         join, which both `break` and the normal exit pass explicitly. *)
+      let exit_blk = new_block b (List.map snd phis) in
       finish_block b
         (Goto
            ( header_blk.bid,
@@ -818,9 +854,20 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
       env := saved_env;
       List.iter (fun (n, phi) -> env_bind env n phi) phis;
       let co = lower_expr b env cond in
-      finish_block b (Branch (co, body_blk.bid, [], exit_blk.bid, []));
+      finish_block b
+        (Branch
+           ( co, body_blk.bid, [],
+             exit_blk.bid,
+             List.map (fun (_, phi) -> O_local phi) phis ));
       b.cur := body_blk;
+      let outer_loops = !(b.loops) in
+      b.loops := (exit_blk.bid, header_blk.bid, phis, None) :: outer_loops;
+      (* the condition may have assigned (rare); the body starts from the
+         loop-header environment *)
+      env := saved_env;
+      List.iter (fun (n, phi) -> env_bind env n phi) phis;
       ignore (lower_expr b env body);
+      b.loops := outer_loops;
       let after_env = !env in
       finish_block b
         (Goto
@@ -857,7 +904,7 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
         new_block b (List.map snd phis @ [ index_phi ])
       in
       let body_blk = new_block b [] in
-      let exit_blk = new_block b [] in
+      let exit_blk = new_block b (List.map snd phis) in
       finish_block b
         (Goto
            ( header_blk.bid,
@@ -870,10 +917,20 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
         temp_assign b T_bool
           (R_binop ("<", O_local index_phi, len_op))
       in
-      finish_block b (Branch (cond_op, body_blk.bid, [], exit_blk.bid, []));
+      finish_block b
+        (Branch
+           ( cond_op, body_blk.bid, [],
+             exit_blk.bid,
+             List.map (fun (_, phi) -> O_local phi) phis ));
       b.cur := body_blk;
       env := saved_env;
       List.iter (fun (n, phi) -> env_bind env n phi) phis;
+      (* [continue] must also advance the index, so it targets an increment
+         block rather than the header directly *)
+      let cont_blk = new_block b (List.map snd phis @ [ index_phi ]) in
+      let outer_loops = !(b.loops) in
+      b.loops := (exit_blk.bid, cont_blk.bid, phis, Some index_phi)
+                 :: outer_loops;
       let elem_ty =
         match prune iter.fty with T_list e -> e | _ -> iter.fty
       in
@@ -885,20 +942,38 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
        | O_local lid -> env_bind env name lid
        | _ -> ());
       ignore (lower_expr b env body);
+      b.loops := outer_loops;
       let after_env = !env in
+      (* [continue] targets [cont_blk], which may be the block the body
+         already jumps to (when the body does not fall through, e.g. it ends
+         with `if ... { continue }`).  The block's terminator is already set
+         then, and adding another goto with possibly different block-arg
+         values makes the CFG ambiguous: keep the first back edge. *)
+      let body_end = !(b.cur) in
+      if !(body_end.term) = None then
+        finish_block b
+          (Goto
+             ( cont_blk.bid,
+               List.map
+                 (fun n ->
+                   match List.assoc_opt n after_env with
+                   | Some lid -> O_local lid
+                   | None -> O_local (List.assoc n saved_env))
+                 mutated
+               @ [ O_local index_phi ] ));
+      (* [cont_blk] takes the carried values as its own block args, so a
+         `continue` edge lands here with them defined; the back edge then
+         reads those args, never the body's temporaries *)
+      env := saved_env;
+      List.iter (fun (n, phi) -> env_bind env n phi) phis;
+      b.cur := cont_blk;
       let next_index =
         temp_assign b T_int (R_binop ("+", O_local index_phi, O_const_int 1))
       in
       finish_block b
         (Goto
            ( header_blk.bid,
-             List.map
-               (fun n ->
-                 match List.assoc_opt n after_env with
-                 | Some lid -> O_local lid
-                 | None -> O_local (List.assoc n saved_env))
-               mutated
-             @ [ next_index ]));
+             List.map (fun (_, phi) -> O_local phi) phis @ [ next_index ] ));
       env := saved_env;
       List.iter (fun (n, phi) -> env_bind env n phi) phis;
       b.cur := exit_blk;
@@ -960,6 +1035,45 @@ let rec lower_expr (b : builder) (env : (string * int) list ref) (f : fir) :
       let arg_ops = List.map (lower_expr b env) args in
       temp_assign b f.fty
         (R_call (O_global ("effect:" ^ eff ^ "." ^ op), arg_ops))
+  | F_break label -> (
+      match resolve_loop b label with
+      | Some (break_blk, _continue_blk, carried, _idx) ->
+          (* [break] jumps straight to the exit block, passing the values
+             that are live after the loop from this site's environment *)
+          let args =
+            List.map
+              (fun (n, phi) ->
+                match env_lookup env n with
+                | Some lid -> O_local lid
+                | None -> O_local phi)
+              carried
+          in
+          finish_block b (Goto (break_blk, args));
+          b.cur := new_block b [];
+          O_const_unit
+      | None ->
+          add_error b f.fspan "'break' outside a loop";
+          O_const_unit)
+  | F_continue label -> (
+      match resolve_loop b label with
+      | Some (_break_blk, continue_blk, carried, idx) ->
+          (* A continue edge carries the mutated loop values and, for `for`
+             loops, the current element index *)
+          let args =
+            List.map
+              (fun (n, phi) ->
+                match env_lookup env n with
+                | Some lid -> O_local lid
+                | None -> O_local phi)
+              carried
+            @ (match idx with Some lid -> [ O_local lid ] | None -> [])
+          in
+          finish_block b (Goto (continue_blk, args));
+          b.cur := new_block b [];
+          O_const_unit
+      | None ->
+          add_error b f.fspan "'continue' outside a loop";
+          O_const_unit)
   | F_return arg ->
       let ao = Option.map (lower_expr b env) arg in
       finish_block b (Return ao);
@@ -1034,7 +1148,7 @@ let lower_function
   let b : builder =
     { next_local = ref 0; next_block = ref 0; blocks = ref []; locals = ref [];
       cur = ref { bid = -1; bargs = []; stmts = ref []; term = ref None };
-      errors = ref []; records; enums; tags; next_tag }
+      errors = ref []; records; enums; tags; next_tag; loops = ref [] }
   in
   let entry = new_block b [] in
   b.cur := entry;
@@ -1218,6 +1332,20 @@ let verify_mir (body : mir_body) : string list =
 
 let is_heap_local (body : mir_body) (lid : int) : bool =
   match find_local body lid with Some l -> l.lty.heap | None -> false
+
+(** Whether a local appears as a value (not just as a definition). *)
+let local_is_used (body : mir_body) (lid : int) : bool =
+  let used = ref false in
+  List.iter
+    (fun blk ->
+      List.iter
+        (fun s -> if List.mem lid (stmt_uses s) then used := true)
+        (List.rev !(blk.stmts));
+      match !(blk.term) with
+      | Some t -> if List.mem lid (term_uses t) then used := true
+      | None -> ())
+    body.blocks;
+  !used
 
 (** RC-balance verifier (section 5.5.3): every owned heap local must be
     dropped exactly once, transferred, returned, or explicitly elided. *)

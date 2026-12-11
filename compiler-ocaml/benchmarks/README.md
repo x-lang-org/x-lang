@@ -15,7 +15,7 @@ single source of truth.
 ## Run
 
 ```bash
-# from compiler-ocaml/, after `dune build` (cc must be on PATH)
+# from compiler-ocaml/, after `dune build`
 python3 benchmarks/run_benchmarks.py                 # all ten
 python3 benchmarks/run_benchmarks.py --only n-body pidigits
 python3 benchmarks/run_benchmarks.py --timeout 60   # per-command timeout
@@ -25,15 +25,16 @@ For each benchmark the harness:
 
 1. runs the FIR interpreter (the semantic oracle, ADR-015),
 2. compiles with the **x86-64 native backend** (`x_cli compile
-   --backend x86`: XIR → direct machine code in an ELF64 relocatable
-   object, no C compiler involved in code generation), then links the
-   object with `cc ... -lm`,
-3. runs the native executable,
+   --backend x86`: XIR → x86-64 machine code → a **static ELF
+   executable**; no C compiler, no linker, no libc — the backend emits
+   its own `_start`, syscall layer, bump allocator and string/print
+   routines, collectively the freestanding "libx" runtime),
+3. runs the executable directly,
 4. requires **byte-identical** interpreter/native outputs and the TOML
    suite's expected substrings in the native output.
 
-The x86-64 backend targets System V / Linux; on Windows hosts the
-link+run step runs inside WSL Ubuntu.
+The x86-64 backend targets System V / Linux; on Windows hosts the run
+step happens inside WSL Ubuntu (the artifact is a Linux ELF either way).
 
 For every registered backend, run:
 
@@ -50,10 +51,13 @@ under WSL through `wsl.exe -d Ubuntu` (set up for this host with
 `swiftlang`/`libswiftlang` 6.1.3 Ubuntu packages extracted to
 `/tmp/swift-root`); install Swift on `PATH` to use the direct path.
 
-## Result (2026-12-09, Windows x86_64 + WSL Ubuntu link/run, OCaml 5.2.1)
+## Result (2026-12-10, Windows x86_64 + WSL Ubuntu run, OCaml 5.2.1)
+
+The native binary is a freestanding static ELF: `ldd` reports "not a
+dynamic executable" and the artifact contains no libc symbol names.
 
 ```text
-PASS binary-trees: interp 0.07s, compile 0.02s, native 0.33s, 213 bytes
+PASS binary-trees: interp 0.07s, compile 0.02s, native 2.59s, 213 bytes
 PASS fannkuch-redux: interp 0.11s, compile 0.02s, native 0.11s, 24 bytes
 PASS fasta: interp 0.02s, compile 0.02s, native 0.24s, 3128 bytes
 PASS k-nucleotide: interp 0.02s, compile 0.02s, native 0.12s, 154 bytes

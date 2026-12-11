@@ -199,19 +199,26 @@ let compile_to_xir (s : session) (file : file_id) :
   | Ok m -> Ok m
   | Error errs -> Error (String.concat "; " errs)
 
-let compile_emit (s : session) (file : file_id) (backend : string) :
-    (string, driver_error_msg) result =
+let compile_emit_with (s : session) (file : file_id) (backend : string)
+    ~(exe : bool) : (string, driver_error_msg) result =
   match compile_to_xir s file with
   | Error e -> Error e
-  | Ok xir -> X_codegen.emit backend s.config.target xir
+  | Ok xir -> X_codegen.emit ~exe backend s.config.target xir
+
+let compile_emit (s : session) (file : file_id) (backend : string) :
+    (string, driver_error_msg) result =
+  compile_emit_with s file backend ~exe:true
 
 (** Compile and optionally link.  Linking shells out to the backend's
     link command (section 5.7: driver owns backend selection + linking);
-    the generated source file is always written. *)
+    the generated source file is always written.  The x86 backend needs no
+    link step: it emits a finished static ELF executable (or an ET_REL
+    object when [link] is false). *)
 let compile_to_file (s : session) (file : file_id) (backend : string)
     (output : string) ~(link : bool) :
     (artifact, driver_error_msg) result =
-  match compile_emit s file backend with
+  let x86 = backend = "x86" in
+  match compile_emit_with s file backend ~exe:(x86 && link) with
   | Error e -> Error e
   | Ok source -> (
       let ext =
@@ -220,7 +227,7 @@ let compile_to_file (s : session) (file : file_id) (backend : string)
         | "llvm" -> ".ll"
         | "js" -> ".js"
         | "zig" -> ".zig"
-        | "x86" -> ".o"
+        | "x86" -> if link then "" else ".o"
         | "python" -> ".py"
         | "rust" -> ".rs"
         | "java" -> ".java"
@@ -238,14 +245,13 @@ let compile_to_file (s : session) (file : file_id) (backend : string)
            written next to the .ll file *)
         (try write_file (output ^ ".xruntime.c") X_codegen.llvm_c_runtime
          with Driver_error msg -> raise (Driver_error msg));
-      if link && backend = "x86" && Sys.os_type = "Win32" then
-        (* the x86 backend emits System V ELF objects; linking them with
-           a Windows PE toolchain would produce a broken executable *)
-        Error
-          (Printf.sprintf
-             "x86 backend object written to %s; link it on Linux/WSL \
-              with: cc -o %s %s -lm"
-             src_name output src_name)
+      if backend = "x86" then begin
+        (* static ELF: chmod +x on POSIX hosts; Windows cannot exec it but
+           the file is still a valid Linux binary *)
+        if link && Sys.os_type <> "Win32" then
+          ignore (Sys.command (Printf.sprintf "chmod +x %s" src_name));
+        Ok { path = src_name; kind = backend; source_map = None }
+      end
       else if link then begin
         match X_codegen.link_command backend [ src_name ] output with
         | None -> Error ("backend " ^ backend ^ " has no link step")

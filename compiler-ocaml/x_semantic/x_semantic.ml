@@ -271,7 +271,7 @@ let rec type_of_type_expr (ctx : infer_ctx) (subst : (string * ty) list)
            (match arg_tys with [] -> T_list (fresh_var ctx) | [ a ] -> T_list a | _ -> T_list (fresh_var ctx))
        | "ref" | "Ref" | "pointer" | "Pointer" ->
            (match arg_tys with [ a ] -> T_ref (a, false) | _ -> T_ref (fresh_var ctx, false))
-       | "optional" | "Optional" ->
+       | "optional" | "Optional" | "Option" | "option" ->
            (match arg_tys with [ a ] -> T_adt ("Optional", [ a ]) | _ -> T_adt ("Optional", [ fresh_var ctx ]))
        | "result" | "Result" ->
            (match arg_tys with
@@ -318,6 +318,8 @@ type fir_kind =
   | F_cast of fir * ty
   | F_effect_op of string * string * string * fir list
   | F_return of fir option
+  | F_break of string option
+  | F_continue of string option
   | F_given_marker of string * fir
   | F_borrow of string * string (* place name, mode *)
   | F_error of string
@@ -508,7 +510,7 @@ let collect_var_names (e : expr) : string list =
      | E_needs (_, args) -> List.iter go args
      | E_given (_, b) -> go b
      | E_return o -> Option.iter go o
-     | E_lit _ | E_error _ -> ());
+     | E_break _ | E_continue _ | E_lit _ | E_error _ -> ());
     ()
   in
   go e;
@@ -585,23 +587,52 @@ let rec infer_program (items : item list) : fir_program =
       (name, { b_ty = ty; b_mutable = false; b_scheme = scheme; b_kind = kind })
       :: !global_env
   in
+  (* ---- predeclared top-level globals (functions may read them) ---- *)
+  (* A global's value is inferred when its own item is checked below, but the
+     binding must already exist while function bodies (which may read it) are
+     checked.  The type variable chosen here is reused by the globals pass so
+     both views stay unified. *)
+  let global_pre_tys : (string, ty) Hashtbl.t = Hashtbl.create 16 in
+  List.iter
+    (fun it ->
+      match it.ikind with
+      | I_let l ->
+          let ty =
+            match l.li_ty with
+            | Some t -> type_of_type_expr ctx [] t
+            | None -> fresh_var ctx
+          in
+          Hashtbl.replace global_pre_tys l.li_name ty;
+          global_env :=
+            (l.li_name,
+             { b_ty = ty; b_mutable = l.li_mutable; b_scheme = [];
+               b_kind = B_global })
+            :: !global_env
+      | _ -> ())
+    items;
   List.iter
     (fun f ->
+      (* Generic parameters are pre-bound to fresh type variables and the
+         whole signature is generalised immediately: a call site may occur
+         before this function's body has been checked, and must still get a
+         fresh instance (let-polymorphism on an explicit signature). *)
+      let subst = List.map (fun tp -> (tp, fresh_var ctx)) f.fn_type_params in
       let param_tys =
         List.map
           (fun (_, ty) ->
             match ty with
-            | Some t -> type_of_type_expr ctx [] t
+            | Some t -> type_of_type_expr ctx subst t
             | None -> fresh_var ctx)
           f.fn_params
       in
       let ret_ty =
         match f.fn_ret with
-        | Some t -> type_of_type_expr ctx [] t
+        | Some t -> type_of_type_expr ctx subst t
         | None -> fresh_var ctx
       in
       let fn_ty = T_fn (param_tys, ret_ty, ref f.fn_effects) in
-      bind_global f.fn_name fn_ty [] B_function)
+      let scheme = free_vars fn_ty in
+      bind_global f.fn_name fn_ty scheme B_function)
     fun_items;
   (* builtins: println/print display any value, so their argument is a
      generalised variable, instantiated fresh at each call site *)
@@ -950,6 +981,8 @@ let rec infer_program (items : item list) : fir_program =
          | Some rt -> ignore (unify ctx rt vf.fty v.espan)
          | None -> ());
         mk_fir ctx (F_return (Some vf)) T_never e.espan
+    | E_break label -> mk_fir ctx (F_break label) T_never e.espan
+    | E_continue label -> mk_fir ctx (F_continue label) T_never e.espan
     | E_error msg -> mk_fir ctx (F_error msg) (fresh_var ctx) e.espan
 
   and infer_block (env : env) (stmts : expr list) (span : span) : fir =
@@ -1250,7 +1283,12 @@ let rec infer_program (items : item list) : fir_program =
   (* first compute [infer_binop_type] outside the group too (it is pure) *)
   let _ = infer_binop_type in
   (* ---- check function bodies ---- *)
-  let fir_functions =
+  (* Two rounds: a call site can refine an un-annotated parameter of a
+     callee whose body was already checked (FIR types are fixed then), so
+     every body is checked again after all call sites have run.  The second
+     round reads the refined signature and re-derives element/field types
+     that were still unconstrained in the first pass. *)
+  let check_functions () =
     List.filter_map
       (fun f ->
         let binding =
@@ -1259,13 +1297,19 @@ let rec infer_program (items : item list) : fir_program =
         match binding with
         | None -> None
         | Some b ->
+            (* The body is checked against a *fresh instance* of the function's
+               own signature.  Call sites elsewhere may already have
+               instantiated the generalised type variables; checking the body
+               against those would leak one call's argument types into every
+               other call of a generic function. *)
+            let body_ty = instantiate ctx b.b_scheme b.b_ty in
             let param_tys =
-              match prune b.b_ty with
+              match prune body_ty with
               | T_fn (ps, _, _) -> ps
               | _ -> List.map (fun _ -> fresh_var ctx) f.fn_params
             in
             let ret_ty =
-              match prune b.b_ty with
+              match prune body_ty with
               | T_fn (_, r, _) -> r
               | _ -> fresh_var ctx
             in
@@ -1294,8 +1338,14 @@ let rec infer_program (items : item list) : fir_program =
                      if not (List.mem e !eff) then eff := e :: !eff)
                    inferred_effects
              | _ -> ());
-            (* generalise the function for later callers *)
-            let scheme = generalize !global_env b.b_ty in
+            (* Re-publish the signature for later callers.  Only functions
+               with explicit type parameters are polymorphic; an un-annotated
+               parameter keeps the type variable its body was checked with, so
+               later call sites still refine it. *)
+            let scheme =
+              if f.fn_type_params = [] then []
+              else generalize !global_env b.b_ty
+            in
             global_env :=
               (f.fn_name, { b with b_scheme = scheme }) :: !global_env;
             (* clean duplicate bindings: keep only the newest per name *)
@@ -1314,9 +1364,18 @@ let rec infer_program (items : item list) : fir_program =
                   (match prune b.b_ty with
                    | T_fn (_, _, eff) -> !eff
                    | _ -> inferred_effects);
-                fb_declared_ret = f.fn_ret |> Option.map (type_of_type_expr ctx []) })
-    fun_items
+                fb_declared_ret =
+                  f.fn_ret
+                  |> Option.map (fun te ->
+                         type_of_type_expr ctx
+                           (List.map
+                              (fun tp -> (tp, fresh_var ctx))
+                              f.fn_type_params)
+                           te) })
+      fun_items
   in
+  let _first_round = check_functions () in
+  let fir_functions = check_functions () in
   (* ---- globals (top-level lets) ---- *)
   let globals = ref [] in
   List.iter
@@ -1324,15 +1383,17 @@ let rec infer_program (items : item list) : fir_program =
       match it.ikind with
       | I_let l ->
           let init_fir = Option.map (infer !global_env) l.li_init in
+          let pre_ty = Hashtbl.find_opt global_pre_tys l.li_name in
           let value_ty =
-            match (l.li_ty, init_fir) with
-            | Some t, Some f ->
-                let at = type_of_type_expr ctx [] t in
-                ignore (unify ctx at f.fty it.ispan);
-                at
-            | Some t, None -> type_of_type_expr ctx [] t
-            | None, Some f -> f.fty
-            | None, None -> fresh_var ctx
+            let bound =
+              match pre_ty with
+              | Some t -> t
+              | None -> fresh_var ctx
+            in
+            (match init_fir with
+             | Some f -> ignore (unify ctx bound f.fty it.ispan)
+             | None -> ());
+            bound
           in
           let scheme =
             if l.li_mutable then [] else generalize !global_env value_ty
@@ -1421,6 +1482,7 @@ let rec verify_fir_node (errors : string list ref) (f : fir) : unit =
   | F_cast (a, _) -> walk a
   | F_effect_op (_, _, _, args) -> List.iter walk args
   | F_return o -> Option.iter walk o
+  | F_break _ | F_continue _ -> ()
   | F_borrow _ -> ()
   | F_given_marker (_, body) -> walk body
 
@@ -1492,6 +1554,9 @@ let rec fir_to_string (f : fir) : string =
         "perform " ^ eff ^ "." ^ op ^ " evidence=" ^ ev ^ "("
         ^ String.concat ", " (List.map fir_to_string args) ^ ")"
     | F_return o -> "return " ^ (match o with Some v -> fir_to_string v | None -> "()")
+    | F_break label -> "break" ^ (match label with Some l -> " " ^ l | None -> "")
+    | F_continue label ->
+        "continue" ^ (match label with Some l -> " " ^ l | None -> "")
     | F_borrow (place, mode) -> "borrow " ^ mode ^ " " ^ place
     | F_error m -> "<error " ^ m ^ ">"
     | F_given_marker (eff, body) -> "given " ^ eff ^ " " ^ fir_to_string body

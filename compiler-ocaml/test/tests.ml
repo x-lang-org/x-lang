@@ -534,13 +534,45 @@ let test_benchmarks_subset () =
   (match X_driver.compile_emit session 0 "c" with
    | Ok text -> check "bench-subset.c-uses-list-runtime" (contains text "xlistf_push")
    | Error _ -> check "bench-subset.c-uses-list-runtime" false);
-  (* the x86-64 native backend: direct machine code in an ELF64 object *)
+  (* the x86-64 native backend: a freestanding static ELF executable *)
   (match X_driver.compile_emit session 0 "x86" with
    | Ok bytes ->
-       check "bench-subset.x86-elf-object"
+       let le16 off =
+         Char.code bytes.[off]
+         lor (Char.code bytes.[off + 1] lsl 8)
+       in
+       let le64 off =
+         let v = ref 0L in
+         for i = 7 downto 0 do
+           v := Int64.logor (Int64.shift_left !v 8)
+                  (Int64.of_int (Char.code bytes.[off + i]))
+         done;
+         !v
+       in
+       check "bench-subset.x86-elf-executable"
          (String.length bytes > 512
-          && String.starts_with ~prefix:"\127ELF" bytes)
-   | Error _ -> check "bench-subset.x86-elf-object" false);
+          && String.starts_with ~prefix:"\127ELF" bytes
+          && le16 16 = 2 (* ET_EXEC *)
+          && le16 18 = 62 (* EM_X86_64 *)
+          && le64 24 = 0x401000L (* e_entry *)
+          && le64 32 = 64L (* e_phoff *)
+          && le64 56 = 1L (* e_phnum *));
+       (* no libc symbol names may leak into the artifact *)
+       let has_needle needle =
+         let n = String.length needle in
+         let rec go i =
+           i + n <= String.length bytes
+           && (String.sub bytes i n = needle || go (i + 1))
+         in
+         n = 0 || go 0
+       in
+       check "bench-subset.x86-freestanding"
+         (not (has_needle "malloc\000")
+          && not (has_needle "printf\000")
+          && not (has_needle "xrt_"))
+   | Error _ ->
+       check "bench-subset.x86-elf-executable" false;
+       check "bench-subset.x86-freestanding" false);
   let run = X_interpreter.run_program ~echo:false result.fir in
   check_eq_str "bench-subset.interp-output" "1\n3" (stdout_of run);
   (* print pieces accumulate into one line until println *)

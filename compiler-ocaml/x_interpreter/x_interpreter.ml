@@ -37,6 +37,8 @@ and closure_data = {
 }
 
 exception Return_with of value
+exception Break_loop
+exception Continue_loop
 exception Propagate of value
 exception Runtime_error of string
 
@@ -393,14 +395,15 @@ let rec eval (st : state) (env : env) (f : fir) : value =
       let count = ref 0 in
       let rec loop () =
         if is_truthy (eval st env cond) then begin
-          ignore (eval st env body);
+          (try ignore (eval st env body)
+           with Continue_loop -> ());
           incr count;
           if !count > 10_000_000 then
             raise (Runtime_error "while iteration limit exceeded");
           loop ()
         end else V_unit
       in
-      loop ()
+      (try loop () with Break_loop -> V_unit)
   | F_for (name, iter, body) ->
       let iv = eval st env iter in
       let elems =
@@ -413,11 +416,14 @@ let rec eval (st : state) (env : env) (f : fir) : value =
               (Runtime_error
                  (Printf.sprintf "for over non-list %s" (value_to_string iv)))
       in
-      List.iter
-        (fun el ->
-          let env' = (name, ref el) :: env in
-          ignore (eval st env' body))
-        elems;
+      (try
+         List.iter
+           (fun el ->
+             let env' = (name, ref el) :: env in
+             (try ignore (eval st env' body)
+              with Continue_loop -> ()))
+           elems
+       with Break_loop -> ());
       V_unit
   | F_lambda (params, _, body, captures) ->
       let captured =
@@ -452,6 +458,8 @@ let rec eval (st : state) (env : env) (f : fir) : value =
   | F_effect_op (eff, op, _, args) -> eval_effect st env eff op args
   | F_return None -> raise (Return_with V_unit)
   | F_return (Some v) -> raise (Return_with (eval st env v))
+  | F_break _ -> raise Break_loop
+  | F_continue _ -> raise Continue_loop
   | F_given_marker (_, body) -> eval st env body
   | F_borrow (place_name, _) -> (
       match lookup_value st env place_name with
@@ -652,7 +660,9 @@ and call_function (st : state) (name : string) (args : value list) : value =
           (try eval st env' body.fb_body
            with
            | Return_with v -> v
-           | Propagate v -> v))
+           | Propagate v -> v
+           | Break_loop | Continue_loop ->
+               raise (Runtime_error "break/continue outside a loop")))
 
 and apply_closure (st : state) (cl : closure_data) (args : value list) : value =
   if List.length args > List.length cl.cl_params then
@@ -668,7 +678,9 @@ and apply_closure (st : state) (cl : closure_data) (args : value list) : value =
   (try eval st env' cl.cl_body
    with
    | Return_with v -> v
-   | Propagate v -> v)
+   | Propagate v -> v
+   | Break_loop | Continue_loop ->
+       raise (Runtime_error "break/continue outside a loop"))
 
 and eval_call (st : state) (env : env) c : value =
   let arg_values = List.map (eval st env) c.fc_args in

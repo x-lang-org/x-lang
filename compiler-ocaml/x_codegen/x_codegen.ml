@@ -679,6 +679,13 @@ let emit_c_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                   match int_of_string_opt ts with
                   | Some ti ->
                       let tb = List.nth blocks ti in
+                      if List.length tb.blk_args <> List.length op.op_operands
+                      then
+                        fail
+                          (Printf.sprintf
+                             "C backend: bb%d goto bb%d expects %d args, got %d"
+                             bi ti (List.length tb.blk_args)
+                             (List.length op.op_operands));
                       List.iter2
                         (fun argvid src ->
                           Buffer.add_string buf
@@ -695,22 +702,27 @@ let emit_c_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | Some s -> (match int_of_string_opt s with Some v -> v | None -> 0)
                 | None -> 0
               in
-              let then_args =
-                let rec take n = function
-                  | [] -> []
-                  | _ :: xs when n = 0 -> []
-                  | x :: xs -> x :: take (n - 1) xs
-                in
-                take tac (match op.op_operands with [] -> [] | _ :: r -> r)
+              (* [then_arg_count] may be tighter than [tac]; both sides are
+                 sized by the target block's own arg list *)
+              let eac =
+                match attr op "else_arg_count" with
+                | Some s -> (match int_of_string_opt s with Some v -> v | None -> 0)
+                | None -> 0
               in
-              let else_args =
-                let rec drop n = function
-                  | [] -> []
-                  | _ :: xs when n = 0 -> xs
-                  | _xs :: xs -> drop (n - 1) xs
-                in
-                drop tac (match op.op_operands with [] -> [] | _ :: r -> r)
+              let rest = match op.op_operands with [] -> [] | _ :: r -> r in
+              let n_rest = List.length rest in
+              let rec take n = function
+                | [] -> []
+                | _ :: xs when n <= 0 -> []
+                | x :: xs -> x :: take (n - 1) xs
               in
+              let rec drop n xs =
+                if n <= 0 then xs
+                else
+                  match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
+              in
+              let then_args = take tac rest in
+              let else_args = drop tac rest in
               let emit_assigns prefix args target =
                 match int_of_string_opt target with
                 | Some ti ->
@@ -1215,10 +1227,12 @@ let rec emit_llvm_func_full (globals : (int, string) Hashtbl.t)
     | _ :: xs when n = 0 -> []
     | x :: xs -> x :: take_n' (n - 1) xs
   in
-  let rec drop_n' n = function
-    | [] -> []
-    | _ :: xs when n = 0 -> xs
-    | _ :: xs -> drop_n' (n - 1) xs
+  let drop_n' n xs =
+    let rec go n xs =
+      if n <= 0 then xs
+      else match xs with [] -> [] | _ :: rest -> go (n - 1) rest
+    in
+    go n xs
   in
   let flow_ty : (int, string) Hashtbl.t = Hashtbl.create 31 in
   let flow_ty_rev : (int, string) Hashtbl.t = Hashtbl.create 31 in
@@ -1423,10 +1437,9 @@ let rec emit_llvm_func_full (globals : (int, string) Hashtbl.t)
     | x :: xs -> x :: take_n (n - 1) xs
   in
   let drop_n n l =
-    let rec go n = function
-      | [] -> []
-      | _ :: xs when n = 0 -> xs
-      | _ :: xs -> go (n - 1) xs
+    let rec go n xs =
+      if n <= 0 then xs
+      else match xs with [] -> [] | _ :: rest -> go (n - 1) rest
     in
     go n l
   in
@@ -2959,10 +2972,9 @@ let emit_js_func_full ~(ts : bool)
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -3505,10 +3517,9 @@ let emit_py_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -4107,10 +4118,9 @@ let rec emit_rs_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -4758,10 +4768,9 @@ let emit_zig_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -5385,10 +5394,9 @@ let emit_jv_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -6005,10 +6013,9 @@ let emit_cs_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -6639,10 +6646,9 @@ let emit_sw_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -7369,10 +7375,9 @@ let emit_erl_func (globals : (int, string) Hashtbl.t) (fop : operation) :
                 | _ :: xs when n = 0 -> []
                 | x :: xs -> x :: take (n - 1) xs
               in
-              let rec drop n = function
-                | [] -> []
-                | _ :: xs when n = 0 -> xs
-                | _ :: xs -> drop (n - 1) xs
+              let rec drop n xs =
+                if n <= 0 then xs
+                else match xs with [] -> [] | _ :: rest -> drop (n - 1) rest
               in
               let then_args = take tac rest in
               let else_args = drop tac rest in
@@ -7445,7 +7450,7 @@ let emit_erl (m : module_) : (string, backend_error) result =
   in
   go [] (func_ops m)
 
-let emit (name : string) (target : X_abi.target) (m : module_) :
+let emit ?(exe = true) (name : string) (target : X_abi.target) (m : module_) :
     (string, backend_error) result =
   match legalize name m with
   | Error e -> Error e
@@ -7462,7 +7467,7 @@ let emit (name : string) (target : X_abi.target) (m : module_) :
       | "swift" -> emit_swift m'
       | "erlang" -> emit_erl m'
       | "zig" -> emit_zig m'
-      | "x86" -> X86_backend.emit target m'
+      | "x86" -> X86_backend.emit ~exe target m'
       | _ -> Error ("unknown backend: " ^ name))
 
 (** Link command plan (driver executes it; backends only describe it). *)
@@ -7475,6 +7480,7 @@ let link_command (name : string) (inputs : string list) (output : string) :
         (["zig"; "cc"; "-O2"; "-o"; output] @ inputs
          @ [ output ^ ".xruntime.c"; "-lm" ])
   | "zig" -> Some (["zig"; "cc"; "-O2"; "-o"; output] @ inputs)
-  | "x86" -> Some (["cc"; "-o"; output] @ inputs @ ["-lm"])
+  (* x86 emits a finished static ELF executable: nothing to link. *)
+  | "x86" -> None
   | "js" -> Some [ "cp"; List.hd inputs; output ]
   | _ -> None

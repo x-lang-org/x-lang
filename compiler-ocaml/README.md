@@ -24,7 +24,7 @@ dune exec bin/x_cli.exe -- run ../examples/hello.x
 dune exec bin/x_cli.exe -- check ../examples/add.x
 dune exec bin/x_cli.exe -- compile ../examples/basics/03_functions.x --emit mir
 dune exec bin/x_cli.exe -- run ../examples/functional/recursion.x   # prints 5050
-python3 benchmarks/run_benchmarks.py   # Benchmarks Game via x86 native backend: 10/10
+python3 benchmarks/run_benchmarks.py   # Benchmarks Game via freestanding x86 ELF: 10/10
 python3 benchmarks/run_backends.py     # all 12 registered backends: 10/10 each
 ```
 
@@ -121,15 +121,17 @@ emitting wrong code (§5.5.7, §5.6.3):
   lowering errors; they are not silently compiled.
 - **Backends (12 registered):** `c`, `llvm`, `js`, `zig`, `x86`,
   `python`, `rust`, `ts`, `java`, `csharp`, `swift`, `erlang`. The
-  x86-64 native backend emits direct machine code (ELF64 relocatable
-  objects, System V AMD64, in `x_codegen/x86_backend.ml`) with a small
-  heap runtime written in assembly; `python3 benchmarks/run_benchmarks.py`
-  passes all ten Benchmarks Game programs byte-identically to the
-  interpreter through it. All twelve backends also pass the same ten
-  programs through `python3 benchmarks/run_backends.py` (120/120
-  differential checks). Swift runs via a Swift 6.1 toolchain extracted
-  under WSL on this host; the harness runner uses `wsl.exe` when no
-  native `swift` is on `PATH`.
+  x86-64 native backend (`x_codegen/x86_backend.ml`) emits **freestanding
+  machine code**: a static ELF executable with its own `_start`, syscall
+  layer, bump allocator and hand-written string/format/print routines
+  ("libx"), linked against nothing — no libc, no libm, no `cc`. The 12
+  helper routines formerly named `xrt_*` are now in-object `x_*`
+  routines resolved at emit time; any external symbol without an
+  in-object implementation is a compile error. All ten Benchmarks Game
+  programs pass byte-identically to the interpreter through it
+  (`python3 benchmarks/run_benchmarks.py`), and all twelve backends pass
+  the same ten programs through `python3 benchmarks/run_backends.py`
+  (120/120 differential checks).
 - **Decision trees** compile the first pattern column (literals,
   constructors, wildcard); nested patterns are matched by the
   interpreter arm-by-arm.

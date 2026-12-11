@@ -99,17 +99,15 @@ def win_to_wsl_path(p: Path) -> str:
     return s
 
 
-def compile_x86_and_run(name, obj_base, stdin_data, timeout):
-    obj = Path(str(obj_base) + ".o")
+def compile_x86_and_run(name, base, stdin_data, timeout):
+    # the x86 backend emits a finished static ELF executable
+    exe = base
     if WIN:
-        wsl_obj = win_to_wsl_path(obj)
-        script = f"gcc -o /tmp/xb_{name} {wsl_obj} -lm && /tmp/xb_{name}"
+        wsl_exe = win_to_wsl_path(exe)
+        script = f"install -m 755 {wsl_exe} /tmp/xb_{name} && /tmp/xb_{name}"
         return run_cmd(["wsl.exe", "-d", "Ubuntu", "--", "bash", "-lc", script],
                        stdin_data, timeout)
-    exe = Path(str(obj_base) + "_bin")
-    rc, _o, err, _t = run_cmd(["cc", "-o", str(exe), str(obj), "-lm"], b"", timeout)
-    if rc != 0:
-        return rc, b"", err, 0.0
+    os.chmod(exe, 0o755)
     return run_cmd([str(exe)], stdin_data, timeout)
 
 
@@ -118,7 +116,8 @@ def compile_x86_and_run(name, obj_base, stdin_data, timeout):
 def runner_c(name, base, stdin_data, timeout, tmp):
     src = Path(str(base) + ".c")
     exe = Path(str(base) + "_bin")
-    rc, _o, err, t = run_cmd(["cc", "-O2", "-o", str(exe), str(src), "-lm"], b"", timeout)
+    cc = which("cc", "gcc", "x86_64-w64-mingw32-gcc") or "cc"
+    rc, _o, err, t = run_cmd([cc, "-O2", "-o", str(exe), str(src), "-lm"], b"", timeout)
     if rc != 0:
         return rc, b"", err, t
     return run_cmd([str(exe)], stdin_data, timeout)
@@ -236,8 +235,8 @@ def runner_erlang(name, base, stdin_data, timeout, tmp):
 
 BACKENDS = {
     # name: (suffix, probe_cmds, runner or None, link_cmd for driver or None)
-    "c": (".c", ["cc", "gcc"], runner_c),
-    "x86": (".o", ["cc", "gcc"], runner_x86),
+    "c": (".c", ["cc", "gcc", "x86_64-w64-mingw32-gcc"], runner_c),
+    "x86": ("", ["wsl.exe"] if WIN else [], runner_x86),
     "llvm": (".ll", ["zig"], runner_llvm),
     "js": (".js", ["node"], runner_js),
     "ts": (".ts", ["bun"], runner_ts),
@@ -267,12 +266,15 @@ def check_case(backend, name, x_cli, timeout, tmp):
     if rc_i != 0:
         return "FAIL", f"interpreter exited {rc_i}: {err_i.decode(errors='replace')[:300]}"
 
-    # 2. compile with the backend
+    # 2. compile with the backend (x86 emits a finished executable, so it
+    #    must not be asked for a link-less object)
     base = tmp / f"{backend}_{name}"
+    compile_cmd = [str(x_cli), "compile", str(src), "--backend", backend,
+                   "-o", str(base)]
+    if backend != "x86":
+        compile_cmd.insert(-2, "--no-link")
     try:
-        rc_c, _oc, err_c, t_c = run_cmd(
-            [str(x_cli), "compile", str(src), "--backend", backend,
-             "--no-link", "-o", str(base)], b"", timeout)
+        rc_c, _oc, err_c, t_c = run_cmd(compile_cmd, b"", timeout)
     except subprocess.TimeoutExpired:
         return "FAIL", "compile timed out"
     if rc_c != 0:
@@ -281,8 +283,8 @@ def check_case(backend, name, x_cli, timeout, tmp):
     if not artifact.exists():
         return "FAIL", f"backend did not produce {artifact}"
 
-    # 3. toolchain probe
-    if not any(which(p) for p in probes):
+    # 3. toolchain probe (an empty probe list means "always available")
+    if probes and not any(which(p) for p in probes):
         return "SKIP", f"emitted {artifact.name}; toolchain {probes} not on PATH"
 
     # 4. build + run natively
