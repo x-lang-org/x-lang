@@ -1,0 +1,56 @@
+gold 0 n 0 want 00000001 got 00000001 ref 00000001 half 00000001 join 00000001
+gold 1 n 1 want 00620062 got 00620062 ref 00620062 half 00000001 join 00620062
+gold 2 n 2 want 012600c4 got 012600c4 ref 012600c4 half 00620062 join 012600c4
+gold 3 n 3 want 024d0127 got 024d0127 ref 024d0127 half 00620062 join 024d0127
+gold 4 n 4 want 03d8018b got 03d8018b ref 03d8018b half 012600c4 join 03d8018b
+gold 5 n 5 want 05c801f0 got 05c801f0 ref 05c801f0 half 012600c4 join 05c801f0
+gold 6 n 6 want 081e0256 got 081e0256 ref 081e0256 half 024d0127 join 081e0256
+gold 7 n 7 want 0adb02bd got 0adb02bd ref 0adb02bd half 024d0127 join 0adb02bd
+gold 8 n 8 want 0e000325 got 0e000325 ref 0e000325 half 03d8018b join 0e000325
+gold 9 n 9 want 118e038e got 118e038e ref 118e038e half 03d8018b join 118e038e
+gold 10 n 10 want 158603f8 got 158603f8 ref 158603f8 half 05c801f0 join 158603f8
+gold 11 n 41 want 3f090f02 got 3f090f02 ref 3f090f02 half 4e550787 join 3f090f02
+gold 12 n 57 want 46d81477 got 46d81477 ref 46d81477 half 898e09e9 join 46d81477
+gold 13 n 42 want 40ee0ee1 got 40ee0ee1 ref 40ee0ee1 half 52090767 join 40ee0ee1
+gold 14 n 57 want 16661315 got 16661315 ref 16661315 half 7fbb0910 join 16661315
+gold 15 n 58 want 5b2e1480 got 5b2e1480 ref 5b2e1480 half 993a0a7e join 5b2e1480
+gold 16 n 27 want 8c3c09ea got 8c3c09ea ref 8c3c09ea half 22050505 join 8c3c09ea
+gold 17 n 67 want 45ac18fd got 45ac18fd ref 45ac18fd half ccfa0c00 join 45ac18fd
+gold 18 n 57 want 53c61462 got 53c61462 ref 53c61462 half 93a90a08 join 53c61462
+gold 19 n 88 want 7e511e63 got 7e511e63 ref 7e511e63 half 65f51014 join 7e511e63
+gold 20 n 75 want e4801a6a got e4801a6a ref e4801a6a half ee000cb2 join e4801a6a
+gold 21 n 24 want 61b507df got 61b507df ref 61b507df half 1afc041d join 61b507df
+gold 22 n 49 want b8631171 got b8631171 ref b8631171 half 6d6908dc join b8631171
+gold 23 n 72 want 8b5e1904 got 8b5e1904 ref 8b5e1904 half e30a0c9f join 8b5e1904
+gold 24 n 46 want 7cc6102b got 7cc6102b ref 7cc6102b half 5fe0081e join 7cc6102b
+gold 25 n 70 want 700318e7 got 700318e7 ref 700318e7 half db980c87 join 700318e7
+gold 26 n 68 want 1e601747 got 1e601747 ref 1e601747 half cc7d0b83 join 1e601747
+gold 27 n 32 want b55b0b09 got b55b0b09 ref b55b0b09 half 2c5e05ad join b55b0b09
+gold 28 n 88 want 39111dd0 got 39111dd0 ref 39111dd0 half 4dd10ec8 join 39111dd0
+gold 29 n 132 want 91dd304f got 91dd304f ref 91dd304f half 23d817d7 join 91dd304f
+gold 30 n 56 want 2e5d1316 got 2e5d1316 ref 2e5d1316 half 8f550a0f join 2e5d1316
+gold 31 n 81 want d0201df6 got d0201df6 ref d0201df6 half 2f980ec4 join d0201df6
+gold 32 n 5549 want 211297c8 got 211297c8 ref 211297c8 half 9aa6cbc1 join 211297c8
+gold 33 n 5550 want baa198c8 got baa198c8 ref baa198c8 half 6775ccc0 join baa198c8
+gold 34 n 5551 want 553499be got 553499be ref 553499be half 6775ccc0 join 553499be
+gold 35 n 5552 want f0c19abe got f0c19abe ref f0c19abe half 3543cdbf join f0c19abe
+gold 36 n 5553 want 8d5c9bbe got 8d5c9bbe ref 8d5c9bbe half 3543cdbf join 8d5c9bbe
+gold 37 n 5554 want 2af69cbe got 2af69cbe ref 2af69cbe half 0410cebe join 2af69cbe
+gold 38 n 5555 want c9809dbe got c9809dbe ref c9809dbe half 0410cebe join c9809dbe
+gold 39 n 5556 want 69189ebe got 69189ebe ref 69189ebe half d3cdcfbd join 69189ebe
+gold 40 n 100000 want 86af0001 got 86af0001 ref 86af0001 half c3500001 join 86af0001
+gold 41 n 100000 want 79660b4d got 79660b4d ref 79660b4d half 816b05a7 join 79660b4d
+gold 42 n 260000 want 110588ee got 110588ee ref 110588ee half 65d2c470 join 110588ee
+new 00000001 size 4 4
+size_const 4
+write 3
+after_write 024d0127
+after_reset 00000001
+after_rewrite 024d0127
+after_reset2 00000001
+sum_len 4
+sum_be 2 77 1 39
+sum_state 024d0127
+empty 00000001
+split01 00620062
+nmax 8d5c9bbe

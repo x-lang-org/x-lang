@@ -1,0 +1,10 @@
+clean ok
+split ok
+join ok
+ext ok
+base ok
+dir ok
+isabs ok
+islocal ok
+match ok
+failures=0

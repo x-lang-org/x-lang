@@ -1,0 +1,15 @@
+ieee cbf43926
+castagnoli e3069283
+koopman 2d3dd0ae
+empty 00000000
+zeros32 190a55ad
+ones32 ff6cab0b
+w4 4
+crc4 9be3e0a3
+w5 5
+crc9 cbf43926
+sum_len 4
+sum_be 203 244 57 38
+reset 00000000
+size 4 1
+new_eq cbf43926 cbf43926

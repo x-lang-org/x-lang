@@ -1,0 +1,44 @@
+encode pair #0 ok
+encode pair #1 ok
+encode pair #2 ok
+encode pair #3 ok
+encode pair #4 ok
+encode pair #5 ok
+encode pair #6 ok
+encode pair #7 ok
+encode pair #8 ok
+encode pair #9 ok
+encode pair #10 ok
+encode pair #11 ok
+encode pair #12 ok
+encode pair #13 ok
+encode pair #14 ok
+encode pair #15 ok
+encode pair #16 ok
+encode pair #17 ok
+encode tables done
+decode pair #0 ok
+decode pair #1 ok
+decode pair #2 ok
+decode pair #3 ok
+decode pair #4 ok
+decode pair #5 ok
+decode pair #6 ok
+decode pair #7 ok
+decode pair #8 ok
+decode pair #9 ok
+decode pair #10 ok
+decode pair #11 ok
+decode pair #12 ok
+decode pair #13 ok
+decode pair #14 ok
+decode pair #15 ok
+decode pair #16 ok
+decode pair #17 ok
+uppercase: [6] 102 111 111 98 97 114 nil
+decode tables done
+corrupt table done
+length tables done
+newline examples done
+special cases done
+big round trip done

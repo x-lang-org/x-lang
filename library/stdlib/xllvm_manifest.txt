@@ -1,0 +1,37 @@
+# Modules under library/stdlib that the xllvm driver loads for `import std.<name>`.
+# Only packages listed here are resolved to files; every other `std.*` import keeps
+# the historical builtin behaviour so existing suites are unaffected.
+#
+# One package path per line (dotted, as imported minus the `std.` prefix).
+# Lines starting with '#' and blank lines are ignored.
+strings
+unicode
+unicode.utf8
+unicode.utf16
+platform.c
+errors
+strconv
+math
+math.bits
+sort
+math.rand
+encoding.hex
+encoding.base64
+hash.fnv
+path.filepath
+io
+bufio
+os
+os.exec
+platform.socket
+net
+hash.crc32
+hash.crc64
+bytes
+encoding.base32
+encoding.ascii85
+path
+crypto.sha256
+crypto.sha512
+crypto.md5
+crypto.sha1

@@ -1,0 +1,285 @@
+sizes 1 2 4 8
+lens 3 5 10
+names LittleEndian BigEndian NativeEndian
+bo LE 0 v 0000000000000000 p16 00 00 r16 0000 p32 00 00 00 00 r32 00000000 p64 00 00 00 00 00 00 00 00 r64 0000000000000000 a16 00 00 ar16 0000 a32 00 00 00 00 ar32 00000000 a64 00 00 00 00 00 00 00 00 ar64 0000000000000000 len 5 7 11
+bo LE 1 v 0123456789abcdef p16 ef cd r16 cdef p32 ef cd ab 89 r32 89abcdef p64 ef cd ab 89 67 45 23 01 r64 0123456789abcdef a16 ef cd ar16 cdef a32 ef cd ab 89 ar32 89abcdef a64 ef cd ab 89 67 45 23 01 ar64 0123456789abcdef len 5 7 11
+bo LE 2 v fedcba9876543210 p16 10 32 r16 3210 p32 10 32 54 76 r32 76543210 p64 10 32 54 76 98 ba dc fe r64 fedcba9876543210 a16 10 32 ar16 3210 a32 10 32 54 76 ar32 76543210 a64 10 32 54 76 98 ba dc fe ar64 fedcba9876543210 len 5 7 11
+bo LE 3 v ffffffffffffffff p16 ff ff r16 ffff p32 ff ff ff ff r32 ffffffff p64 ff ff ff ff ff ff ff ff r64 ffffffffffffffff a16 ff ff ar16 ffff a32 ff ff ff ff ar32 ffffffff a64 ff ff ff ff ff ff ff ff ar64 ffffffffffffffff len 5 7 11
+bo LE 4 v aaaaaaaaaaaaaaaa p16 aa aa r16 aaaa p32 aa aa aa aa r32 aaaaaaaa p64 aa aa aa aa aa aa aa aa r64 aaaaaaaaaaaaaaaa a16 aa aa ar16 aaaa a32 aa aa aa aa ar32 aaaaaaaa a64 aa aa aa aa aa aa aa aa ar64 aaaaaaaaaaaaaaaa len 5 7 11
+bo LE 5 v 400921fb54442d18 p16 18 2d r16 2d18 p32 18 2d 44 54 r32 54442d18 p64 18 2d 44 54 fb 21 09 40 r64 400921fb54442d18 a16 18 2d ar16 2d18 a32 18 2d 44 54 ar32 54442d18 a64 18 2d 44 54 fb 21 09 40 ar64 400921fb54442d18 len 5 7 11
+bo LE 6 v 4005bf0a8b145769 p16 69 57 r16 5769 p32 69 57 14 8b r32 8b145769 p64 69 57 14 8b 0a bf 05 40 r64 4005bf0a8b145769 a16 69 57 ar16 5769 a32 69 57 14 8b ar32 8b145769 a64 69 57 14 8b 0a bf 05 40 ar64 4005bf0a8b145769 len 5 7 11
+bo BE 0 v 0000000000000000 p16 00 00 r16 0000 p32 00 00 00 00 r32 00000000 p64 00 00 00 00 00 00 00 00 r64 0000000000000000 a16 00 00 ar16 0000 a32 00 00 00 00 ar32 00000000 a64 00 00 00 00 00 00 00 00 ar64 0000000000000000 len 5 7 11
+bo BE 1 v 0123456789abcdef p16 cd ef r16 cdef p32 89 ab cd ef r32 89abcdef p64 01 23 45 67 89 ab cd ef r64 0123456789abcdef a16 cd ef ar16 cdef a32 89 ab cd ef ar32 89abcdef a64 01 23 45 67 89 ab cd ef ar64 0123456789abcdef len 5 7 11
+bo BE 2 v fedcba9876543210 p16 32 10 r16 3210 p32 76 54 32 10 r32 76543210 p64 fe dc ba 98 76 54 32 10 r64 fedcba9876543210 a16 32 10 ar16 3210 a32 76 54 32 10 ar32 76543210 a64 fe dc ba 98 76 54 32 10 ar64 fedcba9876543210 len 5 7 11
+bo BE 3 v ffffffffffffffff p16 ff ff r16 ffff p32 ff ff ff ff r32 ffffffff p64 ff ff ff ff ff ff ff ff r64 ffffffffffffffff a16 ff ff ar16 ffff a32 ff ff ff ff ar32 ffffffff a64 ff ff ff ff ff ff ff ff ar64 ffffffffffffffff len 5 7 11
+bo BE 4 v aaaaaaaaaaaaaaaa p16 aa aa r16 aaaa p32 aa aa aa aa r32 aaaaaaaa p64 aa aa aa aa aa aa aa aa r64 aaaaaaaaaaaaaaaa a16 aa aa ar16 aaaa a32 aa aa aa aa ar32 aaaaaaaa a64 aa aa aa aa aa aa aa aa ar64 aaaaaaaaaaaaaaaa len 5 7 11
+bo BE 5 v 400921fb54442d18 p16 2d 18 r16 2d18 p32 54 44 2d 18 r32 54442d18 p64 40 09 21 fb 54 44 2d 18 r64 400921fb54442d18 a16 2d 18 ar16 2d18 a32 54 44 2d 18 ar32 54442d18 a64 40 09 21 fb 54 44 2d 18 ar64 400921fb54442d18 len 5 7 11
+bo BE 6 v 4005bf0a8b145769 p16 57 69 r16 5769 p32 8b 14 57 69 r32 8b145769 p64 40 05 bf 0a 8b 14 57 69 r64 4005bf0a8b145769 a16 57 69 ar16 5769 a32 8b 14 57 69 ar32 8b145769 a64 40 05 bf 0a 8b 14 57 69 ar64 4005bf0a8b145769 len 5 7 11
+off3 LE 16 ef cd 32 ef cd ab 89 64 ef cd ab 89 67 45 23 01
+off3 BE 16 cd ef 32 89 ab cd ef 64 01 23 45 67 89 ab cd ef
+bo_checks 90
+native 78 56 34 12 12345678
+const16 3 ff ff 03
+const32 5 ff ff ff ff 0f
+const64 10 ff ff ff ff ff ff ff ff ff 01
+varint 0 x 8000000000000000 n 10 b ff ff ff ff ff ff ff ff ff 01 dec 8000000000000000 nok ok app ff ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+varint 1 x 8000000000000000 n 10 b ff ff ff ff ff ff ff ff ff 01 dec 8000000000000000 nok ok app ff ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+varint 2 x 8000000000000001 n 10 b fd ff ff ff ff ff ff ff ff 01 dec 8000000000000001 nok ok app fd ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000001 rdn 10 rderr nil
+varint 3 x 7fffffffffffffff n 10 b fe ff ff ff ff ff ff ff ff 01 dec 7fffffffffffffff nok ok app fe ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 7fffffffffffffff rdn 10 rderr nil
+varint 4 x ffffffffffffffff n 1 b 01 dec ffffffffffffffff nok ok app 01 appn 1 appok ok rd ffffffffffffffff rdn 1 rderr nil
+varint 5 x 0000000000000001 n 1 b 02 dec 0000000000000001 nok ok app 02 appn 1 appok ok rd 0000000000000001 rdn 1 rderr nil
+varint 6 x 0000000000000000 n 1 b 00 dec 0000000000000000 nok ok app 00 appn 1 appok ok rd 0000000000000000 rdn 1 rderr nil
+varint 7 x 0000000000000000 n 1 b 00 dec 0000000000000000 nok ok app 00 appn 1 appok ok rd 0000000000000000 rdn 1 rderr nil
+varint 8 x 0000000000000001 n 1 b 02 dec 0000000000000001 nok ok app 02 appn 1 appok ok rd 0000000000000001 rdn 1 rderr nil
+varint 9 x ffffffffffffffff n 1 b 01 dec ffffffffffffffff nok ok app 01 appn 1 appok ok rd ffffffffffffffff rdn 1 rderr nil
+varint 10 x 0000000000000002 n 1 b 04 dec 0000000000000002 nok ok app 04 appn 1 appok ok rd 0000000000000002 rdn 1 rderr nil
+varint 11 x fffffffffffffffe n 1 b 03 dec fffffffffffffffe nok ok app 03 appn 1 appok ok rd fffffffffffffffe rdn 1 rderr nil
+varint 12 x 000000000000000a n 1 b 14 dec 000000000000000a nok ok app 14 appn 1 appok ok rd 000000000000000a rdn 1 rderr nil
+varint 13 x fffffffffffffff6 n 1 b 13 dec fffffffffffffff6 nok ok app 13 appn 1 appok ok rd fffffffffffffff6 rdn 1 rderr nil
+varint 14 x 0000000000000014 n 1 b 28 dec 0000000000000014 nok ok app 28 appn 1 appok ok rd 0000000000000014 rdn 1 rderr nil
+varint 15 x ffffffffffffffec n 1 b 27 dec ffffffffffffffec nok ok app 27 appn 1 appok ok rd ffffffffffffffec rdn 1 rderr nil
+varint 16 x 000000000000003f n 1 b 7e dec 000000000000003f nok ok app 7e appn 1 appok ok rd 000000000000003f rdn 1 rderr nil
+varint 17 x ffffffffffffffc1 n 1 b 7d dec ffffffffffffffc1 nok ok app 7d appn 1 appok ok rd ffffffffffffffc1 rdn 1 rderr nil
+varint 18 x 0000000000000040 n 2 b 80 01 dec 0000000000000040 nok ok app 80 01 appn 2 appok ok rd 0000000000000040 rdn 2 rderr nil
+varint 19 x ffffffffffffffc0 n 1 b 7f dec ffffffffffffffc0 nok ok app 7f appn 1 appok ok rd ffffffffffffffc0 rdn 1 rderr nil
+varint 20 x 0000000000000041 n 2 b 82 01 dec 0000000000000041 nok ok app 82 01 appn 2 appok ok rd 0000000000000041 rdn 2 rderr nil
+varint 21 x ffffffffffffffbf n 2 b 81 01 dec ffffffffffffffbf nok ok app 81 01 appn 2 appok ok rd ffffffffffffffbf rdn 2 rderr nil
+varint 22 x 000000000000007f n 2 b fe 01 dec 000000000000007f nok ok app fe 01 appn 2 appok ok rd 000000000000007f rdn 2 rderr nil
+varint 23 x ffffffffffffff81 n 2 b fd 01 dec ffffffffffffff81 nok ok app fd 01 appn 2 appok ok rd ffffffffffffff81 rdn 2 rderr nil
+varint 24 x 0000000000000080 n 2 b 80 02 dec 0000000000000080 nok ok app 80 02 appn 2 appok ok rd 0000000000000080 rdn 2 rderr nil
+varint 25 x ffffffffffffff80 n 2 b ff 01 dec ffffffffffffff80 nok ok app ff 01 appn 2 appok ok rd ffffffffffffff80 rdn 2 rderr nil
+varint 26 x 0000000000000081 n 2 b 82 02 dec 0000000000000081 nok ok app 82 02 appn 2 appok ok rd 0000000000000081 rdn 2 rderr nil
+varint 27 x ffffffffffffff7f n 2 b 81 02 dec ffffffffffffff7f nok ok app 81 02 appn 2 appok ok rd ffffffffffffff7f rdn 2 rderr nil
+varint 28 x 00000000000000ff n 2 b fe 03 dec 00000000000000ff nok ok app fe 03 appn 2 appok ok rd 00000000000000ff rdn 2 rderr nil
+varint 29 x ffffffffffffff01 n 2 b fd 03 dec ffffffffffffff01 nok ok app fd 03 appn 2 appok ok rd ffffffffffffff01 rdn 2 rderr nil
+varint 30 x 0000000000000100 n 2 b 80 04 dec 0000000000000100 nok ok app 80 04 appn 2 appok ok rd 0000000000000100 rdn 2 rderr nil
+varint 31 x ffffffffffffff00 n 2 b ff 03 dec ffffffffffffff00 nok ok app ff 03 appn 2 appok ok rd ffffffffffffff00 rdn 2 rderr nil
+varint 32 x 0000000000000101 n 2 b 82 04 dec 0000000000000101 nok ok app 82 04 appn 2 appok ok rd 0000000000000101 rdn 2 rderr nil
+varint 33 x fffffffffffffeff n 2 b 81 04 dec fffffffffffffeff nok ok app 81 04 appn 2 appok ok rd fffffffffffffeff rdn 2 rderr nil
+varint 34 x 7fffffffffffffff n 10 b fe ff ff ff ff ff ff ff ff 01 dec 7fffffffffffffff nok ok app fe ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 7fffffffffffffff rdn 10 rderr nil
+varint 35 x 8000000000000001 n 10 b fd ff ff ff ff ff ff ff ff 01 dec 8000000000000001 nok ok app fd ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000001 rdn 10 rderr nil
+varint 107 x 0000000000000007 n 1 b 0e dec 0000000000000007 nok ok app 0e appn 1 appok ok rd 0000000000000007 rdn 1 rderr nil
+varint 107 x fffffffffffffff9 n 1 b 0d dec fffffffffffffff9 nok ok app 0d appn 1 appok ok rd fffffffffffffff9 rdn 1 rderr nil
+varint 114 x 000000000000000e n 1 b 1c dec 000000000000000e nok ok app 1c appn 1 appok ok rd 000000000000000e rdn 1 rderr nil
+varint 114 x fffffffffffffff2 n 1 b 1b dec fffffffffffffff2 nok ok app 1b appn 1 appok ok rd fffffffffffffff2 rdn 1 rderr nil
+varint 128 x 000000000000001c n 1 b 38 dec 000000000000001c nok ok app 38 appn 1 appok ok rd 000000000000001c rdn 1 rderr nil
+varint 128 x ffffffffffffffe4 n 1 b 37 dec ffffffffffffffe4 nok ok app 37 appn 1 appok ok rd ffffffffffffffe4 rdn 1 rderr nil
+varint 156 x 0000000000000038 n 1 b 70 dec 0000000000000038 nok ok app 70 appn 1 appok ok rd 0000000000000038 rdn 1 rderr nil
+varint 156 x ffffffffffffffc8 n 1 b 6f dec ffffffffffffffc8 nok ok app 6f appn 1 appok ok rd ffffffffffffffc8 rdn 1 rderr nil
+varint 212 x 0000000000000070 n 2 b e0 01 dec 0000000000000070 nok ok app e0 01 appn 2 appok ok rd 0000000000000070 rdn 2 rderr nil
+varint 212 x ffffffffffffff90 n 2 b df 01 dec ffffffffffffff90 nok ok app df 01 appn 2 appok ok rd ffffffffffffff90 rdn 2 rderr nil
+varint 324 x 00000000000000e0 n 2 b c0 03 dec 00000000000000e0 nok ok app c0 03 appn 2 appok ok rd 00000000000000e0 rdn 2 rderr nil
+varint 324 x ffffffffffffff20 n 2 b bf 03 dec ffffffffffffff20 nok ok app bf 03 appn 2 appok ok rd ffffffffffffff20 rdn 2 rderr nil
+varint 548 x 00000000000001c0 n 2 b 80 07 dec 00000000000001c0 nok ok app 80 07 appn 2 appok ok rd 00000000000001c0 rdn 2 rderr nil
+varint 548 x fffffffffffffe40 n 2 b ff 06 dec fffffffffffffe40 nok ok app ff 06 appn 2 appok ok rd fffffffffffffe40 rdn 2 rderr nil
+varint 996 x 0000000000000380 n 2 b 80 0e dec 0000000000000380 nok ok app 80 0e appn 2 appok ok rd 0000000000000380 rdn 2 rderr nil
+varint 996 x fffffffffffffc80 n 2 b ff 0d dec fffffffffffffc80 nok ok app ff 0d appn 2 appok ok rd fffffffffffffc80 rdn 2 rderr nil
+varint 1892 x 0000000000000700 n 2 b 80 1c dec 0000000000000700 nok ok app 80 1c appn 2 appok ok rd 0000000000000700 rdn 2 rderr nil
+varint 1892 x fffffffffffff900 n 2 b ff 1b dec fffffffffffff900 nok ok app ff 1b appn 2 appok ok rd fffffffffffff900 rdn 2 rderr nil
+varint 3684 x 0000000000000e00 n 2 b 80 38 dec 0000000000000e00 nok ok app 80 38 appn 2 appok ok rd 0000000000000e00 rdn 2 rderr nil
+varint 3684 x fffffffffffff200 n 2 b ff 37 dec fffffffffffff200 nok ok app ff 37 appn 2 appok ok rd fffffffffffff200 rdn 2 rderr nil
+varint 7268 x 0000000000001c00 n 2 b 80 70 dec 0000000000001c00 nok ok app 80 70 appn 2 appok ok rd 0000000000001c00 rdn 2 rderr nil
+varint 7268 x ffffffffffffe400 n 2 b ff 6f dec ffffffffffffe400 nok ok app ff 6f appn 2 appok ok rd ffffffffffffe400 rdn 2 rderr nil
+varint 14436 x 0000000000003800 n 3 b 80 e0 01 dec 0000000000003800 nok ok app 80 e0 01 appn 3 appok ok rd 0000000000003800 rdn 3 rderr nil
+varint 14436 x ffffffffffffc800 n 3 b ff df 01 dec ffffffffffffc800 nok ok app ff df 01 appn 3 appok ok rd ffffffffffffc800 rdn 3 rderr nil
+varint 28772 x 0000000000007000 n 3 b 80 c0 03 dec 0000000000007000 nok ok app 80 c0 03 appn 3 appok ok rd 0000000000007000 rdn 3 rderr nil
+varint 28772 x ffffffffffff9000 n 3 b ff bf 03 dec ffffffffffff9000 nok ok app ff bf 03 appn 3 appok ok rd ffffffffffff9000 rdn 3 rderr nil
+varint 57444 x 000000000000e000 n 3 b 80 80 07 dec 000000000000e000 nok ok app 80 80 07 appn 3 appok ok rd 000000000000e000 rdn 3 rderr nil
+varint 57444 x ffffffffffff2000 n 3 b ff ff 06 dec ffffffffffff2000 nok ok app ff ff 06 appn 3 appok ok rd ffffffffffff2000 rdn 3 rderr nil
+varint 114788 x 000000000001c000 n 3 b 80 80 0e dec 000000000001c000 nok ok app 80 80 0e appn 3 appok ok rd 000000000001c000 rdn 3 rderr nil
+varint 114788 x fffffffffffe4000 n 3 b ff ff 0d dec fffffffffffe4000 nok ok app ff ff 0d appn 3 appok ok rd fffffffffffe4000 rdn 3 rderr nil
+varint 229476 x 0000000000038000 n 3 b 80 80 1c dec 0000000000038000 nok ok app 80 80 1c appn 3 appok ok rd 0000000000038000 rdn 3 rderr nil
+varint 229476 x fffffffffffc8000 n 3 b ff ff 1b dec fffffffffffc8000 nok ok app ff ff 1b appn 3 appok ok rd fffffffffffc8000 rdn 3 rderr nil
+varint 458852 x 0000000000070000 n 3 b 80 80 38 dec 0000000000070000 nok ok app 80 80 38 appn 3 appok ok rd 0000000000070000 rdn 3 rderr nil
+varint 458852 x fffffffffff90000 n 3 b ff ff 37 dec fffffffffff90000 nok ok app ff ff 37 appn 3 appok ok rd fffffffffff90000 rdn 3 rderr nil
+varint 917604 x 00000000000e0000 n 3 b 80 80 70 dec 00000000000e0000 nok ok app 80 80 70 appn 3 appok ok rd 00000000000e0000 rdn 3 rderr nil
+varint 917604 x fffffffffff20000 n 3 b ff ff 6f dec fffffffffff20000 nok ok app ff ff 6f appn 3 appok ok rd fffffffffff20000 rdn 3 rderr nil
+varint 1835108 x 00000000001c0000 n 4 b 80 80 e0 01 dec 00000000001c0000 nok ok app 80 80 e0 01 appn 4 appok ok rd 00000000001c0000 rdn 4 rderr nil
+varint 1835108 x ffffffffffe40000 n 4 b ff ff df 01 dec ffffffffffe40000 nok ok app ff ff df 01 appn 4 appok ok rd ffffffffffe40000 rdn 4 rderr nil
+varint 3670116 x 0000000000380000 n 4 b 80 80 c0 03 dec 0000000000380000 nok ok app 80 80 c0 03 appn 4 appok ok rd 0000000000380000 rdn 4 rderr nil
+varint 3670116 x ffffffffffc80000 n 4 b ff ff bf 03 dec ffffffffffc80000 nok ok app ff ff bf 03 appn 4 appok ok rd ffffffffffc80000 rdn 4 rderr nil
+varint 7340132 x 0000000000700000 n 4 b 80 80 80 07 dec 0000000000700000 nok ok app 80 80 80 07 appn 4 appok ok rd 0000000000700000 rdn 4 rderr nil
+varint 7340132 x ffffffffff900000 n 4 b ff ff ff 06 dec ffffffffff900000 nok ok app ff ff ff 06 appn 4 appok ok rd ffffffffff900000 rdn 4 rderr nil
+varint 14680164 x 0000000000e00000 n 4 b 80 80 80 0e dec 0000000000e00000 nok ok app 80 80 80 0e appn 4 appok ok rd 0000000000e00000 rdn 4 rderr nil
+varint 14680164 x ffffffffff200000 n 4 b ff ff ff 0d dec ffffffffff200000 nok ok app ff ff ff 0d appn 4 appok ok rd ffffffffff200000 rdn 4 rderr nil
+varint 29360228 x 0000000001c00000 n 4 b 80 80 80 1c dec 0000000001c00000 nok ok app 80 80 80 1c appn 4 appok ok rd 0000000001c00000 rdn 4 rderr nil
+varint 29360228 x fffffffffe400000 n 4 b ff ff ff 1b dec fffffffffe400000 nok ok app ff ff ff 1b appn 4 appok ok rd fffffffffe400000 rdn 4 rderr nil
+varint 58720356 x 0000000003800000 n 4 b 80 80 80 38 dec 0000000003800000 nok ok app 80 80 80 38 appn 4 appok ok rd 0000000003800000 rdn 4 rderr nil
+varint 58720356 x fffffffffc800000 n 4 b ff ff ff 37 dec fffffffffc800000 nok ok app ff ff ff 37 appn 4 appok ok rd fffffffffc800000 rdn 4 rderr nil
+varint 117440612 x 0000000007000000 n 4 b 80 80 80 70 dec 0000000007000000 nok ok app 80 80 80 70 appn 4 appok ok rd 0000000007000000 rdn 4 rderr nil
+varint 117440612 x fffffffff9000000 n 4 b ff ff ff 6f dec fffffffff9000000 nok ok app ff ff ff 6f appn 4 appok ok rd fffffffff9000000 rdn 4 rderr nil
+varint 234881124 x 000000000e000000 n 5 b 80 80 80 e0 01 dec 000000000e000000 nok ok app 80 80 80 e0 01 appn 5 appok ok rd 000000000e000000 rdn 5 rderr nil
+varint 234881124 x fffffffff2000000 n 5 b ff ff ff df 01 dec fffffffff2000000 nok ok app ff ff ff df 01 appn 5 appok ok rd fffffffff2000000 rdn 5 rderr nil
+varint 469762148 x 000000001c000000 n 5 b 80 80 80 c0 03 dec 000000001c000000 nok ok app 80 80 80 c0 03 appn 5 appok ok rd 000000001c000000 rdn 5 rderr nil
+varint 469762148 x ffffffffe4000000 n 5 b ff ff ff bf 03 dec ffffffffe4000000 nok ok app ff ff ff bf 03 appn 5 appok ok rd ffffffffe4000000 rdn 5 rderr nil
+varint 939524196 x 0000000038000000 n 5 b 80 80 80 80 07 dec 0000000038000000 nok ok app 80 80 80 80 07 appn 5 appok ok rd 0000000038000000 rdn 5 rderr nil
+varint 939524196 x ffffffffc8000000 n 5 b ff ff ff ff 06 dec ffffffffc8000000 nok ok app ff ff ff ff 06 appn 5 appok ok rd ffffffffc8000000 rdn 5 rderr nil
+varint 1879048292 x 0000000070000000 n 5 b 80 80 80 80 0e dec 0000000070000000 nok ok app 80 80 80 80 0e appn 5 appok ok rd 0000000070000000 rdn 5 rderr nil
+varint 1879048292 x ffffffff90000000 n 5 b ff ff ff ff 0d dec ffffffff90000000 nok ok app ff ff ff ff 0d appn 5 appok ok rd ffffffff90000000 rdn 5 rderr nil
+varint 3758096484 x 00000000e0000000 n 5 b 80 80 80 80 1c dec 00000000e0000000 nok ok app 80 80 80 80 1c appn 5 appok ok rd 00000000e0000000 rdn 5 rderr nil
+varint 3758096484 x ffffffff20000000 n 5 b ff ff ff ff 1b dec ffffffff20000000 nok ok app ff ff ff ff 1b appn 5 appok ok rd ffffffff20000000 rdn 5 rderr nil
+varint 7516192868 x 00000001c0000000 n 5 b 80 80 80 80 38 dec 00000001c0000000 nok ok app 80 80 80 80 38 appn 5 appok ok rd 00000001c0000000 rdn 5 rderr nil
+varint 7516192868 x fffffffe40000000 n 5 b ff ff ff ff 37 dec fffffffe40000000 nok ok app ff ff ff ff 37 appn 5 appok ok rd fffffffe40000000 rdn 5 rderr nil
+varint 15032385636 x 0000000380000000 n 5 b 80 80 80 80 70 dec 0000000380000000 nok ok app 80 80 80 80 70 appn 5 appok ok rd 0000000380000000 rdn 5 rderr nil
+varint 15032385636 x fffffffc80000000 n 5 b ff ff ff ff 6f dec fffffffc80000000 nok ok app ff ff ff ff 6f appn 5 appok ok rd fffffffc80000000 rdn 5 rderr nil
+varint 30064771172 x 0000000700000000 n 6 b 80 80 80 80 e0 01 dec 0000000700000000 nok ok app 80 80 80 80 e0 01 appn 6 appok ok rd 0000000700000000 rdn 6 rderr nil
+varint 30064771172 x fffffff900000000 n 6 b ff ff ff ff df 01 dec fffffff900000000 nok ok app ff ff ff ff df 01 appn 6 appok ok rd fffffff900000000 rdn 6 rderr nil
+varint 60129542244 x 0000000e00000000 n 6 b 80 80 80 80 c0 03 dec 0000000e00000000 nok ok app 80 80 80 80 c0 03 appn 6 appok ok rd 0000000e00000000 rdn 6 rderr nil
+varint 60129542244 x fffffff200000000 n 6 b ff ff ff ff bf 03 dec fffffff200000000 nok ok app ff ff ff ff bf 03 appn 6 appok ok rd fffffff200000000 rdn 6 rderr nil
+varint 120259084388 x 0000001c00000000 n 6 b 80 80 80 80 80 07 dec 0000001c00000000 nok ok app 80 80 80 80 80 07 appn 6 appok ok rd 0000001c00000000 rdn 6 rderr nil
+varint 120259084388 x ffffffe400000000 n 6 b ff ff ff ff ff 06 dec ffffffe400000000 nok ok app ff ff ff ff ff 06 appn 6 appok ok rd ffffffe400000000 rdn 6 rderr nil
+varint 240518168676 x 0000003800000000 n 6 b 80 80 80 80 80 0e dec 0000003800000000 nok ok app 80 80 80 80 80 0e appn 6 appok ok rd 0000003800000000 rdn 6 rderr nil
+varint 240518168676 x ffffffc800000000 n 6 b ff ff ff ff ff 0d dec ffffffc800000000 nok ok app ff ff ff ff ff 0d appn 6 appok ok rd ffffffc800000000 rdn 6 rderr nil
+varint 481036337252 x 0000007000000000 n 6 b 80 80 80 80 80 1c dec 0000007000000000 nok ok app 80 80 80 80 80 1c appn 6 appok ok rd 0000007000000000 rdn 6 rderr nil
+varint 481036337252 x ffffff9000000000 n 6 b ff ff ff ff ff 1b dec ffffff9000000000 nok ok app ff ff ff ff ff 1b appn 6 appok ok rd ffffff9000000000 rdn 6 rderr nil
+varint 962072674404 x 000000e000000000 n 6 b 80 80 80 80 80 38 dec 000000e000000000 nok ok app 80 80 80 80 80 38 appn 6 appok ok rd 000000e000000000 rdn 6 rderr nil
+varint 962072674404 x ffffff2000000000 n 6 b ff ff ff ff ff 37 dec ffffff2000000000 nok ok app ff ff ff ff ff 37 appn 6 appok ok rd ffffff2000000000 rdn 6 rderr nil
+varint 1924145348708 x 000001c000000000 n 6 b 80 80 80 80 80 70 dec 000001c000000000 nok ok app 80 80 80 80 80 70 appn 6 appok ok rd 000001c000000000 rdn 6 rderr nil
+varint 1924145348708 x fffffe4000000000 n 6 b ff ff ff ff ff 6f dec fffffe4000000000 nok ok app ff ff ff ff ff 6f appn 6 appok ok rd fffffe4000000000 rdn 6 rderr nil
+varint 3848290697316 x 0000038000000000 n 7 b 80 80 80 80 80 e0 01 dec 0000038000000000 nok ok app 80 80 80 80 80 e0 01 appn 7 appok ok rd 0000038000000000 rdn 7 rderr nil
+varint 3848290697316 x fffffc8000000000 n 7 b ff ff ff ff ff df 01 dec fffffc8000000000 nok ok app ff ff ff ff ff df 01 appn 7 appok ok rd fffffc8000000000 rdn 7 rderr nil
+varint 7696581394532 x 0000070000000000 n 7 b 80 80 80 80 80 c0 03 dec 0000070000000000 nok ok app 80 80 80 80 80 c0 03 appn 7 appok ok rd 0000070000000000 rdn 7 rderr nil
+varint 7696581394532 x fffff90000000000 n 7 b ff ff ff ff ff bf 03 dec fffff90000000000 nok ok app ff ff ff ff ff bf 03 appn 7 appok ok rd fffff90000000000 rdn 7 rderr nil
+varint 15393162788964 x 00000e0000000000 n 7 b 80 80 80 80 80 80 07 dec 00000e0000000000 nok ok app 80 80 80 80 80 80 07 appn 7 appok ok rd 00000e0000000000 rdn 7 rderr nil
+varint 15393162788964 x fffff20000000000 n 7 b ff ff ff ff ff ff 06 dec fffff20000000000 nok ok app ff ff ff ff ff ff 06 appn 7 appok ok rd fffff20000000000 rdn 7 rderr nil
+varint 30786325577828 x 00001c0000000000 n 7 b 80 80 80 80 80 80 0e dec 00001c0000000000 nok ok app 80 80 80 80 80 80 0e appn 7 appok ok rd 00001c0000000000 rdn 7 rderr nil
+varint 30786325577828 x ffffe40000000000 n 7 b ff ff ff ff ff ff 0d dec ffffe40000000000 nok ok app ff ff ff ff ff ff 0d appn 7 appok ok rd ffffe40000000000 rdn 7 rderr nil
+varint 61572651155556 x 0000380000000000 n 7 b 80 80 80 80 80 80 1c dec 0000380000000000 nok ok app 80 80 80 80 80 80 1c appn 7 appok ok rd 0000380000000000 rdn 7 rderr nil
+varint 61572651155556 x ffffc80000000000 n 7 b ff ff ff ff ff ff 1b dec ffffc80000000000 nok ok app ff ff ff ff ff ff 1b appn 7 appok ok rd ffffc80000000000 rdn 7 rderr nil
+varint 123145302311012 x 0000700000000000 n 7 b 80 80 80 80 80 80 38 dec 0000700000000000 nok ok app 80 80 80 80 80 80 38 appn 7 appok ok rd 0000700000000000 rdn 7 rderr nil
+varint 123145302311012 x ffff900000000000 n 7 b ff ff ff ff ff ff 37 dec ffff900000000000 nok ok app ff ff ff ff ff ff 37 appn 7 appok ok rd ffff900000000000 rdn 7 rderr nil
+varint 246290604621924 x 0000e00000000000 n 7 b 80 80 80 80 80 80 70 dec 0000e00000000000 nok ok app 80 80 80 80 80 80 70 appn 7 appok ok rd 0000e00000000000 rdn 7 rderr nil
+varint 246290604621924 x ffff200000000000 n 7 b ff ff ff ff ff ff 6f dec ffff200000000000 nok ok app ff ff ff ff ff ff 6f appn 7 appok ok rd ffff200000000000 rdn 7 rderr nil
+varint 492581209243748 x 0001c00000000000 n 8 b 80 80 80 80 80 80 e0 01 dec 0001c00000000000 nok ok app 80 80 80 80 80 80 e0 01 appn 8 appok ok rd 0001c00000000000 rdn 8 rderr nil
+varint 492581209243748 x fffe400000000000 n 8 b ff ff ff ff ff ff df 01 dec fffe400000000000 nok ok app ff ff ff ff ff ff df 01 appn 8 appok ok rd fffe400000000000 rdn 8 rderr nil
+varint 985162418487396 x 0003800000000000 n 8 b 80 80 80 80 80 80 c0 03 dec 0003800000000000 nok ok app 80 80 80 80 80 80 c0 03 appn 8 appok ok rd 0003800000000000 rdn 8 rderr nil
+varint 985162418487396 x fffc800000000000 n 8 b ff ff ff ff ff ff bf 03 dec fffc800000000000 nok ok app ff ff ff ff ff ff bf 03 appn 8 appok ok rd fffc800000000000 rdn 8 rderr nil
+varint 1970324836974692 x 0007000000000000 n 8 b 80 80 80 80 80 80 80 07 dec 0007000000000000 nok ok app 80 80 80 80 80 80 80 07 appn 8 appok ok rd 0007000000000000 rdn 8 rderr nil
+varint 1970324836974692 x fff9000000000000 n 8 b ff ff ff ff ff ff ff 06 dec fff9000000000000 nok ok app ff ff ff ff ff ff ff 06 appn 8 appok ok rd fff9000000000000 rdn 8 rderr nil
+varint 3940649673949284 x 000e000000000000 n 8 b 80 80 80 80 80 80 80 0e dec 000e000000000000 nok ok app 80 80 80 80 80 80 80 0e appn 8 appok ok rd 000e000000000000 rdn 8 rderr nil
+varint 3940649673949284 x fff2000000000000 n 8 b ff ff ff ff ff ff ff 0d dec fff2000000000000 nok ok app ff ff ff ff ff ff ff 0d appn 8 appok ok rd fff2000000000000 rdn 8 rderr nil
+varint 7881299347898468 x 001c000000000000 n 8 b 80 80 80 80 80 80 80 1c dec 001c000000000000 nok ok app 80 80 80 80 80 80 80 1c appn 8 appok ok rd 001c000000000000 rdn 8 rderr nil
+varint 7881299347898468 x ffe4000000000000 n 8 b ff ff ff ff ff ff ff 1b dec ffe4000000000000 nok ok app ff ff ff ff ff ff ff 1b appn 8 appok ok rd ffe4000000000000 rdn 8 rderr nil
+varint 15762598695796836 x 0038000000000000 n 8 b 80 80 80 80 80 80 80 38 dec 0038000000000000 nok ok app 80 80 80 80 80 80 80 38 appn 8 appok ok rd 0038000000000000 rdn 8 rderr nil
+varint 15762598695796836 x ffc8000000000000 n 8 b ff ff ff ff ff ff ff 37 dec ffc8000000000000 nok ok app ff ff ff ff ff ff ff 37 appn 8 appok ok rd ffc8000000000000 rdn 8 rderr nil
+varint 31525197391593572 x 0070000000000000 n 8 b 80 80 80 80 80 80 80 70 dec 0070000000000000 nok ok app 80 80 80 80 80 80 80 70 appn 8 appok ok rd 0070000000000000 rdn 8 rderr nil
+varint 31525197391593572 x ff90000000000000 n 8 b ff ff ff ff ff ff ff 6f dec ff90000000000000 nok ok app ff ff ff ff ff ff ff 6f appn 8 appok ok rd ff90000000000000 rdn 8 rderr nil
+varint 63050394783187044 x 00e0000000000000 n 9 b 80 80 80 80 80 80 80 e0 01 dec 00e0000000000000 nok ok app 80 80 80 80 80 80 80 e0 01 appn 9 appok ok rd 00e0000000000000 rdn 9 rderr nil
+varint 63050394783187044 x ff20000000000000 n 9 b ff ff ff ff ff ff ff df 01 dec ff20000000000000 nok ok app ff ff ff ff ff ff ff df 01 appn 9 appok ok rd ff20000000000000 rdn 9 rderr nil
+varint 126100789566373988 x 01c0000000000000 n 9 b 80 80 80 80 80 80 80 c0 03 dec 01c0000000000000 nok ok app 80 80 80 80 80 80 80 c0 03 appn 9 appok ok rd 01c0000000000000 rdn 9 rderr nil
+varint 126100789566373988 x fe40000000000000 n 9 b ff ff ff ff ff ff ff bf 03 dec fe40000000000000 nok ok app ff ff ff ff ff ff ff bf 03 appn 9 appok ok rd fe40000000000000 rdn 9 rderr nil
+varint 252201579132747876 x 0380000000000000 n 9 b 80 80 80 80 80 80 80 80 07 dec 0380000000000000 nok ok app 80 80 80 80 80 80 80 80 07 appn 9 appok ok rd 0380000000000000 rdn 9 rderr nil
+varint 252201579132747876 x fc80000000000000 n 9 b ff ff ff ff ff ff ff ff 06 dec fc80000000000000 nok ok app ff ff ff ff ff ff ff ff 06 appn 9 appok ok rd fc80000000000000 rdn 9 rderr nil
+varint 504403158265495652 x 0700000000000000 n 9 b 80 80 80 80 80 80 80 80 0e dec 0700000000000000 nok ok app 80 80 80 80 80 80 80 80 0e appn 9 appok ok rd 0700000000000000 rdn 9 rderr nil
+varint 504403158265495652 x f900000000000000 n 9 b ff ff ff ff ff ff ff ff 0d dec f900000000000000 nok ok app ff ff ff ff ff ff ff ff 0d appn 9 appok ok rd f900000000000000 rdn 9 rderr nil
+varint 1008806316530991204 x 0e00000000000000 n 9 b 80 80 80 80 80 80 80 80 1c dec 0e00000000000000 nok ok app 80 80 80 80 80 80 80 80 1c appn 9 appok ok rd 0e00000000000000 rdn 9 rderr nil
+varint 1008806316530991204 x f200000000000000 n 9 b ff ff ff ff ff ff ff ff 1b dec f200000000000000 nok ok app ff ff ff ff ff ff ff ff 1b appn 9 appok ok rd f200000000000000 rdn 9 rderr nil
+varint 2017612633061982308 x 1c00000000000000 n 9 b 80 80 80 80 80 80 80 80 38 dec 1c00000000000000 nok ok app 80 80 80 80 80 80 80 80 38 appn 9 appok ok rd 1c00000000000000 rdn 9 rderr nil
+varint 2017612633061982308 x e400000000000000 n 9 b ff ff ff ff ff ff ff ff 37 dec e400000000000000 nok ok app ff ff ff ff ff ff ff ff 37 appn 9 appok ok rd e400000000000000 rdn 9 rderr nil
+varint 4035225266123964516 x 3800000000000000 n 9 b 80 80 80 80 80 80 80 80 70 dec 3800000000000000 nok ok app 80 80 80 80 80 80 80 80 70 appn 9 appok ok rd 3800000000000000 rdn 9 rderr nil
+varint 4035225266123964516 x c800000000000000 n 9 b ff ff ff ff ff ff ff ff 6f dec c800000000000000 nok ok app ff ff ff ff ff ff ff ff 6f appn 9 appok ok rd c800000000000000 rdn 9 rderr nil
+varint 8070450532247928932 x 7000000000000000 n 10 b 80 80 80 80 80 80 80 80 e0 01 dec 7000000000000000 nok ok app 80 80 80 80 80 80 80 80 e0 01 appn 10 appok ok rd 7000000000000000 rdn 10 rderr nil
+varint 8070450532247928932 x 9000000000000000 n 10 b ff ff ff ff ff ff ff ff df 01 dec 9000000000000000 nok ok app ff ff ff ff ff ff ff ff df 01 appn 10 appok ok rd 9000000000000000 rdn 10 rderr nil
+varint -2305843009213693852 x e000000000000000 n 9 b ff ff ff ff ff ff ff ff 3f dec e000000000000000 nok ok app ff ff ff ff ff ff ff ff 3f appn 9 appok ok rd e000000000000000 rdn 9 rderr nil
+varint -2305843009213693852 x 2000000000000000 n 9 b 80 80 80 80 80 80 80 80 40 dec 2000000000000000 nok ok app 80 80 80 80 80 80 80 80 40 appn 9 appok ok rd 2000000000000000 rdn 9 rderr nil
+varint -4611686018427387804 x c000000000000000 n 9 b ff ff ff ff ff ff ff ff 7f dec c000000000000000 nok ok app ff ff ff ff ff ff ff ff 7f appn 9 appok ok rd c000000000000000 rdn 9 rderr nil
+varint -4611686018427387804 x 4000000000000000 n 10 b 80 80 80 80 80 80 80 80 80 01 dec 4000000000000000 nok ok app 80 80 80 80 80 80 80 80 80 01 appn 10 appok ok rd 4000000000000000 rdn 10 rderr nil
+varint -9223372036854775708 x 8000000000000000 n 10 b ff ff ff ff ff ff ff ff ff 01 dec 8000000000000000 nok ok app ff ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+varint -9223372036854775708 x 8000000000000000 n 10 b ff ff ff ff ff ff ff ff ff 01 dec 8000000000000000 nok ok app ff ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+varint_checks 1148
+uvarint 0 x 8000000000000000 n 10 b 80 80 80 80 80 80 80 80 80 01 dec 8000000000000000 nok ok app 80 80 80 80 80 80 80 80 80 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+uvarint 1 x 8000000000000001 n 10 b 81 80 80 80 80 80 80 80 80 01 dec 8000000000000001 nok ok app 81 80 80 80 80 80 80 80 80 01 appn 10 appok ok rd 8000000000000001 rdn 10 rderr nil
+uvarint 2 x ffffffffffffffff n 10 b ff ff ff ff ff ff ff ff ff 01 dec ffffffffffffffff nok ok app ff ff ff ff ff ff ff ff ff 01 appn 10 appok ok rd ffffffffffffffff rdn 10 rderr nil
+uvarint 3 x 0000000000000000 n 1 b 00 dec 0000000000000000 nok ok app 00 appn 1 appok ok rd 0000000000000000 rdn 1 rderr nil
+uvarint 4 x 0000000000000001 n 1 b 01 dec 0000000000000001 nok ok app 01 appn 1 appok ok rd 0000000000000001 rdn 1 rderr nil
+uvarint 5 x 0000000000000002 n 1 b 02 dec 0000000000000002 nok ok app 02 appn 1 appok ok rd 0000000000000002 rdn 1 rderr nil
+uvarint 6 x 000000000000000a n 1 b 0a dec 000000000000000a nok ok app 0a appn 1 appok ok rd 000000000000000a rdn 1 rderr nil
+uvarint 7 x 0000000000000014 n 1 b 14 dec 0000000000000014 nok ok app 14 appn 1 appok ok rd 0000000000000014 rdn 1 rderr nil
+uvarint 8 x 000000000000003f n 1 b 3f dec 000000000000003f nok ok app 3f appn 1 appok ok rd 000000000000003f rdn 1 rderr nil
+uvarint 9 x 0000000000000040 n 1 b 40 dec 0000000000000040 nok ok app 40 appn 1 appok ok rd 0000000000000040 rdn 1 rderr nil
+uvarint 10 x 0000000000000041 n 1 b 41 dec 0000000000000041 nok ok app 41 appn 1 appok ok rd 0000000000000041 rdn 1 rderr nil
+uvarint 11 x 000000000000007f n 1 b 7f dec 000000000000007f nok ok app 7f appn 1 appok ok rd 000000000000007f rdn 1 rderr nil
+uvarint 12 x 0000000000000080 n 2 b 80 01 dec 0000000000000080 nok ok app 80 01 appn 2 appok ok rd 0000000000000080 rdn 2 rderr nil
+uvarint 13 x 0000000000000081 n 2 b 81 01 dec 0000000000000081 nok ok app 81 01 appn 2 appok ok rd 0000000000000081 rdn 2 rderr nil
+uvarint 14 x 00000000000000ff n 2 b ff 01 dec 00000000000000ff nok ok app ff 01 appn 2 appok ok rd 00000000000000ff rdn 2 rderr nil
+uvarint 15 x 0000000000000100 n 2 b 80 02 dec 0000000000000100 nok ok app 80 02 appn 2 appok ok rd 0000000000000100 rdn 2 rderr nil
+uvarint 16 x 0000000000000101 n 2 b 81 02 dec 0000000000000101 nok ok app 81 02 appn 2 appok ok rd 0000000000000101 rdn 2 rderr nil
+uvarint 17 x 7fffffffffffffff n 9 b ff ff ff ff ff ff ff ff 7f dec 7fffffffffffffff nok ok app ff ff ff ff ff ff ff ff 7f appn 9 appok ok rd 7fffffffffffffff rdn 9 rderr nil
+uvarint 107 x 0000000000000007 n 1 b 07 dec 0000000000000007 nok ok app 07 appn 1 appok ok rd 0000000000000007 rdn 1 rderr nil
+uvarint 114 x 000000000000000e n 1 b 0e dec 000000000000000e nok ok app 0e appn 1 appok ok rd 000000000000000e rdn 1 rderr nil
+uvarint 128 x 000000000000001c n 1 b 1c dec 000000000000001c nok ok app 1c appn 1 appok ok rd 000000000000001c rdn 1 rderr nil
+uvarint 156 x 0000000000000038 n 1 b 38 dec 0000000000000038 nok ok app 38 appn 1 appok ok rd 0000000000000038 rdn 1 rderr nil
+uvarint 212 x 0000000000000070 n 1 b 70 dec 0000000000000070 nok ok app 70 appn 1 appok ok rd 0000000000000070 rdn 1 rderr nil
+uvarint 324 x 00000000000000e0 n 2 b e0 01 dec 00000000000000e0 nok ok app e0 01 appn 2 appok ok rd 00000000000000e0 rdn 2 rderr nil
+uvarint 548 x 00000000000001c0 n 2 b c0 03 dec 00000000000001c0 nok ok app c0 03 appn 2 appok ok rd 00000000000001c0 rdn 2 rderr nil
+uvarint 996 x 0000000000000380 n 2 b 80 07 dec 0000000000000380 nok ok app 80 07 appn 2 appok ok rd 0000000000000380 rdn 2 rderr nil
+uvarint 1892 x 0000000000000700 n 2 b 80 0e dec 0000000000000700 nok ok app 80 0e appn 2 appok ok rd 0000000000000700 rdn 2 rderr nil
+uvarint 3684 x 0000000000000e00 n 2 b 80 1c dec 0000000000000e00 nok ok app 80 1c appn 2 appok ok rd 0000000000000e00 rdn 2 rderr nil
+uvarint 7268 x 0000000000001c00 n 2 b 80 38 dec 0000000000001c00 nok ok app 80 38 appn 2 appok ok rd 0000000000001c00 rdn 2 rderr nil
+uvarint 14436 x 0000000000003800 n 2 b 80 70 dec 0000000000003800 nok ok app 80 70 appn 2 appok ok rd 0000000000003800 rdn 2 rderr nil
+uvarint 28772 x 0000000000007000 n 3 b 80 e0 01 dec 0000000000007000 nok ok app 80 e0 01 appn 3 appok ok rd 0000000000007000 rdn 3 rderr nil
+uvarint 57444 x 000000000000e000 n 3 b 80 c0 03 dec 000000000000e000 nok ok app 80 c0 03 appn 3 appok ok rd 000000000000e000 rdn 3 rderr nil
+uvarint 114788 x 000000000001c000 n 3 b 80 80 07 dec 000000000001c000 nok ok app 80 80 07 appn 3 appok ok rd 000000000001c000 rdn 3 rderr nil
+uvarint 229476 x 0000000000038000 n 3 b 80 80 0e dec 0000000000038000 nok ok app 80 80 0e appn 3 appok ok rd 0000000000038000 rdn 3 rderr nil
+uvarint 458852 x 0000000000070000 n 3 b 80 80 1c dec 0000000000070000 nok ok app 80 80 1c appn 3 appok ok rd 0000000000070000 rdn 3 rderr nil
+uvarint 917604 x 00000000000e0000 n 3 b 80 80 38 dec 00000000000e0000 nok ok app 80 80 38 appn 3 appok ok rd 00000000000e0000 rdn 3 rderr nil
+uvarint 1835108 x 00000000001c0000 n 3 b 80 80 70 dec 00000000001c0000 nok ok app 80 80 70 appn 3 appok ok rd 00000000001c0000 rdn 3 rderr nil
+uvarint 3670116 x 0000000000380000 n 4 b 80 80 e0 01 dec 0000000000380000 nok ok app 80 80 e0 01 appn 4 appok ok rd 0000000000380000 rdn 4 rderr nil
+uvarint 7340132 x 0000000000700000 n 4 b 80 80 c0 03 dec 0000000000700000 nok ok app 80 80 c0 03 appn 4 appok ok rd 0000000000700000 rdn 4 rderr nil
+uvarint 14680164 x 0000000000e00000 n 4 b 80 80 80 07 dec 0000000000e00000 nok ok app 80 80 80 07 appn 4 appok ok rd 0000000000e00000 rdn 4 rderr nil
+uvarint 29360228 x 0000000001c00000 n 4 b 80 80 80 0e dec 0000000001c00000 nok ok app 80 80 80 0e appn 4 appok ok rd 0000000001c00000 rdn 4 rderr nil
+uvarint 58720356 x 0000000003800000 n 4 b 80 80 80 1c dec 0000000003800000 nok ok app 80 80 80 1c appn 4 appok ok rd 0000000003800000 rdn 4 rderr nil
+uvarint 117440612 x 0000000007000000 n 4 b 80 80 80 38 dec 0000000007000000 nok ok app 80 80 80 38 appn 4 appok ok rd 0000000007000000 rdn 4 rderr nil
+uvarint 234881124 x 000000000e000000 n 4 b 80 80 80 70 dec 000000000e000000 nok ok app 80 80 80 70 appn 4 appok ok rd 000000000e000000 rdn 4 rderr nil
+uvarint 469762148 x 000000001c000000 n 5 b 80 80 80 e0 01 dec 000000001c000000 nok ok app 80 80 80 e0 01 appn 5 appok ok rd 000000001c000000 rdn 5 rderr nil
+uvarint 939524196 x 0000000038000000 n 5 b 80 80 80 c0 03 dec 0000000038000000 nok ok app 80 80 80 c0 03 appn 5 appok ok rd 0000000038000000 rdn 5 rderr nil
+uvarint 1879048292 x 0000000070000000 n 5 b 80 80 80 80 07 dec 0000000070000000 nok ok app 80 80 80 80 07 appn 5 appok ok rd 0000000070000000 rdn 5 rderr nil
+uvarint 3758096484 x 00000000e0000000 n 5 b 80 80 80 80 0e dec 00000000e0000000 nok ok app 80 80 80 80 0e appn 5 appok ok rd 00000000e0000000 rdn 5 rderr nil
+uvarint 7516192868 x 00000001c0000000 n 5 b 80 80 80 80 1c dec 00000001c0000000 nok ok app 80 80 80 80 1c appn 5 appok ok rd 00000001c0000000 rdn 5 rderr nil
+uvarint 15032385636 x 0000000380000000 n 5 b 80 80 80 80 38 dec 0000000380000000 nok ok app 80 80 80 80 38 appn 5 appok ok rd 0000000380000000 rdn 5 rderr nil
+uvarint 30064771172 x 0000000700000000 n 5 b 80 80 80 80 70 dec 0000000700000000 nok ok app 80 80 80 80 70 appn 5 appok ok rd 0000000700000000 rdn 5 rderr nil
+uvarint 60129542244 x 0000000e00000000 n 6 b 80 80 80 80 e0 01 dec 0000000e00000000 nok ok app 80 80 80 80 e0 01 appn 6 appok ok rd 0000000e00000000 rdn 6 rderr nil
+uvarint 120259084388 x 0000001c00000000 n 6 b 80 80 80 80 c0 03 dec 0000001c00000000 nok ok app 80 80 80 80 c0 03 appn 6 appok ok rd 0000001c00000000 rdn 6 rderr nil
+uvarint 240518168676 x 0000003800000000 n 6 b 80 80 80 80 80 07 dec 0000003800000000 nok ok app 80 80 80 80 80 07 appn 6 appok ok rd 0000003800000000 rdn 6 rderr nil
+uvarint 481036337252 x 0000007000000000 n 6 b 80 80 80 80 80 0e dec 0000007000000000 nok ok app 80 80 80 80 80 0e appn 6 appok ok rd 0000007000000000 rdn 6 rderr nil
+uvarint 962072674404 x 000000e000000000 n 6 b 80 80 80 80 80 1c dec 000000e000000000 nok ok app 80 80 80 80 80 1c appn 6 appok ok rd 000000e000000000 rdn 6 rderr nil
+uvarint 1924145348708 x 000001c000000000 n 6 b 80 80 80 80 80 38 dec 000001c000000000 nok ok app 80 80 80 80 80 38 appn 6 appok ok rd 000001c000000000 rdn 6 rderr nil
+uvarint 3848290697316 x 0000038000000000 n 6 b 80 80 80 80 80 70 dec 0000038000000000 nok ok app 80 80 80 80 80 70 appn 6 appok ok rd 0000038000000000 rdn 6 rderr nil
+uvarint 7696581394532 x 0000070000000000 n 7 b 80 80 80 80 80 e0 01 dec 0000070000000000 nok ok app 80 80 80 80 80 e0 01 appn 7 appok ok rd 0000070000000000 rdn 7 rderr nil
+uvarint 15393162788964 x 00000e0000000000 n 7 b 80 80 80 80 80 c0 03 dec 00000e0000000000 nok ok app 80 80 80 80 80 c0 03 appn 7 appok ok rd 00000e0000000000 rdn 7 rderr nil
+uvarint 30786325577828 x 00001c0000000000 n 7 b 80 80 80 80 80 80 07 dec 00001c0000000000 nok ok app 80 80 80 80 80 80 07 appn 7 appok ok rd 00001c0000000000 rdn 7 rderr nil
+uvarint 61572651155556 x 0000380000000000 n 7 b 80 80 80 80 80 80 0e dec 0000380000000000 nok ok app 80 80 80 80 80 80 0e appn 7 appok ok rd 0000380000000000 rdn 7 rderr nil
+uvarint 123145302311012 x 0000700000000000 n 7 b 80 80 80 80 80 80 1c dec 0000700000000000 nok ok app 80 80 80 80 80 80 1c appn 7 appok ok rd 0000700000000000 rdn 7 rderr nil
+uvarint 246290604621924 x 0000e00000000000 n 7 b 80 80 80 80 80 80 38 dec 0000e00000000000 nok ok app 80 80 80 80 80 80 38 appn 7 appok ok rd 0000e00000000000 rdn 7 rderr nil
+uvarint 492581209243748 x 0001c00000000000 n 7 b 80 80 80 80 80 80 70 dec 0001c00000000000 nok ok app 80 80 80 80 80 80 70 appn 7 appok ok rd 0001c00000000000 rdn 7 rderr nil
+uvarint 985162418487396 x 0003800000000000 n 8 b 80 80 80 80 80 80 e0 01 dec 0003800000000000 nok ok app 80 80 80 80 80 80 e0 01 appn 8 appok ok rd 0003800000000000 rdn 8 rderr nil
+uvarint 1970324836974692 x 0007000000000000 n 8 b 80 80 80 80 80 80 c0 03 dec 0007000000000000 nok ok app 80 80 80 80 80 80 c0 03 appn 8 appok ok rd 0007000000000000 rdn 8 rderr nil
+uvarint 3940649673949284 x 000e000000000000 n 8 b 80 80 80 80 80 80 80 07 dec 000e000000000000 nok ok app 80 80 80 80 80 80 80 07 appn 8 appok ok rd 000e000000000000 rdn 8 rderr nil
+uvarint 7881299347898468 x 001c000000000000 n 8 b 80 80 80 80 80 80 80 0e dec 001c000000000000 nok ok app 80 80 80 80 80 80 80 0e appn 8 appok ok rd 001c000000000000 rdn 8 rderr nil
+uvarint 15762598695796836 x 0038000000000000 n 8 b 80 80 80 80 80 80 80 1c dec 0038000000000000 nok ok app 80 80 80 80 80 80 80 1c appn 8 appok ok rd 0038000000000000 rdn 8 rderr nil
+uvarint 31525197391593572 x 0070000000000000 n 8 b 80 80 80 80 80 80 80 38 dec 0070000000000000 nok ok app 80 80 80 80 80 80 80 38 appn 8 appok ok rd 0070000000000000 rdn 8 rderr nil
+uvarint 63050394783187044 x 00e0000000000000 n 8 b 80 80 80 80 80 80 80 70 dec 00e0000000000000 nok ok app 80 80 80 80 80 80 80 70 appn 8 appok ok rd 00e0000000000000 rdn 8 rderr nil
+uvarint 126100789566373988 x 01c0000000000000 n 9 b 80 80 80 80 80 80 80 e0 01 dec 01c0000000000000 nok ok app 80 80 80 80 80 80 80 e0 01 appn 9 appok ok rd 01c0000000000000 rdn 9 rderr nil
+uvarint 252201579132747876 x 0380000000000000 n 9 b 80 80 80 80 80 80 80 c0 03 dec 0380000000000000 nok ok app 80 80 80 80 80 80 80 c0 03 appn 9 appok ok rd 0380000000000000 rdn 9 rderr nil
+uvarint 504403158265495652 x 0700000000000000 n 9 b 80 80 80 80 80 80 80 80 07 dec 0700000000000000 nok ok app 80 80 80 80 80 80 80 80 07 appn 9 appok ok rd 0700000000000000 rdn 9 rderr nil
+uvarint 1008806316530991204 x 0e00000000000000 n 9 b 80 80 80 80 80 80 80 80 0e dec 0e00000000000000 nok ok app 80 80 80 80 80 80 80 80 0e appn 9 appok ok rd 0e00000000000000 rdn 9 rderr nil
+uvarint 2017612633061982308 x 1c00000000000000 n 9 b 80 80 80 80 80 80 80 80 1c dec 1c00000000000000 nok ok app 80 80 80 80 80 80 80 80 1c appn 9 appok ok rd 1c00000000000000 rdn 9 rderr nil
+uvarint 4035225266123964516 x 3800000000000000 n 9 b 80 80 80 80 80 80 80 80 38 dec 3800000000000000 nok ok app 80 80 80 80 80 80 80 80 38 appn 9 appok ok rd 3800000000000000 rdn 9 rderr nil
+uvarint 8070450532247928932 x 7000000000000000 n 9 b 80 80 80 80 80 80 80 80 70 dec 7000000000000000 nok ok app 80 80 80 80 80 80 80 80 70 appn 9 appok ok rd 7000000000000000 rdn 9 rderr nil
+uvarint -2305843009213693852 x e000000000000000 n 10 b 80 80 80 80 80 80 80 80 e0 01 dec e000000000000000 nok ok app 80 80 80 80 80 80 80 80 e0 01 appn 10 appok ok rd e000000000000000 rdn 10 rderr nil
+uvarint -4611686018427387804 x c000000000000000 n 10 b 80 80 80 80 80 80 80 80 c0 01 dec c000000000000000 nok ok app 80 80 80 80 80 80 80 80 c0 01 appn 10 appok ok rd c000000000000000 rdn 10 rderr nil
+uvarint -9223372036854775708 x 8000000000000000 n 10 b 80 80 80 80 80 80 80 80 80 01 dec 8000000000000000 nok ok app 80 80 80 80 80 80 80 80 80 01 appn 10 appok ok rd 8000000000000000 rdn 10 rderr nil
+uvarint_checks 574
+small 0 u 0 0 r 0 EOF
+small 1 u 0 0 r 0 ErrUnexpectedEOF
+small 2 u 0 0 r 0 ErrUnexpectedEOF
+small 3 u 0 0 r 0 ErrUnexpectedEOF
+small 4 u 0 0 r 0 ErrUnexpectedEOF
+ovf ten_80_02 u 0000000000000000 n -10 r 0000000000000000 ErrOverflow rd 10
+ovf twelve_80_01 u 0000000000000000 n -11 r 0000000000000000 ErrOverflow rd 10
+ovf eleven_ff u 0000000000000000 n -11 r ffffffffffffffff ErrOverflow rd 10
+ovf b1000 u 0000000000000000 n -11 r ffffffffffffffff ErrOverflow rd 10
+ovf maxminus40 u ffffffffffffffd7 n 10 r ffffffffffffffd7 nil rd 10
+ovf eleven_tail01 u 0000000000000000 n -11 r ffffffffffffffd7 ErrOverflow rd 10
+ovf ten_7f u 0000000000000000 n -10 r 7fffffffffffffd7 ErrOverflow rd 10
+noncanonical 0 4

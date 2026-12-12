@@ -1,0 +1,61 @@
+golden 32 #0 ok
+golden 32 #1 ok
+golden 32 #2 ok
+golden 32 #3 ok
+golden 32a #0 ok
+golden 32a #1 ok
+golden 32a #2 ok
+golden 32a #3 ok
+golden 64 #0 ok
+golden 64 #1 ok
+golden 64 #2 ok
+golden 64 #3 ok
+golden 64a #0 ok
+golden 64a #1 ok
+golden 64a #2 ok
+golden 64a #3 ok
+golden 128 #0 ok
+golden 128 #1 ok
+golden 128 #2 ok
+golden 128 #3 ok
+golden 128a #0 ok
+golden 128a #1 ok
+golden 128a #2 ok
+golden 128a #3 ok
+golden tables done
+marshal 32 #0 ok
+marshal 32 #1 ok
+marshal 32 #2 ok
+marshal 32 #3 ok
+marshal 32a #0 ok
+marshal 32a #1 ok
+marshal 32a #2 ok
+marshal 32a #3 ok
+marshal 64 #0 ok
+marshal 64 #1 ok
+marshal 64 #2 ok
+marshal 64 #3 ok
+marshal 64a #0 ok
+marshal 64a #1 ok
+marshal 64a #2 ok
+marshal 64a #3 ok
+marshal 128 #0 ok
+marshal 128 #1 ok
+marshal 128 #2 ok
+marshal 128 #3 ok
+marshal 128a #0 ok
+marshal 128a #1 ok
+marshal 128a #2 ok
+marshal 128a #3 ok
+marshal tests done
+integrity 32 ok
+integrity 32a ok
+integrity 64 ok
+integrity 64a ok
+integrity 128 ok
+integrity 128a ok
+integrity tests done
+clone isolates state ok
+bad id: hash/fnv: invalid hash state identifier
+bad size: hash/fnv: invalid hash state size
+error cases done

@@ -4183,9 +4183,24 @@ fn collect_statement_yield_types(
             env.pop_scope();
         }
         StatementKind::For(for_stmt) => {
+            // Same as `collect_statement_return_types`: bind the loop pattern
+            // first so `yield` expressions can refer to it.
             env.push_scope();
-            collect_yield_types(&for_stmt.body, env, yield_types)?;
-            env.pop_scope();
+            let iterator_ty = infer_expression_type(&for_stmt.iterator, env)?;
+            let element_ty = match &iterator_ty {
+                Type::Array(elem_ty) => (**elem_ty).clone(),
+                _ => Type::Unit,
+            };
+            match check_pattern(&for_stmt.pattern, &element_ty, env, stmt.span) {
+                Ok(()) => {
+                    let result = collect_yield_types(&for_stmt.body, env, yield_types);
+                    env.pop_scope();
+                    result?;
+                }
+                Err(_) => {
+                    env.pop_scope();
+                }
+            }
         }
         _ => {}
     }
@@ -4292,9 +4307,28 @@ fn collect_statement_return_types(
             env.pop_scope();
         }
         StatementKind::For(for_stmt) => {
+            // Bind the loop pattern before scanning the body: a `return` inside
+            // the loop refers to the pattern variables, so they must be in
+            // scope for the return expression to type-check.
             env.push_scope();
-            collect_explicit_return_types(&for_stmt.body, env, return_types)?;
-            env.pop_scope();
+            let iterator_ty = infer_expression_type(&for_stmt.iterator, env)?;
+            let element_ty = match &iterator_ty {
+                Type::Array(elem_ty) => (**elem_ty).clone(),
+                _ => Type::Unit,
+            };
+            match check_pattern(&for_stmt.pattern, &element_ty, env, stmt.span) {
+                Ok(()) => {
+                    let result = collect_explicit_return_types(&for_stmt.body, env, return_types);
+                    env.pop_scope();
+                    result?;
+                }
+                Err(_) => {
+                    // Pattern binding errors are reported by the main statement
+                    // check; skip them here so return-type inference does not
+                    // duplicate (or shadow) the real diagnostic.
+                    env.pop_scope();
+                }
+            }
         }
         _ => {}
     }
@@ -6332,6 +6366,24 @@ fn stdlib_method_free_function(receiver_type: &Type, method_name: &str) -> Optio
             "abs" => Some("abs"),
             _ => None,
         },
+        // Option/Result combinators live in std.types as free functions with a
+        // receiver suffix (X has no method overloading): `opt.map(f)` is
+        // `map_option(opt, f)`, `res.map_err(f)` is `map_err_result(res, f)`.
+        Type::TypeConstructor(name, _) if name == "Option" => match method_name {
+            "map" => Some("map_option"),
+            "and_then" => Some("and_then_option"),
+            "or_else" => Some("or_else_option"),
+            "ok_or" => Some("ok_or_option"),
+            "flatten" => Some("flatten_option"),
+            _ => None,
+        },
+        Type::TypeConstructor(name, _) if name == "Result" => match method_name {
+            "map" => Some("map_result"),
+            "map_err" => Some("map_err_result"),
+            "and_then" => Some("and_then_result"),
+            "or_else" => Some("or_else_result"),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -6952,6 +7004,15 @@ fn is_type_compatible(source: &Type, target: &Type) -> bool {
         // 注意：(Never, Never) 已在 types_equal 中处理
         (Type::Never, _) => true,
 
+        // 未绑定的类型参数（`Option<T>` 的 T）可以与任何类型兼容：
+        // UFCS 解析时用声明的 `Option<T>` 首参去匹配具体接收者 `Option<Int>`。
+        (Type::Generic(name), _) | (_, Type::Generic(name))
+            if is_synthetic_generic_type_param(name) =>
+        {
+            true
+        }
+        (Type::TypeParam(_), _) | (_, Type::TypeParam(_)) => true,
+
         // 引用类型（大写包装）：与对应值类型之间双向隐式装箱/拆箱。
         (Type::Wrapper(inner), other) => is_type_compatible(inner, other),
         (other, Type::Wrapper(inner)) => is_type_compatible(other, inner),
@@ -6968,7 +7029,13 @@ fn is_type_compatible(source: &Type, target: &Type) -> bool {
             variants.iter().any(|v| is_type_compatible(source, v))
         }
 
-        // Option 类型兼容性：T 可以赋值给 Option<T>
+        // Option 类型兼容性：Option<A> 可以赋给 Option<B>（逐元素兼容），
+        // 非 Option 的 T 可以赋给 Option<T>（隐式 Some）。
+        (Type::TypeConstructor(s_name, s_args), Type::TypeConstructor(t_name, t_args))
+            if s_name == "Option" && t_name == "Option" =>
+        {
+            is_type_compatible(&s_args[0], &t_args[0])
+        }
         (source, Type::TypeConstructor(type_name, type_args)) if type_name == "Option" => {
             is_type_compatible(source, &type_args[0])
         }

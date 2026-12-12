@@ -39,6 +39,14 @@ typedef struct {
 bool xllvm_sema(Program *prog, const char *filename, SemaResult *out);
 void xllvm_sema_free(SemaResult *r);
 
+/* Standard-library packages loaded by the driver.  A qualified reference
+ * `pkg.name` resolves to the flattened free function/constant `name` when
+ * `pkg` was registered here; unregistered qualifiers keep their ordinary
+ * meaning (enum names, receivers).  The driver registers a package only
+ * after it resolved `import std.<path>` through the stdlib manifest. */
+void xllvm_stdlib_add_package(const char *name);
+bool xllvm_stdlib_is_package(const char *name);
+
 ClassDecl *xllvm_find_class(Program *prog, const char *name);
 EnumDecl *xllvm_find_enum(Program *prog, const char *name);
 int xllvm_enum_variant(EnumDecl *ed, const char *name);

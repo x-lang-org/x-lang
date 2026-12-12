@@ -134,6 +134,7 @@ typedef struct {
     size_t field_count;
     FnDecl *methods;
     size_t method_count;
+    bool is_struct;       /* `struct` (value aggregate) vs `class` (heap object) */
 } ClassDecl;
 
 typedef struct {

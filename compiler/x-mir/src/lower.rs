@@ -147,6 +147,19 @@ fn mir_stdlib_ufcs_name(recv: &MirType, method: &str) -> Option<&'static str> {
         (MirType::Float(_), "abs") => Some("fabs"),
         (MirType::Float(_), "pow") => Some("pow"),
         (MirType::Int(_), "abs") => Some("abs"),
+        // std.types combinators are free functions with a receiver suffix
+        // (X has no method overloading): `opt.map(f)` → `map_option(opt, f)`.
+        (MirType::Struct(name, _), "map") if name == "Option" => Some("map_option"),
+        (MirType::Struct(name, _), "and_then") if name == "Option" => {
+            Some("and_then_option")
+        }
+        (MirType::Struct(name, _), "or_else") if name == "Option" => Some("or_else_option"),
+        (MirType::Struct(name, _), "ok_or") if name == "Option" => Some("ok_or_option"),
+        (MirType::Struct(name, _), "flatten") if name == "Option" => Some("flatten_option"),
+        (MirType::Struct(name, _), "map") if name == "Result" => Some("map_result"),
+        (MirType::Struct(name, _), "map_err") if name == "Result" => Some("map_err_result"),
+        (MirType::Struct(name, _), "and_then") if name == "Result" => Some("and_then_result"),
+        (MirType::Struct(name, _), "or_else") if name == "Result" => Some("or_else_result"),
         _ => None,
     }
 }
@@ -4155,7 +4168,15 @@ impl<'ctx> FunctionLowerer<'ctx> {
             MirType::Float(_) => ("x_as_double", MirType::Float(64)),
             MirType::Char => ("x_as_int", MirType::Char),
             MirType::String => ("x_as_str", MirType::String),
-            MirType::Struct(name, _) if name != "XValue" => {
+            // 只有已知的类/枚举/记录才是堆指针；未替换的类型参数（如泛型函数
+            // 里的 `T`）在运行时仍是装箱 XValue，按指针拆箱会让整数/布尔
+            // 负载被误读为指针。
+            MirType::Struct(name, _)
+                if name != "XValue"
+                    && (self.ctx.classes.contains_key(name)
+                        || self.ctx.enums.contains_key(name)
+                        || self.ctx.records.contains_key(name)) =>
+            {
                 ("x_as_ptr", MirType::Pointer(Box::new(pty.clone())))
             }
             MirType::Pointer(_) => ("x_as_ptr", pty.clone()),

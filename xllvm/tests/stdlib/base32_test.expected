@@ -1,0 +1,12 @@
+ok encode 15 pairs
+ok decode 15 pairs
+ok corrupt table 23 rows
+ok corrupt offset 40 positions
+ok encoded len 19 rows
+ok decoded len 14 rows
+ok padding forms 15 pairs
+ok decode with padding
+wrong-pad-dash err=true off=10
+wrong-pad-none err=true off=10
+ok newline examples
+ok hex and big

@@ -79,8 +79,12 @@ typedef enum {
 typedef struct Type Type;
 struct Type {
     TypeKind kind;
-    Type *elem;               /* TY_ARRAY / TY_FIXED */
+    Type *elem;               /* TY_ARRAY / TY_FIXED / TY_PTR (optional pointee) */
     long long count;          /* TY_FIXED */
+    int bits;                 /* integer / float width; 0 = the natural width
+                                 of TY_INT (i64) or TY_FLOAT (f64), and
+                                 TY_C_INT (i32) */
+    bool is_signed;           /* TY_INT: true for signed, false for unsigned */
     char class_name[64];      /* TY_CLASS */
     Type **params;            /* TY_FN */
     size_t param_count;
@@ -90,6 +94,7 @@ struct Type {
 static inline Type *type_new(TypeKind kind) {
     Type *t = (Type *)calloc(1, sizeof(Type));
     t->kind = kind;
+    t->is_signed = true;      /* signed is the default for integer types */
     return t;
 }
 
@@ -120,6 +125,45 @@ static inline Type *ty_bool(void)   { return type_new(TY_BOOL); }
 static inline Type *ty_string(void) { return type_new(TY_STRING); }
 static inline Type *ty_null(void)   { return type_new(TY_NULL); }
 
+/* Width-carrying integer / float constructors used by the C23-covering
+ * surface: `signed 16-bit integer`, `unsigned 8-bit integer`, `32-bit float`.
+ * A bits value of 0 means the type's natural width. */
+static inline Type *ty_int_bits(int bits, bool is_signed) {
+    Type *t = type_new(TY_INT);
+    t->bits = bits;
+    t->is_signed = is_signed;
+    return t;
+}
+
+static inline Type *ty_float_bits(int bits) {
+    Type *t = type_new(TY_FLOAT);
+    t->bits = bits;
+    return t;
+}
+
+/* Effective LLVM width of an integer type. */
+static inline int ty_int_width(Type *t) {
+    if (!t) return 64;
+    if (t->kind == TY_C_INT) return t->bits ? t->bits : 32;
+    if (t->bits) return t->bits;
+    return 64;
+}
+
+/* Effective LLVM width of a float type. */
+static inline int ty_float_width(Type *t) {
+    if (!t) return 64;
+    return t->bits ? t->bits : 64;
+}
+
+/* A type whose representation at runtime is exactly i64 / f64. */
+static inline bool ty_is_word(Type *t) {
+    return t && t->kind == TY_INT && t->bits == 0;
+}
+
+static inline bool ty_is_double(Type *t) {
+    return t && t->kind == TY_FLOAT && t->bits == 0;
+}
+
 static inline bool type_is_pointer(TypeKind k) {
     return k == TY_STRING || k == TY_ARRAY || k == TY_CLASS || k == TY_PTR ||
            k == TY_FN || k == TY_NULL;
@@ -129,8 +173,12 @@ static inline bool type_equal(Type *a, Type *b) {
     if (!a || !b) return a == b;
     if (a->kind != b->kind) return false;
     switch (a->kind) {
+    case TY_INT: return ty_int_width(a) == ty_int_width(b) && a->is_signed == b->is_signed;
+    case TY_C_INT: return ty_int_width(a) == ty_int_width(b);
+    case TY_FLOAT: return ty_float_width(a) == ty_float_width(b);
     case TY_ARRAY: return type_equal(a->elem, b->elem);
     case TY_FIXED: return a->count == b->count && type_equal(a->elem, b->elem);
+    case TY_PTR: return a->elem == NULL || b->elem == NULL || type_equal(a->elem, b->elem);
     case TY_CLASS: return strcmp(a->class_name, b->class_name) == 0;
     case TY_FN: {
         if (a->param_count != b->param_count) return false;
@@ -143,16 +191,25 @@ static inline bool type_equal(Type *a, Type *b) {
 }
 
 /* a is assignable to expected (null -> pointer, int -> float widening,
- * null-element arrays from array_filled_ptr, function/pointer interchange). */
+ * null-element arrays from array_filled_ptr, function/pointer interchange).
+ * Integer widths are assignable to one another (the frontend truncates /
+ * sign-extends at the store), but signedness is not silently changed between
+ * two same-width types. */
 static inline bool type_assignable(Type *expected, Type *actual) {
     if (!expected || !actual) return false;
     if (actual->kind == TY_NULL && type_is_pointer(expected->kind)) return true;
     if (expected->kind == TY_FLOAT && actual->kind == TY_INT) return true;
+    if (expected->kind == TY_FLOAT && actual->kind == TY_FLOAT) return true;
+    if (expected->kind == TY_INT && actual->kind == TY_INT)
+        return true; /* integral conversions are explicit-free, as in C */
+    if (expected->kind == TY_INT && actual->kind == TY_C_INT) return true;
+    if (expected->kind == TY_C_INT && actual->kind == TY_INT) return true;
     if (expected->kind == TY_ARRAY && actual->kind == TY_ARRAY &&
         actual->elem && actual->elem->kind == TY_NULL)
         return true;
     if (expected->kind == TY_PTR && actual->kind == TY_FN) return true;
     if (expected->kind == TY_FN && actual->kind == TY_PTR) return true;
+    if (expected->kind == TY_PTR && actual->kind == TY_PTR) return true;
     if (expected->kind == TY_FIXED && actual->kind == TY_FIXED &&
         expected->count == actual->count && expected->elem->kind == actual->elem->kind)
         return true;

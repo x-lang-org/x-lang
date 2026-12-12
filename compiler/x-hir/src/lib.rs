@@ -1025,6 +1025,8 @@ enum StdlibReceiverKind {
     Array,
     Float,
     Int,
+    Option,
+    Result,
 }
 
 impl<'a> Default for HirConverter<'a> {
@@ -1077,6 +1079,17 @@ impl<'a> HirConverter<'a> {
             (StdlibReceiverKind::Float, "pow") => Some("pow"),
             (StdlibReceiverKind::Float, "abs") => Some("fabs"),
             (StdlibReceiverKind::Int, "abs") => Some("abs"),
+            // std.types combinators are free functions with a receiver suffix
+            // (X has no method overloading): `opt.map(f)` → `map_option(opt, f)`.
+            (StdlibReceiverKind::Option, "map") => Some("map_option"),
+            (StdlibReceiverKind::Option, "and_then") => Some("and_then_option"),
+            (StdlibReceiverKind::Option, "or_else") => Some("or_else_option"),
+            (StdlibReceiverKind::Option, "ok_or") => Some("ok_or_option"),
+            (StdlibReceiverKind::Option, "flatten") => Some("flatten_option"),
+            (StdlibReceiverKind::Result, "map") => Some("map_result"),
+            (StdlibReceiverKind::Result, "map_err") => Some("map_err_result"),
+            (StdlibReceiverKind::Result, "and_then") => Some("and_then_result"),
+            (StdlibReceiverKind::Result, "or_else") => Some("or_else_result"),
             _ => None,
         }
     }
@@ -1137,6 +1150,12 @@ impl<'a> HirConverter<'a> {
             | HirType::CInt
             | HirType::CLong
             | HirType::CLongLong => Some(StdlibReceiverKind::Int),
+            HirType::TypeConstructor(name, _) if name == "Option" => {
+                Some(StdlibReceiverKind::Option)
+            }
+            HirType::TypeConstructor(name, _) if name == "Result" => {
+                Some(StdlibReceiverKind::Result)
+            }
             _ => None,
         }
     }
@@ -1149,6 +1168,12 @@ impl<'a> HirConverter<'a> {
             }
             x_typechecker::Type::Float => Some(StdlibReceiverKind::Float),
             x_typechecker::Type::Int => Some(StdlibReceiverKind::Int),
+            x_typechecker::Type::TypeConstructor(name, _) if name == "Option" => {
+                Some(StdlibReceiverKind::Option)
+            }
+            x_typechecker::Type::TypeConstructor(name, _) if name == "Result" => {
+                Some(StdlibReceiverKind::Result)
+            }
             _ => None,
         }
     }

@@ -29,6 +29,12 @@ typedef struct {
 } Parser;
 
 static Token *peek(Parser *p) { return &p->ts->tokens[p->pos]; }
+/* Look ahead n tokens; clamps to the trailing EOF token. */
+static Token *peek_n(Parser *p, size_t n) {
+    size_t i = p->pos + n;
+    if (i >= p->ts->count) i = p->ts->count ? p->ts->count - 1 : 0;
+    return &p->ts->tokens[i];
+}
 static Token *advance(Parser *p) {
     Token *t = peek(p);
     p->last_line = t->line;
@@ -66,6 +72,8 @@ Type *xllvm_type_clone(Type *t) {
     Type *n = type_new(t->kind);
     n->elem = xllvm_type_clone(t->elem);
     n->count = t->count;
+    n->bits = t->bits;
+    n->is_signed = t->is_signed;
     snprintf(n->class_name, sizeof(n->class_name), "%s", t->class_name);
     n->param_count = t->param_count;
     n->params = (Type **)calloc(t->param_count ? t->param_count : 1, sizeof(Type *));
@@ -107,16 +115,48 @@ static void block_push(Stmt *block, Stmt *s);
 
 Type *parse_type_impl(Parser *p) {
     Token *t = peek(p);
-    if (match(p, TOK_LBRACKET)) {
+
+    /* prefix pointer: *T  (the historical *() spelling is still accepted) */
+    if (check(p, TOK_STAR)) {
+        advance(p);
+        if (check(p, TOK_LPAREN) && peek_n(p, 1)->kind == TOK_RPAREN) {
+            advance(p); advance(p);          /* *() : untyped pointer */
+            return type_ptr();
+        }
+        Type *pointee = parse_type(p);
+        Type *pt = type_ptr();
+        pt->elem = pointee;
+        return pt;
+    }
+
+    /* prefix arrays and slices: []T (slice) and [N]T (fixed array).
+     * The historical postfix [T] / [T; N] spellings are still accepted. */
+    if (check(p, TOK_LBRACKET)) {
+        advance(p);
+        if (match(p, TOK_RBRACKET)) {        /* []T  -> slice */
+            Type *elem = parse_type(p);
+            return type_array(elem);
+        }
+        long long count = -1;
+        Token *n = peek(p);
+        if (n->kind == TOK_INT) {            /* [N]T -> fixed array */
+            count = strtoll(n->text, NULL, 0);
+            advance(p);
+            if (!match(p, TOK_RBRACKET))
+                error_at(p, peek(p), "expected ']' after fixed array length");
+            Type *elem = parse_type(p);
+            return type_fixed(elem, count);
+        }
+        /* [T] / [T; N] : postfix spelling kept as an alias */
         Type *elem = parse_type(p);
         if (match(p, TOK_SEMI)) {
-            Token *n = peek(p);
-            long long count = 0;
-            if (n->kind == TOK_INT) {
-                count = strtoll(n->text, NULL, 0);
+            Token *m = peek(p);
+            count = 0;
+            if (m->kind == TOK_INT) {
+                count = strtoll(m->text, NULL, 0);
                 advance(p);
             } else {
-                error_at(p, n, "expected a fixed array length");
+                error_at(p, m, "expected a fixed array length");
             }
             if (!match(p, TOK_RBRACKET)) error_at(p, peek(p), "expected ']' after fixed array type");
             return type_fixed(elem, count);
@@ -124,12 +164,7 @@ Type *parse_type_impl(Parser *p) {
         if (!match(p, TOK_RBRACKET)) error_at(p, peek(p), "expected ']' after array element type");
         return type_array(elem);
     }
-    if (match(p, TOK_STAR)) {
-        /* *() raw pointer */
-        if (!match(p, TOK_LPAREN)) error_at(p, peek(p), "expected '(' after '*'");
-        if (!match(p, TOK_RPAREN)) error_at(p, peek(p), "expected ')' in pointer type");
-        return type_ptr();
-    }
+
     if (match(p, TOK_LPAREN)) {
         /* function type: (T, T) -> T */
         Type *fn = type_new(TY_FN);
@@ -154,10 +189,79 @@ Type *parse_type_impl(Parser *p) {
         return type_new(TY_ERROR);
     }
     advance(p);
+    /* Width-qualified primitives: `signed 16-bit integer`, `unsigned 8-bit
+     * integer`, `32-bit float`, `64-bit decimal`.  The width, `-`, `bit` and
+     * the base noun are separate tokens, so match the whole phrase here. */
+    int width = 0;
+    bool width_signed = false;
+    bool width_is_float = false;
+    {
+        const char *kw = t->text;
+        bool saw_width = false;
+        if (strcmp(kw, "signed") == 0 || strcmp(kw, "unsigned") == 0) {
+            width_signed = strcmp(kw, "signed") == 0;
+            Token *n = peek(p);
+            if (n->kind == TOK_INT && peek_n(p, 1)->kind == TOK_MINUS &&
+                peek_n(p, 2)->kind == TOK_IDENT &&
+                strcmp(peek_n(p, 2)->text, "bit") == 0) {
+                width = (int)strtoll(n->text, NULL, 0);
+                advance(p); advance(p); advance(p);   /* N - bit */
+                saw_width = true;
+            } else if (n->kind == TOK_MINUS) {
+                /* `signed-bit` is malformed; fall through to the bare word. */
+            }
+            if (saw_width) {
+                Token *base = peek(p);
+                if (base->kind == TOK_IDENT && strcmp(base->text, "integer") == 0) {
+                    advance(p);
+                    return ty_int_bits(width, width_signed);
+                }
+                if (base->kind == TOK_IDENT && strcmp(base->text, "float") == 0) {
+                    advance(p);
+                    return ty_float_bits(width);
+                }
+                error_at(p, base, "expected 'integer' or 'float' after a bit width");
+                return type_new(TY_ERROR);
+            }
+            if (strcmp(kw, "signed") == 0) return ty_int_bits(0, true);
+            return ty_int_bits(0, false);
+        }
+        if (strcmp(kw, "complex") == 0 || strcmp(kw, "imaginary") == 0) {
+            /* Complex numbers are not representable yet; accept the phrase so
+             * that signatures parse, and report the gap at the use site. */
+            if (peek(p)->kind == TOK_INT) advance(p);
+            if (peek(p)->kind == TOK_MINUS) advance(p);
+            if (peek(p)->kind == TOK_IDENT && strcmp(peek(p)->text, "bit") == 0) advance(p);
+            if (peek(p)->kind == TOK_IDENT &&
+                (strcmp(peek(p)->text, "float") == 0 || strcmp(peek(p)->text, "decimal") == 0))
+                advance(p);
+            error_at(p, t, "complex and imaginary types are not supported by this backend");
+            return type_new(TY_ERROR);
+        }
+    }
     if (strcmp(t->text, "c_int") == 0) return type_new(TY_C_INT);
     if (strcmp(t->text, "integer") == 0 || strcmp(t->text, "Integer") == 0 ||
         strcmp(t->text, "Int") == 0) return ty_int();
     if (strcmp(t->text, "float") == 0 || strcmp(t->text, "Float") == 0) return ty_float();
+    if (strcmp(t->text, "long") == 0 && peek(p)->kind == TOK_IDENT &&
+        (strcmp(peek(p)->text, "float") == 0 || strcmp(peek(p)->text, "double") == 0)) {
+        advance(p);
+        return ty_float();   /* `long float` / `long double` = f64 here */
+    }
+    if (strcmp(t->text, "decimal") == 0) return ty_float();
+    if (strcmp(t->text, "character") == 0) return ty_int_bits(8, false);
+    if (strcmp(t->text, "utf-8") == 0 || strcmp(t->text, "utf-16") == 0 ||
+        strcmp(t->text, "utf-32") == 0) {
+        if (peek(p)->kind == TOK_IDENT &&
+            (strcmp(peek(p)->text, "character") == 0 || strcmp(peek(p)->text, "string") == 0)) {
+            bool is_char = strcmp(peek(p)->text, "character") == 0;
+            advance(p);
+            if (is_char) return ty_int_bits(8, false);
+            return ty_string();
+        }
+        error_at(p, peek(p), "expected 'character' or 'string' after a utf width");
+        return type_new(TY_ERROR);
+    }
     if (strcmp(t->text, "boolean") == 0 || strcmp(t->text, "Boolean") == 0 ||
         strcmp(t->text, "Bool") == 0) return ty_bool();
     if (strcmp(t->text, "string") == 0 || strcmp(t->text, "String") == 0) return ty_string();
@@ -608,15 +712,17 @@ static Stmt *parse_statement(Parser *p) {
 /* ---------- declarations & program ---------- */
 
 static void parse_class(Parser *p, ClassDecl *out) {
+    bool is_struct = check(p, TOK_STRUCT);
     advance(p); /* 'class' or 'struct' */
     memset(out, 0, sizeof(*out));
+    out->is_struct = is_struct;
     Token *n = peek(p);
     if (n->kind != TOK_IDENT) error_at(p, n, "expected a class name");
     else advance(p);
     out->name = xstrdup(n->text);
     if (!match(p, TOK_LBRACE)) { error_at(p, peek(p), "expected '{' in class declaration"); return; }
     while (!check(p, TOK_RBRACE) && !check(p, TOK_EOF)) {
-        if (match(p, TOK_SEMI)) continue;
+        if (match(p, TOK_SEMI) || match(p, TOK_COMMA)) continue;
         match(p, TOK_PRIVATE) || match(p, TOK_PUBLIC) || match(p, TOK_PROTECTED);
         if (match(p, TOK_LET)) {
             match(p, TOK_MUTABLE) || match(p, TOK_MUT);
@@ -624,6 +730,17 @@ static void parse_class(Parser *p, ClassDecl *out) {
             if (f->kind != TOK_IDENT) { error_at(p, f, "expected a field name"); advance(p); continue; }
             advance(p);
             if (!match(p, TOK_COLON)) error_at(p, peek(p), "expected ':' after field name");
+            Type *ft = parse_type(p);
+            out->fields = (FieldDecl *)realloc(out->fields, (out->field_count + 1) * sizeof(FieldDecl));
+            out->fields[out->field_count].name = xstrdup(f->text);
+            out->fields[out->field_count].type = ft;
+            out->field_count++;
+            match(p, TOK_SEMI);
+        } else if (is_struct && check(p, TOK_IDENT) && peek_n(p, 1)->kind == TOK_COLON) {
+            /* struct plain field: `x: integer` (no `let`) */
+            Token *f = peek(p);
+            advance(p);   /* name */
+            advance(p);   /* ':' */
             Type *ft = parse_type(p);
             out->fields = (FieldDecl *)realloc(out->fields, (out->field_count + 1) * sizeof(FieldDecl));
             out->fields[out->field_count].name = xstrdup(f->text);

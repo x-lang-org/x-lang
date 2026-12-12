@@ -1,0 +1,17 @@
+windows=true sep=92 lsep=59
+clean ok
+islocal ok
+localize ok
+slash ok
+splitlist ok
+split ok
+join ok
+ext ok
+base ok
+dir ok
+isabs ok
+rel ok
+volumename ok
+match ok
+hasprefix ok
+failures=0

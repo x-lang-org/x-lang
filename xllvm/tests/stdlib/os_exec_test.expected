@@ -1,0 +1,14 @@
+windows=true
+escapearg ok
+cmdline ok
+string ok
+output ok
+combined ok
+run ok
+stderr ok
+errors ok
+lookpath ok
+dir ok
+env ok
+writers ok
+failures=0

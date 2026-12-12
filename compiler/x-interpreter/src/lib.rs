@@ -962,10 +962,17 @@ impl Interpreter {
                         }
                     }
                     Value::String(text) => {
+                        // Iterating a string yields `character` values (code
+                        // points), matching the compiled backends. Binding
+                        // `Value::Char` also keeps `c as integer` legal; a
+                        // one-character string was rejected by the cast.
                         for ch in text.chars() {
                             if let x_parser::ast::Pattern::Variable(name) = &for_stmt.pattern {
-                                self.variables
-                                    .insert(name.clone(), Value::String(ch.to_string()));
+                                self.variables.insert(name.clone(), Value::Char(ch));
+                            } else if !self.match_pattern(&for_stmt.pattern, &Value::Char(ch))? {
+                                return Err(InterpreterError::runtime_no_span(
+                                    "For循环模式匹配失败",
+                                ));
                             }
                             match self.execute_block_stmt(&for_stmt.body)? {
                                 ControlFlow::Return(v) => return Ok(ControlFlow::Return(v)),
@@ -2971,6 +2978,54 @@ impl Interpreter {
         }
     }
 
+    /// Invoke a named function (declaration or closure binding) with already
+    /// evaluated arguments. Used by method dispatch that forwards to stdlib
+    /// free functions.
+    fn call_function_value_or_decl(
+        &mut self,
+        name: &str,
+        arg_vals: Vec<Value>,
+        caller: &str,
+    ) -> Result<Value, InterpreterError> {
+        if let Some(Value::Closure {
+            params,
+            body,
+            captured,
+        }) = self.variables.get(name).cloned()
+        {
+            if arg_vals.len() != params.len() {
+                return Err(InterpreterError::runtime_no_span(format!(
+                    "闭包 {} 期望 {} 个参数，得到 {}",
+                    name,
+                    params.len(),
+                    arg_vals.len()
+                )));
+            }
+            self.variables.begin_scope();
+            for (k, v) in captured.borrow().iter() {
+                self.variables.insert(k.clone(), v.clone());
+            }
+            for (p, v) in params.iter().zip(arg_vals) {
+                self.variables.insert(p.clone(), v);
+            }
+            let result = self.execute_block_expr(&body);
+            self.variables.end_scope();
+            let result = result?;
+            return match result {
+                ControlFlow::BlockValue(v) => Ok(v),
+                ControlFlow::Return(v) => Ok(v),
+                _ => Ok(Value::Unit),
+            };
+        }
+        if let Some(func) = self.functions.get(name).cloned() {
+            return self.call_user_function_with_values(&func, name, arg_vals);
+        }
+        Err(InterpreterError::runtime_no_span(format!(
+            "{} 需要标准库函数 {}（未找到）",
+            caller, name
+        )))
+    }
+
     fn call_user_function_with_values(
         &mut self,
         func: &FunctionDecl,
@@ -3923,9 +3978,13 @@ impl Interpreter {
         }
 
         // 处理 Option<T> 值的方法调用
-        // Value::Option(Box<Value>) 中，None 用 Value::Null 表示，Some 用具体的值表示
-        if let Value::Option(inner_box) = &obj_val {
-            let inner_val = inner_box.as_ref();
+        // Some 表示为 Value::Option(Box<Value>)；None 既可能是 Value::None
+        // （`None` 字面量），也可能是带 Null 载荷的 Value::Option。
+        if matches!(obj_val, Value::Option(_) | Value::None) {
+            let inner_val = match &obj_val {
+                Value::Option(inner_box) => inner_box.as_ref(),
+                _ => &Value::None,
+            };
             let is_some = !matches!(inner_val, Value::Null | Value::None);
             match method_name {
                 "is_some" => {
@@ -3958,6 +4017,28 @@ impl Interpreter {
                         let default_val = self.eval(&args[0])?;
                         return Ok(default_val);
                     }
+                }
+                "map" | "and_then" | "or_else" | "ok_or" | "flatten" => {
+                    // 组合子也以 std.types 的自由函数存在（UFCS 名带后缀）。
+                    let free_name = match method_name {
+                        "map" => "map_option",
+                        "and_then" => "and_then_option",
+                        "or_else" => "or_else_option",
+                        "ok_or" => "ok_or_option",
+                        _ => "flatten_option",
+                    };
+                    // or_else 的参数是 `function() -> Option<T>`：None 时才求值，
+                    // 由自由函数体内的惰性调用保证；这里把闭包按值传入。
+                    let mut method_args = Vec::with_capacity(args.len() + 1);
+                    method_args.push(obj_val.clone());
+                    for a in args {
+                        method_args.push(self.eval(a)?);
+                    }
+                    return self.call_function_value_or_decl(
+                        free_name,
+                        method_args,
+                        &format!("Option.{}", method_name),
+                    );
                 }
                 _ => {
                     return Err(InterpreterError::runtime_no_span(format!(
@@ -4015,6 +4096,25 @@ impl Interpreter {
                         let default_val = self.eval(&args[0])?;
                         return Ok(default_val);
                     }
+                }
+                "map" | "map_err" | "and_then" | "or_else" => {
+                    // 组合子以 std.types 的自由函数存在（UFCS 名带后缀）。
+                    let free_name = match method_name {
+                        "map" => "map_result",
+                        "map_err" => "map_err_result",
+                        "and_then" => "and_then_result",
+                        _ => "or_else_result",
+                    };
+                    let mut method_args = Vec::with_capacity(args.len() + 1);
+                    method_args.push(obj_val.clone());
+                    for a in args {
+                        method_args.push(self.eval(a)?);
+                    }
+                    return self.call_function_value_or_decl(
+                        free_name,
+                        method_args,
+                        &format!("Result.{}", method_name),
+                    );
                 }
                 _ => {
                     return Err(InterpreterError::runtime_no_span(format!(

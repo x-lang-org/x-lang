@@ -1,0 +1,19 @@
+startup ok
+bind ok
+listen ok
+bound-port yes
+connect ok
+accept yes
+peer-port yes
+send 5
+recv 5 [hello]
+shutdown ok
+eof 0
+addr-ip 3232235783
+addr-port 8080
+ip-string 127.0.0.1
+parse-ip 3232235783
+parse-bad -1
+htons 513
+ntohs 258
+cleanup ok

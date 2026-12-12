@@ -1780,6 +1780,25 @@ impl ZigBackend {
         }
     }
 
+    /// 外部函数返回位置的世界类型。
+    ///
+    /// `emit_extern_lir_type` 把 `*character` 形参渲染成 `[*:0]const u8`
+    /// （libc `const char*` 习惯，字符串字面量可直接传）。但 X 的 `*character`
+    /// 是可变 `char*`，局部/字面量槽位按 `[*c]u8` 发射；返回位置若用
+    /// `[*:0]const u8`，调用点赋值会因为丢掉 const 而编译失败
+    /// （"cast discards const qualifier"）。返回位置改用可变指针，
+    /// 只在绝对迂腐的 `const char*` 场合才与形参一致。
+    fn emit_extern_lir_return_type(&self, type_: &x_lir::Type) -> String {
+        match type_ {
+            x_lir::Type::Pointer(inner)
+                if matches!(inner.as_ref(), x_lir::Type::Char | x_lir::Type::Uchar) =>
+            {
+                "[*c]u8".to_string()
+            }
+            _ => self.emit_extern_lir_type(type_),
+        }
+    }
+
     /// 发出外部函数声明（来自 LIR）
     fn emit_lir_extern_function(&mut self, extern_func: &x_lir::ExternFunction) -> ZigResult<()> {
         // 注意：Zig 的 `extern fn` 不支持类型参数，泛型外部函数的类型参数在此
@@ -1806,7 +1825,7 @@ impl ZigBackend {
         let return_type = if symbol == "abort" {
             "noreturn".to_string()
         } else {
-            self.emit_extern_lir_type(&extern_func.return_type)
+            self.emit_extern_lir_return_type(&extern_func.return_type)
         };
         // POSIX getline is unavailable in the Windows C runtime; xrt.c
         // provides a portable x_getline with the same contract.
@@ -2059,15 +2078,9 @@ impl ZigBackend {
 
     /// 发出函数定义（来自 LIR）
     fn emit_lir_function(&mut self, func: &x_lir::Function) -> ZigResult<()> {
-        // Output generic type parameters if any: (T: type, U: type)
-        let type_params = if func.type_params.is_empty() {
-            Vec::new()
-        } else {
-            func.type_params
-                .iter()
-                .map(|tp| format!("{}: type", tp))
-                .collect::<Vec<_>>()
-        };
+        // 类型参数在 LIR 里已被擦除（未解析的具名类型统一发射为 i64），调用点
+        // 也从不传递类型实参，因此 Zig 形参列表不能包含 `T: type`——否则调用
+        // 点会因参数个数不匹配而报错。泛型函数按具体机器字发射。
 
         let params = if func.parameters.is_empty() {
             Vec::new()
@@ -2119,11 +2132,7 @@ impl ZigBackend {
             .collect();
 
         // Combine type params and regular params into a single Zig parameter list
-        let full_params = type_params
-            .into_iter()
-            .chain(params)
-            .collect::<Vec<_>>()
-            .join(", ");
+        let full_params = params.join(", ");
         let full_params = format!("({})", full_params);
         // C 回调实参要求被调函数的定义与 `*const fn(...) callconv(.c)` 一致。
         let callconv = if self.c_callback_fns.contains(&func.name) {
@@ -2143,11 +2152,6 @@ impl ZigBackend {
             return Ok(());
         }
 
-        for type_param in &func.type_params {
-            if !self.used_type_params.contains(type_param) {
-                self.line(&format!("_ = {};", type_param))?;
-            }
-        }
 
         // 定长数组形参：复制到可变局部（值语义 + Zig 形参不可赋值）。
         self.array_param_copies.clear();

@@ -141,6 +141,109 @@ static Program *parse_file(const char *path) {
     return prog;
 }
 
+/* ---------- standard-library loading ---------- */
+
+/* Packages listed in library/stdlib/xllvm_manifest.txt are real X sources;
+ * every other `std.*` import keeps the historical builtin behaviour. */
+static bool stdlib_manifest_has(const char *root, const char *pkg) {
+    StrBuf path; sb_init(&path);
+    sb_puts(&path, root);
+    sb_puts(&path, "/xllvm_manifest.txt");
+    char *text = read_file(path.buf);
+    sb_free(&path);
+    if (!text) return false;
+    bool found = false;
+    for (char *line = text; line && *line;) {
+        char *end = strchr(line, '\n');
+        if (end) *end = '\0';
+        char *s = line;
+        while (*s == ' ' || *s == '\t' || *s == '\r') s++;
+        char *e = s + strlen(s);
+        while (e > s && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r')) *--e = '\0';
+        if (*s && *s != '#' && strcmp(s, pkg) == 0) found = true;
+        line = end ? end + 1 : NULL;
+    }
+    free(text);
+    return found;
+}
+
+/* argv[0] of this process, used to locate library/stdlib next to the tool. */
+static const char *g_self_path;
+
+static bool root_has_manifest(const char *root) {
+    StrBuf m; sb_init(&m);
+    sb_puts(&m, root);
+    sb_puts(&m, "/xllvm_manifest.txt");
+    bool ok = file_exists(m.buf);
+    sb_free(&m);
+    return ok;
+}
+
+/* First candidate root that actually holds a manifest (directories cannot be
+ * probed with fopen, so the manifest file stands in for the directory). */
+static bool find_stdlib_root(char *out, size_t out_size) {
+    static const char *roots[] = { "library/stdlib", "../library/stdlib", "../../library/stdlib" };
+    const char *env = getenv("XLLVM_STDLIB_DIR");
+    if (env && *env) {
+        StrBuf m; sb_init(&m);
+        sb_puts(&m, env);
+        sb_puts(&m, "/xllvm_manifest.txt");
+        bool ok = file_exists(m.buf);
+        sb_free(&m);
+        if (ok) { snprintf(out, out_size, "%s", env); return true; }
+    }
+    for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]); i++) {
+        if (root_has_manifest(roots[i])) { snprintf(out, out_size, "%s", roots[i]); return true; }
+    }
+    /* Repository layout relative to the driver binary: xllvm/bazel-bin/xllvm
+     * -> ../../library/stdlib, xllvm/xllvm -> ../library/stdlib. */
+    if (g_self_path && *g_self_path) {
+        static const char *rel[] = { "/../../library/stdlib", "/../library/stdlib",
+                                     "/library/stdlib" };
+        char *dir = dir_of(g_self_path);
+        for (size_t i = 0; i < sizeof(rel) / sizeof(rel[0]); i++) {
+            StrBuf cand; sb_init(&cand);
+            sb_puts(&cand, dir);
+            sb_puts(&cand, rel[i]);
+            if (root_has_manifest(cand.buf)) {
+                snprintf(out, out_size, "%s", cand.buf);
+                sb_free(&cand);
+                free(dir);
+                return true;
+            }
+            sb_free(&cand);
+        }
+        free(dir);
+    }
+    return false;
+}
+
+/* `std.a.b` -> <root>/a/b.x when `a.b` is listed in the manifest.
+ * Returns the path in `out`; false when the import stays a builtin. */
+static bool resolve_stdlib_import(const char *imp, char *out, size_t out_size) {
+    if (strncmp(imp, "std.", 4) != 0) return false;
+    const char *pkg = imp + 4;
+    if (!*pkg) return false;
+    char root[2048];
+    if (!find_stdlib_root(root, sizeof(root))) return false;
+    if (!stdlib_manifest_has(root, pkg)) return false;
+    StrBuf rel; sb_init(&rel);
+    for (const char *p = pkg; *p; p++) sb_putc(&rel, *p == '.' ? '/' : *p);
+    sb_puts(&rel, ".x");
+    snprintf(out, out_size, "%s/%s", root, rel.buf);
+    sb_free(&rel);
+    return file_exists(out);
+}
+
+/* Register `std.a.b` as the package name its sources are qualified with:
+ * `strings` for std.strings, `utf8` for std.unicode.utf8. */
+static void register_stdlib_package(const char *imp) {
+    if (strncmp(imp, "std.", 4) != 0) return;
+    const char *pkg = imp + 4;
+    const char *dot = strrchr(pkg, '.');
+    xllvm_stdlib_add_package(dot ? dot + 1 : pkg);
+}
+
 /* Parse `path` and every non-std import it names, dependencies first. */
 static bool load_module(const char *path, const char *base_dir, ModList *list,
                         StrList *seen) {
@@ -154,6 +257,15 @@ static bool load_module(const char *path, const char *base_dir, ModList *list,
     }
     for (size_t i = 0; i < prog->import_count; i++) {
         const char *imp = prog->imports[i];
+        char stdlib_path[2048];
+        if (resolve_stdlib_import(imp, stdlib_path, sizeof(stdlib_path))) {
+            register_stdlib_package(imp);
+            char *std_base = dir_of(stdlib_path);
+            bool ok = load_module(stdlib_path, std_base, list, seen);
+            free(std_base);
+            if (!ok) return false;
+            continue;
+        }
         if (strncmp(imp, "std.", 4) == 0) continue; /* prelude/runtime builtins */
         StrBuf rel; sb_init(&rel);
         for (const char *p = imp; *p; p++) sb_putc(&rel, *p == '.' ? '/' : *p);
@@ -311,6 +423,7 @@ static int usage(void) {
 }
 
 int main(int argc, char **argv) {
+    g_self_path = argv[0];
     if (argc >= 2 && strcmp(argv[1], "--version") == 0) {
         printf("xllvm 0.2.0 (C23 frontend, MLIR, LLVM backend)\n");
         return 0;

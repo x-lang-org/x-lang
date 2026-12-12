@@ -1,0 +1,19 @@
+filemode ok
+stat ok
+stat-dir ok
+read-write ok
+open ok
+file-rw ok
+at ok
+append ok
+interfaces ok
+seek ok
+mkdir ok
+readdir ok
+rename-remove ok
+chmod ok
+getwd ok
+dirs ok
+env ok
+args ok
+failures=0

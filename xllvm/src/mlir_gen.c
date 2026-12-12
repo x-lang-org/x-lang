@@ -17,15 +17,39 @@
 static const char *mlir_ty(Type *t);
 static const char *llvm_ty(Type *t);
 
+/* LLVM type of an integer width. */
+static const char *int_ty_str(int bits) {
+    static char buf[8][16];
+    static int slot;
+    char *b = buf[slot++ & 7];
+    snprintf(b, 16, "i%d", bits);
+    return b;
+}
+
+/* LLVM type of a float width, in LLVM's textual spellings. */
+static const char *float_ty_str(int bits) {
+    switch (bits) {
+    case 16: return "half";
+    case 32: return "float";
+    case 128: return "fp128";
+    default: return "double";
+    }
+}
+
+static const char *mlir_float_ty_str(int bits) {
+    switch (bits) {
+    case 16: return "f16";
+    case 32: return "f32";
+    case 128: return "f128";
+    default: return "f64";
+    }
+}
+
 static const char *fixed_mlir_ty(Type *t) {
     static char buf[8][64];
     static int slot;
     char *b = buf[slot++ & 7];
-    const char *elem = "i64";
-    Type *et = t->elem;
-    if (et && et->kind == TY_FLOAT) elem = "f64";
-    else if (et && type_is_pointer(et->kind)) elem = "!llvm.ptr";
-    else if (et && et->kind == TY_BOOL) elem = "i1";
+    const char *elem = mlir_ty(t->elem);
     snprintf(b, 64, "vector<%lldx%s>", t->count, elem);
     return b;
 }
@@ -34,21 +58,16 @@ static const char *fixed_llvm_ty(Type *t) {
     static char buf[8][64];
     static int slot;
     char *b = buf[slot++ & 7];
-    const char *elem = "i64";
-    Type *et = t->elem;
-    if (et && et->kind == TY_FLOAT) elem = "double";
-    else if (et && type_is_pointer(et->kind)) elem = "ptr";
-    else if (et && et->kind == TY_BOOL) elem = "i1";
-    snprintf(b, 64, "[%lld x %s]", t->count, elem);
+    snprintf(b, 64, "[%lld x %s]", t->count, llvm_ty(t->elem));
     return b;
 }
 
 static const char *mlir_ty(Type *t) {
     if (!t) return "i64";
     switch (t->kind) {
-    case TY_INT: return "i64";
-    case TY_C_INT: return "i32";
-    case TY_FLOAT: return "f64";
+    case TY_INT: return int_ty_str(ty_int_width(t));
+    case TY_C_INT: return int_ty_str(ty_int_width(t));
+    case TY_FLOAT: return mlir_float_ty_str(ty_float_width(t));
     case TY_BOOL: return "i1";
     case TY_VOID: return "()";
     case TY_FIXED: return fixed_mlir_ty(t);
@@ -59,9 +78,9 @@ static const char *mlir_ty(Type *t) {
 static const char *llvm_ty(Type *t) {
     if (!t) return "i64";
     switch (t->kind) {
-    case TY_INT: return "i64";
-    case TY_C_INT: return "i32";
-    case TY_FLOAT: return "double";
+    case TY_INT: return int_ty_str(ty_int_width(t));
+    case TY_C_INT: return int_ty_str(ty_int_width(t));
+    case TY_FLOAT: return float_ty_str(ty_float_width(t));
     case TY_BOOL: return "i1";
     case TY_VOID: return "void";
     case TY_FIXED: return fixed_llvm_ty(t);
@@ -73,17 +92,25 @@ static long long llvm_type_size(Type *t) {
     if (!t) return 8;
     switch (t->kind) {
     case TY_BOOL: return 1;
-    case TY_C_INT: return 4;
-    case TY_FIXED: return t->count * 8;
+    case TY_INT: return ty_int_width(t) / 8;
+    case TY_C_INT: return ty_int_width(t) / 8;
+    case TY_FLOAT: return ty_float_width(t) / 8;
+    case TY_FIXED: return t->count * llvm_type_size(t->elem);
     default: return 8;
     }
 }
 
 static long long llvm_type_align(Type *t) {
     if (!t) return 8;
-    if (t->kind == TY_BOOL) return 1;
-    if (t->kind == TY_C_INT) return 4;
-    return 8;
+    switch (t->kind) {
+    case TY_BOOL: return 1;
+    case TY_INT: case TY_C_INT: case TY_FLOAT: {
+        long long s = llvm_type_size(t);
+        return s < 1 ? 1 : s;
+    }
+    case TY_FIXED: return llvm_type_align(t->elem);
+    default: return 8;
+    }
 }
 
 static long long class_size(ClassDecl *cd) {

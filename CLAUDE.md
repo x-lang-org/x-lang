@@ -16,7 +16,9 @@ The `examples/` directory is maintained personally by the user. Claude must obey
 
 ## Project Overview
 
-X is a modern general-purpose programming language with natural language-style keywords (`needs`, `given`, `await`, `when`/`is`, `can`, `atomic`), mathematical function notation, explicit effect/error types (R·E·A), and Perceus-style memory management (compile-time dup/drop, reuse analysis). It supports functional, declarative, object-oriented, and procedural programming paradigms.
+X is a **systems-level general-purpose programming language for the AI era** — easy to read, zero-dependency, fast to compile, high-performance. It targets code that is largely AI-generated and human-reviewed, running in production systems (OS, databases, compilers, servers, tooling). See DESIGN_GOALS.md §0 for the four pillars.
+
+Language features: natural language-style keywords (`needs`, `given`, `await`, `when`/`is`, `can`, `atomic`), mathematical function notation, explicit effect/error types (R·E·A), and Perceus-style memory management (compile-time dup/drop, reuse analysis). It supports functional, declarative, object-oriented, and procedural programming paradigms.
 
 **Current status**: Phase 1 is mostly complete: lexer, parser, AST, and tree-walking interpreter are all implemented. Type checker, HIR, Perceus, and multiple code generation backends (Zig, LLVM, JavaScript, JVM, .NET) exist as crates with varying degrees of completion. The Zig backend is the most mature and supports core language features. The official language specification is located at [SPEC.md](./SPEC.md) in the root directory.
 

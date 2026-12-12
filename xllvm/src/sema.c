@@ -12,6 +12,27 @@
 
 #include "xllvm/sema.h"
 
+/* ---------- standard-library package registry ---------- */
+
+#define XLLVM_STDLIB_MAX 64
+
+static char *stdlib_packages[XLLVM_STDLIB_MAX];
+static size_t stdlib_package_count;
+
+void xllvm_stdlib_add_package(const char *name) {
+    if (!name || !*name) return;
+    if (xllvm_stdlib_is_package(name)) return;
+    if (stdlib_package_count >= XLLVM_STDLIB_MAX) return;
+    stdlib_packages[stdlib_package_count++] = xstrdup(name);
+}
+
+bool xllvm_stdlib_is_package(const char *name) {
+    if (!name) return false;
+    for (size_t i = 0; i < stdlib_package_count; i++)
+        if (strcmp(stdlib_packages[i], name) == 0) return true;
+    return false;
+}
+
 /* ---------- declaration lookup ---------- */
 
 ClassDecl *xllvm_find_class(Program *prog, const char *name) {
@@ -243,6 +264,20 @@ static Type *fn_signature_type(FnDecl *fn) {
 }
 
 static Type *type_call(Sema *s, Expr *e) {
+    /* `pkg.fn(args)` where pkg is a loaded stdlib package and not an enum or
+     * class: the package tree is flattened, so call the mangled free function. */
+    if (e->c && e->qualifier && xllvm_stdlib_is_package(e->qualifier) &&
+        !xllvm_find_enum(s->prog, e->qualifier) &&
+        !xllvm_find_class(s->prog, e->qualifier)) {
+        char mangled[256];
+        snprintf(mangled, sizeof(mangled), "%s_%s", e->qualifier, e->name ? e->name : "");
+        free(e->c);
+        e->c = NULL;
+        free(e->qualifier);
+        e->qualifier = NULL;
+        free(e->name);
+        e->name = xstrdup(mangled);
+    }
     Binding *binding = !e->c && e->name ? lookup(s, e->name) : NULL;
     if (binding && binding->type->kind == TY_FN) {
         Type *fn = binding->type;
@@ -741,6 +776,38 @@ static Type *type_expr(Sema *s, Expr *e) {
         return e->type;
     }
     case EX_FIELD: {
+        /* `pkg.Name` where pkg is a loaded stdlib package: the package tree is
+         * flattened into one unit, so the reference is the bare symbol. */
+        if (e->a && e->a->kind == EX_VAR && e->a->text &&
+            xllvm_stdlib_is_package(e->a->text) &&
+            !xllvm_find_enum(s->prog, e->a->text)) {
+            /* Package-level symbols are flattened with a `pkg_` prefix so
+             * packages that share a Go name (strings.Split / filepath.Split)
+             * stay distinct after merging. */
+            StrBuf mangled; sb_init(&mangled);
+            sb_puts(&mangled, e->a->text);
+            sb_putc(&mangled, '_');
+            sb_puts(&mangled, e->text);
+            Binding *pb = lookup(s, mangled.buf);
+            int pgi = xllvm_global_index(s->results, mangled.buf);
+            ConstDecl *pcd = find_const(s->prog, mangled.buf);
+            FnDecl *pfn = xllvm_find_function(s->prog, mangled.buf);
+            if (!pb && pgi < 0 && !pcd && !pfn) {
+                sema_error(s, e->line, "unknown symbol in standard-library package", e->text);
+                sb_free(&mangled);
+                e->type = ty_int();
+                return e->type;
+            }
+            free(e->a); e->a = NULL;
+            free(e->text);
+            e->text = xstrdup(mangled.buf);
+            e->kind = EX_VAR;
+            e->slot = -1;
+            e->is_global = false;
+            e->builtin = NULL;
+            sb_free(&mangled);
+            return type_expr(s, e);
+        }
         /* `TreeOption.None` names an enum variant, not a class field. */
         if (e->a && e->a->kind == EX_VAR && e->a->text) {
             EnumDecl *ed = xllvm_find_enum(s->prog, e->a->text);

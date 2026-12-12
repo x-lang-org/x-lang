@@ -1,0 +1,9 @@
+ok encode
+ok decode
+ok corrupt table 2 rows
+ok wrappers
+two-digit byte = 0 ndst=1
+dangling err=illegal ascii85 data at input byte 1
+ok flush rules
+ok whitespace
+ok big

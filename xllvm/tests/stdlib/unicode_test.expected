@@ -1,0 +1,603 @@
+1114111
+127
+255
+65533
+true
+true
+false
+true
+false
+true
+true
+true
+false
+true
+false
+true
+false
+false
+true
+true
+false
+true
+true
+true
+true
+false
+true
+false
+true
+false
+true
+false
+true
+false
+false
+true
+true
+true
+true
+false
+65
+201
+913
+1040
+97
+233
+945
+1072
+65
+97
+65
+48
+case Upper -1 -1 -1
+case Upper 40000000 40000000 40000000
+case Upper 5C 5C 5C
+case Upper 61 41 41
+case Upper 41 41 41
+case Upper 37 37 37
+case Lower 5C 5C 5C
+case Lower 61 61 61
+case Lower 41 61 61
+case Lower 37 37 37
+case Title 5C 5C 5C
+case Title 61 41 41
+case Title 41 41 41
+case Title 37 37 37
+case Upper 80 80 80
+case Upper C5 C5 C5
+case Upper E5 C5 C5
+case Lower 80 80 80
+case Lower C5 E5 E5
+case Lower E5 E5 E5
+case Title 80 80 80
+case Title C5 C5 C5
+case Title E5 C5 C5
+case Upper 131 49 49
+case Lower 131 131 131
+case Title 131 49 49
+case Upper 133 132 132
+case Lower 133 133 133
+case Title 133 132 132
+case Upper 212A 212A 212A
+case Lower 212A 6B 6B
+case Title 212A 212A 212A
+case Upper A640 A640 A640
+case Lower A640 A641 A641
+case Title A640 A640 A640
+case Upper A641 A640 A640
+case Lower A641 A641 A641
+case Title A641 A640 A640
+case Upper A64E A64E A64E
+case Lower A64E A64F A64F
+case Title A64E A64E A64E
+case Upper A65F A65E A65E
+case Lower A65F A65F A65F
+case Title A65F A65E A65E
+case Upper 139 139 139
+case Lower 139 13A 13A
+case Title 139 139 139
+case Upper 13F 13F 13F
+case Lower 13F 140 140
+case Title 13F 13F 13F
+case Upper 148 147 147
+case Lower 148 148 148
+case Title 148 147 147
+case Upper AB78 13A8 13A8
+case Lower AB78 AB78 AB78
+case Title AB78 13A8 13A8
+case Upper 13A8 13A8 13A8
+case Lower 13A8 AB78 AB78
+case Title 13A8 13A8 13A8
+case Upper 10400 10400 10400
+case Lower 10400 10428 10428
+case Title 10400 10400 10400
+case Upper 10427 10427 10427
+case Lower 10427 1044F 1044F
+case Title 10427 10427 10427
+case Upper 10428 10400 10400
+case Lower 10428 10428 10428
+case Title 10428 10400 10400
+case Upper 1044F 10427 10427
+case Lower 1044F 1044F 1044F
+case Title 1044F 10427 10427
+case Upper 10450 10450 10450
+case Lower 10450 10450 10450
+case Title 10450 10450 10450
+case Lower 2161 2171 2171
+case Upper 345 399 399
+letter 41 1
+letter C0 1
+letter D8 1
+letter 100 1
+letter 139 1
+letter 14A 1
+letter 178 1
+letter 181 1
+letter 376 1
+letter 3CF 1
+letter 13BD 1
+letter 1F2A 1
+letter 2102 1
+letter 2C00 1
+letter 2C10 1
+letter 2C20 1
+letter A650 1
+letter A722 1
+letter FF3A 1
+letter 10400 1
+letter 1D400 1
+letter 1D7CA 1
+letter 41 1
+letter 61 1
+letter AA 1
+letter BA 1
+letter C8 1
+letter DB 1
+letter F9 1
+letter 2EC 1
+letter 535 1
+letter 620 1
+letter 6E6 1
+letter 93D 1
+letter A15 1
+letter B99 1
+letter DC0 1
+letter EDD 1
+letter 1000 1
+letter 1200 1
+letter 1312 1
+letter 1401 1
+letter 2C00 1
+letter A800 1
+letter F900 1
+letter FA30 1
+letter FFDA 1
+letter FFDC 1
+letter 10000 1
+letter 10300 1
+letter 10400 1
+letter 20000 1
+letter 2F800 1
+letter 2FA1D 1
+letter 20 0
+letter 35 0
+letter 375 0
+letter 619 0
+letter 700 0
+letter 1885 0
+letter FFFE 0
+letter 1FFFF 0
+letter 10FFFF 0
+upper 41 1
+upper C0 1
+upper D8 1
+upper 100 1
+upper 139 1
+upper 14A 1
+upper 178 1
+upper 181 1
+upper 376 1
+upper 3CF 1
+upper 13BD 1
+upper 1F2A 1
+upper 2102 1
+upper 2C00 1
+upper 2C10 1
+upper 2C20 1
+upper A650 1
+upper A722 1
+upper FF3A 1
+upper 10400 1
+upper 1D400 1
+upper 1D7CA 1
+upper 40 0
+upper 5B 0
+upper 61 0
+upper 185 0
+upper 1B0 0
+upper 377 0
+upper 387 0
+upper 2150 0
+upper AB7D 0
+upper FFFF 0
+upper 10000 0
+upper 20 0
+upper 35 0
+upper 375 0
+upper 619 0
+upper 700 0
+upper 1885 0
+upper FFFE 0
+upper 1FFFF 0
+upper 10FFFF 0
+space 9 1
+space A 1
+space B 1
+space C 1
+space D 1
+space 20 1
+space 85 1
+space A0 1
+space 2000 1
+space 3000 1
+space 41 0
+space 61 0
+space AA 0
+space BA 0
+space C8 0
+space DB 0
+space F9 0
+space 2EC 0
+space 535 0
+space 620 0
+space 6E6 0
+space 93D 0
+space A15 0
+space B99 0
+space DC0 0
+space EDD 0
+space 1000 0
+space 1200 0
+space 1312 0
+space 1401 0
+space 2C00 0
+space A800 0
+space F900 0
+space FA30 0
+space FFDA 0
+space FFDC 0
+space 10000 0
+space 10300 0
+space 10400 0
+space 20000 0
+space 2F800 0
+space 2FA1D 0
+digit 30 1
+digit 39 1
+digit 661 1
+digit 6F1 1
+digit 7C9 1
+digit 966 1
+digit 9EF 1
+digit A66 1
+digit AEF 1
+digit B66 1
+digit B6F 1
+digit BE6 1
+digit BEF 1
+digit C66 1
+digit CEF 1
+digit D66 1
+digit D6F 1
+digit E50 1
+digit E59 1
+digit ED0 1
+digit ED9 1
+digit F20 1
+digit F29 1
+digit 1040 1
+digit 1049 1
+digit 1090 1
+digit 1091 1
+digit 1099 1
+digit 17E0 1
+digit 17E9 1
+digit 1810 1
+digit 1819 1
+digit 1946 1
+digit 194F 1
+digit 19D0 1
+digit 19D9 1
+digit 1B50 1
+digit 1B59 1
+digit 1BB0 1
+digit 1BB9 1
+digit 1C40 1
+digit 1C49 1
+digit 1C50 1
+digit 1C59 1
+digit A620 1
+digit A629 1
+digit A8D0 1
+digit A8D9 1
+digit A900 1
+digit A909 1
+digit AA50 1
+digit AA59 1
+digit FF10 1
+digit FF19 1
+digit 104A1 1
+digit 1D7CE 1
+digit 41 0
+digit 61 0
+digit AA 0
+digit BA 0
+digit C8 0
+digit DB 0
+digit F9 0
+digit 2EC 0
+digit 535 0
+digit 6E6 0
+digit 93D 0
+digit A15 0
+digit B99 0
+digit DC0 0
+digit EDD 0
+digit 1000 0
+digit 1200 0
+digit 1312 0
+digit 1401 0
+digit 1885 0
+digit 2C00 0
+digit A800 0
+digit F900 0
+digit FA30 0
+digit FFDA 0
+digit FFDC 0
+digit 10000 0
+digit 10300 0
+digit 10400 0
+digit 20000 0
+digit 2F800 0
+digit 2FA1D 0
+lower 61 1
+lower 62 1
+lower 7A 1
+lower 60 0
+lower 7B 0
+lower 1CE 1
+lower 1D0 1
+lower 1DC 1
+lower 1CD 0
+lower 1CF 0
+lower 48B 1
+lower 48D 1
+lower 4BF 1
+lower 48A 0
+lower 48C 0
+lower 4C0 0
+lower 1F80 1
+lower 1F81 1
+lower 1F87 1
+lower 1F7F 0
+lower 1F88 0
+lower 2C77 1
+lower 2C78 1
+lower 2C7B 1
+lower 2C7C 0
+lower AB30 1
+lower AB31 1
+lower AB5A 1
+lower AB2F 0
+lower AB5B 0
+lower 1D4C5 1
+lower 1D4C6 1
+lower 1D4CF 1
+lower 1D4C4 0
+lower 1D4D0 0
+lower 1E922 1
+lower 1E923 1
+lower 1E943 1
+lower 1E921 0
+lower 1E944 0
+lower 41 0
+lower 5A 0
+lower 4C1 0
+lower 4CD 0
+lower A790 0
+lower A792 0
+lower 1E901 0
+lower 20 0
+lower 35 0
+lower 375 0
+lower 619 0
+lower 700 0
+lower 1885 0
+lower FFFE 0
+lower 1FFFF 0
+lower 10FFFF 0
+title 1C5 1
+title 1CB 1
+title 1C4 0
+title 1CC 0
+title 1F2 1
+title 1F88 1
+title 1F1 0
+title 1F89 1
+title 1F8F 1
+title 1F90 0
+title 1F98 1
+title 1F9F 1
+title 1F97 0
+title 1FA0 0
+title 1FA8 1
+title 1FAF 1
+title 1FA7 0
+title 1FB0 0
+title 1FBC 1
+title 1FCC 1
+title 1FBB 0
+title 1FCD 0
+title 1FFC 1
+title 1FFB 0
+title 1FFD 0
+l1 letter 00000000 00000000 07FFFFFE 07FFFFFE 00000000 04200400 FF7FFFFF FF7FFFFF
+l1 digit 00000000 03FF0000 00000000 00000000 00000000 00000000 00000000 00000000
+l1 space 00003E00 00000001 00000000 00000000 00000020 00000001 00000000 00000000
+l1 upper 00000000 00000000 07FFFFFE 00000000 00000000 00000000 7F7FFFFF 00000000
+l1 lower 00000000 00000000 00000000 07FFFFFE 00000000 00200000 80000000 FF7FFFFF
+l1 title 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+l1 print 00000000 FFFFFFFF FFFFFFFF 7FFFFFFF 00000000 FFFFDFFE FFFFFFFF FFFFFFFF
+l1 graphic 00000000 FFFFFFFF FFFFFFFF 7FFFFFFF 00000000 FFFFDFFF FFFFFFFF FFFFFFFF
+l1 punct 00000000 8C00F7EE B8000001 28000000 00000000 88C00882 00000000 00000000
+l1 symbol 00000000 70000810 40000000 50000001 00000000 0113D37C 00800000 00800000
+l1 control FFFFFFFF 00000000 00000000 80000000 FFFFFFFF 00000000 00000000 00000000
+l1 number 00000000 03FF0000 00000000 00000000 00000000 720C0000 00000000 00000000
+l1 mark 00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+prop 0 0000000000100
+prop 9 0010000000100
+prop 20 0010001100000
+prop 21 0000001110000
+prop 24 0000001101000
+prop 30 0100001100010
+prop 41 1001001100000
+prop 61 1000101100000
+prop 7F 0000000000100
+prop 85 0010000000100
+prop A0 0010000100000
+prop A1 0000001110000
+prop AA 1000001100000
+prop AD 0000000000000
+prop B2 0000001100010
+prop B5 1000101100000
+prop BC 0000001100010
+prop D7 0000001101000
+prop E9 1000101100000
+prop FF 1000101100000
+prop 100 1001001100000
+prop 1C5 1000011100000
+prop 300 0000001100001
+prop 375 0000001101000
+prop 378 0000000000000
+prop 386 1001001100000
+prop 3B1 1000101100000
+prop 430 1000101100000
+prop 660 0100001100010
+prop 966 0100001100010
+prop 1680 0010000100000
+prop 200B 0000000000000
+prop 2028 0010000000000
+prop 202F 0010000100000
+prop 3000 0010000100000
+prop 3042 1000001100000
+prop 4E00 1000001100000
+prop E0001 0000000000000
+prop 1F600 0000001101000
+prop 10FFFF 0000000000000
+script 41 0000001000
+script 61 0000001000
+script C0 0000001000
+script E9 0000001000
+script 100 0000001000
+script 24F 0000001000
+script 250 0000001000
+script 2B0 0000001000
+script 370 0000010000
+script 374 0000000000
+script 384 0000010000
+script 391 0000010000
+script 3A9 0000010000
+script 3B1 0000010000
+script 3C9 0000010000
+script 3E1 0000010000
+script 400 0000100000
+script 410 0000100000
+script 430 0000100000
+script 44F 0000100000
+script 450 0000100000
+script 483 0000100000
+script 52F 0000100000
+script 531 0000000000
+script 590 0000000000
+script 5D0 0000000010
+script 5EA 0000000010
+script 5EF 0000000010
+script 600 0000000100
+script 627 0000000100
+script 640 0000000000
+script 660 0000000100
+script 6FF 0000000100
+script 700 0000000000
+script E01 0000000001
+script E3F 0000000000
+script E40 0000000001
+script E50 0000000001
+script 10A0 0000000000
+script 1C90 0000000000
+script 1F00 0000010000
+script 2C00 0000000000
+script 3040 0000000000
+script 3041 0100000000
+script 3042 0100000000
+script 3096 0100000000
+script 3099 0000000000
+script 30A0 0000000000
+script 30A1 0010000000
+script 30A2 0010000000
+script 30FF 0010000000
+script 3100 0000000000
+script 3130 0000000000
+script 3131 0001000000
+script 318E 0001000000
+script 31F0 0010000000
+script 3400 1000000000
+script 4DBF 1000000000
+script 4E00 1000000000
+script 9FFF 1000000000
+script AC00 0001000000
+script D7A3 0001000000
+script D7B0 0001000000
+script F900 1000000000
+script FAD9 1000000000
+script FB00 0000001000
+script FB1D 0000000010
+script FF21 0000001000
+script FF41 0000001000
+script FF66 0010000000
+script 10400 0000000000
+script 1100 0001000000
+script 11FF 0001000000
+script 20000 1000000000
+script 2A6DF 1000000000
+script 2E80 1000000000
+script 3005 1000000000
+script 30FC 0000000000
+script 1B000 0010000000
+script 1B120 0010000000
+script 1F600 0000000000
+script 10FFFF 0000000000
+fold 61 41 41
+fold 41 61 61
+fold 394 3B4 3B4
+fold 3B4 394 394
+fold 212A 4B 4B
+fold 4B 6B 6B
+fold 6B 212A 212A
+fold 17F 53 53
+fold 53 73 73
+fold 73 17F 17F
+fold 3A1 3C1 3C1
+fold 3C1 3F1 3F1
+fold 3F1 3A1 3A1
+fold 1FBE 345 345
+fold 345 399 399
+fold 399 3B9 3B9
+fold 3B9 1FBE 1FBE
+fold 130 130 130
+fold 131 131 131
+fold AB80 13B0 13B0
+fold 13B0 AB80 AB80
+fold-neg -42 -42
+neg 3419 0
+summary 8501 0

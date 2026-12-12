@@ -2124,7 +2124,7 @@ fn link_object_zig(
     release: bool,
 ) -> Result<(), String> {
     let zig = which::which("zig")
-        .map_err(|_| "交叉链接需要 zig（未找到，请安装 Zig 0.13+）".to_string())?;
+        .map_err(|_| "交叉链接需要 zig（未找到，请安装 Zig 0.16+）".to_string())?;
     let triple = zig_cc_triple(arch, os);
 
     let mut cmd = std::process::Command::new(&zig);

@@ -36,6 +36,9 @@ test_lexer.rs
 leetcode-mcp-server/
 .playwright-mcp/
 
+# Upstream stdlib reference checkouts (reproduce with tools/fetch-stdlib-references.sh)
+third_party/reference/
+
 # Benchmark outputs
 tests/benchmarks_game/zig_output/
 

@@ -1,0 +1,44 @@
+encode_to_string #0 ok
+encode_to_string #1 ok
+encode_to_string #2 ok
+encode_to_string #3 ok
+encode_to_string #4 ok
+encode_to_string #5 ok
+encode_to_string #6 ok
+encode tables done
+decode_string #0 ok
+decode_string #1 ok
+decode_string #2 ok
+decode_string #3 ok
+decode_string #4 ok
+decode_string #5 ok
+decode_string #6 ok
+uppercase: [8] 248 249 250 251 252 253 254 255 nil
+decode tables done
+decode_string_err #0 ok
+decode_string_err #1 ok
+decode_string_err #2 ok
+decode_string_err #3 ok
+decode_string_err #4 ok
+decode_string_err #5 ok
+decode_string_err #6 ok
+decode_string_err #7 ok
+decode_string_err #8 ok
+decode_string_err #9 ok
+decode_string_err #10 ok
+decode_string_err #11 ok
+decode_string_err #12 ok
+encoding/hex: invalid byte: U+0067 'g'
+encoding/hex: invalid byte: U+007A 'z'
+encoding/hex: invalid byte: U+0001
+encoding/hex: invalid byte: U+00FF 'ÿ'
+encoding/hex: invalid byte: U+00AD
+encoding/hex: odd length hex string
+error tables done
+00000000  1e 1f 20 21 22 23 24 25  26 27 28 29 2a 2b 2c 2d  |.. !"#$%&'()*+,-|
+00000010  2e 2f 30 31 32 33 34 35  36 37 38 39 3a 3b 3c 3d  |./0123456789:;<=|
+00000020  3e 3f 40 41 42 43 44 45                           |>?@ABCDE|
+00000000  67 6f 70 68 65 72                                 |gopher|
+true
+00000000  00 1f 20 7e 7f 80 ff                              |.. ~...|
+dump done

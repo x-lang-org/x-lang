@@ -48,7 +48,7 @@ Declaration ::= 'let' Identifier (':' Type)? ('=' Expression)?
               | 'let' 'mutable' Identifier (':' Type)? ('=' Expression)?
 ```
 
-X 使用 `let` 声明不可变绑定，`let mutable` 声明可变绑定。关键字使用英文全称 `mutable` 而非缩写（参见设计目标 §14）。
+X 使用 `let` 声明不可变绑定，`let mutable` 声明可变绑定。关键字使用英文全称 `mutable` 而非缩写（参见设计目标 §15）。
 
 ### 不可变绑定（`let`）
 

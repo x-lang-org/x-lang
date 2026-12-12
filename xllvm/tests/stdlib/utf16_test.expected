@@ -1,0 +1,42 @@
+RuneLen 0 = 1
+RuneLen 55295 = 1
+RuneLen 57344 = 1
+RuneLen 65535 = 1
+RuneLen 65536 = 2
+RuneLen 1114111 = 2
+RuneLen 1114112 = -1
+RuneLen -1 = -1
+Encode 1 2 3 4
+Encode 65535 55296 56320 55296 56321 55304 57157 56319 57343
+Encode 97 98 55295 65533 65533 57344 65533 65533
+AppendRune 65535 55296 56320 55296 56321 55304 57157 56319 57343
+EncodeRune 65535 = 65533 65533
+EncodeRune 65536 = 55296 56320
+EncodeRune 65537 = 55296 56321
+EncodeRune 74565 = 55304 57157
+EncodeRune 1114111 = 56319 57343
+EncodeRune 0 = 65533 65533
+EncodeRune 55295 = 65533 65533
+EncodeRune 55296 = 65533 65533
+EncodeRune 1114112 = 65533 65533
+EncodeRune -1 = 65533 65533
+DecodeRune 65536
+DecodeRune 65537
+DecodeRune 74565
+DecodeRune 1114111
+DecodeRune 65533
+Decode 1 2 3 4
+Decode 65535 65536 65537 74565 1114111
+Decode 65533 97
+Decode 65533
+IsSurrogate 122 = false
+IsSurrogate 27700 = false
+IsSurrogate 65279 = false
+IsSurrogate 65536 = false
+IsSurrogate 119070 = false
+IsSurrogate 1114109 = false
+IsSurrogate 55295 = false
+IsSurrogate 55296 = true
+IsSurrogate 56320 = true
+IsSurrogate 57344 = false
+IsSurrogate 57343 = true
