@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !plan9 && !windows && !js && !wasip1
+//x:build !plan9 && !windows && !js && !wasip1
 
-// Translated from go1.27.5 src/runtime/semasleep_test.go
+// X 0.0.1 — src/runtime/semasleep_test.x
 module runtime_test
 
 import io
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_spurious_wakeups_never_hang_semasleep runtime.TestSpuriousWakeupsNeverHangSemasleep
+//x:linkname test_spurious_wakeups_never_hang_semasleep runtime.TestSpuriousWakeupsNeverHangSemasleep
 // Issue #27250. Spurious wakeups to pthread_cond_timedwait_relative_np
 // shouldn't cause semasleep to retry with the same timeout which would
 // cause indefinite spinning.

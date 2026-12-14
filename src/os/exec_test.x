@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/exec_test.go
+// X 0.0.1 — src/os/exec_test.x
 module os_test
 
 import internal.testenv
@@ -14,7 +14,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_process_literal os.TestProcessLiteral
+//x:linkname test_process_literal os.TestProcessLiteral
 export function test_process_literal(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skip("Process literals do not work on Windows. FindProcess/etc must initialize the process handle")
@@ -41,7 +41,7 @@ export function test_process_literal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_process_release_twice os.TestProcessReleaseTwice
+//x:linkname test_process_release_twice os.TestProcessReleaseTwice
 export function test_process_release_twice(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()

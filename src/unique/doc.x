@@ -6,5 +6,5 @@
 // comparable values.
 // 
 
-// Translated from go1.27.5 src/unique/doc.go
+// X 0.0.1 — src/unique/doc.x
 module unique

@@ -94,7 +94,7 @@
 // library functions, such as GetAddrInfo and DnsQuery.
 // 
 
-// Translated from go1.27.5 src/net/net.go
+// X 0.0.1 — src/net/net.x
 module net
 
 import context
@@ -295,7 +295,7 @@ export interface PacketConn {
     function set_write_deadline(t: time::Time) -> Error
 }
 
-//go:linkname listener_backlog_cache net.listenerBacklogCache
+//x:linkname listener_backlog_cache net.listenerBacklogCache
 let mutable listener_backlog_cache: struct { export once: sync::Once, val: integer }
 
 // listener_backlog is a caching wrapper around maxListenerBacklog.
@@ -307,7 +307,7 @@ let mutable listener_backlog_cache: struct { export once: sync::Once, val: integ
 // - github.com/sagernet/tfo-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname listener_backlog net.listenerBacklog
+//x:linkname listener_backlog net.listenerBacklog
 function listener_backlog() -> integer {
     listener_backlog_cache.once.do(function() {
         listener_backlog_cache.val = max_listener_backlog()
@@ -329,19 +329,19 @@ export interface ErrorValue extends Error {
     function temporary() -> boolean
 }
 
-//go:linkname err_no_suitable_address net.errNoSuitableAddress
+//x:linkname err_no_suitable_address net.errNoSuitableAddress
 // For connection setup operations.
 let err_no_suitable_address = errors::new("no suitable address found")
 
-//go:linkname err_missing_address net.errMissingAddress
+//x:linkname err_missing_address net.errMissingAddress
 // For connection setup and write operations.
 let err_missing_address = errors::new("missing address")
 
-//go:linkname err_canceled net.errCanceled
+//x:linkname err_canceled net.errCanceled
 // For both read and write operations.
 let err_canceled = CanceledError {}
 
-//go:linkname err_write_to_connected net.ErrWriteToConnected
+//x:linkname err_write_to_connected net.ErrWriteToConnected
 export let err_write_to_connected = errors::new("use of WriteTo with pre-connected connection")
 
 // CanceledError lets us return the same error string we have always
@@ -356,7 +356,7 @@ export function (CanceledError).is(err: Error) -> boolean {
     return err == context::canceled
 }
 
-//go:linkname map_err net.mapErr
+//x:linkname map_err net.mapErr
 // map_err maps from the context errors to the historical internal net
 // error values.
 function map_err(err: Error) -> Error {
@@ -411,17 +411,17 @@ export function (e: &OpError).error() -> string {
     return s
 }
 
-//go:linkname a_long_time_ago net.aLongTimeAgo
+//x:linkname a_long_time_ago net.aLongTimeAgo
 // a_long_time_ago is a non-zero time, far in the past, used for
 // immediate cancellation of dials.
 let a_long_time_ago = time::unix(1, 0)
 
-//go:linkname no_deadline net.noDeadline
+//x:linkname no_deadline net.noDeadline
 // no_deadline and noCancel are just zero values for
 // readability with functions taking too many parameters.
 let no_deadline = time::Time {}
 
-//go:linkname no_cancel net.noCancel
+//x:linkname no_cancel net.noCancel
 let no_cancel = nil as Channel<struct {}>
 
 interface Timeout {
@@ -529,7 +529,7 @@ export function (e: InvalidAddrError).temporary() -> boolean {
     return false
 }
 
-//go:linkname err_timeout net.errTimeout
+//x:linkname err_timeout net.errTimeout
 // err_timeout exists to return the historical "i/o timeout" string
 // for context.DeadlineExceeded. See mapErr.
 // It is also used when Dialer.Deadline is exceeded.
@@ -580,10 +580,10 @@ export function (e: &DNSConfigError).temporary() -> boolean {
     return false
 }
 
-//go:linkname err_no_such_host net.errNoSuchHost
+//x:linkname err_no_such_host net.errNoSuchHost
 let err_no_such_host = &NotFoundError { s: "no such host" }
 
-//go:linkname err_unknown_port net.errUnknownPort
+//x:linkname err_unknown_port net.errUnknownPort
 let err_unknown_port = &NotFoundError { s: "unknown port" }
 
 // NotFoundError is a special error understood by the newDNSError function,
@@ -625,7 +625,7 @@ export struct DNSError {
     export is_not_found: boolean,
 }
 
-//go:linkname new_dns_error net.newDNSError
+//x:linkname new_dns_error net.newDNSError
 // new_dns_error creates a new *DNSError.
 // Based on the err, it sets the UnwrapErr, IsTimeout, IsTemporary, IsNotFound fields.
 function new_dns_error(err: Error, name: string, server: string) -> &DNSError {
@@ -685,12 +685,12 @@ export function (e: &DNSError).temporary() -> boolean {
     return e.is_timeout or e.is_temporary
 }
 
-//go:linkname err_closed_inner net.errClosed
+//x:linkname err_closed_inner net.errClosed
 // err_closed_inner exists just so that the docs for ErrClosed don't mention
 // the internal package poll.
 let err_closed_inner = poll::err_net_closing
 
-//go:linkname err_closed net.ErrClosed
+//x:linkname err_closed net.ErrClosed
 // err_closed is the error returned by an I/O call on a network
 // connection that has already been closed, or that is closed by
 // another task before the I/O is completed. This may be wrapped
@@ -804,7 +804,7 @@ function (self_recv: TcpConnWithoutReadFrom).ok() -> boolean {
     return self_recv.tcp_conn.conn.ok()
 }
 
-//go:linkname generic_read_from net.genericReadFrom
+//x:linkname generic_read_from net.genericReadFrom
 // Fallback implementation of io.ReaderFrom's ReadFrom, when sendfile isn't
 // applicable.
 function generic_read_from(c: &TCPConn, r: io::Reader) -> (int64, Error) {
@@ -917,19 +917,19 @@ function (self_recv: TcpConnWithoutWriteTo).ok() -> boolean {
     return self_recv.tcp_conn.conn.ok()
 }
 
-//go:linkname generic_write_to net.genericWriteTo
+//x:linkname generic_write_to net.genericWriteTo
 // Fallback implementation of io.WriterTo's WriteTo, when zero-copy isn't applicable.
 function generic_write_to(c: &TCPConn, w: io::Writer) -> (int64, Error) {
     return io::copy(w, TcpConnWithoutWriteTo { tcp_conn: c })
 }
 
-//go:linkname thread_limit net.threadLimit
+//x:linkname thread_limit net.threadLimit
 let mutable thread_limit: Channel<struct {}>
 
-//go:linkname thread_once net.threadOnce
+//x:linkname thread_once net.threadOnce
 let mutable thread_once: sync::Once
 
-//go:linkname acquire_thread net.acquireThread
+//x:linkname acquire_thread net.acquireThread
 function acquire_thread(ctx: context::Context) -> Error {
     thread_once.do(function() {
         thread_limit = Channel<struct {}>::new(concurrent_threads_limit())
@@ -944,7 +944,7 @@ function acquire_thread(ctx: context::Context) -> Error {
     }
 }
 
-//go:linkname release_thread net.releaseThread
+//x:linkname release_thread net.releaseThread
 function release_thread() {
     thread_limit.receive()
 }

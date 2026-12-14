@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/net/http/clone.go
+// X 0.0.1 — src/net/http/clone.x
 module http
 
 import mime.multipart
@@ -16,7 +16,7 @@ import unsafe as _
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_url_values net/http.cloneURLValues
+//x:linkname clone_url_values net/http.cloneURLValues
 function clone_url_values(v: url::Values) -> url::Values {
     if v == nil {
         return nil
@@ -30,7 +30,7 @@ function clone_url_values(v: url::Values) -> url::Values {
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_url net/http.cloneURL
+//x:linkname clone_url net/http.cloneURL
 function clone_url(mutable u: &url::URL) -> &url::URL {
     return u.clone()
 }
@@ -41,7 +41,7 @@ function clone_url(mutable u: &url::URL) -> &url::URL {
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_multipart_form net/http.cloneMultipartForm
+//x:linkname clone_multipart_form net/http.cloneMultipartForm
 function clone_multipart_form(f: &multipart::Form) -> &multipart::Form {
     if f == nil {
         return nil
@@ -67,7 +67,7 @@ function clone_multipart_form(f: &multipart::Form) -> &multipart::Form {
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_multipart_file_header net/http.cloneMultipartFileHeader
+//x:linkname clone_multipart_file_header net/http.cloneMultipartFileHeader
 function clone_multipart_file_header(fh: &multipart::FileHeader) -> &multipart::FileHeader {
     if fh == nil {
         return nil
@@ -86,7 +86,7 @@ function clone_multipart_file_header(fh: &multipart::FileHeader) -> &multipart::
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_or_make_header net/http.cloneOrMakeHeader
+//x:linkname clone_or_make_header net/http.cloneOrMakeHeader
 function clone_or_make_header(hdr: Header) -> Header {
     let mutable clone = hdr.clone()
     if clone == nil {

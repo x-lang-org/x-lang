@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/passbm_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/passbm_test.x
 module ssa
 
 import cmd.compile.internal.types
@@ -16,32 +16,32 @@ const PASS_COUNT = 15000
 
 type PassFunc = (&Func) -> unit
 
-//go:linkname benchmark_dse_pass cmd/compile/internal/ssa.BenchmarkDSEPass
+//x:linkname benchmark_dse_pass cmd/compile/internal/ssa.BenchmarkDSEPass
 export function benchmark_dse_pass(b: &testing::B) {
     bench_fn_pass(b, dse, BLOCK_COUNT, gen_function)
 }
 
-//go:linkname benchmark_dse_pass_block cmd/compile/internal/ssa.BenchmarkDSEPassBlock
+//x:linkname benchmark_dse_pass_block cmd/compile/internal/ssa.BenchmarkDSEPassBlock
 export function benchmark_dse_pass_block(b: &testing::B) {
     bench_fn_block(b, dse, gen_function)
 }
 
-//go:linkname benchmark_cse_pass cmd/compile/internal/ssa.BenchmarkCSEPass
+//x:linkname benchmark_cse_pass cmd/compile/internal/ssa.BenchmarkCSEPass
 export function benchmark_cse_pass(b: &testing::B) {
     bench_fn_pass(b, cse, BLOCK_COUNT, gen_function)
 }
 
-//go:linkname benchmark_cse_pass_block cmd/compile/internal/ssa.BenchmarkCSEPassBlock
+//x:linkname benchmark_cse_pass_block cmd/compile/internal/ssa.BenchmarkCSEPassBlock
 export function benchmark_cse_pass_block(b: &testing::B) {
     bench_fn_block(b, cse, gen_function)
 }
 
-//go:linkname benchmark_deadcode_pass cmd/compile/internal/ssa.BenchmarkDeadcodePass
+//x:linkname benchmark_deadcode_pass cmd/compile/internal/ssa.BenchmarkDeadcodePass
 export function benchmark_deadcode_pass(b: &testing::B) {
     bench_fn_pass(b, deadcode_inner, BLOCK_COUNT, gen_function)
 }
 
-//go:linkname benchmark_deadcode_pass_block cmd/compile/internal/ssa.BenchmarkDeadcodePassBlock
+//x:linkname benchmark_deadcode_pass_block cmd/compile/internal/ssa.BenchmarkDeadcodePassBlock
 export function benchmark_deadcode_pass_block(b: &testing::B) {
     bench_fn_block(b, deadcode_inner, gen_function)
 }
@@ -52,17 +52,17 @@ function multi(f: &Func) {
     deadcode_inner(f)
 }
 
-//go:linkname benchmark_multi_pass cmd/compile/internal/ssa.BenchmarkMultiPass
+//x:linkname benchmark_multi_pass cmd/compile/internal/ssa.BenchmarkMultiPass
 export function benchmark_multi_pass(b: &testing::B) {
     bench_fn_pass(b, multi, BLOCK_COUNT, gen_function)
 }
 
-//go:linkname benchmark_multi_pass_block cmd/compile/internal/ssa.BenchmarkMultiPassBlock
+//x:linkname benchmark_multi_pass_block cmd/compile/internal/ssa.BenchmarkMultiPassBlock
 export function benchmark_multi_pass_block(b: &testing::B) {
     bench_fn_block(b, multi, gen_function)
 }
 
-//go:linkname bench_fn_pass cmd/compile/internal/ssa.benchFnPass
+//x:linkname bench_fn_pass cmd/compile/internal/ssa.benchFnPass
 // bench_fn_pass runs passFunc b.N times across a single function.
 function bench_fn_pass(mutable b: &testing::B, fn: PassFunc, size: integer, bg: BlockGen) {
     b.report_allocs()
@@ -82,7 +82,7 @@ function bench_fn_pass(mutable b: &testing::B, fn: PassFunc, size: integer, bg: 
     }
 }
 
-//go:linkname bench_fn_block cmd/compile/internal/ssa.benchFnBlock
+//x:linkname bench_fn_block cmd/compile/internal/ssa.benchFnBlock
 // bench_fn_block runs passFunc across a function with b.N blocks.
 function bench_fn_block(mutable b: &testing::B, fn: PassFunc, bg: BlockGen) {
     b.report_allocs()
@@ -100,7 +100,7 @@ function bench_fn_block(mutable b: &testing::B, fn: PassFunc, bg: BlockGen) {
     b.stop_timer()
 }
 
-//go:linkname gen_function cmd/compile/internal/ssa.genFunction
+//x:linkname gen_function cmd/compile/internal/ssa.genFunction
 function gen_function(size: integer) -> [Bloc] {
     let mutable blocs: [Bloc] = nil
     let mutable elem_type = types::types[types::TINT64]

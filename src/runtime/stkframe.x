@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/stkframe.go
+// X 0.0.1 — src/runtime/stkframe.x
 module runtime
 
 import internal.abi
@@ -170,7 +170,7 @@ function (mutable frame: &Stkframe).get_stack_map(debug: boolean) -> (Bitvector,
     return (locals, args, objs)
 }
 
-//go:linkname method_value_call_frame_objs runtime.methodValueCallFrameObjs
+//x:linkname method_value_call_frame_objs runtime.methodValueCallFrameObjs
 let mutable method_value_call_frame_objs: [StackObjectRecord; 1]
 
 function stkobjinit() {

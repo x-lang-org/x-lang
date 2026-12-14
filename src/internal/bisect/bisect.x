@@ -174,7 +174,7 @@
 // checking [Matcher.Visible] can help the avoid that expense
 // in most runs.
 
-// Translated from go1.27.5 src/internal/bisect/bisect.go
+// X 0.0.1 — src/internal/bisect/bisect.x
 module bisect
 
 import runtime

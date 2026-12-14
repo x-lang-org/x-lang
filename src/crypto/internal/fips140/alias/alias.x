@@ -4,7 +4,7 @@
 // Package alias implements memory aliasing tests.
 // This code also exists as golang.org/x/crypto/internal/alias.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/alias/alias.go
+// X 0.0.1 — src/crypto/internal/fips140/alias/alias.x
 module alias
 
 import unsafe

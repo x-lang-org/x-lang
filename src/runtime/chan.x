@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/chan.go
+// X 0.0.1 — src/runtime/chan.x
 module runtime
 
 import internal.abi
@@ -38,7 +38,7 @@ struct Waitq {
     last: &Sudog,
 }
 
-//go:linkname reflect_makechan reflect.makechan
+//x:linkname reflect_makechan reflect.makechan
 function reflect_makechan(t: &Chantype, size: integer) -> &Hchan {
     return makechan(t, size)
 }
@@ -100,7 +100,7 @@ function makechan(t: &Chantype, size: integer) -> &Hchan {
 // - github.com/fjl/memsize
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname chanbuf runtime.chanbuf
+//x:linkname chanbuf runtime.chanbuf
 function chanbuf(c: &Hchan, i: uint) -> unsafe::Pointer {
     return add(c.buf, (i as uintptr) * (c.elemsize as uintptr))
 }
@@ -117,7 +117,7 @@ function full(c: &Hchan) -> boolean {
 }
 
 // entry point for c <- x from compiled code.
-//go:nosplit
+//x:nosplit
 function chansend1(c: &Hchan, elem: unsafe::Pointer) {
     chansend(c, elem, true, sys::get_caller_pc())
 }
@@ -291,14 +291,14 @@ function timerchandrain(mutable c: &Hchan) -> boolean {
     return any_val
 }
 
-//go:linkname send_direct runtime.sendDirect
+//x:linkname send_direct runtime.sendDirect
 function send_direct(t: &Type, mutable sg: &Sudog, src: unsafe::Pointer) {
     let dst = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)
     memmove(dst, src, t.size_)
 }
 
-//go:linkname recv_direct runtime.recvDirect
+//x:linkname recv_direct runtime.recvDirect
 function recv_direct(t: &Type, mutable sg: &Sudog, dst: unsafe::Pointer) {
     let src = sg.elem.get()
     type_bits_bulk_barrier(t, dst as uintptr, src as uintptr, t.size_)
@@ -384,12 +384,12 @@ function empty(mutable c: &Hchan) -> boolean {
 }
 
 // entry points for <- c from compiled code.
-//go:nosplit
+//x:nosplit
 function chanrecv1(c: &Hchan, elem: unsafe::Pointer) {
     chanrecv(c, elem, true)
 }
 
-//go:nosplit
+//x:nosplit
 function chanrecv2(c: &Hchan, elem: unsafe::Pointer) -> boolean {
     let mutable received: boolean = false
     (_, received) = chanrecv(c, elem, true)
@@ -617,12 +617,12 @@ function selectnbrecv(elem: unsafe::Pointer, c: &Hchan) -> (boolean, boolean) {
     return chanrecv(c, elem, false)
 }
 
-//go:linkname reflect_chansend reflect.chansend0
+//x:linkname reflect_chansend reflect.chansend0
 function reflect_chansend(c: &Hchan, elem: unsafe::Pointer, nb: boolean) -> boolean {
     return chansend(c, elem, not nb, sys::get_caller_pc())
 }
 
-//go:linkname reflect_chanrecv reflect.chanrecv
+//x:linkname reflect_chanrecv reflect.chanrecv
 function reflect_chanrecv(c: &Hchan, nb: boolean, elem: unsafe::Pointer) -> (boolean, boolean) {
     return chanrecv(c, elem, not nb)
 }
@@ -641,22 +641,22 @@ function chancap(c: &Hchan) -> integer {
     return c.dataqsiz as integer
 }
 
-//go:linkname reflect_chanlen reflect.chanlen
+//x:linkname reflect_chanlen reflect.chanlen
 function reflect_chanlen(c: &Hchan) -> integer {
     return chanlen(c)
 }
 
-//go:linkname reflectlite_chanlen internal/reflectlite.chanlen
+//x:linkname reflectlite_chanlen internal/reflectlite.chanlen
 function reflectlite_chanlen(c: &Hchan) -> integer {
     return chanlen(c)
 }
 
-//go:linkname reflect_chancap reflect.chancap
+//x:linkname reflect_chancap reflect.chancap
 function reflect_chancap(c: &Hchan) -> integer {
     return chancap(c)
 }
 
-//go:linkname reflect_chanclose reflect.chanclose
+//x:linkname reflect_chanclose reflect.chanclose
 function reflect_chanclose(c: &Hchan) {
     closechan(c)
 }

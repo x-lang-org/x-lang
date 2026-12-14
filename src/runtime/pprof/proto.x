@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/proto.go
+// X 0.0.1 — src/runtime/pprof/proto.x
 module pprof
 
 import bytes
@@ -16,7 +16,7 @@ import strings
 import time
 import unsafe
 
-//go:linkname lost_profile_event runtime/pprof.lostProfileEvent
+//x:linkname lost_profile_event runtime/pprof.lostProfileEvent
 // lost_profile_event is the function to which lost profiling
 // events are attributed.
 // (The name shows up in the pprof graphs.)
@@ -229,7 +229,7 @@ function (mutable b: &ProfileBuilder).pb_mapping(tag: integer, id: uint64, base:
     b.pb.end_message(tag, start)
 }
 
-//go:linkname all_frames runtime/pprof.allFrames
+//x:linkname all_frames runtime/pprof.allFrames
 function all_frames(addr: uintptr) -> ([runtime::Frame], SymbolizeFlag) {
     let mutable frames = runtime::callers_frames([addr])
     let (mutable frame, mutable more) = frames.next()
@@ -258,7 +258,7 @@ struct LocInfo {
     first_pc_symbolize_result: SymbolizeFlag,
 }
 
-//go:linkname new_profile_builder runtime/pprof.newProfileBuilder
+//x:linkname new_profile_builder runtime/pprof.newProfileBuilder
 // new_profile_builder returns a new profileBuilder.
 // CPU profiling data obtained from the runtime can be added
 // by calling b.addCPUData, and then the eventual profile
@@ -581,7 +581,7 @@ let space = " " as [byte]
 
 let newline = "\n" as [byte]
 
-//go:linkname parse_proc_self_maps runtime/pprof.parseProcSelfMaps
+//x:linkname parse_proc_self_maps runtime/pprof.parseProcSelfMaps
 function parse_proc_self_maps(mutable data: [byte], add_mapping: (uint64, uint64, uint64, string, string) -> unit) {
     let mutable line: [byte] = nil
     let next = function() -> [byte] {

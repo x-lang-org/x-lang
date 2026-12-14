@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/wtf8_windows_test.go
+// X 0.0.1 — src/syscall/wtf8_windows_test.x
 module syscall_test
 
 import fmt
@@ -40,7 +40,7 @@ let wtf8tests: [struct { str: string, wstr: [uint16] }] = [
     struct { str: string, wstr: [uint16] } { str: "\xF4\x8F\xBF\xBF", wstr: [0xDBFF, 0xDFFF] }
 ]
 
-//go:linkname test_wtf16_rountrip syscall.TestWTF16Rountrip
+//x:linkname test_wtf16_rountrip syscall.TestWTF16Rountrip
 export function test_wtf16_rountrip(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
@@ -53,7 +53,7 @@ export function test_wtf16_rountrip(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_wtf16_golden syscall.TestWTF16Golden
+//x:linkname test_wtf16_golden syscall.TestWTF16Golden
 export function test_wtf16_golden(mutable t: &testing::T) {
     for tt in wtf8tests {
         t.run(fmt::sprintf("%X", tt.str), function(mutable t: &testing::T) {
@@ -65,7 +65,7 @@ export function test_wtf16_golden(mutable t: &testing::T) {
     }
 }
 
-//go:linkname fuzz_encode_wtf16 syscall.FuzzEncodeWTF16
+//x:linkname fuzz_encode_wtf16 syscall.FuzzEncodeWTF16
 export function fuzz_encode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         f.add(tt.str)
@@ -82,7 +82,7 @@ export function fuzz_encode_wtf16(mutable f: &testing::F) {
     })
 }
 
-//go:linkname fuzz_decode_wtf16 syscall.FuzzDecodeWTF16
+//x:linkname fuzz_decode_wtf16 syscall.FuzzDecodeWTF16
 export function fuzz_decode_wtf16(mutable f: &testing::F) {
     for tt in wtf8tests {
         let b = unsafe::slice(unsafe::slice_data(tt.wstr) as unsafe::Pointer as &uint8, tt.wstr.length() * 2)

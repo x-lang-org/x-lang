@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements encoding/decoding of Ints.
 
-// Translated from go1.27.5 src/math/big/intmarsh.go
+// X 0.0.1 — src/math/big/intmarsh.x
 module big
 
 import bytes

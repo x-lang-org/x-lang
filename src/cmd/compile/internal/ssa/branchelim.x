@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/branchelim.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/branchelim.x
 module ssa
 
 import cmd.internal.src
@@ -70,7 +70,7 @@ function branchelim(mutable f: &Func) {
     }
 }
 
-//go:linkname can_cond_select cmd/compile/internal/ssa.canCondSelect
+//x:linkname can_cond_select cmd/compile/internal/ssa.canCondSelect
 function can_cond_select(mutable v: &Value, arch: string, mutable load_addr: &SparseSet) -> boolean {
     if load_addr != nil and load_addr.contains(v.id) {
         return false
@@ -99,7 +99,7 @@ function can_cond_select(mutable v: &Value, arch: string, mutable load_addr: &Sp
     }
 }
 
-//go:linkname elim_if cmd/compile/internal/ssa.elimIf
+//x:linkname elim_if cmd/compile/internal/ssa.elimIf
 // elim_if converts the one-way branch starting at dom in f to a conditional move if possible.
 // loadAddr is a set of values which are used to compute the address of a load.
 // Those values are exempt from CMOV generation.
@@ -236,13 +236,13 @@ function elim_if(mutable f: &Func, load_addr: &SparseSet, mutable dom: &Block) -
     return true
 }
 
-//go:linkname is_leaf_plain cmd/compile/internal/ssa.isLeafPlain
+//x:linkname is_leaf_plain cmd/compile/internal/ssa.isLeafPlain
 // is this a BlockPlain with one predecessor?
 function is_leaf_plain(b: &Block) -> boolean {
     return b.kind == BLOCK_PLAIN and b.preds.length() == 1
 }
 
-//go:linkname clobber_block cmd/compile/internal/ssa.clobberBlock
+//x:linkname clobber_block cmd/compile/internal/ssa.clobberBlock
 function clobber_block(mutable b: &Block) {
     b.values = nil
     b.preds = nil
@@ -253,7 +253,7 @@ function clobber_block(mutable b: &Block) {
     b.kind = BLOCK_INVALID
 }
 
-//go:linkname elim_if_else cmd/compile/internal/ssa.elimIfElse
+//x:linkname elim_if_else cmd/compile/internal/ssa.elimIfElse
 // elim_if_else converts the two-way branch starting at dom in f to a conditional move if possible.
 // loadAddr is a set of values which are used to compute the address of a load.
 // Those values are exempt from CMOV generation.
@@ -329,7 +329,7 @@ function elim_if_else(mutable f: &Func, load_addr: &SparseSet, mutable b: &Block
     return true
 }
 
-//go:linkname should_elim_if_else cmd/compile/internal/ssa.shouldElimIfElse
+//x:linkname should_elim_if_else cmd/compile/internal/ssa.shouldElimIfElse
 // should_elim_if_else reports whether estimated cost of eliminating branch
 // is lower than threshold.
 function should_elim_if_else(no: &Block, yes: &Block, post: &Block, arch: string) -> boolean {
@@ -360,7 +360,7 @@ function should_elim_if_else(no: &Block, yes: &Block, post: &Block, arch: string
     }
 }
 
-//go:linkname can_speculatively_execute cmd/compile/internal/ssa.canSpeculativelyExecute
+//x:linkname can_speculatively_execute cmd/compile/internal/ssa.canSpeculativelyExecute
 // can_speculatively_execute reports whether every value in the block can
 // be evaluated without causing any observable side effects (memory
 // accesses, panics and so on) except for execution time changes. It
@@ -381,7 +381,7 @@ function can_speculatively_execute(b: &Block) -> boolean {
     return true
 }
 
-//go:linkname is_div_mod cmd/compile/internal/ssa.isDivMod
+//x:linkname is_div_mod cmd/compile/internal/ssa.isDivMod
 function is_div_mod(op: Op) -> boolean {
     when op is {
         OP_DIV8 | OP_DIV8U | OP_DIV16 | OP_DIV16U | OP_DIV32 | OP_DIV32U | OP_DIV64 | OP_DIV64U | OP_DIV128U | OP_DIV32_F | OP_DIV64_F | OP_MOD8 | OP_MOD8U | OP_MOD16 | OP_MOD16U | OP_MOD32 | OP_MOD32U | OP_MOD64 | OP_MOD64U => {
@@ -393,7 +393,7 @@ function is_div_mod(op: Op) -> boolean {
     }
 }
 
-//go:linkname is_ptr_arithmetic cmd/compile/internal/ssa.isPtrArithmetic
+//x:linkname is_ptr_arithmetic cmd/compile/internal/ssa.isPtrArithmetic
 function is_ptr_arithmetic(op: Op) -> boolean {
     when op is {
         OP_OFF_PTR | OP_ADD_PTR | OP_SUB_PTR => {

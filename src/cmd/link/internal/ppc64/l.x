@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/link/internal/ppc64/l.go
+// X 0.0.1 — src/cmd/link/internal/ppc64/l.x
 module ppc64
 
 const MAX_ALIGN = 32

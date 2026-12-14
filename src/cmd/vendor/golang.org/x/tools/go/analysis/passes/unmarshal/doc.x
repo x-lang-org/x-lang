@@ -11,5 +11,5 @@
 // The unmarshal analysis reports calls to functions such as json.Unmarshal
 // in which the argument type is not a pointer or an interface.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unmarshal/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unmarshal/doc.x
 module unmarshal

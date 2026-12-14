@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/sparsetree.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/sparsetree.x
 module ssa
 
 import fmt
@@ -47,7 +47,7 @@ export const ADJUST_AFTER = 1
 // such as whether one block dominates another.
 export type SparseTree = [SparseTreeNode]
 
-//go:linkname new_sparse_tree cmd/compile/internal/ssa.newSparseTree
+//x:linkname new_sparse_tree cmd/compile/internal/ssa.newSparseTree
 // new_sparse_tree creates a SparseTree from a block-to-parent map (array indexed by Block.ID).
 // The children of a given node are in reverse postorder.
 // This has the nice property that for a given tree walk, the source block of all

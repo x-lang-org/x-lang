@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/expand_calls.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/expand_calls.x
 module ssa
 
 import cmd.compile.internal.abi
@@ -13,13 +13,13 @@ import cmd.internal.src
 import fmt
 import unsafe as _
 
-//go:linkname post_expand_calls_decompose cmd/compile/internal/ssa.postExpandCallsDecompose
+//x:linkname post_expand_calls_decompose cmd/compile/internal/ssa.postExpandCallsDecompose
 function post_expand_calls_decompose(f: &Func) {
     decompose_user(f)
     decompose_builtin(f)
 }
 
-//go:linkname expand_calls cmd/compile/internal/ssa.expandCalls
+//x:linkname expand_calls cmd/compile/internal/ssa.expandCalls
 function expand_calls(mutable f: &Func) {
     let (sp, _) = f.sp_sb()
     let mutable x = &ExpandState {
@@ -755,7 +755,7 @@ function (mutable x: &ExpandState).rewrite_wide_select_to_stores(mutable pos: sr
     return m0
 }
 
-//go:linkname is_block_multi_value_exit cmd/compile/internal/ssa.isBlockMultiValueExit
+//x:linkname is_block_multi_value_exit cmd/compile/internal/ssa.isBlockMultiValueExit
 function is_block_multi_value_exit(b: &Block) -> boolean {
     return (b.kind == BLOCK_RET or b.kind == BLOCK_RET_JMP) and b.controls[0] != nil and b.controls[0].op == OP_MAKE_RESULT
 }
@@ -832,7 +832,7 @@ export function (c: &RegisterCursor).arg_op_and_register_for() -> (Op, int64) {
     return arg_op_and_register_for(r, c.config)
 }
 
-//go:linkname arg_op_and_register_for cmd/compile/internal/ssa.ArgOpAndRegisterFor
+//x:linkname arg_op_and_register_for cmd/compile/internal/ssa.ArgOpAndRegisterFor
 // arg_op_and_register_for converts an abi register index into an ssa Op and corresponding
 // arg register index.
 export function arg_op_and_register_for(r: abi::RegIndex, mutable abi_config: &abi::ABIConfig) -> (Op, int64) {
@@ -896,7 +896,7 @@ function (x: &ExpandState).pr_assign_for_arg(mutable v: &Value) -> &abi::ABIPara
     return param_assignment_for_arg_name(x.f, assert_as<&ir::Name>(v.aux))
 }
 
-//go:linkname param_assignment_for_arg_name cmd/compile/internal/ssa.ParamAssignmentForArgName
+//x:linkname param_assignment_for_arg_name cmd/compile/internal/ssa.ParamAssignmentForArgName
 // param_assignment_for_arg_name returns the ABIParamAssignment for f's arg with matching name.
 export function param_assignment_for_arg_name(f: &Func, name: &ir::Name) -> &abi::ABIParamAssignment {
     let mutable abi_info = f.own_aux.abi_info_field

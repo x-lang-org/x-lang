@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/net/dnsclient.go
+// X 0.0.1 — src/net/dnsclient.x
 module net
 
 import cmp
@@ -13,15 +13,15 @@ import unsafe as _
 import "golang.org/x/net/dns/dnsmessage"
 
 // provided by runtime
-//go:linkname runtime_rand runtime.rand
+//x:linkname runtime_rand runtime.rand
 extern function runtime_rand() -> uint64
 
-//go:linkname rand_int net.randInt
+//x:linkname rand_int net.randInt
 function rand_int() -> integer {
     return ((runtime_rand() as uint) >> 1) as integer
 }
 
-//go:linkname rand_intn net.randIntn
+//x:linkname rand_intn net.randIntn
 function rand_intn(n: integer) -> integer {
     return rand_int() % n
 }
@@ -50,7 +50,7 @@ function reverseaddr(addr: string) -> (string, Error) {
     return (buf as string, nil)
 }
 
-//go:linkname equal_ascii_name net.equalASCIIName
+//x:linkname equal_ascii_name net.equalASCIIName
 function equal_ascii_name(x: dnsmessage::Name, y: dnsmessage::Name) -> boolean {
     if x.length != y.length {
         return false
@@ -84,7 +84,7 @@ function equal_ascii_name(x: dnsmessage::Name, y: dnsmessage::Name) -> boolean {
 // - github.com/sagernet/sing
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname is_domain_name net.isDomainName
+//x:linkname is_domain_name net.isDomainName
 function is_domain_name(s: string) -> boolean {
     if s == "." {
         return true
@@ -138,7 +138,7 @@ function is_domain_name(s: string) -> boolean {
     return non_numeric
 }
 
-//go:linkname abs_domain_name net.absDomainName
+//x:linkname abs_domain_name net.absDomainName
 // abs_domain_name returns an absolute domain name which ends with a
 // trailing dot to match pure Go reverse resolver and all other lookup
 // routines.

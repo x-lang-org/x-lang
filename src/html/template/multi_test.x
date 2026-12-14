@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for multiple-template execution, copied from text/template.
 
-// Translated from go1.27.5 src/html/template/multi_test.go
+// X 0.0.1 — src/html/template/multi_test.x
 module template
 
 import archive.zip

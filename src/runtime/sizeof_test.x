@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/sizeof_test.go
+// X 0.0.1 — src/runtime/sizeof_test.x
 module runtime_test
 
 import reflect
@@ -10,7 +10,7 @@ import runtime
 import testing
 import unsafe
 
-//go:linkname test_sizeof runtime.TestSizeof
+//x:linkname test_sizeof runtime.TestSizeof
 export function test_sizeof(mutable t: &testing::T) {
     const _64BIT = unsafe::sizeof(0 as uintptr) == 8
     const XREG = unsafe::sizeof(runtime::XRegPerG {})

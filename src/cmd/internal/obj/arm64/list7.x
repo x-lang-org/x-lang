@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/list7.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/list7.x
 module arm64
 
 import cmd.internal.obj
@@ -228,7 +228,7 @@ function rconv(r: integer) -> string {
     return fmt::sprintf("badreg(%d)", r)
 }
 
-//go:linkname d_rconv cmd/internal/obj/arm64.DRconv
+//x:linkname d_rconv cmd/internal/obj/arm64.DRconv
 export function d_rconv(a: integer) -> string {
     if a >= C_NONE and a <= C_NCLASS {
         return cnames7[a]
@@ -236,7 +236,7 @@ export function d_rconv(a: integer) -> string {
     return "C_??"
 }
 
-//go:linkname sp_cconv cmd/internal/obj/arm64.SPCconv
+//x:linkname sp_cconv cmd/internal/obj/arm64.SPCconv
 export function sp_cconv(a: int64) -> string {
     let spc = a as SpecialOperand
     if spc >= SPOP_BEGIN and spc < SPOP_END {

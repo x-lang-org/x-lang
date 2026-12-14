@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package fips140tls controls whether crypto/tls requires FIPS-approved settings.
 
-// Translated from go1.27.5 src/crypto/tls/internal/fips140tls/fipstls.go
+// X 0.0.1 — src/crypto/tls/internal/fips140tls/fipstls.x
 module fips140tls
 
 import crypto.fips140

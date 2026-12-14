@@ -1,14 +1,14 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (mips64 || mips64le)
+//x:build linux && (mips64 || mips64le)
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_mips64x.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_mips64x.x
 module unix
 
 import unsafe as _
 
-//go:linkname select golang.org/x/sys/unix.Select
+//x:linkname select golang.org/x/sys/unix.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable ts: &Timespec = nil
     if timeout != nil {
@@ -17,7 +17,7 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return pselect6(nfd, r, w, e, ts, nil)
 }
 
-//go:linkname time golang.org/x/sys/unix.Time
+//x:linkname time golang.org/x/sys/unix.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable err: Error = nil
     let mutable tv = Timeval {}
@@ -31,22 +31,22 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
-//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
 
-//go:linkname ioperm golang.org/x/sys/unix.Ioperm
+//x:linkname ioperm golang.org/x/sys/unix.Ioperm
 export function ioperm(from: integer, num: integer, on: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname iopl golang.org/x/sys/unix.Iopl
+//x:linkname iopl golang.org/x/sys/unix.Iopl
 export function iopl(level: integer) -> Error {
     return ENOSYS
 }
@@ -73,7 +73,7 @@ struct Stat_t_inner {
     export blocks: int64,
 }
 
-//go:linkname fstat golang.org/x/sys/unix.Fstat
+//x:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -82,7 +82,7 @@ export function fstat(fd: integer, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname fstatat golang.org/x/sys/unix.Fstatat
+//x:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, s: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -91,7 +91,7 @@ export function fstatat(dirfd: integer, path: string, s: &Stat_t, flags: integer
     return err
 }
 
-//go:linkname lstat golang.org/x/sys/unix.Lstat
+//x:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -100,7 +100,7 @@ export function lstat(path: string, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname stat golang.org/x/sys/unix.Stat
+//x:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -109,7 +109,7 @@ export function stat(path: string, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname fill_stat_t golang.org/x/sys/unix.fillStat_t
+//x:linkname fill_stat_t golang.org/x/sys/unix.fillStat_t
 function fill_stat_t(mutable s: &Stat_t, st: &Stat_t_inner) {
     s.dev = st.dev
     s.ino = st.ino

@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// Translated from go1.27.5 src/syscall/syscall_netbsd.go
+// X 0.0.1 — src/syscall/syscall_netbsd.x
 module syscall
 
 import unsafe
@@ -40,7 +40,7 @@ export struct SockaddrDatalink {
     raw: RawSockaddrDatalink,
 }
 
-//go:linkname sysctl_nodes syscall.sysctlNodes
+//x:linkname sysctl_nodes syscall.sysctlNodes
 function sysctl_nodes(mutable mib: [C_int]) -> ([Sysctlnode], Error) {
     let mutable nodes: [Sysctlnode] = nil
     let mutable err: Error = nil
@@ -105,27 +105,27 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (mib, nil)
 }
 
-//go:linkname dirent_ino syscall.direntIno
+//x:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
-//go:linkname dirent_reclen syscall.direntReclen
+//x:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
-//go:linkname dirent_namlen syscall.direntNamlen
+//x:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
-//go:linkname pipe syscall.Pipe
+//x:linkname pipe syscall.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
-//go:linkname pipe2 syscall.Pipe2
+//x:linkname pipe2 syscall.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -139,7 +139,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
-//go:linkname accept4 syscall.Accept4
+//x:linkname accept4 syscall.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -161,12 +161,12 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
-//go:linkname getdirentries syscall.Getdirentries
+//x:linkname getdirentries syscall.Getdirentries
 export function getdirentries(fd: integer, buf: [byte], basep: &uintptr) -> (integer, Error) {
     return getdents(fd, buf)
 }
 
-//go:linkname sendfile_inner syscall.sendfile
+//x:linkname sendfile_inner syscall.sendfile
 // TODO, see golang.org/issue/5847
 function sendfile_inner(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (-1, ENOSYS)

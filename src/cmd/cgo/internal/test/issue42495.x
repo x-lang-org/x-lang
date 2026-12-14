@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/issue42495.go
+// X 0.0.1 — src/cmd/cgo/internal/test/issue42495.x
 module cgotest
 
 import "C" as c

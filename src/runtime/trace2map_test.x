@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace2map_test.go
+// X 0.0.1 — src/runtime/trace2map_test.x
 module runtime_test
 
 import runtime as .
@@ -11,7 +11,7 @@ import sync
 import testing
 import unsafe as _
 
-//go:linkname test_trace_map runtime.TestTraceMap
+//x:linkname test_trace_map runtime.TestTraceMap
 export function test_trace_map(mutable t: &testing::T) {
     let m: TraceMap = any::zero()
     for _ in 0..<3 {
@@ -38,7 +38,7 @@ export function test_trace_map(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trace_map_concurrent runtime.TestTraceMapConcurrent
+//x:linkname test_trace_map_concurrent runtime.TestTraceMapConcurrent
 export function test_trace_map_concurrent(mutable t: &testing::T) {
     let m: TraceMap = any::zero()
     let mutable wg = sync::WaitGroup {}

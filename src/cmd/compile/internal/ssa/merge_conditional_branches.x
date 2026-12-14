@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/merge_conditional_branches.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/merge_conditional_branches.x
 module ssa
 
 import cmd.compile.internal.types
@@ -14,7 +14,7 @@ export const TRUE_CONDITION_SUCC_INDEX = 0
 
 export const FALSE_CONDITION_SUCC_INDEX = 1
 
-//go:linkname merge_conditional_branches cmd/compile/internal/ssa.mergeConditionalBranches
+//x:linkname merge_conditional_branches cmd/compile/internal/ssa.mergeConditionalBranches
 // merge_conditional_branches performs if-conversion optimization on ARM64 by
 // transforming nested conditional branches into conditional comparison instructions.
 // The optimization detects patterns where two consecutive conditional branches
@@ -61,7 +61,7 @@ function merge_conditional_branches(mutable f: &Func) {
     }
 }
 
-//go:linkname find_first_non_empty_plain_block cmd/compile/internal/ssa.findFirstNonEmptyPlainBlock
+//x:linkname find_first_non_empty_plain_block cmd/compile/internal/ssa.findFirstNonEmptyPlainBlock
 // find_first_non_empty_plain_block finds the first non-empty block in a chain of empty plain blocks
 // starting from the specified child index of the parent block. It skips over empty blocks
 // that serve only as pass-through nodes in the control flow graph.
@@ -73,7 +73,7 @@ function find_first_non_empty_plain_block(parent_block: &Block, child_index: int
     return child_block
 }
 
-//go:linkname is_empty_plain_block cmd/compile/internal/ssa.isEmptyPlainBlock
+//x:linkname is_empty_plain_block cmd/compile/internal/ssa.isEmptyPlainBlock
 // is_empty_plain_block checks if a block is empty (contains no values), has exactly one
 // predecessor and is of kind BlockPlain. Such blocks are typically
 // artifacts of previous optimizations and can be safely removed or bypassed.
@@ -81,7 +81,7 @@ function is_empty_plain_block(block: &Block) -> boolean {
     return block.kind == BLOCK_PLAIN and block.values.length() == 0 and block.preds.length() == 1
 }
 
-//go:linkname remove_empty_plain_block_chain cmd/compile/internal/ssa.removeEmptyPlainBlockChain
+//x:linkname remove_empty_plain_block_chain cmd/compile/internal/ssa.removeEmptyPlainBlockChain
 // remove_empty_plain_block_chain removes a chain of empty plain blocks starting from
 // the specified child index of the parent block. It traverses through consecutive
 // empty blocks and deletes them from the control flow graph, connecting the parent
@@ -96,7 +96,7 @@ function remove_empty_plain_block_chain(parent_block: &Block, child_index: integ
     return child_block
 }
 
-//go:linkname remove_empty_plain_block cmd/compile/internal/ssa.removeEmptyPlainBlock
+//x:linkname remove_empty_plain_block cmd/compile/internal/ssa.removeEmptyPlainBlock
 // remove_empty_plain_block removes a single empty plain block from the control flow graph.
 // It connects the block's predecessor directly to its successor, effectively bypassing
 // the empty block, and then marks the block as invalid for future cleanup.
@@ -110,7 +110,7 @@ function remove_empty_plain_block(mutable block: &Block) {
     block.reset(BLOCK_INVALID)
 }
 
-//go:linkname detect_nested_if_pattern cmd/compile/internal/ssa.detectNestedIfPattern
+//x:linkname detect_nested_if_pattern cmd/compile/internal/ssa.detectNestedIfPattern
 // detect_nested_if_pattern detects nested if patterns that can be transformed to conditional comparisons.
 // It examines the outer block to see if it contains a nested conditional structure that matches
 // the pattern for if-conversion. Returns the outer successor index (which branch contains the
@@ -162,7 +162,7 @@ function detect_nested_if_pattern(outer_block: &Block) -> (integer, integer) {
     return (outer_succ_index, inner_succ_index)
 }
 
-//go:linkname detect_cycle_pattern cmd/compile/internal/ssa.detectCyclePattern
+//x:linkname detect_cycle_pattern cmd/compile/internal/ssa.detectCyclePattern
 // detect_cycle_pattern detects cyclic patterns where a conditional block's successor
 // refers back to the original block. This handles special cases where the control
 // flow forms a loop-like structure that can still be optimized with conditional comparisons.
@@ -195,7 +195,7 @@ function detect_cycle_pattern(outer_block: &Block, out_succ_index: integer) -> (
     }
 }
 
-//go:linkname check_same_values_in_phi_nodes cmd/compile/internal/ssa.checkSameValuesInPhiNodes
+//x:linkname check_same_values_in_phi_nodes cmd/compile/internal/ssa.checkSameValuesInPhiNodes
 // check_same_values_in_phi_nodes checks if phi nodes in merge blocks have the same values
 // for the given successor indices. This ensures that after transformation, phi nodes
 // will receive the correct values from both paths. Returns true if all phi nodes
@@ -226,7 +226,7 @@ function check_same_values_in_phi_nodes(mutable outer_block: &Block, mutable inn
     return true
 }
 
-//go:linkname can_values_be_moved cmd/compile/internal/ssa.canValuesBeMoved
+//x:linkname can_values_be_moved cmd/compile/internal/ssa.canValuesBeMoved
 // can_values_be_moved checks if all values in a block can be safely moved to another block.
 // This is necessary because during transformation, values from the inner conditional
 // block are moved to the outer block. Values with side effects, memory operations,
@@ -240,7 +240,7 @@ function can_values_be_moved(b: &Block) -> boolean {
     return true
 }
 
-//go:linkname can_value_be_moved cmd/compile/internal/ssa.canValueBeMoved
+//x:linkname can_value_be_moved cmd/compile/internal/ssa.canValueBeMoved
 // can_value_be_moved checks if a single value can be safely moved to another block.
 // Returns false for values that have side effects, are memory operations, phi nodes,
 // or nil checks, as moving these could change program semantics.
@@ -263,7 +263,7 @@ function can_value_be_moved(mutable v: &Value) -> boolean {
     return true
 }
 
-//go:linkname is_if_block cmd/compile/internal/ssa.isIfBlock
+//x:linkname is_if_block cmd/compile/internal/ssa.isIfBlock
 // is_if_block checks if a block is a conditional block that can participate in
 // if-conversion. This includes all ARM64 conditional block kinds (EQ, NE, LT, etc.)
 // and zero/non-zero test blocks (Z, NZ, ZW, NZW).
@@ -281,7 +281,7 @@ function is_if_block(b: &Block) -> boolean {
     }
 }
 
-//go:linkname is_comparison_operation cmd/compile/internal/ssa.isComparisonOperation
+//x:linkname is_comparison_operation cmd/compile/internal/ssa.isComparisonOperation
 // is_comparison_operation checks if a value represents a comparison operation
 // that can be used in conditional execution. Also ensures the value has only
 // one use to prevent unexpected side effects from transformation.
@@ -299,7 +299,7 @@ function is_comparison_operation(value: &Value) -> boolean {
     }
 }
 
-//go:linkname transform_nested_if_pattern cmd/compile/internal/ssa.transformNestedIfPattern
+//x:linkname transform_nested_if_pattern cmd/compile/internal/ssa.transformNestedIfPattern
 // transform_nested_if_pattern transforms a detected nested if pattern into a
 // conditional comparison. This is the main transformation function that
 // coordinates all the steps needed to convert the nested conditionals into
@@ -316,7 +316,7 @@ function transform_nested_if_pattern(outer_block: &Block, out_succ_index: intege
     elim_nested_block(inner_block, in_succ_index)
 }
 
-//go:linkname clear_pattern_from_empty_plain_blocks cmd/compile/internal/ssa.clearPatternFromEmptyPlainBlocks
+//x:linkname clear_pattern_from_empty_plain_blocks cmd/compile/internal/ssa.clearPatternFromEmptyPlainBlocks
 // clear_pattern_from_empty_plain_blocks removes all empty plain blocks from the
 // detected pattern to simplify the control flow graph before transformation.
 function clear_pattern_from_empty_plain_blocks(outer_block: &Block, out_succ_index: integer) {
@@ -326,7 +326,7 @@ function clear_pattern_from_empty_plain_blocks(outer_block: &Block, out_succ_ind
     remove_empty_plain_block_chain(inner_block, FALSE_CONDITION_SUCC_INDEX)
 }
 
-//go:linkname move_all_values cmd/compile/internal/ssa.moveAllValues
+//x:linkname move_all_values cmd/compile/internal/ssa.moveAllValues
 // move_all_values moves all values from the source block to the destination block.
 // This is used to consolidate the computations from the inner conditional block
 // into the outer block as part of the if-conversion process.
@@ -338,7 +338,7 @@ function move_all_values(mutable dest: &Block, mutable src: &Block) {
     src.truncate_values(0)
 }
 
-//go:linkname elim_nested_block cmd/compile/internal/ssa.elimNestedBlock
+//x:linkname elim_nested_block cmd/compile/internal/ssa.elimNestedBlock
 // elim_nested_block eliminates a nested block that has been incorporated into
 // the outer block through if-conversion. It removes the specified successor
 // edge and updates phi nodes in the target block to remove the corresponding argument.
@@ -359,7 +359,7 @@ function elim_nested_block(mutable b: &Block, index: integer) {
     b.likely = BRANCH_UNKNOWN
 }
 
-//go:linkname set_new_control_value cmd/compile/internal/ssa.setNewControlValue
+//x:linkname set_new_control_value cmd/compile/internal/ssa.setNewControlValue
 // set_new_control_value sets the new control value for the transformed block
 // based on the inner block's control value. It also updates the branch
 // likelihood based on the original block's branch prediction.
@@ -370,7 +370,7 @@ function set_new_control_value(mutable outer_block: &Block, inner_block: &Block,
     }
 }
 
-//go:linkname is_branch_likely_consistent_with_index cmd/compile/internal/ssa.isBranchLikelyConsistentWithIndex
+//x:linkname is_branch_likely_consistent_with_index cmd/compile/internal/ssa.isBranchLikelyConsistentWithIndex
 // is_branch_likely_consistent_with_index checks if the branch likelihood matches the expected
 // index. Returns true if the likelihood is consistent with the branch direction.
 function is_branch_likely_consistent_with_index(b: &Block, index: integer) -> boolean {
@@ -382,7 +382,7 @@ function is_branch_likely_consistent_with_index(b: &Block, index: integer) -> bo
     return false
 }
 
-//go:linkname transform_primary_comparison_value cmd/compile/internal/ssa.transformPrimaryComparisonValue
+//x:linkname transform_primary_comparison_value cmd/compile/internal/ssa.transformPrimaryComparisonValue
 // transform_primary_comparison_value transforms special block kinds (Z, NZ, ZW, NZW)
 // into standard comparison operations. These block kinds test for zero/non-zero
 // and need to be converted to explicit comparisons with zero for conditional execution.
@@ -414,7 +414,7 @@ function transform_primary_comparison_value(mutable block: &Block) {
     }
 }
 
-//go:linkname transform_dependent_comparison_value cmd/compile/internal/ssa.transformDependentComparisonValue
+//x:linkname transform_dependent_comparison_value cmd/compile/internal/ssa.transformDependentComparisonValue
 // transform_dependent_comparison_value transforms the comparison in the dependent
 // (inner) block to prepare it for conditional execution. This involves converting
 // constant comparisons to register comparisons and handling special block kinds.
@@ -487,7 +487,7 @@ function transform_dependent_comparison_value(mutable block: &Block) {
     }
 }
 
-//go:linkname fix_comparison_with_constant cmd/compile/internal/ssa.fixComparisonWithConstant
+//x:linkname fix_comparison_with_constant cmd/compile/internal/ssa.fixComparisonWithConstant
 // fix_comparison_with_constant optimizes conditional comparisons by converting
 // them to constant forms when one operand is a small constant. This generates
 // more efficient CCMPconst/CCMNconst instructions.
@@ -559,7 +559,7 @@ function fix_comparison_with_constant(block: &Block, index: integer) {
     }
 }
 
-//go:linkname invert_conditions_in_block cmd/compile/internal/ssa.invertConditionsInBlock
+//x:linkname invert_conditions_in_block cmd/compile/internal/ssa.invertConditionsInBlock
 // invert_conditions_in_block inverts the condition in a block and returns updated
 // conditional parameters. This is used when swapping operands in constant
 // optimizations to maintain correct semantics.
@@ -572,7 +572,7 @@ function invert_conditions_in_block(mutable block: &Block, mutable params: &Arm6
     params.nzcv_field = nzcv_by_block_kind(invert_kind)
 }
 
-//go:linkname transform_to_conditional_comparison_value cmd/compile/internal/ssa.transformToConditionalComparisonValue
+//x:linkname transform_to_conditional_comparison_value cmd/compile/internal/ssa.transformToConditionalComparisonValue
 // transform_to_conditional_comparison_value transforms the comparison operations
 // to conditional comparison operations (CCMP/CCMN). This is the core transformation
 // that creates the conditional execution pattern by combining the outer and inner
@@ -598,7 +598,7 @@ function transform_to_conditional_comparison_value(mutable outer_block: &Block, 
     inner_control.aux_int = arm64_conditional_params_to_aux_int(params)
 }
 
-//go:linkname transform_op_to_conditional_comparison_operation cmd/compile/internal/ssa.transformOpToConditionalComparisonOperation
+//x:linkname transform_op_to_conditional_comparison_operation cmd/compile/internal/ssa.transformOpToConditionalComparisonOperation
 // transform_op_to_conditional_comparison_operation maps standard comparison operations
 // to their conditional comparison counterparts (e.g., CMP -> CCMP, CMN -> CCMN).
 function transform_op_to_conditional_comparison_operation(op: Op) -> Op {
@@ -633,7 +633,7 @@ function transform_op_to_conditional_comparison_operation(op: Op) -> Op {
     }
 }
 
-//go:linkname create_conditional_params_by_block_kind cmd/compile/internal/ssa.createConditionalParamsByBlockKind
+//x:linkname create_conditional_params_by_block_kind cmd/compile/internal/ssa.createConditionalParamsByBlockKind
 // create_conditional_params_by_block_kind constructs conditional parameters for ARM64 conditional instructions.
 // It combines two block kinds:
 // - outerKind specifies the main condition (e.g., LT, GT) to be evaluated.
@@ -645,7 +645,7 @@ function create_conditional_params_by_block_kind(outer_kind: BlockKind, inner_ki
     return arm64_conditional_params_aux_int(cond, nzcv)
 }
 
-//go:linkname cond_by_block_kind cmd/compile/internal/ssa.condByBlockKind
+//x:linkname cond_by_block_kind cmd/compile/internal/ssa.condByBlockKind
 // cond_by_block_kind maps block kinds to their corresponding condition codes
 // for ARM64 conditional execution.
 function cond_by_block_kind(kind: BlockKind) -> Op {
@@ -686,7 +686,7 @@ function cond_by_block_kind(kind: BlockKind) -> Op {
     }
 }
 
-//go:linkname nzcv_by_block_kind cmd/compile/internal/ssa.nzcvByBlockKind
+//x:linkname nzcv_by_block_kind cmd/compile/internal/ssa.nzcvByBlockKind
 // nzcv_by_block_kind returns NZCV flags encoding the *logical opposite* of the specified block condition.
 // The returned flags represent the processor state to be used when the primary comparison condition
 // evaluates to false.
@@ -730,7 +730,7 @@ function nzcv_by_block_kind(kind: BlockKind) -> uint8 {
     }
 }
 
-//go:linkname pack_nzcv cmd/compile/internal/ssa.packNZCV
+//x:linkname pack_nzcv cmd/compile/internal/ssa.packNZCV
 // pack_nzcv packs boolean condition flags into a single byte representing
 // the ARM64 NZCV condition flags: Negative, Zero, Carry, Overflow.
 function pack_nzcv(n: boolean, z: boolean, c: boolean, v: boolean) -> uint8 {
@@ -750,7 +750,7 @@ function pack_nzcv(n: boolean, z: boolean, c: boolean, v: boolean) -> uint8 {
     return nzcv_flags
 }
 
-//go:linkname negate_block_kind cmd/compile/internal/ssa.negateBlockKind
+//x:linkname negate_block_kind cmd/compile/internal/ssa.negateBlockKind
 // negate_block_kind returns the logical negation of a block kind
 // (e.g., EQ becomes NE, LT becomes GE).
 function negate_block_kind(kind: BlockKind) -> BlockKind {
@@ -791,7 +791,7 @@ function negate_block_kind(kind: BlockKind) -> BlockKind {
     }
 }
 
-//go:linkname invert_block_kind cmd/compile/internal/ssa.invertBlockKind
+//x:linkname invert_block_kind cmd/compile/internal/ssa.invertBlockKind
 // invert_block_kind inverts the operands of a comparison block kind
 // (e.g., LT becomes GT, LE becomes GE).
 function invert_block_kind(kind: BlockKind) -> BlockKind {

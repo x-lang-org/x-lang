@@ -20,7 +20,7 @@
 // vMAJOR and vMAJOR.MINOR (with no prerelease or build suffixes)
 // as shorthands for vMAJOR.0.0 and vMAJOR.MINOR.0.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/semver/semver.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/semver/semver.x
 module semver
 
 import slices

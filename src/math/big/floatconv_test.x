@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/floatconv_test.go
+// X 0.0.1 — src/math/big/floatconv_test.x
 module big
 
 import bytes
@@ -15,7 +15,7 @@ import unsafe as _
 
 let mutable zero_: float
 
-//go:linkname test_float_set_float64_string math/big.TestFloatSetFloat64String
+//x:linkname test_float_set_float64_string math/big.TestFloatSetFloat64String
 export function test_float_set_float64_string(mutable t: &testing::T) {
     let inf = math::inf(0)
     let nan = math::nan()
@@ -167,7 +167,7 @@ const BELOW1E23 = 99999999999999974834176
 
 const ABOVE1E23 = 100000000000000008388608
 
-//go:linkname test_float64_text math/big.TestFloat64Text
+//x:linkname test_float64_text math/big.TestFloat64Text
 export function test_float64_text(mutable t: &testing::T) {
     for test in [struct { x: float, format: byte, prec: integer, want: string } { x: 0, format: 'f', prec: 0, want: "0" }, struct { x: float, format: byte, prec: integer, want: string } {
         x: math::copysign(0, -1),
@@ -379,7 +379,7 @@ export function test_float64_text(mutable t: &testing::T) {
     }
 }
 
-//go:linkname actual_prec math/big.actualPrec
+//x:linkname actual_prec math/big.actualPrec
 // actual_prec returns the number of actually used mantissa bits.
 function actual_prec(x: float) -> uint {
     {
@@ -391,7 +391,7 @@ function actual_prec(x: float) -> uint {
     return 53
 }
 
-//go:linkname test_round_shortest_normal math/big.TestRoundShortestNormal
+//x:linkname test_round_shortest_normal math/big.TestRoundShortestNormal
 export function test_round_shortest_normal(mutable t: &testing::T) {
     let text = function(x: float) -> string {
         return (&FloatValue {}).set_prec(53).set_float64(x).text('g', -1)
@@ -410,7 +410,7 @@ export function test_round_shortest_normal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_text math/big.TestFloatText
+//x:linkname test_float_text math/big.TestFloatText
 export function test_float_text(mutable t: &testing::T) {
     const DEFAULT_ROUND = ~(0 as RoundingMode)
     for test in [struct { x: string, round: RoundingMode, prec: uint, format: byte, digits: integer, want: string } {
@@ -1280,7 +1280,7 @@ export function test_float_text(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_format math/big.TestFloatFormat
+//x:linkname test_float_format math/big.TestFloatFormat
 export function test_float_format(mutable t: &testing::T) {
     for test in [
         struct { format: string, value: any, want: string } { format: "%+.3e", value: 0.0, want: "+0.000e+00" },
@@ -1408,7 +1408,7 @@ export function test_float_format(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_parse_float_small_exp math/big.BenchmarkParseFloatSmallExp
+//x:linkname benchmark_parse_float_small_exp math/big.BenchmarkParseFloatSmallExp
 export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
     while b.loop() {
         for s in [
@@ -1424,7 +1424,7 @@ export function benchmark_parse_float_small_exp(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_parse_float_large_exp math/big.BenchmarkParseFloatLargeExp
+//x:linkname benchmark_parse_float_large_exp math/big.BenchmarkParseFloatLargeExp
 export function benchmark_parse_float_large_exp(mutable b: &testing::B) {
     while b.loop() {
         for s in [
@@ -1441,7 +1441,7 @@ export function benchmark_parse_float_large_exp(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_float_scan math/big.TestFloatScan
+//x:linkname test_float_scan math/big.TestFloatScan
 export function test_float_scan(mutable t: &testing::T) {
     let float_scan_tests: [struct { input: string, format: string, output: string, remaining: integer, want_err: boolean }] = [struct { input: string, format: string, output: string, remaining: integer, want_err: boolean } {
         input: "10.0",

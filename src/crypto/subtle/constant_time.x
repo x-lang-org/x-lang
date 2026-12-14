@@ -4,7 +4,7 @@
 // Package subtle implements functions that are often useful in cryptographic
 // code but require careful thought to use correctly.
 
-// Translated from go1.27.5 src/crypto/subtle/constant_time.go
+// X 0.0.1 — src/crypto/subtle/constant_time.x
 module subtle
 
 import crypto.internal.constanttime

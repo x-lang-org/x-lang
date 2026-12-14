@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/hexdump.go
+// X 0.0.1 — src/runtime/hexdump.x
 module runtime
 
 import internal.goarch
 import unsafe
 
-//go:linkname hexdump_words runtime.hexdumpWords
+//x:linkname hexdump_words runtime.hexdumpWords
 // hexdump_words prints a word-oriented hex dump of [p, p+len).
 // If mark != nil, it will be passed to hexdumper.mark.
 function hexdump_words(p: uintptr, len: uintptr, mark: (uintptr, HexdumpMarker) -> unit) {

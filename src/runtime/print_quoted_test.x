@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/print_quoted_test.go
+// X 0.0.1 — src/runtime/print_quoted_test.x
 module runtime_test
 
 import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_print_quoted runtime.TestPrintQuoted
+//x:linkname test_print_quoted runtime.TestPrintQuoted
 export function test_print_quoted(mutable t: &testing::T) {
     for tbl in [
         struct { in: string, expected: string } { in: "baz", expected: "\"baz\"" },

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/example_test.go
+// X 0.0.1 — src/runtime/trace/example_test.x
 module trace_test
 
 import fmt
@@ -11,7 +11,7 @@ import os
 import runtime.trace
 import unsafe as _
 
-//go:linkname example runtime/trace.Example
+//x:linkname example runtime/trace.Example
 // example demonstrates the use of the trace package to trace
 // the execution of a Go program. The trace output will be
 // written to the file trace.out
@@ -38,7 +38,7 @@ export function example() {
     run_my_program()
 }
 
-//go:linkname run_my_program runtime/trace.RunMyProgram
+//x:linkname run_my_program runtime/trace.RunMyProgram
 export function run_my_program() {
     fmt::printf("this function will be traced")
 }

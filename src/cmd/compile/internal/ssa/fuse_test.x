@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/fuse_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/fuse_test.x
 module ssa
 
 import cmd.compile.internal.types
@@ -11,7 +11,7 @@ import strconv
 import testing
 import unsafe as _
 
-//go:linkname test_fuse_eliminates_one_branch cmd/compile/internal/ssa.TestFuseEliminatesOneBranch
+//x:linkname test_fuse_eliminates_one_branch cmd/compile/internal/ssa.TestFuseEliminatesOneBranch
 export function test_fuse_eliminates_one_branch(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -25,7 +25,7 @@ export function test_fuse_eliminates_one_branch(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fuse_eliminates_both_branches cmd/compile/internal/ssa.TestFuseEliminatesBothBranches
+//x:linkname test_fuse_eliminates_both_branches cmd/compile/internal/ssa.TestFuseEliminatesBothBranches
 export function test_fuse_eliminates_both_branches(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -42,7 +42,7 @@ export function test_fuse_eliminates_both_branches(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fuse_handles_phis cmd/compile/internal/ssa.TestFuseHandlesPhis
+//x:linkname test_fuse_handles_phis cmd/compile/internal/ssa.TestFuseHandlesPhis
 export function test_fuse_handles_phis(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -59,7 +59,7 @@ export function test_fuse_handles_phis(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fuse_eliminates_empty_blocks cmd/compile/internal/ssa.TestFuseEliminatesEmptyBlocks
+//x:linkname test_fuse_eliminates_empty_blocks cmd/compile/internal/ssa.TestFuseEliminatesEmptyBlocks
 export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("sb", OP_SB, c.config.types.uintptr, 0, nil), goto("z0")), bloc("z1", goto("z2")), bloc("z3", goto("exit")), bloc("z2", goto("z3")), bloc("z0", goto("z1")), bloc("exit", exit("mem")))
@@ -88,7 +88,7 @@ export function test_fuse_eliminates_empty_blocks(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fuse_side_effects cmd/compile/internal/ssa.TestFuseSideEffects
+//x:linkname test_fuse_side_effects cmd/compile/internal/ssa.TestFuseSideEffects
 export function test_fuse_side_effects(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("b", OP_ARG, c.config.types.bool, 0, nil), if_cond("b", "then", "else")), bloc("then", valu("call1", OP_STATIC_CALL, types::type_mem, 0, aux_call_l_sym("_"), "mem"), goto("empty")), bloc("else", valu("call2", OP_STATIC_CALL, types::type_mem, 0, aux_call_l_sym("_"), "mem"), goto("empty")), bloc("empty", goto("loop")), bloc("loop", goto("loop")))
@@ -111,7 +111,7 @@ export function test_fuse_side_effects(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_fuse cmd/compile/internal/ssa.BenchmarkFuse
+//x:linkname benchmark_fuse cmd/compile/internal/ssa.BenchmarkFuse
 export function benchmark_fuse(mutable b: &testing::B) {
     for n in ([integer; 5]) { 1, 10, 100, 1000, 10000 } {
         b.run(strconv::itoa(n), function(mutable b: &testing::B) {

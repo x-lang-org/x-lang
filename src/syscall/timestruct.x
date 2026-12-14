@@ -1,20 +1,20 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/syscall/timestruct.go
+// X 0.0.1 — src/syscall/timestruct.x
 module syscall
 
 import unsafe as _
 
-//go:linkname timespec_to_nsec syscall.TimespecToNsec
+//x:linkname timespec_to_nsec syscall.TimespecToNsec
 // timespec_to_nsec returns the time stored in ts as nanoseconds.
 export function timespec_to_nsec(mutable ts: Timespec) -> int64 {
     return ts.nano()
 }
 
-//go:linkname nsec_to_timespec syscall.NsecToTimespec
+//x:linkname nsec_to_timespec syscall.NsecToTimespec
 // nsec_to_timespec converts a number of nanoseconds into a `Timespec`.
 export function nsec_to_timespec(mutable nsec: int64) -> Timespec {
     let mutable sec = nsec / 1e9
@@ -26,13 +26,13 @@ export function nsec_to_timespec(mutable nsec: int64) -> Timespec {
     return set_timespec(sec, nsec)
 }
 
-//go:linkname timeval_to_nsec syscall.TimevalToNsec
+//x:linkname timeval_to_nsec syscall.TimevalToNsec
 // timeval_to_nsec returns the time stored in tv as nanoseconds.
 export function timeval_to_nsec(mutable tv: Timeval) -> int64 {
     return tv.nano()
 }
 
-//go:linkname nsec_to_timeval syscall.NsecToTimeval
+//x:linkname nsec_to_timeval syscall.NsecToTimeval
 // nsec_to_timeval converts a number of nanoseconds into a `Timeval`.
 export function nsec_to_timeval(mutable nsec: int64) -> Timeval {
     nsec += 999

@@ -10,24 +10,24 @@
 // meanings of bits 0-15 or wasting time and space shifting bits 16-31 for
 // devices that don't use them.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/dev_freebsd.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/dev_freebsd.x
 module unix
 
 import unsafe as _
 
-//go:linkname major golang.org/x/sys/unix.Major
+//x:linkname major golang.org/x/sys/unix.Major
 // major returns the major component of a FreeBSD device number.
 export function major(dev: uint64) -> uint32 {
     return ((dev >> 8) & 0xff) as uint32
 }
 
-//go:linkname minor golang.org/x/sys/unix.Minor
+//x:linkname minor golang.org/x/sys/unix.Minor
 // minor returns the minor component of a FreeBSD device number.
 export function minor(dev: uint64) -> uint32 {
     return (dev & 0xffff00ff) as uint32
 }
 
-//go:linkname mkdev golang.org/x/sys/unix.Mkdev
+//x:linkname mkdev golang.org/x/sys/unix.Mkdev
 // mkdev returns a FreeBSD device number generated from the given major and
 // minor components.
 export function mkdev(major: uint32, minor: uint32) -> uint64 {

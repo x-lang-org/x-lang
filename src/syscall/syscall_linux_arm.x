@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_linux_arm.go
+// X 0.0.1 — src/syscall/syscall_linux_arm.x
 module syscall
 
 import unsafe
@@ -15,12 +15,12 @@ const SYS_FACCESSAT2 = 439
 
 const SYS_FCHMODAT2 = 452
 
-//go:linkname set_timespec syscall.setTimespec
+//x:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec as int32, nsec: nsec as int32 }
 }
 
-//go:linkname set_timeval syscall.setTimeval
+//x:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec as int32, usec: usec as int32 }
 }
@@ -28,10 +28,10 @@ function set_timeval(sec: int64, usec: int64) -> Timeval {
 // Underlying system call writes to newoffset via pointer.
 // Implemented in assembly to avoid allocation.
 // Accessed via assembly in x/sys/unix.
-//go:linkname seek_inner syscall.seek
+//x:linkname seek_inner syscall.seek
 extern function seek_inner(fd: integer, offset: int64, whence: integer) -> (int64, Errno)
 
-//go:linkname seek syscall.Seek
+//x:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable errno: Errno = 0
@@ -42,22 +42,22 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, nil)
 }
 
-//go:linkname stat syscall.Stat
+//x:linkname stat syscall.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, 0)
 }
 
-//go:linkname lchown syscall.Lchown
+//x:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW)
 }
 
-//go:linkname lstat syscall.Lstat
+//x:linkname lstat syscall.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return fstatat(AT_FDCWD, path, stat, AT_SYMLINK_NOFOLLOW)
 }
 
-//go:linkname fstatfs syscall.Fstatfs
+//x:linkname fstatfs syscall.Fstatfs
 export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let (_, _, e) = syscall(SYS_FSTATFS64, fd as uintptr, unsafe::sizeof(*buf), buf as unsafe::Pointer as uintptr)
@@ -67,7 +67,7 @@ export function fstatfs(fd: integer, buf: &Statfs_t) -> Error {
     return err
 }
 
-//go:linkname statfs syscall.Statfs
+//x:linkname statfs syscall.Statfs
 export function statfs(path: string, buf: &Statfs_t) -> Error {
     let mutable err: Error = nil
     let mutable pathp: &byte = nil

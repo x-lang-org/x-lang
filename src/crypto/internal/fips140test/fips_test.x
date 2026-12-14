@@ -11,7 +11,7 @@
 //
 // Also, this package includes the ACVP and functional testing harnesses.
 
-// Translated from go1.27.5 src/crypto/internal/fips140test/fips_test.go
+// X 0.0.1 — src/crypto/internal/fips140test/fips_test.x
 module fipstest
 
 import bytes

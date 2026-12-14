@@ -29,7 +29,7 @@
 // Whether they indeed are identical or assignable is determined
 // upon instantiation and function argument passing.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/unify.go
+// X 0.0.1 — src/cmd/compile/internal/types2/unify.x
 module types2
 
 import bytes

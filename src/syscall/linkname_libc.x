@@ -1,11 +1,11 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || openbsd || solaris
+//x:build aix || darwin || openbsd || solaris
 
-// Translated from go1.27.5 src/syscall/linkname_libc.go
+// X 0.0.1 — src/syscall/linkname_libc.x
 module syscall
 
 import unsafe as _
 
-//go:linkname writev syscall.writev
+//x:linkname writev syscall.writev

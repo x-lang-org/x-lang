@@ -284,5 +284,5 @@
 // sources, which may consume significant resources.
 // 
 
-// Translated from go1.27.5 src/encoding/gob/doc.go
+// X 0.0.1 — src/encoding/gob/doc.x
 module gob

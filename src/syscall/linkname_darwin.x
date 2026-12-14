@@ -2,16 +2,16 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/linkname_darwin.go
+// X 0.0.1 — src/syscall/linkname_darwin.x
 module syscall
 
 import unsafe as _
 
-//go:linkname closedir syscall.closedir
-//go:linkname readdir_r syscall.readdir_r
-//go:linkname fdopendir syscall.fdopendir
-//go:linkname unlinkat syscall.unlinkat
-//go:linkname openat syscall.openat
-//go:linkname fstatat syscall.fstatat
-//go:linkname msync syscall.msync
-//go:linkname fcntl syscall.fcntl
+//x:linkname closedir syscall.closedir
+//x:linkname readdir_r syscall.readdir_r
+//x:linkname fdopendir syscall.fdopendir
+//x:linkname unlinkat syscall.unlinkat
+//x:linkname openat syscall.openat
+//x:linkname fstatat syscall.fstatat
+//x:linkname msync syscall.msync
+//x:linkname fcntl syscall.fcntl

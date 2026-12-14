@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_opendir_darwin.go
+// X 0.0.1 — src/internal/poll/fd_opendir_darwin.x
 module poll
 
 import syscall
@@ -31,5 +31,5 @@ export function (mutable fd: &FD).open_dir() -> (uintptr, string, Error) {
 }
 
 // Implemented in syscall/syscall_darwin.go.
-//go:linkname fdopendir syscall.fdopendir
+//x:linkname fdopendir syscall.fdopendir
 extern function fdopendir(fd: integer) -> (uintptr, Error)

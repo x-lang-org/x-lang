@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/cse_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/cse_test.x
 module ssa
 
 import cmd.compile.internal.types
@@ -16,7 +16,7 @@ struct TstAux {
 export function (&TstAux).can_be_an_ssa_aux() {
 }
 
-//go:linkname test_cse_aux_partition_bug cmd/compile/internal/ssa.TestCSEAuxPartitionBug
+//x:linkname test_cse_aux_partition_bug cmd/compile/internal/ssa.TestCSEAuxPartitionBug
 // This tests for a bug found when partitioning, but not sorting by the Aux value.
 export function test_cse_aux_partition_bug(mutable t: &testing::T) {
     let mutable c = test_config(t)
@@ -75,7 +75,7 @@ export function test_cse_aux_partition_bug(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zcse cmd/compile/internal/ssa.TestZCSE
+//x:linkname test_zcse cmd/compile/internal/ssa.TestZCSE
 // test_zcse tests the zero arg cse.
 export function test_zcse(mutable t: &testing::T) {
     let mutable c = test_config(t)

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_mutex.go
+// X 0.0.1 — src/internal/poll/fd_mutex.x
 module poll
 
 import sync.atomic
@@ -189,11 +189,11 @@ function (mutable mu: &FdMutex).rwunlock(read: boolean) -> boolean {
     }
 }
 
-//go:linkname runtime_semacquire internal/poll.runtime_Semacquire
+//x:linkname runtime_semacquire internal/poll.runtime_Semacquire
 // Implemented in runtime package.
 extern function runtime_semacquire(sema: &uint32)
 
-//go:linkname runtime_semrelease internal/poll.runtime_Semrelease
+//x:linkname runtime_semrelease internal/poll.runtime_Semrelease
 extern function runtime_semrelease(sema: &uint32)
 
 // FD.incref adds a reference to fd.

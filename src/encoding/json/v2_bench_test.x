@@ -1,14 +1,14 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.jsonv2
+//x:build goexperiment.jsonv2
 // Large data benchmark.
 // The JSON data is a summary of agl's changes in the
 // go, webkit, and chromium open source projects.
 // We benchmark converting between the JSON form
 // and in-memory data structures.
 
-// Translated from go1.27.5 src/encoding/json/v2_bench_test.go
+// X 0.0.1 — src/encoding/json/v2_bench_test.x
 module json
 
 import bytes

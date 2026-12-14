@@ -87,7 +87,7 @@
 // in these scenarios returning memory to the OS is more important than keeping CPU
 // overheads low.
 
-// Translated from go1.27.5 src/runtime/mgcscavenge.go
+// X 0.0.1 — src/runtime/mgcscavenge.x
 module runtime
 
 import internal.goos
@@ -138,13 +138,13 @@ const SCAV_CHUNK_HI_OCC_FRAC = 0.96875
 
 const SCAV_CHUNK_HI_OCC_PAGES = (SCAV_CHUNK_HI_OCC_FRAC * PALLOC_CHUNK_PAGES) as uint16
 
-//go:linkname heap_retained runtime.heapRetained
+//x:linkname heap_retained runtime.heapRetained
 // heap_retained returns an estimate of the current heap RSS.
 function heap_retained() -> uint64 {
     return gc_controller.heap_in_use.load() + gc_controller.heap_free.load()
 }
 
-//go:linkname gc_pace_scavenger runtime.gcPaceScavenger
+//x:linkname gc_pace_scavenger runtime.gcPaceScavenger
 // gc_pace_scavenger updates the scavenger's pacing, particularly
 // its rate and RSS goal. For this, it requires the current heapGoal,
 // and the heapGoal for the previous GC cycle.
@@ -432,7 +432,7 @@ function (mutable p: &PageAlloc).scavenge(nbytes: uintptr, should_stop: () -> bo
     return released
 }
 
-//go:linkname print_scav_trace runtime.printScavTrace
+//x:linkname print_scav_trace runtime.printScavTrace
 // print_scav_trace prints a scavenge trace line to standard error.
 // released should be the amount of memory released since the last time this
 // was called, and forced indicates whether the scavenge was forced by the
@@ -460,7 +460,7 @@ function print_scav_trace(released_bg: uintptr, released_eager: uintptr, forced:
 // searchIdx is the page index to start searching from in ci.
 // Returns the number of bytes scavenged.
 // Must run on the systemstack because it acquires p.mheapLock.
-//go:systemstack
+//x:systemstack
 function (mutable p: &PageAlloc).scavenge_one(ci: ChunkIdx, search_idx: uint, max: uintptr) -> uintptr {
     let mutable max_pages = max / PAGE_SIZE_inner
     if max % PAGE_SIZE_inner != 0 {
@@ -507,7 +507,7 @@ function (mutable p: &PageAlloc).scavenge_one(ci: ChunkIdx, search_idx: uint, ma
     return 0
 }
 
-//go:linkname fill_aligned runtime.fillAligned
+//x:linkname fill_aligned runtime.fillAligned
 // fill_aligned returns x but with all zeroes in m-aligned
 // groups of m bits set to 1 if any bit in the group is non-zero.
 // For example, fillAligned(0x0100a3, 8) == 0xff00ff.
@@ -790,7 +790,7 @@ function (self_recv: &ScavChunkData).set_non_empty() {
     self_recv.scav_chunk_flags.set_non_empty()
 }
 
-//go:linkname unpack_scav_chunk_data runtime.unpackScavChunkData
+//x:linkname unpack_scav_chunk_data runtime.unpackScavChunkData
 // unpack_scav_chunk_data unpacks a scavChunkData from a uint64.
 function unpack_scav_chunk_data(sc: uint64) -> ScavChunkData {
     return ScavChunkData {

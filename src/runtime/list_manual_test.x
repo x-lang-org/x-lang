@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/list_manual_test.go
+// X 0.0.1 — src/runtime/list_manual_test.x
 module runtime_test
 
 import internal.runtime.sys
@@ -16,21 +16,21 @@ struct ListedValManual {
     b_node: runtime::ListNodeManual,
 }
 
-//go:linkname all_listed_val_manual runtime.allListedValManual
+//x:linkname all_listed_val_manual runtime.allListedValManual
 // ListHeadManual is intended to be used with objects where the lifetime of the
 // object is managed explicitly, so it is OK to store as uintptr.
 // This means that our test values must outlive the test, and must not live on
 // the stack (which may move).
 let mutable all_listed_val_manual: [&ListedValManual]
 
-//go:linkname new_listed_val_manual runtime.newListedValManual
+//x:linkname new_listed_val_manual runtime.newListedValManual
 function new_listed_val_manual(v: integer) -> &ListedValManual {
     let lv = &ListedValManual { val: v }
     all_listed_val_manual = all_listed_val_manual.appending(lv)
     return lv
 }
 
-//go:linkname test_list_manual_push runtime.TestListManualPush
+//x:linkname test_list_manual_push runtime.TestListManualPush
 export function test_list_manual_push(mutable t: &testing::T) {
     let head_a: runtime::ListHeadManual = any::zero()
     head_a.init(unsafe::offsetof(ListedValManual {}.a_node))
@@ -74,7 +74,7 @@ export function test_list_manual_push(mutable t: &testing::T) {
     runtime::keep_alive(three)
 }
 
-//go:linkname want_val_manual runtime.wantValManual
+//x:linkname want_val_manual runtime.wantValManual
 function want_val_manual(mutable t: &testing::T, v: &ListedValManual, i: integer) {
     t.helper()
     if v == nil {
@@ -85,7 +85,7 @@ function want_val_manual(mutable t: &testing::T, v: &ListedValManual, i: integer
     }
 }
 
-//go:linkname test_list_manual_remove_head runtime.TestListManualRemoveHead
+//x:linkname test_list_manual_remove_head runtime.TestListManualRemoveHead
 export function test_list_manual_remove_head(mutable t: &testing::T) {
     let head_a: runtime::ListHeadManual = any::zero()
     head_a.init(unsafe::offsetof(ListedValManual {}.a_node))
@@ -112,7 +112,7 @@ export function test_list_manual_remove_head(mutable t: &testing::T) {
     runtime::keep_alive(three)
 }
 
-//go:linkname test_list_manual_remove_middle runtime.TestListManualRemoveMiddle
+//x:linkname test_list_manual_remove_middle runtime.TestListManualRemoveMiddle
 export function test_list_manual_remove_middle(mutable t: &testing::T) {
     let head_a: runtime::ListHeadManual = any::zero()
     head_a.init(unsafe::offsetof(ListedValManual {}.a_node))
@@ -139,7 +139,7 @@ export function test_list_manual_remove_middle(mutable t: &testing::T) {
     runtime::keep_alive(three)
 }
 
-//go:linkname test_list_manual_remove_tail runtime.TestListManualRemoveTail
+//x:linkname test_list_manual_remove_tail runtime.TestListManualRemoveTail
 export function test_list_manual_remove_tail(mutable t: &testing::T) {
     let head_a: runtime::ListHeadManual = any::zero()
     head_a.init(unsafe::offsetof(ListedValManual {}.a_node))
@@ -166,7 +166,7 @@ export function test_list_manual_remove_tail(mutable t: &testing::T) {
     runtime::keep_alive(three)
 }
 
-//go:linkname test_list_manual_remove_all runtime.TestListManualRemoveAll
+//x:linkname test_list_manual_remove_all runtime.TestListManualRemoveAll
 export function test_list_manual_remove_all(mutable t: &testing::T) {
     let head_a: runtime::ListHeadManual = any::zero()
     head_a.init(unsafe::offsetof(ListedValManual {}.a_node))
@@ -194,19 +194,19 @@ struct ListedValNIH {
     listed_val_manual: ListedValManual,
 }
 
-//go:linkname new_listed_val_nih runtime.newListedValNIH
+//x:linkname new_listed_val_nih runtime.newListedValNIH
 function new_listed_val_nih(v: integer) -> &ListedValNIH {
     let mutable l = runtime::persistent_alloc(unsafe::sizeof(ListedValNIH {}), unsafe::alignof(ListedValNIH {})) as &ListedValNIH
     l.val = v
     return l
 }
 
-//go:linkname new_list_head_nih runtime.newListHeadNIH
+//x:linkname new_list_head_nih runtime.newListHeadNIH
 function new_list_head_nih() -> &runtime::ListHeadManual {
     return (*runtime::list_head_manual)(runtime::persistent_alloc(unsafe::sizeof(runtime::ListHeadManual {}), unsafe::alignof(runtime::ListHeadManual {})))
 }
 
-//go:linkname test_list_nih_push runtime.TestListNIHPush
+//x:linkname test_list_nih_push runtime.TestListNIHPush
 export function test_list_nih_push(mutable t: &testing::T) {
     let head_a = new_list_head_nih()
     head_a.init(unsafe::offsetof(ListedValNIH {}.listed_val_manual.a_node))
@@ -247,7 +247,7 @@ export function test_list_nih_push(mutable t: &testing::T) {
     }
 }
 
-//go:linkname want_val_nih runtime.wantValNIH
+//x:linkname want_val_nih runtime.wantValNIH
 function want_val_nih(mutable t: &testing::T, v: &ListedValNIH, i: integer) {
     t.helper()
     if v == nil {
@@ -258,7 +258,7 @@ function want_val_nih(mutable t: &testing::T, v: &ListedValNIH, i: integer) {
     }
 }
 
-//go:linkname test_list_nih_remove_head runtime.TestListNIHRemoveHead
+//x:linkname test_list_nih_remove_head runtime.TestListNIHRemoveHead
 export function test_list_nih_remove_head(mutable t: &testing::T) {
     let head_a = new_list_head_nih()
     head_a.init(unsafe::offsetof(ListedValNIH {}.listed_val_manual.a_node))
@@ -282,7 +282,7 @@ export function test_list_nih_remove_head(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_nih_remove_middle runtime.TestListNIHRemoveMiddle
+//x:linkname test_list_nih_remove_middle runtime.TestListNIHRemoveMiddle
 export function test_list_nih_remove_middle(mutable t: &testing::T) {
     let head_a = new_list_head_nih()
     head_a.init(unsafe::offsetof(ListedValNIH {}.listed_val_manual.a_node))
@@ -306,7 +306,7 @@ export function test_list_nih_remove_middle(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_nih_remove_tail runtime.TestListNIHRemoveTail
+//x:linkname test_list_nih_remove_tail runtime.TestListNIHRemoveTail
 export function test_list_nih_remove_tail(mutable t: &testing::T) {
     let head_a = new_list_head_nih()
     head_a.init(unsafe::offsetof(ListedValNIH {}.listed_val_manual.a_node))
@@ -330,7 +330,7 @@ export function test_list_nih_remove_tail(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_nih_remove_all runtime.TestListNIHRemoveAll
+//x:linkname test_list_nih_remove_all runtime.TestListNIHRemoveAll
 export function test_list_nih_remove_all(mutable t: &testing::T) {
     let head_a = new_list_head_nih()
     head_a.init(unsafe::offsetof(ListedValNIH {}.listed_val_manual.a_node))

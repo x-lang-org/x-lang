@@ -1,42 +1,64 @@
-# The Go Programming Language
+# X Programming Language (`x0.0.1`)
 
-Go is an open source programming language that makes it easy to build simple,
-reliable, and efficient software.
+<p align="center">
+  <img src="doc/x-logo.svg" alt="X Drone Logo" width="180" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="doc/x-mascot.png" alt="X Teddy Bear Mascot" width="180" />
+</p>
 
-![Gopher image](https://golang.org/doc/gopher/fiveyears.jpg)
-*Gopher image by [Renee French][rf], licensed under [Creative Commons 4.0 Attribution license][cc4-by].*
+**X** is a readable, zero-dependency, fast-compiling, high-performance systems and general-purpose programming language.
 
-Our canonical Git repository is located at https://go.googlesource.com/go.
-There is a mirror of the repository at https://github.com/golang/go.
+---
 
-Unless otherwise noted, the Go source files are distributed under the
-BSD-style license found in the LICENSE file.
+## Brand & Design Pillars
 
-### Download and Install
+- **Logo — Quadcopter X Drone** ([`doc/x-logo.svg`](doc/x-logo.svg), [`doc/x-logo.png`](doc/x-logo.png)): An aerodynamic X-shaped quadcopter drone whose **four wings/rotors** represent X's four foundational design goals:
+  1. **容易读 (Readable)** — Natural-language clarity comes first; human-readable and machine-parseable in a single pass.
+  2. **零依赖 (Zero-Dependency)** — Self-contained compiler, standard library, and native toolchain with minimal external runtime baggage.
+  3. **编译快 (Fast Compilation)** — Engineered for rapid iterative build, check, and test loops.
+  4. **高性能 (High Performance)** — Native machine code output suitable for systems, infrastructure, services, and CLI tools.
+- **Mascot — Teddy Bear** ([`doc/x-mascot.png`](doc/x-mascot.png)): A friendly caramel-brown Teddy Bear wearing cyan tech goggles and carrying the X drone emblem.
 
-#### Binary Distributions
+---
 
-Official binary distributions are available at https://go.dev/dl/.
+## Quick Start
 
-After downloading a binary release, visit https://go.dev/doc/install
-for installation instructions.
+```sh
+# Check toolchain version
+x version
 
-#### Install From Source
+# Inspect X environment settings
+x env XROOT XCACHE XVERSION XTOOLCHAIN
 
-If a binary distribution is not available for your combination of
-operating system and architecture, visit
-https://go.dev/doc/install/source
-for source installation instructions.
+# Run an X source file
+x run main.x
 
-### Contributing
+# Build packages or binaries
+x build ./...
 
-Go is the work of thousands of contributors. We appreciate your help!
+# Format X sources
+xfmt -w .
+# or via CLI subcommand
+x fmt ./...
 
-To contribute, please read the contribution guidelines at https://go.dev/doc/contribute.
+# Run standard library tests
+x test errors cmp slices
+```
 
-Note that the Go project uses the issue tracker for bug reports and
-proposals only. See https://go.dev/wiki/Questions for a list of
-places to ask questions about the Go language.
+### Key Conventions
 
-[rf]: https://reneefrench.blogspot.com/
-[cc4-by]: https://creativecommons.org/licenses/by/4.0/
+| Concept | X (`x0.0.1`) |
+|--------|--------------|
+| Source extension | `.x` |
+| CLI & formatter | `x`, `xfmt` |
+| Toolchain & packages | `src/cmd/x`, `src/cmd/xfmt` |
+| Module & workspace files | `x.mod` (`x 0.0.1`), `x.sum`, `x.work` |
+| Default config file | `x.env` |
+| Environment variables | `XROOT`, `XPATH`, `XCACHE`, `XENV`, `XOS`, `XARCH`, `XTOOLCHAIN`, `XPROXY`, `XSUMDB` (with fallback compatibility) |
+| Compiler directives | `//x:build`, `//x:embed`, `//x:linkname`, `//x:noinline`, `//x:nosplit` |
+
+---
+
+## Building & Testing
+
+See [`LICENSE`](LICENSE) for licensing terms and [`CONTRIBUTING.md`](CONTRIBUTING.md) for contribution instructions.

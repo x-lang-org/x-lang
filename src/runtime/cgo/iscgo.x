@@ -8,10 +8,10 @@
 // correctly, and sometimes they break. This variable is a
 // backup: it depends only on old C style static linking rules.
 
-// Translated from go1.27.5 src/runtime/cgo/iscgo.go
+// X 0.0.1 — src/runtime/cgo/iscgo.x
 module cgo
 
 import unsafe as _
 
-//go:linkname iscgo runtime.iscgo
+//x:linkname iscgo runtime.iscgo
 let iscgo: boolean = true

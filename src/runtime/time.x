@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Time-related runtime and pieces of package time.
 
-// Translated from go1.27.5 src/runtime/time.go
+// X 0.0.1 — src/runtime/time.x
 module runtime
 
 import internal.abi
@@ -11,7 +11,7 @@ import internal.runtime.atomic
 import internal.runtime.sys
 import unsafe
 
-//go:linkname time_runtime_now time.runtimeNow
+//x:linkname time_runtime_now time.runtimeNow
 function time_runtime_now() -> (int64, int32, int64) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0
@@ -26,14 +26,14 @@ function time_runtime_now() -> (int64, int32, int64) {
     return time_now()
 }
 
-//go:linkname crypto_internal_fips140deps_time_mono_time crypto/internal/fips140deps/time.monoTime
+//x:linkname crypto_internal_fips140deps_time_mono_time crypto/internal/fips140deps/time.monoTime
 function crypto_internal_fips140deps_time_mono_time() -> int64 {
     let mutable mono: int64 = 0
     (_, _, mono) = time_now()
     return mono
 }
 
-//go:linkname time_runtime_nano time.runtimeNano
+//x:linkname time_runtime_nano time.runtimeNano
 function time_runtime_nano() -> int64 {
     let gp = getg()
     if gp.bubble != nil {
@@ -42,7 +42,7 @@ function time_runtime_nano() -> int64 {
     return nanotime()
 }
 
-//go:linkname time_runtime_is_bubbled time.runtimeIsBubbled
+//x:linkname time_runtime_is_bubbled time.runtimeIsBubbled
 function time_runtime_is_bubbled() -> boolean {
     return getg().bubble != nil
 }
@@ -235,7 +235,7 @@ const MAX_WHEN = (1 << 63) - 1
 const VERIFY_TIMERS = false
 
 // time_sleep puts the current task to sleep for at least ns nanoseconds.
-//go:linkname time_sleep time.Sleep
+//x:linkname time_sleep time.Sleep
 function time_sleep(ns: int64) {
     if ns <= 0 {
         return
@@ -272,7 +272,7 @@ function time_sleep(ns: int64) {
     }
 }
 
-//go:linkname reset_for_sleep runtime.resetForSleep
+//x:linkname reset_for_sleep runtime.resetForSleep
 // reset_for_sleep is called after the task is parked for timeSleep.
 // We can't call timer.reset in timeSleep itself because if this is a short
 // sleep and there are many tasks then the P can wind up running the
@@ -345,7 +345,7 @@ function (self_recv: &TimeTimer).update_heap() -> boolean {
 
 // new_timer allocates and returns a new time.Timer or time.Ticker (same layout)
 // with the given parameters.
-//go:linkname new_timer time.newTimer
+//x:linkname new_timer time.newTimer
 function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> unit, arg: any, mutable c: &Hchan) -> &TimeTimer {
     let mutable t = &TimeTimer {}
     t.timer.init(nil, nil)
@@ -374,7 +374,7 @@ function new_timer(when_val: int64, period: int64, f: (any, uintptr, int64) -> u
 
 // stop_timer stops a timer.
 // It reports whether t was stopped before being run.
-//go:linkname stop_timer time.stopTimer
+//x:linkname stop_timer time.stopTimer
 function stop_timer(mutable t: &TimeTimer) -> boolean {
     if t.timer.is_fake and getg().bubble == nil {
         fatal("stop of synctest timer from outside bubble")
@@ -384,7 +384,7 @@ function stop_timer(mutable t: &TimeTimer) -> boolean {
 
 // reset_timer resets an inactive timer, adding it to the timer heap.
 // Reports whether the timer was modified before it was run.
-//go:linkname reset_timer time.resetTimer
+//x:linkname reset_timer time.resetTimer
 function reset_timer(mutable t: &TimeTimer, when_val: int64, period: int64) -> boolean {
     if RACEENABLED {
         racerelease((&t.timer) as unsafe::Pointer)
@@ -395,7 +395,7 @@ function reset_timer(mutable t: &TimeTimer, when_val: int64, period: int64) -> b
     return t.timer.reset(when_val, period)
 }
 
-//go:linkname goroutine_ready runtime.goroutineReady
+//x:linkname goroutine_ready runtime.goroutineReady
 // Ready the task arg.
 function goroutine_ready(arg: any, _: uintptr, _: int64) {
     goready(assert_as<&G>(arg), 0)
@@ -778,7 +778,7 @@ function (mutable ts: &Timers).adjust(now: int64, force: boolean) {
 // should wake up the netpoller. It returns 0 if there are no timers.
 // This function is invoked when dropping a P, so it must run without
 // any write barriers.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable ts: &Timers).wake_time() -> int64 {
     let next_when = ts.min_when_modified.load()
     let mutable when_val = ts.min_when_heap.load()
@@ -796,7 +796,7 @@ function (mutable ts: &Timers).wake_time() -> int64 {
 // If the time when the next timer should run is not 0,
 // it is always larger than the returned time.
 // We pass now in and out to avoid extra calls of nanotime.
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function (mutable ts: &Timers).check(mutable now: int64, bubble: &SynctestBubble) -> (int64, int64, boolean) {
     let mutable poll_until: int64 = 0
     let mutable ran: boolean = false
@@ -846,7 +846,7 @@ function (mutable ts: &Timers).check(mutable now: int64, bubble: &SynctestBubble
 // when the first timer should run.
 // The caller must have locked ts.
 // If a timer is run, this will temporarily unlock ts.
-//go:systemstack
+//x:systemstack
 function (mutable ts: &Timers).run(now: int64, bubble: &SynctestBubble) -> int64 {
     ts.trace("run")
     assert_lock_held(&ts.mu)
@@ -883,7 +883,7 @@ function (mutable ts: &Timers).run(now: int64, bubble: &SynctestBubble) -> int64
 // If t is in a timer set (t.ts != nil), the caller must also have locked the timer set,
 // and this call will temporarily unlock the timer set while running the timer function.
 // unlockAndRun returns with t unlocked and t.ts (re-)locked.
-//go:systemstack
+//x:systemstack
 function (mutable t: &Timer).unlock_and_run(now: int64, mutable bubble: &SynctestBubble) {
     t.trace("unlockAndRun")
     assert_lock_held(&t.mu)
@@ -1029,7 +1029,7 @@ function (mutable ts: &Timers).update_min_when_modified(when_val: int64) {
     }
 }
 
-//go:linkname time_sleep_until runtime.timeSleepUntil
+//x:linkname time_sleep_until runtime.timeSleepUntil
 // time_sleep_until returns the time when the next timer should fire. Returns
 // maxWhen if there are no timers.
 // This is only called by sysmon and checkdead.
@@ -1131,7 +1131,7 @@ function (mutable ts: &Timers).init_heap() {
     }
 }
 
-//go:linkname bad_timer runtime.badTimer
+//x:linkname bad_timer runtime.badTimer
 // bad_timer is called if the timer data structures have been corrupted,
 // presumably due to racy use by the program. We panic here rather than
 // panicking due to invalid slice access while holding locks.
@@ -1166,7 +1166,7 @@ function (mutable t: &Timer).maybe_run_chan(c: &Hchan) {
     })
 }
 
-//go:linkname block_timer_chan runtime.blockTimerChan
+//x:linkname block_timer_chan runtime.blockTimerChan
 // block_timer_chan is called when a channel op has decided to block on c.
 // The caller holds the channel lock for c and possibly other channels.
 // blockTimerChan makes sure that c is in a timer heap,
@@ -1193,7 +1193,7 @@ function block_timer_chan(c: &Hchan) {
     }
 }
 
-//go:linkname unblock_timer_chan runtime.unblockTimerChan
+//x:linkname unblock_timer_chan runtime.unblockTimerChan
 // unblock_timer_chan is called when a channel op that was blocked on c
 // is no longer blocked. Every call to blockTimerChan must be paired with
 // a call to unblockTimerChan.

@@ -1,25 +1,25 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm64 && darwin
+//x:build arm64 && darwin
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_arm64.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_arm64.x
 module unix
 
 import syscall as syscall_pkg
 import unsafe as _
 
-//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec as int32 }
 }
 
-//go:linkname set_kevent golang.org/x/sys/unix.SetKevent
+//x:linkname set_kevent golang.org/x/sys/unix.SetKevent
 export function set_kevent(mutable k: &Kevent_t, fd: integer, mode: integer, flags: integer) {
     k.ident = fd as uint64
     k.filter = mode as int16
@@ -42,5 +42,5 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint32
 }
 
-//go:linkname syscall9 golang.org/x/sys/unix.Syscall9
+//x:linkname syscall9 golang.org/x/sys/unix.Syscall9
 export extern function syscall9(num: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, syscall_pkg::Errno)

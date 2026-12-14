@@ -4,21 +4,21 @@
 // This file provides the generic implementation of Sum and MAC. Other files
 // might provide optimized assembly implementations of some of this code.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/internal/poly1305/sum_generic.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_generic.x
 module poly1305
 
 import encoding.binary
 import math.bits
 import unsafe as _
 
-//go:linkname sum_generic golang.org/x/crypto/internal/poly1305.sumGeneric
+//x:linkname sum_generic golang.org/x/crypto/internal/poly1305.sumGeneric
 function sum_generic(out: &[byte; TAG_SIZE], msg: [byte], key: &[byte; 32]) {
     let mutable h = new_mac_generic(key)
     h.write(msg)
     h.sum(out)
 }
 
-//go:linkname new_mac_generic golang.org/x/crypto/internal/poly1305.newMACGeneric
+//x:linkname new_mac_generic golang.org/x/crypto/internal/poly1305.newMACGeneric
 function new_mac_generic(key: &[byte; 32]) -> MacGeneric {
     let mutable m = MacGeneric {}
     initialize(key, &m.mac_state)
@@ -111,14 +111,14 @@ function add128(a: Uint128, b: Uint128) -> Uint128 {
     return Uint128 { lo: lo, hi: hi }
 }
 
-//go:linkname shift_right_by2 golang.org/x/crypto/internal/poly1305.shiftRightBy2
+//x:linkname shift_right_by2 golang.org/x/crypto/internal/poly1305.shiftRightBy2
 function shift_right_by2(mutable a: Uint128) -> Uint128 {
     a.lo = (a.lo >> 2) | ((a.hi & 3) << 62)
     a.hi = a.hi >> 2
     return a
 }
 
-//go:linkname update_generic golang.org/x/crypto/internal/poly1305.updateGeneric
+//x:linkname update_generic golang.org/x/crypto/internal/poly1305.updateGeneric
 // update_generic absorbs msg into the state.h accumulator. For each chunk m of
 // 128 bits of message, it computes
 // h₊ = (h + m) * r  mod  2¹³⁰ - 5

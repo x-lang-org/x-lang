@@ -4,7 +4,7 @@
 // This file implements the compressed encoding of source
 // positions using a lookup table.
 
-// Translated from go1.27.5 src/cmd/internal/src/xpos.go
+// X 0.0.1 — src/cmd/internal/src/xpos.x
 module src
 
 import fmt

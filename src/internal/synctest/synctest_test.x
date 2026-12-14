@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/synctest/synctest_test.go
+// X 0.0.1 — src/internal/synctest/synctest_test.x
 module synctest_test
 
 import context
@@ -23,7 +23,7 @@ import time
 import weak
 import unsafe as _
 
-//go:linkname test_now internal/synctest.TestNow
+//x:linkname test_now internal/synctest.TestNow
 export function test_now(mutable t: &testing::T) {
     let start = time::date(2000, 1, 1, 0, 0, 0, 0, time::utc).in(time::local)
     synctest::run(function() {
@@ -54,7 +54,7 @@ export function test_now(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_monotonic_clock internal/synctest.TestMonotonicClock
+//x:linkname test_monotonic_clock internal/synctest.TestMonotonicClock
 // test_monotonic_clock exercises comparing times from within a bubble
 // with ones from outside the bubble.
 export function test_monotonic_clock(mutable t: &testing::T) {
@@ -85,20 +85,20 @@ export function test_monotonic_clock(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_run_empty internal/synctest.TestRunEmpty
+//x:linkname test_run_empty internal/synctest.TestRunEmpty
 export function test_run_empty(t: &testing::T) {
     synctest::run(function() {
     })
 }
 
-//go:linkname test_simple_wait internal/synctest.TestSimpleWait
+//x:linkname test_simple_wait internal/synctest.TestSimpleWait
 export function test_simple_wait(t: &testing::T) {
     synctest::run(function() {
         synctest::wait()
     })
 }
 
-//go:linkname test_goroutine_wait internal/synctest.TestGoroutineWait
+//x:linkname test_goroutine_wait internal/synctest.TestGoroutineWait
 export function test_goroutine_wait(t: &testing::T) {
     synctest::run(function() {
         concurrently { function() {
@@ -107,7 +107,7 @@ export function test_goroutine_wait(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait internal/synctest.TestWait
+//x:linkname test_wait internal/synctest.TestWait
 // test_wait starts a collection of tasks.
 // It checks that synctest.Wait waits for all tasks to exit before returning.
 export function test_wait(mutable t: &testing::T) {
@@ -133,7 +133,7 @@ export function test_wait(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_mallocs internal/synctest.TestMallocs
+//x:linkname test_mallocs internal/synctest.TestMallocs
 export function test_mallocs(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -163,7 +163,7 @@ export function test_mallocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_read_before_deadline internal/synctest.TestTimerReadBeforeDeadline
+//x:linkname test_timer_read_before_deadline internal/synctest.TestTimerReadBeforeDeadline
 export function test_timer_read_before_deadline(mutable t: &testing::T) {
     synctest::run(function() {
         let start = time::now()
@@ -179,7 +179,7 @@ export function test_timer_read_before_deadline(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_read_after_deadline internal/synctest.TestTimerReadAfterDeadline
+//x:linkname test_timer_read_after_deadline internal/synctest.TestTimerReadAfterDeadline
 export function test_timer_read_after_deadline(mutable t: &testing::T) {
     synctest::run(function() {
         let delay = 1 * time::SECOND
@@ -193,7 +193,7 @@ export function test_timer_read_after_deadline(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_reset internal/synctest.TestTimerReset
+//x:linkname test_timer_reset internal/synctest.TestTimerReset
 export function test_timer_reset(mutable t: &testing::T) {
     synctest::run(function() {
         let start = time::now()
@@ -226,7 +226,7 @@ export function test_timer_reset(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_time_after internal/synctest.TestTimeAfter
+//x:linkname test_time_after internal/synctest.TestTimeAfter
 export function test_time_after(mutable t: &testing::T) {
     synctest::run(function() {
         let mutable i = 0
@@ -249,7 +249,7 @@ export function test_time_after(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_after_bubble_exit internal/synctest.TestTimerAfterBubbleExit
+//x:linkname test_timer_after_bubble_exit internal/synctest.TestTimerAfterBubbleExit
 export function test_timer_after_bubble_exit(mutable t: &testing::T) {
     let mutable run = false
     synctest::run(function() {
@@ -262,7 +262,7 @@ export function test_timer_after_bubble_exit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_from_outside_bubble internal/synctest.TestTimerFromOutsideBubble
+//x:linkname test_timer_from_outside_bubble internal/synctest.TestTimerFromOutsideBubble
 export function test_timer_from_outside_bubble(mutable t: &testing::T) {
     let mutable tm = time::new_timer(10 * time::MILLISECOND)
     synctest::run(function() {
@@ -273,7 +273,7 @@ export function test_timer_from_outside_bubble(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_nondeterminism internal/synctest.TestTimerNondeterminism
+//x:linkname test_timer_nondeterminism internal/synctest.TestTimerNondeterminism
 // test_timer_nondeterminism verifies that timers firing at the same instant
 // don't always fire in exactly the same order.
 export function test_timer_nondeterminism(mutable t: &testing::T) {
@@ -301,7 +301,7 @@ export function test_timer_nondeterminism(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_sleep_nondeterminism internal/synctest.TestSleepNondeterminism
+//x:linkname test_sleep_nondeterminism internal/synctest.TestSleepNondeterminism
 // test_sleep_nondeterminism verifies that tasks sleeping to the same instant
 // don't always schedule in exactly the same order.
 export function test_sleep_nondeterminism(mutable t: &testing::T) {
@@ -344,7 +344,7 @@ export function test_sleep_nondeterminism(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_runs_immediately internal/synctest.TestTimerRunsImmediately
+//x:linkname test_timer_runs_immediately internal/synctest.TestTimerRunsImmediately
 // test_timer_runs_immediately verifies that a 0-duration timer sends on its channel
 // without waiting for the bubble to block.
 export function test_timer_runs_immediately(mutable t: &testing::T) {
@@ -364,7 +364,7 @@ export function test_timer_runs_immediately(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_ran_in_past internal/synctest.TestTimerRanInPast
+//x:linkname test_timer_ran_in_past internal/synctest.TestTimerRanInPast
 // TestTimerRunsLater verifies that reading from a timer's channel receives the
 // timer fired, even when that time is in reading from a timer's channel receives the
 // time the timer fired, even when that time is in the past.
@@ -387,7 +387,7 @@ export function test_timer_ran_in_past(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_after_func_runs_immediately internal/synctest.TestAfterFuncRunsImmediately
+//x:linkname test_after_func_runs_immediately internal/synctest.TestAfterFuncRunsImmediately
 // test_after_func_runs_immediately verifies that a 0-duration AfterFunc is scheduled
 // without waiting for the bubble to block.
 export function test_after_func_runs_immediately(t: &testing::T) {
@@ -402,7 +402,7 @@ export function test_after_func_runs_immediately(t: &testing::T) {
     })
 }
 
-//go:linkname test_timer_reset_zero_do_not_hang internal/synctest.TestTimerResetZeroDoNotHang
+//x:linkname test_timer_reset_zero_do_not_hang internal/synctest.TestTimerResetZeroDoNotHang
 // test_timer_reset_zero_do_not_hang verifies that using timer.Reset(0) does not
 // cause the test to hang indefinitely. See https://go.dev/issue/76052.
 export function test_timer_reset_zero_do_not_hang(t: &testing::T) {
@@ -428,7 +428,7 @@ export function test_timer_reset_zero_do_not_hang(t: &testing::T) {
     })
 }
 
-//go:linkname test_channel_from_outside_bubble internal/synctest.TestChannelFromOutsideBubble
+//x:linkname test_channel_from_outside_bubble internal/synctest.TestChannelFromOutsideBubble
 export function test_channel_from_outside_bubble(mutable t: &testing::T) {
     let choutside = Channel<struct {}>::new()
     for test in [struct { desc: string, outside: (Channel<integer>) -> unit, inside: (Channel<integer>) -> unit } { desc: "read closed", outside: function(ch: Channel<integer>) {
@@ -475,7 +475,7 @@ export function test_channel_from_outside_bubble(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_channel_moved_out_of_bubble internal/synctest.TestChannelMovedOutOfBubble
+//x:linkname test_channel_moved_out_of_bubble internal/synctest.TestChannelMovedOutOfBubble
 export function test_channel_moved_out_of_bubble(mutable t: &testing::T) {
     for test in [struct { desc: string, f: (Channel<struct {}>) -> unit, want_fatal: string } { desc: "receive", f: function(ch: Channel<struct {}>) {
         ch.receive()
@@ -520,7 +520,7 @@ export function test_channel_moved_out_of_bubble(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_from_inside_bubble internal/synctest.TestTimerFromInsideBubble
+//x:linkname test_timer_from_inside_bubble internal/synctest.TestTimerFromInsideBubble
 export function test_timer_from_inside_bubble(mutable t: &testing::T) {
     for test in [struct { desc: string, f: (&time::Timer) -> unit, want_fatal: string } { desc: "read channel", f: function(tm: &time::Timer) {
         tm.c.receive()
@@ -547,7 +547,7 @@ export function test_timer_from_inside_bubble(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_deadlock_root internal/synctest.TestDeadlockRoot
+//x:linkname test_deadlock_root internal/synctest.TestDeadlockRoot
 export function test_deadlock_root(t: &testing::T) {
     defer want_panic(t, "deadlock: all goroutines in bubble are blocked")
     synctest::run(function() {
@@ -556,7 +556,7 @@ export function test_deadlock_root(t: &testing::T) {
     })
 }
 
-//go:linkname test_deadlock_child internal/synctest.TestDeadlockChild
+//x:linkname test_deadlock_child internal/synctest.TestDeadlockChild
 export function test_deadlock_child(t: &testing::T) {
     defer want_panic(t, "deadlock: main bubble goroutine has exited but blocked goroutines remain")
     synctest::run(function() {
@@ -567,7 +567,7 @@ export function test_deadlock_child(t: &testing::T) {
     })
 }
 
-//go:linkname test_deadlock_ticker internal/synctest.TestDeadlockTicker
+//x:linkname test_deadlock_ticker internal/synctest.TestDeadlockTicker
 export function test_deadlock_ticker(mutable t: &testing::T) {
     defer want_panic(t, "deadlock: main bubble goroutine has exited but blocked goroutines remain")
     synctest::run(function() {
@@ -580,7 +580,7 @@ export function test_deadlock_ticker(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_cond internal/synctest.TestCond
+//x:linkname test_cond internal/synctest.TestCond
 export function test_cond(mutable t: &testing::T) {
     synctest::run(function() {
         let mutable mu = sync::Mutex {}
@@ -631,7 +631,7 @@ export function test_cond(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_iterator_push internal/synctest.TestIteratorPush
+//x:linkname test_iterator_push internal/synctest.TestIteratorPush
 export function test_iterator_push(mutable t: &testing::T) {
     synctest::run(function() {
         let seq = function(yield: (time::Time) -> boolean) {
@@ -657,7 +657,7 @@ export function test_iterator_push(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_iterator_pull internal/synctest.TestIteratorPull
+//x:linkname test_iterator_pull internal/synctest.TestIteratorPull
 export function test_iterator_pull(mutable t: &testing::T) {
     synctest::run(function() {
         let seq = function(yield: (time::Time) -> boolean) {
@@ -683,7 +683,7 @@ export function test_iterator_pull(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_reflect_func_of internal/synctest.TestReflectFuncOf
+//x:linkname test_reflect_func_of internal/synctest.TestReflectFuncOf
 export function test_reflect_func_of(t: &testing::T) {
     let mkfunc = function(name: string, i: integer) {
         reflect::func_of([reflect::struct_of([reflect::StructField { name: name + strconv::itoa(i), type: reflect::type_of(0) }])], nil, false)
@@ -708,7 +708,7 @@ export function test_reflect_func_of(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_in_bubble internal/synctest.TestWaitGroupInBubble
+//x:linkname test_wait_group_in_bubble internal/synctest.TestWaitGroupInBubble
 export function test_wait_group_in_bubble(mutable t: &testing::T) {
     synctest::run(function() {
         let mutable wg = sync::WaitGroup {}
@@ -729,7 +729,7 @@ export function test_wait_group_in_bubble(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_racing_adds internal/synctest.TestWaitGroupRacingAdds
+//x:linkname test_wait_group_racing_adds internal/synctest.TestWaitGroupRacingAdds
 // https://go.dev/issue/74386
 export function test_wait_group_racing_adds(t: &testing::T) {
     synctest::run(function() {
@@ -742,7 +742,7 @@ export function test_wait_group_racing_adds(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_out_of_bubble internal/synctest.TestWaitGroupOutOfBubble
+//x:linkname test_wait_group_out_of_bubble internal/synctest.TestWaitGroupOutOfBubble
 export function test_wait_group_out_of_bubble(mutable t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     wg.add(1)
@@ -762,7 +762,7 @@ export function test_wait_group_out_of_bubble(mutable t: &testing::T) {
     donec.receive()
 }
 
-//go:linkname test_wait_group_moved_into_bubble internal/synctest.TestWaitGroupMovedIntoBubble
+//x:linkname test_wait_group_moved_into_bubble internal/synctest.TestWaitGroupMovedIntoBubble
 export function test_wait_group_moved_into_bubble(t: &testing::T) {
     want_fatal(t, "fatal error: sync: WaitGroup.Add called from inside and outside synctest bubble", function() {
         let mutable wg = sync::WaitGroup {}
@@ -773,7 +773,7 @@ export function test_wait_group_moved_into_bubble(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_moved_out_of_bubble internal/synctest.TestWaitGroupMovedOutOfBubble
+//x:linkname test_wait_group_moved_out_of_bubble internal/synctest.TestWaitGroupMovedOutOfBubble
 export function test_wait_group_moved_out_of_bubble(t: &testing::T) {
     want_fatal(t, "fatal error: sync: WaitGroup.Add called from inside and outside synctest bubble", function() {
         let mutable wg = sync::WaitGroup {}
@@ -784,7 +784,7 @@ export function test_wait_group_moved_out_of_bubble(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_moved_between_bubbles_with_non_zero_count internal/synctest.TestWaitGroupMovedBetweenBubblesWithNonZeroCount
+//x:linkname test_wait_group_moved_between_bubbles_with_non_zero_count internal/synctest.TestWaitGroupMovedBetweenBubblesWithNonZeroCount
 export function test_wait_group_moved_between_bubbles_with_non_zero_count(t: &testing::T) {
     want_fatal(t, "fatal error: sync: WaitGroup.Add called from multiple synctest bubbles", function() {
         let mutable wg = sync::WaitGroup {}
@@ -797,7 +797,7 @@ export function test_wait_group_moved_between_bubbles_with_non_zero_count(t: &te
     })
 }
 
-//go:linkname test_wait_group_disassociate_in_wait internal/synctest.TestWaitGroupDisassociateInWait
+//x:linkname test_wait_group_disassociate_in_wait internal/synctest.TestWaitGroupDisassociateInWait
 export function test_wait_group_disassociate_in_wait(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     synctest::run(function() {
@@ -811,7 +811,7 @@ export function test_wait_group_disassociate_in_wait(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_disassociate_in_add internal/synctest.TestWaitGroupDisassociateInAdd
+//x:linkname test_wait_group_disassociate_in_add internal/synctest.TestWaitGroupDisassociateInAdd
 export function test_wait_group_disassociate_in_add(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     synctest::run(function() {
@@ -826,10 +826,10 @@ export function test_wait_group_disassociate_in_add(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_linker_allocated_wg internal/synctest.testWaitGroupLinkerAllocatedWG
+//x:linkname test_wait_group_linker_allocated_wg internal/synctest.testWaitGroupLinkerAllocatedWG
 let mutable test_wait_group_linker_allocated_wg: sync::WaitGroup
 
-//go:linkname test_wait_group_linker_allocated internal/synctest.TestWaitGroupLinkerAllocated
+//x:linkname test_wait_group_linker_allocated internal/synctest.TestWaitGroupLinkerAllocated
 export function test_wait_group_linker_allocated(t: &testing::T) {
     synctest::run(function() {
         test_wait_group_linker_allocated_wg.go(function() {
@@ -838,10 +838,10 @@ export function test_wait_group_linker_allocated(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_heap_allocated_wg internal/synctest.testWaitGroupHeapAllocatedWG
+//x:linkname test_wait_group_heap_allocated_wg internal/synctest.testWaitGroupHeapAllocatedWG
 let mutable test_wait_group_heap_allocated_wg = &sync::WaitGroup {}
 
-//go:linkname test_wait_group_heap_allocated internal/synctest.TestWaitGroupHeapAllocated
+//x:linkname test_wait_group_heap_allocated internal/synctest.TestWaitGroupHeapAllocated
 export function test_wait_group_heap_allocated(t: &testing::T) {
     synctest::run(function() {
         test_wait_group_heap_allocated_wg.add(1)
@@ -851,7 +851,7 @@ export function test_wait_group_heap_allocated(t: &testing::T) {
     })
 }
 
-//go:linkname test_wait_group_many_bubbles internal/synctest.TestWaitGroupManyBubbles
+//x:linkname test_wait_group_many_bubbles internal/synctest.TestWaitGroupManyBubbles
 // Issue #75134: Many racing bubble associations.
 export function test_wait_group_many_bubbles(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
@@ -874,7 +874,7 @@ export function test_wait_group_many_bubbles(t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_happens_before internal/synctest.TestHappensBefore
+//x:linkname test_happens_before internal/synctest.TestHappensBefore
 export function test_happens_before(mutable t: &testing::T) {
     let mutable v1: integer = 0
     let mutable v2: integer = 0
@@ -954,7 +954,7 @@ export function test_happens_before(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_weak internal/synctest.TestWeak
+//x:linkname test_weak internal/synctest.TestWeak
 // https://go.dev/issue/73817
 export function test_weak(t: &testing::T) {
     synctest::run(function() {
@@ -966,7 +966,7 @@ export function test_weak(t: &testing::T) {
     })
 }
 
-//go:linkname want_panic internal/synctest.wantPanic
+//x:linkname want_panic internal/synctest.wantPanic
 function want_panic(mutable t: &testing::T, want: string) {
     {
         let e = recover()
@@ -983,7 +983,7 @@ function want_panic(mutable t: &testing::T, want: string) {
     }
 }
 
-//go:linkname want_fatal internal/synctest.wantFatal
+//x:linkname want_fatal internal/synctest.wantFatal
 function want_fatal(mutable t: &testing::T, want: string, f: () -> unit) {
     t.helper()
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {

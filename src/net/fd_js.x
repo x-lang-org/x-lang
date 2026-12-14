@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Fake networking for js/wasm. It is intended to allow tests of other package to pass.
-//go:build js
+//x:build js
 
-// Translated from go1.27.5 src/net/fd_js.go
+// X 0.0.1 — src/net/fd_js.x
 module net
 
 import os

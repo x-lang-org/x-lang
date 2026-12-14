@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/os/root_windows_test.go
+// X 0.0.1 — src/os/root_windows_test.x
 module os_test
 
 import errors
@@ -39,7 +39,7 @@ function init() {
     }
 }
 
-//go:linkname test_root_openat_fallback os.TestRootOpenatFallback
+//x:linkname test_root_openat_fallback os.TestRootOpenatFallback
 export function test_root_openat_fallback(mutable t: &testing::T) {
     windows::test_openat_fallback = true
     t.cleanup(function() {
@@ -63,7 +63,7 @@ export function test_root_openat_fallback(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_root_windows_device_names os.TestRootWindowsDeviceNames
+//x:linkname test_root_windows_device_names os.TestRootWindowsDeviceNames
 // Verify that Root.Open rejects Windows reserved names.
 export function test_root_windows_device_names(mutable t: &testing::T) {
     let (mutable r, err) = os::open_root(t.temp_dir())
@@ -80,7 +80,7 @@ export function test_root_windows_device_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_windows_case_insensitivity os.TestRootWindowsCaseInsensitivity
+//x:linkname test_root_windows_case_insensitivity os.TestRootWindowsCaseInsensitivity
 // Verify that Root.Open is case-insensitive.
 // (The wrong options to NtOpenFile could make operations case-sensitive,
 // so this is worth checking.)
@@ -117,7 +117,7 @@ export function test_root_windows_case_insensitivity(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_symlink_relativity os.TestRootSymlinkRelativity
+//x:linkname test_root_symlink_relativity os.TestRootSymlinkRelativity
 // test_root_symlink_relativity tests that symlinks created using Root.Symlink have the
 // same SYMLINK_FLAG_RELATIVE value as ones creates using os.Symlink.
 export function test_root_symlink_relativity(mutable t: &testing::T) {
@@ -179,7 +179,7 @@ export function test_root_symlink_relativity(mutable t: &testing::T) {
     }
 }
 
-//go:linkname read_symlink_reparse_data os.readSymlinkReparseData
+//x:linkname read_symlink_reparse_data os.readSymlinkReparseData
 function read_symlink_reparse_data(name: string) -> (&windows::SymbolicLinkReparseBuffer, Error) {
     let (mutable nameu16, mutable err) = syscall::utf16_from_string(name)
     if err != nil {
@@ -206,7 +206,7 @@ function read_symlink_reparse_data(name: string) -> (&windows::SymbolicLinkRepar
     return (symlink_buf, nil)
 }
 
-//go:linkname test_root_symlink_to_directory os.TestRootSymlinkToDirectory
+//x:linkname test_root_symlink_to_directory os.TestRootSymlinkToDirectory
 // test_root_symlink_to_directory tests that Root.Symlink creates directory links
 // when the target is a directory contained within the root.
 export function test_root_symlink_to_directory(mutable t: &testing::T) {
@@ -268,7 +268,7 @@ export function test_root_symlink_to_directory(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_symlink_normalization os.TestRootSymlinkNormalization
+//x:linkname test_root_symlink_normalization os.TestRootSymlinkNormalization
 export function test_root_symlink_normalization(mutable t: &testing::T) {
     if not testenv::has_symlink() {
         t.skip("skipping test; no symlink support")
@@ -296,7 +296,7 @@ export function test_root_symlink_normalization(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_file_truncate_named_pipe os.TestRootOpenFileTruncateNamedPipe
+//x:linkname test_root_open_file_truncate_named_pipe os.TestRootOpenFileTruncateNamedPipe
 export function test_root_open_file_truncate_named_pipe(mutable t: &testing::T) {
     t.parallel()
     let name = pipe_name()
@@ -315,7 +315,7 @@ export function test_root_open_file_truncate_named_pipe(mutable t: &testing::T) 
     f.close()
 }
 
-//go:linkname test_root_open_file_flags os.TestRootOpenFileFlags
+//x:linkname test_root_open_file_flags os.TestRootOpenFileFlags
 export function test_root_open_file_flags(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -353,13 +353,13 @@ export function test_root_open_file_flags(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_file_delete_on_close os.TestRootOpenFileDeleteOnClose
+//x:linkname test_root_open_file_delete_on_close os.TestRootOpenFileDeleteOnClose
 export function test_root_open_file_delete_on_close(mutable t: &testing::T) {
     t.parallel()
     test_root_open_file_delete_on_close_inner(t)
 }
 
-//go:linkname test_root_open_file_delete_on_close_inner os.testRootOpenFileDeleteOnClose
+//x:linkname test_root_open_file_delete_on_close_inner os.testRootOpenFileDeleteOnClose
 function test_root_open_file_delete_on_close_inner(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
@@ -387,7 +387,7 @@ function test_root_open_file_delete_on_close_inner(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_file_flag_invalid os.TestRootOpenFileFlagInvalid
+//x:linkname test_root_open_file_flag_invalid os.TestRootOpenFileFlagInvalid
 export function test_root_open_file_flag_invalid(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()

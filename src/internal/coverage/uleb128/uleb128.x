@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/coverage/uleb128/uleb128.go
+// X 0.0.1 — src/internal/coverage/uleb128/uleb128.x
 module uleb128
 
 export function append_uleb128(mutable b: [byte], mutable v: uint) -> [byte] {

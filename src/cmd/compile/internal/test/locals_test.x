@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/locals_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/locals_test.x
 module test
 
 import sync.atomic
@@ -19,7 +19,7 @@ function locals() {
     sink8 = &w
 }
 
-//go:noinline
+//x:noinline
 function args(mutable x: int64, mutable y: int32, mutable z: int16, mutable w: int8) {
     sink64 = &x
     sink32 = &y
@@ -27,7 +27,7 @@ function args(mutable x: int64, mutable y: int32, mutable z: int16, mutable w: i
     sink8 = &w
 }
 
-//go:noinline
+//x:noinline
 function half(mutable x: int64, mutable y: int16) {
     let mutable z: int32 = 0
     let mutable w: int8 = 0
@@ -37,7 +37,7 @@ function half(mutable x: int64, mutable y: int16) {
     sink8 = &w
 }
 
-//go:noinline
+//x:noinline
 function closure() -> () -> unit {
     let mutable x: int64 = 0
     let mutable y: int32 = 0
@@ -52,7 +52,7 @@ function closure() -> () -> unit {
     }
 }
 
-//go:noinline
+//x:noinline
 function atomic_fn() {
     let mutable x: int32 = 0
     let mutable y: int64 = 0

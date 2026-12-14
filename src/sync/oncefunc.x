@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/oncefunc.go
+// X 0.0.1 — src/sync/oncefunc.x
 module sync
 
 import unsafe as _
 
-//go:linkname once_func sync.OnceFunc
+//x:linkname once_func sync.OnceFunc
 // once_func returns a function that invokes f only once. The returned function
 // may be called concurrently.
 // If f panics, the returned function will panic with the same value on every call.

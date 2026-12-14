@@ -6,7 +6,7 @@
 // It is not guaranteed to be efficient and works only for types
 // that are valid map keys.
 
-// Translated from go1.27.5 src/internal/fmtsort/sort.go
+// X 0.0.1 — src/internal/fmtsort/sort.x
 module fmtsort
 
 import cmp

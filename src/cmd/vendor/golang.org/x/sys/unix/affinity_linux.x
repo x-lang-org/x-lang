@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // CPU affinity functions
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/affinity_linux.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/affinity_linux.x
 module unix
 
 import math.bits
@@ -21,7 +21,7 @@ export type CPUSet = [CpuMask; CPU_SET_SIZE]
 // `sched_setaffinity_dynamic`, and `set_mem_policy_dynamic`. Use `new_cpu_set` to allocate.
 export type CPUSetDynamic = [CpuMask]
 
-//go:linkname sched_affinity golang.org/x/sys/unix.schedAffinity
+//x:linkname sched_affinity golang.org/x/sys/unix.schedAffinity
 function sched_affinity(trap: uintptr, pid: integer, size: uintptr, ptr: unsafe::Pointer) -> Error {
     let (_, _, e) = raw_syscall(trap, pid as uintptr, size as uintptr, ptr as uintptr)
     if e != 0 {
@@ -30,14 +30,14 @@ function sched_affinity(trap: uintptr, pid: integer, size: uintptr, ptr: unsafe:
     return nil
 }
 
-//go:linkname sched_getaffinity golang.org/x/sys/unix.SchedGetaffinity
+//x:linkname sched_getaffinity golang.org/x/sys/unix.SchedGetaffinity
 // sched_getaffinity gets the CPU affinity mask of the thread specified by pid.
 // If pid is 0 the calling thread is used.
 export function sched_getaffinity(pid: integer, set: &CPUSet) -> Error {
     return sched_affinity(SYS_SCHED_GETAFFINITY, pid, unsafe::sizeof(*set), set as unsafe::Pointer)
 }
 
-//go:linkname sched_setaffinity golang.org/x/sys/unix.SchedSetaffinity
+//x:linkname sched_setaffinity golang.org/x/sys/unix.SchedSetaffinity
 // sched_setaffinity sets the CPU affinity mask of the thread specified by pid.
 // If pid is 0 the calling thread is used.
 export function sched_setaffinity(pid: integer, set: &CPUSet) -> Error {
@@ -56,24 +56,24 @@ export function (s: &CPUSet).fill() {
     cpu_mask_fill(s[..])
 }
 
-//go:linkname cpu_bits_index golang.org/x/sys/unix.cpuBitsIndex
+//x:linkname cpu_bits_index golang.org/x/sys/unix.cpuBitsIndex
 function cpu_bits_index(cpu: integer) -> integer {
     return cpu / NCPUBITS
 }
 
-//go:linkname cpu_bits_mask golang.org/x/sys/unix.cpuBitsMask
+//x:linkname cpu_bits_mask golang.org/x/sys/unix.cpuBitsMask
 function cpu_bits_mask(cpu: integer) -> CpuMask {
     return (1 << ((cpu as uint) % NCPUBITS)) as CpuMask
 }
 
-//go:linkname cpu_mask_fill golang.org/x/sys/unix.cpuMaskFill
+//x:linkname cpu_mask_fill golang.org/x/sys/unix.cpuMaskFill
 function cpu_mask_fill(mutable s: [CpuMask]) {
     for i in 0..<s.length() {
         s[i] = ~(0 as CpuMask)
     }
 }
 
-//go:linkname cpu_mask_set golang.org/x/sys/unix.cpuMaskSet
+//x:linkname cpu_mask_set golang.org/x/sys/unix.cpuMaskSet
 function cpu_mask_set(mutable s: [CpuMask], cpu: integer) {
     let i = cpu_bits_index(cpu)
     if i < s.length() {
@@ -81,7 +81,7 @@ function cpu_mask_set(mutable s: [CpuMask], cpu: integer) {
     }
 }
 
-//go:linkname cpu_mask_clear golang.org/x/sys/unix.cpuMaskClear
+//x:linkname cpu_mask_clear golang.org/x/sys/unix.cpuMaskClear
 function cpu_mask_clear(mutable s: [CpuMask], cpu: integer) {
     let i = cpu_bits_index(cpu)
     if i < s.length() {
@@ -89,7 +89,7 @@ function cpu_mask_clear(mutable s: [CpuMask], cpu: integer) {
     }
 }
 
-//go:linkname cpu_mask_is_set golang.org/x/sys/unix.cpuMaskIsSet
+//x:linkname cpu_mask_is_set golang.org/x/sys/unix.cpuMaskIsSet
 function cpu_mask_is_set(s: [CpuMask], cpu: integer) -> boolean {
     let i = cpu_bits_index(cpu)
     if i < s.length() {
@@ -98,7 +98,7 @@ function cpu_mask_is_set(s: [CpuMask], cpu: integer) -> boolean {
     return false
 }
 
-//go:linkname cpu_mask_count golang.org/x/sys/unix.cpuMaskCount
+//x:linkname cpu_mask_count golang.org/x/sys/unix.cpuMaskCount
 function cpu_mask_count(s: [CpuMask]) -> integer {
     let mutable c = 0
     for b in s {
@@ -127,7 +127,7 @@ export function (s: &CPUSet).count() -> integer {
     return cpu_mask_count(s[..])
 }
 
-//go:linkname new_cpu_set golang.org/x/sys/unix.NewCPUSet
+//x:linkname new_cpu_set golang.org/x/sys/unix.NewCPUSet
 // new_cpu_set creates a CPU affinity mask capable of representing CPU IDs
 // up to maxCPU (exclusive).
 export function new_cpu_set(max_cpu: integer) -> CPUSetDynamic {
@@ -181,7 +181,7 @@ function (mutable s: CPUSetDynamic).pointer() -> unsafe::Pointer {
     return (&s[0]) as unsafe::Pointer
 }
 
-//go:linkname sched_getaffinity_dynamic golang.org/x/sys/unix.SchedGetaffinityDynamic
+//x:linkname sched_getaffinity_dynamic golang.org/x/sys/unix.SchedGetaffinityDynamic
 // sched_getaffinity_dynamic gets the CPU affinity mask of the thread specified by pid.
 // If pid is 0 the calling thread is used.
 // If the set is smaller than the size of the affinity mask used by the kernel,
@@ -190,7 +190,7 @@ export function sched_getaffinity_dynamic(pid: integer, set: CPUSetDynamic) -> E
     return sched_affinity(SYS_SCHED_GETAFFINITY, pid, set.size(), set.pointer())
 }
 
-//go:linkname sched_setaffinity_dynamic golang.org/x/sys/unix.SchedSetaffinityDynamic
+//x:linkname sched_setaffinity_dynamic golang.org/x/sys/unix.SchedSetaffinityDynamic
 // sched_setaffinity_dynamic sets the CPU affinity mask of the thread specified by pid.
 // If pid is 0 the calling thread is used.
 export function sched_setaffinity_dynamic(pid: integer, set: CPUSetDynamic) -> Error {

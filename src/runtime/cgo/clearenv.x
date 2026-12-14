@@ -1,16 +1,16 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/runtime/cgo/clearenv.go
+// X 0.0.1 — src/runtime/cgo/clearenv.x
 module cgo
 
 import unsafe as _
 
-//go:cgo_import_static x_cgo_clearenv
-//go:linkname x_cgo_clearenv x_cgo_clearenv
-//go:linkname cgo_clearenv runtime._cgo_clearenv
+//x:cgo_import_static x_cgo_clearenv
+//x:linkname x_cgo_clearenv x_cgo_clearenv
+//x:linkname cgo_clearenv runtime._cgo_clearenv
 let mutable x_cgo_clearenv: byte
 
 let cgo_clearenv = &x_cgo_clearenv

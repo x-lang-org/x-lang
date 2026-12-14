@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/driver/webhtml.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/driver/webhtml.x
 module driver
 
 import embed
@@ -37,7 +37,7 @@ function get_html_templates() -> &template::Template {
     return html_templates
 }
 
-//go:embed html
+//x:embed html
 let mutable embedded_files: embed::FS
 
 // add_templates adds a set of template definitions to templates.

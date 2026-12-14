@@ -4,7 +4,7 @@
 // Test that setgid does not hang on Linux.
 // See https://golang.org/issue/3871 for details.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/setgid_linux.go
+// X 0.0.1 — src/cmd/cgo/internal/test/setgid_linux.x
 module cgotest
 
 import "C" as c

@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (mips64 || mips64le)
+//x:build linux && (mips64 || mips64le)
 
-// Translated from go1.27.5 src/runtime/os_linux_mips64x.go
+// X 0.0.1 — src/runtime/os_linux_mips64x.x
 module runtime
 
 import internal.cpu
@@ -16,7 +16,7 @@ function archauxv(tag: uintptr, val: uintptr) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function cputicks() -> int64 {
     return nanotime()
 }
@@ -35,8 +35,8 @@ type Sigset = [uint64; 2]
 
 let mutable sigset_all = Sigset { ~(0 as uint64), ~(0 as uint64) }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaddset(mutable mask: &Sigset, i: integer) {
     (*mask)[(i - 1) / 64] |= 1 << (((i as uint32) - 1) & 63)
 }
@@ -45,7 +45,7 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     (*mask)[(i - 1) / 64] &= ~(1 << (((i as uint32) - 1) & 63))
 }
 
-//go:nosplit
+//x:nosplit
 function sigfillset(mutable mask: &[uint64; 2]) {
     ((*mask)[0], (*mask)[1]) = (~(0 as uint64), ~(0 as uint64))
 }

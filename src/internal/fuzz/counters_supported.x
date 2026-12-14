@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64)
+//x:build (darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64)
 
-// Translated from go1.27.5 src/internal/fuzz/counters_supported.go
+// X 0.0.1 — src/internal/fuzz/counters_supported.x
 module fuzz
 
 import unsafe

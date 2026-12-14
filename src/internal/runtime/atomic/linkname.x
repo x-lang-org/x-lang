@@ -2,32 +2,32 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/atomic/linkname.go
+// X 0.0.1 — src/internal/runtime/atomic/linkname.x
 module atomic
 
 import unsafe as _
 
-//go:linknamestd load internal/runtime/atomic.Load
-//go:linknamestd loadp internal/runtime/atomic.Loadp
-//go:linknamestd load64 internal/runtime/atomic.Load64
-//go:linknamestd loaduintptr internal/runtime/atomic.Loaduintptr
-//go:linknamestd xadd internal/runtime/atomic.Xadd
-//go:linknamestd xadd64 internal/runtime/atomic.Xadd64
-//go:linknamestd xadduintptr internal/runtime/atomic.Xadduintptr
-//go:linknamestd xchg internal/runtime/atomic.Xchg
-//go:linknamestd xchg64 internal/runtime/atomic.Xchg64
-//go:linknamestd xchguintptr internal/runtime/atomic.Xchguintptr
-//go:linknamestd cas internal/runtime/atomic.Cas
-//go:linknamestd cas64 internal/runtime/atomic.Cas64
-//go:linknamestd casint32 internal/runtime/atomic.Casint32
-//go:linknamestd casint64 internal/runtime/atomic.Casint64
-//go:linknamestd casuintptr internal/runtime/atomic.Casuintptr
-//go:linknamestd store internal/runtime/atomic.Store
-//go:linknamestd store64 internal/runtime/atomic.Store64
-//go:linknamestd storeuintptr internal/runtime/atomic.Storeuintptr
-//go:linknamestd and32 internal/runtime/atomic.And32
-//go:linknamestd and64 internal/runtime/atomic.And64
-//go:linknamestd anduintptr internal/runtime/atomic.Anduintptr
-//go:linknamestd or32 internal/runtime/atomic.Or32
-//go:linknamestd or64 internal/runtime/atomic.Or64
-//go:linknamestd oruintptr internal/runtime/atomic.Oruintptr
+//x:linknamestd load internal/runtime/atomic.Load
+//x:linknamestd loadp internal/runtime/atomic.Loadp
+//x:linknamestd load64 internal/runtime/atomic.Load64
+//x:linknamestd loaduintptr internal/runtime/atomic.Loaduintptr
+//x:linknamestd xadd internal/runtime/atomic.Xadd
+//x:linknamestd xadd64 internal/runtime/atomic.Xadd64
+//x:linknamestd xadduintptr internal/runtime/atomic.Xadduintptr
+//x:linknamestd xchg internal/runtime/atomic.Xchg
+//x:linknamestd xchg64 internal/runtime/atomic.Xchg64
+//x:linknamestd xchguintptr internal/runtime/atomic.Xchguintptr
+//x:linknamestd cas internal/runtime/atomic.Cas
+//x:linknamestd cas64 internal/runtime/atomic.Cas64
+//x:linknamestd casint32 internal/runtime/atomic.Casint32
+//x:linknamestd casint64 internal/runtime/atomic.Casint64
+//x:linknamestd casuintptr internal/runtime/atomic.Casuintptr
+//x:linknamestd store internal/runtime/atomic.Store
+//x:linknamestd store64 internal/runtime/atomic.Store64
+//x:linknamestd storeuintptr internal/runtime/atomic.Storeuintptr
+//x:linknamestd and32 internal/runtime/atomic.And32
+//x:linknamestd and64 internal/runtime/atomic.And64
+//x:linknamestd anduintptr internal/runtime/atomic.Anduintptr
+//x:linknamestd or32 internal/runtime/atomic.Or32
+//x:linknamestd or64 internal/runtime/atomic.Or64
+//x:linknamestd oruintptr internal/runtime/atomic.Oruintptr

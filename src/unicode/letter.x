@@ -4,7 +4,7 @@
 // Package unicode provides data and functions to test some properties of
 // Unicode code points.
 
-// Translated from go1.27.5 src/unicode/letter.go
+// X 0.0.1 — src/unicode/letter.x
 module unicode
 
 export const MAX_RUNE = '\U0010FFFF'

@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build cgo
+//x:build cgo
 
-// Translated from go1.27.5 src/runtime/trace_cgo_test.go
+// X 0.0.1 — src/runtime/trace_cgo_test.x
 module runtime_test
 
 import bytes
@@ -18,7 +18,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_trace_unwind_cgo runtime.TestTraceUnwindCGO
+//x:linkname test_trace_unwind_cgo runtime.TestTraceUnwindCGO
 // test_trace_unwind_cgo verifies that trace events emitted in cgo callbacks
 // produce the same stack traces and don't cause any crashes regardless of
 // tracefpunwindoff being set to 0 or 1.
@@ -72,7 +72,7 @@ export function test_trace_unwind_cgo(mutable t: &testing::T) {
     }
 }
 
-//go:linkname must_find_log_v2 runtime.mustFindLogV2
+//x:linkname must_find_log_v2 runtime.mustFindLogV2
 function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: string) -> trace::Event {
     let (mutable r, err) = trace::new_reader(trc)
     if err != nil {
@@ -99,7 +99,7 @@ function must_find_log_v2(mutable t: &testing::T, trc: io::Reader, category: str
     return candidates[0]
 }
 
-//go:linkname dump_stack_v2 runtime.dumpStackV2
+//x:linkname dump_stack_v2 runtime.dumpStackV2
 // dump_stack_v2 returns e.Stack() as a string.
 function dump_stack_v2(e: &trace::Event) -> string {
     let mutable buf = bytes::Buffer {}

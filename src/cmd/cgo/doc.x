@@ -579,7 +579,7 @@
 // Apply trims and rewrites to source file paths.
 // 
 
-// Translated from go1.27.5 src/cmd/cgo/doc.go
+// X 0.0.1 — src/cmd/cgo/doc.x
 module main
 
 import unsafe as _

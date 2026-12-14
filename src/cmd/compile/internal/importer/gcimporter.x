@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the Import function for tests to use gc-generated object files.
 
-// Translated from go1.27.5 src/cmd/compile/internal/importer/gcimporter.go
+// X 0.0.1 — src/cmd/compile/internal/importer/gcimporter.x
 module importer
 
 import bufio

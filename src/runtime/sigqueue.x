@@ -26,9 +26,9 @@
 // If several sigsends and signal_recv execute concurrently, it can lead to
 // unnecessary rechecks of sig.mask, but it cannot lead to missed signals
 // nor deadlocks.
-//go:build !plan9
+//x:build !plan9
 
-// Translated from go1.27.5 src/runtime/sigqueue.go
+// X 0.0.1 — src/runtime/sigqueue.x
 module runtime
 
 import internal.runtime.atomic
@@ -110,7 +110,7 @@ function sigsend(s: uint32) -> boolean {
 
 // Called to receive the next queued signal.
 // Must only be called from a single task at a time.
-//go:linkname signal_recv os/signal.signal_recv
+//x:linkname signal_recv os/signal.signal_recv
 function signal_recv() -> uint32 {
     loop {
         {
@@ -160,7 +160,7 @@ function signal_recv() -> uint32 {
 // the signal(s) in question, and here we are just waiting to make sure
 // that all the signals have been delivered to the user channels
 // by the os/signal package.
-//go:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
+//x:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 function signal_wait_until_idle() {
     while sig.delivering.load() != 0 {
         gosched()
@@ -171,7 +171,7 @@ function signal_wait_until_idle() {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_enable os/signal.signal_enable
+//x:linkname signal_enable os/signal.signal_enable
 function signal_enable(s: uint32) {
     if not sig.inuse {
         sig.inuse = true
@@ -194,7 +194,7 @@ function signal_enable(s: uint32) {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_disable os/signal.signal_disable
+//x:linkname signal_disable os/signal.signal_disable
 function signal_disable(s: uint32) {
     if s >= (sig.wanted.length() * 32) as uint32 {
         return
@@ -206,7 +206,7 @@ function signal_disable(s: uint32) {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_ignore os/signal.signal_ignore
+//x:linkname signal_ignore os/signal.signal_ignore
 function signal_ignore(s: uint32) {
     if s >= (sig.wanted.length() * 32) as uint32 {
         return
@@ -220,11 +220,11 @@ function signal_ignore(s: uint32) {
     atomic::store(&sig.ignored[s / 32], i)
 }
 
-//go:linkname sig_init_ignored runtime.sigInitIgnored
+//x:linkname sig_init_ignored runtime.sigInitIgnored
 // sig_init_ignored marks the signal as already ignored. This is called at
 // program start by initsig. In a shared library initsig is called by
 // libpreinit, so the runtime may not be initialized yet.
-//go:nosplit
+//x:nosplit
 function sig_init_ignored(s: uint32) {
     let mutable i = sig.ignored[s / 32]
     i |= 1 << (s & 31)
@@ -232,7 +232,7 @@ function sig_init_ignored(s: uint32) {
 }
 
 // Checked by signal handlers.
-//go:linkname signal_ignored os/signal.signal_ignored
+//x:linkname signal_ignored os/signal.signal_ignored
 function signal_ignored(s: uint32) -> boolean {
     let i = atomic::load(&sig.ignored[s / 32])
     return i & (1 << (s & 31)) != 0

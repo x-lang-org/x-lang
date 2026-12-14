@@ -42,7 +42,7 @@
 // various tables in other packages. See the [Setting.IncNonDefault]
 // documentation for details.
 
-// Translated from go1.27.5 src/internal/godebug/godebug.go
+// X 0.0.1 — src/internal/godebug/godebug.x
 module godebug
 
 import internal.bisect
@@ -71,7 +71,7 @@ struct Value {
     bisect: &bisect::Matcher,
 }
 
-//go:linkname new internal/godebug.New
+//x:linkname new internal/godebug.New
 // new returns a new Setting for the $GODEBUG setting with the given name.
 // GODEBUGs meant for use by end users must be listed in ../godebugs/table.go,
 // which is used for generating and checking various documentation.
@@ -184,12 +184,12 @@ function lookup(name: string) -> &Setting_inner {
 // After that first call, the runtime calls update(def, env)
 // again each time the environment variable changes
 // (due to use of os.Setenv, for example).
-//go:linkname set_update internal/godebug.setUpdate
+//x:linkname set_update internal/godebug.setUpdate
 extern function set_update(update: (string, string) -> unit)
 
 // register_metric is provided by package runtime.
 // It forwards registrations to runtime/metrics.
-//go:linkname register_metric internal/godebug.registerMetric
+//x:linkname register_metric internal/godebug.registerMetric
 extern function register_metric(name: string, read: () -> uint64)
 
 // set_new_inc_non_default is provided by package runtime.
@@ -198,7 +198,7 @@ extern function register_metric(name: string, read: () -> uint64)
 // instead of
 // inc := godebug.New(name).IncNonDefault
 // since it cannot import godebug.
-//go:linkname set_new_inc_non_default internal/godebug.setNewIncNonDefault
+//x:linkname set_new_inc_non_default internal/godebug.setNewIncNonDefault
 extern function set_new_inc_non_default(new_inc_non_default: (string) -> () -> unit)
 
 function init() {
@@ -206,14 +206,14 @@ function init() {
     set_new_inc_non_default(new_inc_non_default)
 }
 
-//go:linkname new_inc_non_default internal/godebug.newIncNonDefault
+//x:linkname new_inc_non_default internal/godebug.newIncNonDefault
 function new_inc_non_default(name: string) -> () -> unit {
     let mutable s = new(name)
     s.value()
     return s.inc_non_default
 }
 
-//go:linkname update_mu internal/godebug.updateMu
+//x:linkname update_mu internal/godebug.updateMu
 let mutable update_mu: sync::Mutex
 
 // update records an updated GODEBUG setting.
@@ -300,5 +300,5 @@ export function (&RuntimeStderr).write(mutable b: [byte]) -> (integer, Error) {
 
 // Since we cannot import os or syscall, use the runtime's write function
 // to print to standard error.
-//go:linkname write runtime.write
+//x:linkname write runtime.write
 extern function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32

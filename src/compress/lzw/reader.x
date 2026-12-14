@@ -13,7 +13,7 @@
 // algorithm. See the [golang.org/x/image/tiff/lzw] package for an
 // implementation.
 
-// Translated from go1.27.5 src/compress/lzw/reader.go
+// X 0.0.1 — src/compress/lzw/reader.x
 module lzw
 
 import bufio

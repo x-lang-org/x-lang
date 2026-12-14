@@ -4,20 +4,20 @@
 // Support for sanitizers. See runtime/cgo/sigaction.go.
 // Also used on linux/386 to clear the SA_RESTORER flag
 // when using cgo; see issue #75253.
-//go:build (linux && (386 || amd64 || arm64 || loong64 || ppc64 || ppc64le)) || (freebsd && amd64)
+//x:build (linux && (386 || amd64 || arm64 || loong64 || ppc64 || ppc64le)) || (freebsd && amd64)
 
-// Translated from go1.27.5 src/runtime/cgo_sigaction.go
+// X 0.0.1 — src/runtime/cgo_sigaction.x
 module runtime
 
 import unsafe
 
 // cgo_sigaction is filled in by runtime/cgo when it is linked into the
 // program, so it is only non-nil when using cgo.
-//go:linkname cgo_sigaction _cgo_sigaction
+//x:linkname cgo_sigaction _cgo_sigaction
 let mutable cgo_sigaction: unsafe::Pointer
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaction(mutable sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     if MSANENABLED and new != nil {
         msanwrite(new as unsafe::Pointer, unsafe::sizeof(*new))
@@ -61,8 +61,8 @@ function sigaction(mutable sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     }
 }
 
-//go:linkname call_cgo_sigaction runtime.callCgoSigaction
+//x:linkname call_cgo_sigaction runtime.callCgoSigaction
 // call_cgo_sigaction calls the sigaction function in the runtime/cgo package
 // using the GCC calling convention. It is implemented in assembly.
-//go:noescape
+//x:noescape
 extern function call_cgo_sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) -> int32

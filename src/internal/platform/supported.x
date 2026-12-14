@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go test . -run=^TestGenerated$ -fix
+//x:generate go test . -run=^TestGenerated$ -fix
 
-// Translated from go1.27.5 src/internal/platform/supported.go
+// X 0.0.1 — src/internal/platform/supported.x
 module platform
 
 // An OSArch is a pair of GOOS and GOARCH values indicating a platform.

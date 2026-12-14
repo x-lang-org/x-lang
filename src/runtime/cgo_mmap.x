@@ -2,28 +2,28 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Support for memory sanitizer. See runtime/cgo/mmap.go.
-//go:build (linux && (amd64 || arm64 || loong64)) || (freebsd && amd64)
+//x:build (linux && (amd64 || arm64 || loong64)) || (freebsd && amd64)
 
-// Translated from go1.27.5 src/runtime/cgo_mmap.go
+// X 0.0.1 — src/runtime/cgo_mmap.x
 module runtime
 
 import unsafe
 
 // cgo_mmap is filled in by runtime/cgo when it is linked into the
 // program, so it is only non-nil when using cgo.
-//go:linkname cgo_mmap _cgo_mmap
+//x:linkname cgo_mmap _cgo_mmap
 let mutable cgo_mmap: unsafe::Pointer
 
 // cgo_munmap is filled in by runtime/cgo when it is linked into the
 // program, so it is only non-nil when using cgo.
-//go:linkname cgo_munmap _cgo_munmap
+//x:linkname cgo_munmap _cgo_munmap
 let mutable cgo_munmap: unsafe::Pointer
 
 // mmap is used to route the mmap system call through C code when using cgo, to
 // support sanitizer interceptors. Don't allow stack splits, since this function
 // (used by sysAlloc) is called in a lot of low-level parts of the runtime and
 // callers often assume it won't acquire any locks.
-//go:nosplit
+//x:nosplit
 function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     if cgo_mmap != nil {
         let mutable ret: uintptr = 0
@@ -48,20 +48,20 @@ function munmap(addr: unsafe::Pointer, n: uintptr) {
     sys_munmap(addr, n)
 }
 
-//go:linkname sys_mmap runtime.sysMmap
+//x:linkname sys_mmap runtime.sysMmap
 // sys_mmap calls the mmap system call. It is implemented in assembly.
 extern function sys_mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer)
 
-//go:linkname call_cgo_mmap runtime.callCgoMmap
+//x:linkname call_cgo_mmap runtime.callCgoMmap
 // call_cgo_mmap calls the mmap function in the runtime/cgo package
 // using the GCC calling convention. It is implemented in assembly.
 extern function call_cgo_mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> uintptr
 
-//go:linkname sys_munmap runtime.sysMunmap
+//x:linkname sys_munmap runtime.sysMunmap
 // sys_munmap calls the munmap system call. It is implemented in assembly.
 extern function sys_munmap(addr: unsafe::Pointer, n: uintptr)
 
-//go:linkname call_cgo_munmap runtime.callCgoMunmap
+//x:linkname call_cgo_munmap runtime.callCgoMunmap
 // call_cgo_munmap calls the munmap function in the runtime/cgo package
 // using the GCC calling convention. It is implemented in assembly.
 extern function call_cgo_munmap(addr: unsafe::Pointer, n: uintptr)

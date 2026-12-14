@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !windows && !plan9
+//x:build !windows && !plan9
 
-// Translated from go1.27.5 src/os/types_unix.go
+// X 0.0.1 — src/os/types_unix.x
 module os
 
 import syscall
@@ -35,7 +35,7 @@ export function (mutable fs: &FileStat).sys() -> any {
     return &fs.sys_field
 }
 
-//go:linkname same_file_inner os.sameFile
+//x:linkname same_file_inner os.sameFile
 function same_file_inner(fs1: &FileStat, fs2: &FileStat) -> boolean {
     return fs1.sys_field.dev == fs2.sys_field.dev and fs1.sys_field.ino == fs2.sys_field.ino
 }

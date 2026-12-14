@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/path_test.go
+// X 0.0.1 — src/os/path_test.x
 module os_test
 
 import internal.testenv
@@ -13,12 +13,12 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname is_readonly_error os.isReadonlyError
+//x:linkname is_readonly_error os.isReadonlyError
 let mutable is_readonly_error = function(_: Error) -> boolean {
     return false
 }
 
-//go:linkname test_mkdir_all os.TestMkdirAll
+//x:linkname test_mkdir_all os.TestMkdirAll
 export function test_mkdir_all(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, r: &Root) {
         let mutable mkdir_all = mkdir_all
@@ -76,7 +76,7 @@ export function test_mkdir_all(t: &testing::T) {
     })
 }
 
-//go:linkname test_mkdir_all_abs_path os.TestMkdirAllAbsPath
+//x:linkname test_mkdir_all_abs_path os.TestMkdirAllAbsPath
 export function test_mkdir_all_abs_path(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -96,7 +96,7 @@ export function test_mkdir_all_abs_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_all_with_symlink os.TestMkdirAllWithSymlink
+//x:linkname test_mkdir_all_with_symlink os.TestMkdirAllWithSymlink
 export function test_mkdir_all_with_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -124,7 +124,7 @@ export function test_mkdir_all_with_symlink(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_all_at_slash os.TestMkdirAllAtSlash
+//x:linkname test_mkdir_all_at_slash os.TestMkdirAllAtSlash
 export function test_mkdir_all_at_slash(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" | "ios" | "plan9" | "windows" => {

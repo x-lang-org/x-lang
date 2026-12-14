@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/os/signal/signal_linux_test.go
+// X 0.0.1 — src/os/signal/signal_linux_test.x
 module signal
 
 import os
@@ -14,7 +14,7 @@ import unsafe as _
 
 const PR_SET_KEEP_CAPS = 8
 
-//go:linkname test_all_threads_syscall_signals os/signal.TestAllThreadsSyscallSignals
+//x:linkname test_all_threads_syscall_signals os/signal.TestAllThreadsSyscallSignals
 // This test validates that syscall.AllThreadsSyscall() can reliably
 // reach all 'm' (threads) of the nocgo runtime even when one thread
 // is blocked waiting to receive signals from the kernel. This monitors

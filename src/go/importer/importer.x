@@ -10,7 +10,7 @@
 // loading of type information, use the packages.Load function from
 // golang.org/x/tools/go/packages.
 
-// Translated from go1.27.5 src/go/importer/importer.go
+// X 0.0.1 — src/go/importer/importer.x
 module importer
 
 import go.build
@@ -70,7 +70,7 @@ export function for_compiler(fset: &token::FileSet, compiler: string, lookup: Lo
 // for_item calls `for_compiler` with a new FileSet.
 // Deprecated: Use `for_compiler`, which populates a FileSet
 // with the positions of objects created by the importer.
-//go:fix inline
+//x:fix inline
 export function for_item(compiler: string, lookup: Lookup) -> types::Importer {
     return for_compiler(token::new_file_set(), compiler, lookup)
 }

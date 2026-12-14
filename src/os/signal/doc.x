@@ -231,5 +231,5 @@
 // channel when that string is posted as a note.
 // 
 
-// Translated from go1.27.5 src/os/signal/doc.go
+// X 0.0.1 — src/os/signal/doc.x
 module signal

@@ -6,7 +6,7 @@
 //
 // Tests for these functions are in path/filepath.
 
-// Translated from go1.27.5 src/internal/filepathlite/path.go
+// X 0.0.1 — src/internal/filepathlite/path.x
 module filepathlite
 
 import errors

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/conv_wasm_test.go
+// X 0.0.1 — src/runtime/conv_wasm_test.x
 module runtime_test
 
 import testing
@@ -12,7 +12,7 @@ let mutable res: int64
 
 let mutable ures: uint64
 
-//go:linkname test_float_truncation runtime.TestFloatTruncation
+//x:linkname test_float_truncation runtime.TestFloatTruncation
 export function test_float_truncation(mutable t: &testing::T) {
     let testdata: [struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean }] = [
         struct { input: float, conv_int64: int64, conv_u_int64: uint64, overflow: boolean } { input: 0x7fffffffffffffff, conv_int64: 0x7fffffffffffffff, conv_u_int64: 0x8000000000000000 },

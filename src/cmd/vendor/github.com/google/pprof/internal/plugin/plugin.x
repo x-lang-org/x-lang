@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package plugin defines the plugin implementations that the main pprof driver requires.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/plugin/plugin.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/plugin/plugin.x
 module plugin
 
 import io

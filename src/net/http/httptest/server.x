@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Implementation of Server
 
-// Translated from go1.27.5 src/net/http/httptest/server.go
+// X 0.0.1 — src/net/http/httptest/server.x
 module httptest
 
 import context

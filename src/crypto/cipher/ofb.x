@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // OFB (Output Feedback) Mode.
 
-// Translated from go1.27.5 src/crypto/cipher/ofb.go
+// X 0.0.1 — src/crypto/cipher/ofb.x
 module cipher
 
 import crypto.internal.fips140.alias

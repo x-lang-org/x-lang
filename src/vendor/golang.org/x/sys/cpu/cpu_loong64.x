@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build loong64
+//x:build loong64
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_loong64.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_loong64.x
 module cpu
 
 import unsafe as _
@@ -25,7 +25,7 @@ const CPUCFG2_SCQ = 1 << 30
 // CPUCFG3 bits
 const CPUCFG3_DBAR_HINTS = 1 << 17
 
-//go:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "lsx", feature: &loong64.has_lsx },
@@ -50,7 +50,7 @@ function init_options() {
 
 extern function get_cpucfg(reg: uint32) -> uint32
 
-//go:linkname cfg_is_set golang.org/x/sys/cpu.cfgIsSet
+//x:linkname cfg_is_set golang.org/x/sys/cpu.cfgIsSet
 function cfg_is_set(cfg: uint32, val: uint32) -> boolean {
     return cfg & val != 0
 }

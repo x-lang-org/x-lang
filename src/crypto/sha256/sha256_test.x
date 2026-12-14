@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA256 hash algorithm. See FIPS 180-2.
 
-// Translated from go1.27.5 src/crypto/sha256/sha256_test.go
+// X 0.0.1 — src/crypto/sha256/sha256_test.x
 module sha256
 
 import bytes

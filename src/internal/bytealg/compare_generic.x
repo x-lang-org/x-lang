@@ -1,14 +1,14 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !386 && !amd64 && !s390x && !arm && !arm64 && !loong64 && !ppc64 && !ppc64le && !mips && !mipsle && !wasm && !mips64 && !mips64le && !riscv64
+//x:build !386 && !amd64 && !s390x && !arm && !arm64 && !loong64 && !ppc64 && !ppc64le && !mips && !mipsle && !wasm && !mips64 && !mips64le && !riscv64
 
-// Translated from go1.27.5 src/internal/bytealg/compare_generic.go
+// X 0.0.1 — src/internal/bytealg/compare_generic.x
 module bytealg
 
 import unsafe as _
 
-//go:linkname compare internal/bytealg.Compare
+//x:linkname compare internal/bytealg.Compare
 export function compare(mutable a: [byte], mutable b: [byte]) -> integer {
     let mutable l = a.length()
     if b.length() < l {
@@ -41,7 +41,7 @@ export function compare(mutable a: [byte], mutable b: [byte]) -> integer {
     return 0
 }
 
-//go:linkname compare_string internal/bytealg.CompareString
+//x:linkname compare_string internal/bytealg.CompareString
 export function compare_string(a: string, b: string) -> integer {
     return runtime_cmpstring(a, b)
 }
@@ -55,7 +55,7 @@ export function compare_string(a: string, b: string) -> integer {
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_cmpstring runtime.cmpstring
+//x:linkname runtime_cmpstring runtime.cmpstring
 function runtime_cmpstring(a: string, b: string) -> integer {
     let mutable l = a.length()
     if b.length() < l {

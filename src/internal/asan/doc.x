@@ -7,5 +7,5 @@
 // asan build; this package exports them unconditionally but without the
 // "asan" build tag they are no-ops.
 
-// Translated from go1.27.5 src/internal/asan/doc.go
+// X 0.0.1 — src/internal/asan/doc.x
 module asan

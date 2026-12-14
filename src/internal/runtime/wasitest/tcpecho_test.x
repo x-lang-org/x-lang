@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/wasitest/tcpecho_test.go
+// X 0.0.1 — src/internal/runtime/wasitest/tcpecho_test.x
 module wasi_test
 
 import bytes
@@ -16,7 +16,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_tcp_echo internal/runtime/wasitest.TestTCPEcho
+//x:linkname test_tcp_echo internal/runtime/wasitest.TestTCPEcho
 export function test_tcp_echo(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
         t.skip()

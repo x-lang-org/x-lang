@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (ppc64 || ppc64le) && !purego
+//x:build (ppc64 || ppc64le) && !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha512/sha512block_ppc64x.go
+// X 0.0.1 — src/crypto/internal/fips140/sha512/sha512block_ppc64x.x
 module sha512
 
 import crypto.internal.fips140deps.godebug
@@ -20,8 +20,8 @@ function init() {
     impl::register("sha512", "POWER8", &ppc64sha512)
 }
 
-//go:linkname block_power crypto/internal/fips140/sha512.blockPOWER
-//go:noescape
+//x:linkname block_power crypto/internal/fips140/sha512.blockPOWER
+//x:noescape
 extern function block_power(dig: &Digest, p: [byte])
 
 function block(dig: &Digest, p: [byte]) {

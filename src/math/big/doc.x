@@ -95,5 +95,5 @@
 // and (except for *[Rat]) the Formatter interface for formatted printing.
 // 
 
-// Translated from go1.27.5 src/math/big/doc.go
+// X 0.0.1 — src/math/big/doc.x
 module big

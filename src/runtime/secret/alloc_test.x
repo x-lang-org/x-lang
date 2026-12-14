@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.runtimesecret && (arm64 || amd64) && linux
+//x:build goexperiment.runtimesecret && (arm64 || amd64) && linux
 
-// Translated from go1.27.5 src/runtime/secret/alloc_test.go
+// X 0.0.1 — src/runtime/secret/alloc_test.x
 module secret_test
 
 import runtime
@@ -11,7 +11,7 @@ import runtime.secret
 import testing
 import unsafe as _
 
-//go:linkname test_interleaved_alloc_frees runtime/secret.TestInterleavedAllocFrees
+//x:linkname test_interleaved_alloc_frees runtime/secret.TestInterleavedAllocFrees
 export function test_interleaved_alloc_frees(t: &testing::T) {
     // Interleave heap objects that are kept alive beyond secret.Do
     // with heap objects that do not live past secret.Do.

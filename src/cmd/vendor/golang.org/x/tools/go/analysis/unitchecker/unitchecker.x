@@ -18,7 +18,7 @@
 // which supports this mode but can also load packages
 // from source using go/packages.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/unitchecker/unitchecker.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/unitchecker/unitchecker.x
 module unitchecker
 
 import archive.zip

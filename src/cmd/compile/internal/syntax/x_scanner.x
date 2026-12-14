@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/syntax/x_scanner.go
+// X 0.0.1 — src/cmd/compile/internal/syntax/x_scanner.x
 module syntax
 
 import fmt
@@ -1097,7 +1097,9 @@ function (mutable s: &XScanner).line_comment() {
     }
     let raw = s.source.segment() as string
     let trimmed = strings::trim_space(raw)
-    if strings::has_prefix(trimmed, "go:") {
+    if strings::has_prefix(trimmed, "x:") {
+        s.dirh(s.line, s.col + 2, "go:" + trimmed[2..], s.blank)
+    } else if strings::has_prefix(trimmed, "go:") {
         s.dirh(s.line, s.col + 2, trimmed, s.blank)
     }
 }

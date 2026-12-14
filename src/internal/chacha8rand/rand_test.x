@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/chacha8rand/rand_test.go
+// X 0.0.1 — src/internal/chacha8rand/rand_test.x
 module chacha8rand_test
 
 import bytes
@@ -13,7 +13,7 @@ import slices
 import testing
 import unsafe as _
 
-//go:linkname test_output internal/chacha8rand.TestOutput
+//x:linkname test_output internal/chacha8rand.TestOutput
 export function test_output(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
@@ -31,7 +31,7 @@ export function test_output(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_marshal internal/chacha8rand.TestMarshal
+//x:linkname test_marshal internal/chacha8rand.TestMarshal
 export function test_marshal(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
@@ -55,7 +55,7 @@ export function test_marshal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_reseed internal/chacha8rand.TestReseed
+//x:linkname test_reseed internal/chacha8rand.TestReseed
 export function test_reseed(mutable t: &testing::T) {
     let mutable s: State = chacha8rand::State {}
     s.init(seed)
@@ -66,7 +66,7 @@ export function test_reseed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_block internal/chacha8rand.BenchmarkBlock
+//x:linkname benchmark_block internal/chacha8rand.BenchmarkBlock
 export function benchmark_block(mutable b: &testing::B) {
     let mutable seed: [uint64; 4] = ([uint64; 4])::zero()
     let mutable blocks: [uint64; 32] = ([uint64; 32])::zero()
@@ -80,7 +80,7 @@ export function benchmark_block(mutable b: &testing::B) {
     b.set_bytes(32 * 8)
 }
 
-//go:linkname test_block_generic internal/chacha8rand.TestBlockGeneric
+//x:linkname test_block_generic internal/chacha8rand.TestBlockGeneric
 export function test_block_generic(mutable t: &testing::T) {
     let mutable b1: [uint64; 32] = ([uint64; 32])::zero()
     let mutable b2: [uint64; 32] = ([uint64; 32])::zero()

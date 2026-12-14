@@ -4,7 +4,7 @@
 // Package cgrouptest provides best-effort helpers for running tests inside a
 // cgroup.
 
-// Translated from go1.27.5 src/internal/cgrouptest/cgrouptest_linux.go
+// X 0.0.1 — src/internal/cgrouptest/cgrouptest_linux.x
 module cgrouptest
 
 import fmt

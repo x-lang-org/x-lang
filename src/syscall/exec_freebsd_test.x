@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd
+//x:build freebsd
 
-// Translated from go1.27.5 src/syscall/exec_freebsd_test.go
+// X 0.0.1 — src/syscall/exec_freebsd_test.x
 module syscall_test
 
 import fmt
@@ -17,7 +17,7 @@ import unsafe
 
 const FLAG_JAIL_CREATE = 0x1 as uintptr
 
-//go:linkname prepare_jail syscall.prepareJail
+//x:linkname prepare_jail syscall.prepareJail
 function prepare_jail(mutable t: &testing::T) -> (integer, string) {
     t.helper()
     let root = t.temp_dir()
@@ -49,7 +49,7 @@ function prepare_jail(mutable t: &testing::T) -> (integer, string) {
     return (id as integer, root)
 }
 
-//go:linkname test_jail_attach syscall.TestJailAttach
+//x:linkname test_jail_attach syscall.TestJailAttach
 export function test_jail_attach(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (jailed, err) = syscall::sysctl_uint32("security.jail.jailed")

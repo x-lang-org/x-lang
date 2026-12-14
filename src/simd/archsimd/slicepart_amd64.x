@@ -1,20 +1,20 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && amd64
+//x:build goexperiment.simd && amd64
 
-// Translated from go1.27.5 src/simd/archsimd/slicepart_amd64.go
+// X 0.0.1 — src/simd/archsimd/slicepart_amd64.x
 module archsimd
 
 import unsafe as _
 
-//go:linkname vec_mask64 simd/archsimd.vecMask64
+//x:linkname vec_mask64 simd/archsimd.vecMask64
 let vec_mask64 = ([int64; 16]) { -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0 }
 
-//go:linkname vec_mask32 simd/archsimd.vecMask32
+//x:linkname vec_mask32 simd/archsimd.vecMask32
 let vec_mask32 = ([int32; 32]) { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
-//go:linkname load_int8x32_part simd/archsimd.LoadInt8x32Part
+//x:linkname load_int8x32_part simd/archsimd.LoadInt8x32Part
 // load_int8x32_part loads a Int8x32 from the slice s.
 // If s has fewer than 32 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 32 or more elements, the function is equivalent to LoadInt8x32Slice.
@@ -36,7 +36,7 @@ export function load_int8x32_part(s: [int8]) -> (Int8x32, integer) {
     }
 }
 
-//go:linkname load_int16x16_part simd/archsimd.LoadInt16x16Part
+//x:linkname load_int16x16_part simd/archsimd.LoadInt16x16Part
 // load_int16x16_part loads a Int16x16 from the slice s.
 // If s has fewer than 16 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 16 or more elements, the function is equivalent to LoadInt16x16Slice.

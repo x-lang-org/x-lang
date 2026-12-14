@@ -6,9 +6,9 @@
 // We skip all of these tests under race mode because our test thread
 // spends all of its time in the race runtime, which isn't a safe
 // point.
-//go:build (amd64 || arm64 || loong64 || ppc64 || ppc64le) && linux && !race
+//x:build (amd64 || arm64 || loong64 || ppc64 || ppc64le) && linux && !race
 
-// Translated from go1.27.5 src/runtime/debug_test.go
+// X 0.0.1 — src/runtime/debug_test.x
 module runtime_test
 
 import fmt
@@ -25,7 +25,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname start_debug_call_worker runtime.startDebugCallWorker
+//x:linkname start_debug_call_worker runtime.startDebugCallWorker
 function start_debug_call_worker(mutable t: &testing::T) -> (&runtime::G, () -> unit) {
     let mutable g: &runtime::G = any::zero()
     skip_under_debugger(t)
@@ -51,7 +51,7 @@ function start_debug_call_worker(mutable t: &testing::T) -> (&runtime::G, () -> 
     })
 }
 
-//go:linkname debug_call_worker runtime.debugCallWorker
+//x:linkname debug_call_worker runtime.debugCallWorker
 function debug_call_worker(ready: Channel<&runtime::G>, stop: &uint32, done: Channel<Error>) {
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
@@ -64,10 +64,10 @@ function debug_call_worker(ready: Channel<&runtime::G>, stop: &uint32, done: Cha
     done.close()
 }
 
-//go:linkname debug_call_worker2 runtime.debugCallWorker2
+//x:linkname debug_call_worker2 runtime.debugCallWorker2
 // Don't inline this function, since we want to test adjusting
 // pointers in the arguments.
-//go:noinline
+//x:noinline
 function debug_call_worker2(stop: &uint32, mutable x: &integer) {
     while atomic::load_uint32(stop) == 0 {
         *x += 1
@@ -75,12 +75,12 @@ function debug_call_worker2(stop: &uint32, mutable x: &integer) {
     *x = 1
 }
 
-//go:linkname debug_call_t_kill runtime.debugCallTKill
+//x:linkname debug_call_t_kill runtime.debugCallTKill
 function debug_call_t_kill(tid: integer) -> Error {
     return syscall::tgkill(syscall::getpid(), tid, syscall::SIGTRAP)
 }
 
-//go:linkname skip_under_debugger runtime.skipUnderDebugger
+//x:linkname skip_under_debugger runtime.skipUnderDebugger
 // skip_under_debugger skips the current test when running under a
 // debugger (specifically if this process has a tracer). This is
 // Linux-specific.
@@ -103,7 +103,7 @@ function skip_under_debugger(mutable t: &testing::T) {
     t.skip("test will deadlock under a debugger")
 }
 
-//go:linkname test_debug_call runtime.TestDebugCall
+//x:linkname test_debug_call runtime.TestDebugCall
 export function test_debug_call(mutable t: &testing::T) {
     let (g, after) = start_debug_call_worker(t)
     defer after()
@@ -150,7 +150,7 @@ export function test_debug_call(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_call_large runtime.TestDebugCallLarge
+//x:linkname test_debug_call_large runtime.TestDebugCallLarge
 export function test_debug_call_large(mutable t: &testing::T) {
     let (g, after) = start_debug_call_worker(t)
     defer after()
@@ -180,7 +180,7 @@ export function test_debug_call_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_call_gc runtime.TestDebugCallGC
+//x:linkname test_debug_call_gc runtime.TestDebugCallGC
 export function test_debug_call_gc(mutable t: &testing::T) {
     let (g, after) = start_debug_call_worker(t)
     defer after()
@@ -192,7 +192,7 @@ export function test_debug_call_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_call_grow_stack runtime.TestDebugCallGrowStack
+//x:linkname test_debug_call_grow_stack runtime.TestDebugCallGrowStack
 export function test_debug_call_grow_stack(mutable t: &testing::T) {
     let (g, after) = start_debug_call_worker(t)
     defer after()
@@ -206,8 +206,8 @@ export function test_debug_call_grow_stack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname debug_call_unsafe_point_worker runtime.debugCallUnsafePointWorker
-//go:nosplit
+//x:linkname debug_call_unsafe_point_worker runtime.debugCallUnsafePointWorker
+//x:nosplit
 function debug_call_unsafe_point_worker(mutable gpp: &&runtime::G, ready: &uint32, stop: &uint32) {
     runtime::lock_os_thread()
     defer runtime::unlock_os_thread()
@@ -217,7 +217,7 @@ function debug_call_unsafe_point_worker(mutable gpp: &&runtime::G, ready: &uint3
     }
 }
 
-//go:linkname test_debug_call_unsafe_point runtime.TestDebugCallUnsafePoint
+//x:linkname test_debug_call_unsafe_point runtime.TestDebugCallUnsafePoint
 export function test_debug_call_unsafe_point(mutable t: &testing::T) {
     skip_under_debugger(t)
     defer runtime::gomaxprocs(runtime::gomaxprocs(8))
@@ -241,7 +241,7 @@ export function test_debug_call_unsafe_point(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_call_panic runtime.TestDebugCallPanic
+//x:linkname test_debug_call_panic runtime.TestDebugCallPanic
 export function test_debug_call_panic(mutable t: &testing::T) {
     skip_under_debugger(t)
     defer runtime::gomaxprocs(runtime::gomaxprocs(8))

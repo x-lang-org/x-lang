@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/histogram_test.go
+// X 0.0.1 — src/runtime/histogram_test.x
 module runtime_test
 
 import math
@@ -10,10 +10,10 @@ import runtime as .
 import testing
 import unsafe as _
 
-//go:linkname dummy_time_histogram runtime.dummyTimeHistogram
+//x:linkname dummy_time_histogram runtime.dummyTimeHistogram
 let mutable dummy_time_histogram: TimeHistogram
 
-//go:linkname test_time_histogram runtime.TestTimeHistogram
+//x:linkname test_time_histogram runtime.TestTimeHistogram
 export function test_time_histogram(mutable t: &testing::T) {
     let h = &dummy_time_histogram
     {
@@ -94,7 +94,7 @@ export function test_time_histogram(mutable t: &testing::T) {
     dummy_time_histogram = TimeHistogram {}
 }
 
-//go:linkname test_time_histogram_metrics_buckets runtime.TestTimeHistogramMetricsBuckets
+//x:linkname test_time_histogram_metrics_buckets runtime.TestTimeHistogramMetricsBuckets
 export function test_time_histogram_metrics_buckets(mutable t: &testing::T) {
     let buckets = time_histogram_metrics_buckets()
     let non_inf_buckets_len = time_hist_num_sub_buckets * time_hist_num_buckets

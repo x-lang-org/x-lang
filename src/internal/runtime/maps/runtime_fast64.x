@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_fast64.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_fast64.x
 module maps
 
 import internal.abi
@@ -11,13 +11,13 @@ import internal.race
 import internal.runtime.sys
 import unsafe
 
-//go:linkname runtime_mapaccess1_fast64 runtime.mapaccess1_fast64
+//x:linkname runtime_mapaccess1_fast64 runtime.mapaccess1_fast64
 function runtime_mapaccess1_fast64(typ: &abi::MapType, m: &Map, key: uint64) -> unsafe::Pointer {
     let (p, _) = runtime_mapaccess2_fast64(typ, m, key)
     return p
 }
 
-//go:linkname runtime_mapaccess2_fast64 runtime.mapaccess2_fast64
+//x:linkname runtime_mapaccess2_fast64 runtime.mapaccess2_fast64
 function runtime_mapaccess2_fast64(typ: &abi::MapType, mutable m: &Map, key: uint64) -> (unsafe::Pointer, boolean) {
     if race::ENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -136,7 +136,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign_fast64(typ: &abi::Map
     }
 }
 
-//go:linkname runtime_mapassign_fast64 runtime.mapassign_fast64
+//x:linkname runtime_mapassign_fast64 runtime.mapassign_fast64
 function runtime_mapassign_fast64(typ: &abi::MapType, mutable m: &Map, key: uint64) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)
@@ -288,7 +288,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign_fast_ptr(typ: &abi::M
 }
 
 // Key is a 64-bit pointer (only called on 64-bit GOARCH).
-//go:linkname runtime_mapassign_fast64ptr runtime.mapassign_fast64ptr
+//x:linkname runtime_mapassign_fast64ptr runtime.mapassign_fast64ptr
 function runtime_mapassign_fast64ptr(typ: &abi::MapType, mutable m: &Map, key: unsafe::Pointer) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)
@@ -392,7 +392,7 @@ function runtime_mapassign_fast64ptr(typ: &abi::MapType, mutable m: &Map, key: u
     return slot_elem
 }
 
-//go:linkname runtime_mapdelete_fast64 runtime.mapdelete_fast64
+//x:linkname runtime_mapdelete_fast64 runtime.mapdelete_fast64
 function runtime_mapdelete_fast64(typ: &abi::MapType, mutable m: &Map, mutable key: uint64) {
     if race::ENABLED {
         let callerpc = sys::get_caller_pc()

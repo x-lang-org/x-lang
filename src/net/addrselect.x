@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Minimal RFC 6724 address selection.
 
-// Translated from go1.27.5 src/net/addrselect.go
+// X 0.0.1 — src/net/addrselect.x
 module net
 
 import net.netip

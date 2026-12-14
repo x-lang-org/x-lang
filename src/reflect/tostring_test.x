@@ -5,14 +5,14 @@
 // Not defined as methods so they do not need to be linked into most binaries;
 // the functions are not used by the library itself, only in tests.
 
-// Translated from go1.27.5 src/reflect/tostring_test.go
+// X 0.0.1 — src/reflect/tostring_test.x
 module reflect_test
 
 import reflect as .
 import strconv
 import unsafe as _
 
-//go:linkname value_to_string reflect.valueToString
+//x:linkname value_to_string reflect.valueToString
 // value_to_string returns a textual representation of the reflection value val.
 // For debugging only.
 function value_to_string(val: Value) -> string {

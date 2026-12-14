@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/switch_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/switch_test.x
 module test
 
 import math.bits
@@ -339,7 +339,7 @@ function (r: Rng).value() -> uint64 {
     return r as uint64
 }
 
-//go:noinline
+//x:noinline
 function switch_lookup8(x: integer) -> integer {
     when x is {
         0 => {
@@ -372,7 +372,7 @@ function switch_lookup8(x: integer) -> integer {
     }
 }
 
-//go:noinline
+//x:noinline
 function switch_lookup32(x: integer) -> integer {
     when x is {
         0 => {

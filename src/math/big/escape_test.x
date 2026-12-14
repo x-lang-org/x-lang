@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/escape_test.go
+// X 0.0.1 — src/math/big/escape_test.x
 module big
 
 import internal.testenv
@@ -12,7 +12,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_escape math/big.TestEscape
+//x:linkname test_escape math/big.TestEscape
 export function test_escape(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (out, err) = exec::command("go", "build", "-gcflags=-m").combined_output()
@@ -26,7 +26,7 @@ export function test_escape(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul_alloc math/big.TestMulAlloc
+//x:linkname test_mul_alloc math/big.TestMulAlloc
 export function test_mul_alloc(mutable t: &testing::T) {
     let r = rand::new(rand::new_source(1234))
     let sizes = [karatsuba_threshold / 2, karatsuba_threshold]
@@ -45,7 +45,7 @@ export function test_mul_alloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sqr_alloc math/big.TestSqrAlloc
+//x:linkname test_sqr_alloc math/big.TestSqrAlloc
 export function test_sqr_alloc(mutable t: &testing::T) {
     let r = rand::new(rand::new_source(1234))
     let sizes = [basic_sqr_threshold / 2, basic_sqr_threshold, karatsuba_sqr_threshold]

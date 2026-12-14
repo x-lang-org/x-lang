@@ -1,14 +1,14 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || wasip1
+//x:build unix || wasip1
 
-// Translated from go1.27.5 src/os/removeall_unix.go
+// X 0.0.1 — src/os/removeall_unix.x
 module os
 
 import unsafe as _
 
-//go:linkname new_dir_file os.newDirFile
+//x:linkname new_dir_file os.newDirFile
 function new_dir_file(fd: integer, name: string) -> (&File, Error) {
     return (new_file_inner(fd, name, KIND_NO_POLL, false), nil)
 }

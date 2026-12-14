@@ -7,7 +7,7 @@
 // are identified by their unique id, instead of their
 // object name.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/objset.go
+// X 0.0.1 — src/cmd/compile/internal/types2/objset.x
 module types2
 
 // An objset is a set of objects identified by their unique id.

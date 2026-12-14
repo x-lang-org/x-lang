@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/link_test.go
+// X 0.0.1 — src/math/big/link_test.x
 module big
 
 import bytes
@@ -13,7 +13,7 @@ import path.filepath
 import testing
 import unsafe as _
 
-//go:linkname test_linker_gc math/big.TestLinkerGC
+//x:linkname test_linker_gc math/big.TestLinkerGC
 // Tests that the linker is able to remove references to Float, Rat,
 // and Int if unused (notably, not used by init).
 export function test_linker_gc(mutable t: &testing::T) {

@@ -8,7 +8,7 @@
 // produced from Go source code by the parser; see the
 // [go/parser.ParseFile] function.
 
-// Translated from go1.27.5 src/go/ast/ast.go
+// X 0.0.1 — src/go/ast/ast.x
 module ast
 
 import go.token

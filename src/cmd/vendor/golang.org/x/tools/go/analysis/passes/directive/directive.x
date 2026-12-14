@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package directive defines an Analyzer that checks known Go toolchain directives.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/directive/directive.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/directive/directive.x
 module directive
 
 import go.ast

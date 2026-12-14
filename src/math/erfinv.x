@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/erfinv.go
+// X 0.0.1 — src/math/erfinv.x
 module math
 
 import unsafe as _
@@ -106,7 +106,7 @@ const F6 = 2.010321207683943062279931e-7
 
 const F7 = 2.891024605872965461538222e-15
 
-//go:linkname erfinv math.Erfinv
+//x:linkname erfinv math.Erfinv
 // erfinv returns the inverse error function of x.
 // Special cases are:
 // Erfinv(1) = +Inf
@@ -152,7 +152,7 @@ export function erfinv(mutable x: float) -> float {
     return ans
 }
 
-//go:linkname erfcinv math.Erfcinv
+//x:linkname erfcinv math.Erfcinv
 // erfcinv returns the inverse of [Erfc](x).
 // Special cases are:
 // Erfcinv(0) = +Inf

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/reflectlite/value.go
+// X 0.0.1 — src/internal/reflectlite/value.x
 module reflectlite
 
 import internal.abi
@@ -93,7 +93,7 @@ function (v: Value).pointer() -> unsafe::Pointer {
     return v.ptr
 }
 
-//go:linkname pack_eface internal/reflectlite.packEface
+//x:linkname pack_eface internal/reflectlite.packEface
 // pack_eface converts v to the empty interface.
 function pack_eface(v: Value) -> any {
     let mutable t = v.typ()
@@ -123,7 +123,7 @@ function pack_eface(v: Value) -> any {
     return i
 }
 
-//go:linkname unpack_eface internal/reflectlite.unpackEface
+//x:linkname unpack_eface internal/reflectlite.unpackEface
 // unpack_eface converts the empty interface i to a Value.
 function unpack_eface(mutable i: any) -> Value {
     let e = (&i) as unsafe::Pointer as &abi::EmptyInterface
@@ -153,7 +153,7 @@ export function (e: &ValueError).error() -> string {
     return "reflect: call of " + e.method + " on " + e.kind.string() + " Value"
 }
 
-//go:linkname method_name internal/reflectlite.methodName
+//x:linkname method_name internal/reflectlite.methodName
 // method_name returns the name of the calling method,
 // assumed to be two stack frames above.
 function method_name() -> string {
@@ -238,7 +238,7 @@ export function (v: Value).elem() -> Value {
     panic(&ValueError { method: "reflectlite.Value.Elem", kind: v.flag.kind() })
 }
 
-//go:linkname value_interface internal/reflectlite.valueInterface
+//x:linkname value_interface internal/reflectlite.valueInterface
 function value_interface(v: Value) -> any {
     if v.flag == 0 {
         panic(&ValueError { method: "reflectlite.Value.Interface", kind: 0 })
@@ -291,10 +291,10 @@ export function (v: Value).kind() -> Kind {
     return v.flag.kind()
 }
 
-//go:noescape
+//x:noescape
 extern function chanlen(_: unsafe::Pointer) -> integer
 
-//go:noescape
+//x:noescape
 extern function maplen(_: unsafe::Pointer) -> integer
 
 // Value.len returns v's length.
@@ -357,11 +357,11 @@ export function (v: Value).type() -> Type {
     return to_r_type(v.typ())
 }
 
-//go:linkname unsafe_new internal/reflectlite.unsafe_New
-//go:noescape
+//x:linkname unsafe_new internal/reflectlite.unsafe_New
+//x:noescape
 extern function unsafe_new(_: &abi::Type) -> unsafe::Pointer
 
-//go:linkname value_of internal/reflectlite.ValueOf
+//x:linkname value_of internal/reflectlite.ValueOf
 // value_of returns a new Value initialized to the concrete value
 // stored in the interface i. ValueOf(nil) returns the zero Value.
 export function value_of(i: any) -> Value {
@@ -400,7 +400,7 @@ function (v: Value).assign_to(context: string, mutable dst: &abi::Type, mutable 
     panic(context + ": value of type " + to_r_type(v.typ()).string() + " is not assignable to type " + to_r_type(dst).string())
 }
 
-//go:linkname array_at internal/reflectlite.arrayAt
+//x:linkname array_at internal/reflectlite.arrayAt
 // array_at returns the i-th element of p,
 // an array whose elements are eltSize bytes wide.
 // The array pointed at by p must have at least i+1 elements:
@@ -412,9 +412,9 @@ function array_at(p: unsafe::Pointer, i: integer, elt_size: uintptr, why_safe: s
     return add(p, (i as uintptr) * elt_size, "i < len")
 }
 
-//go:linkname iface_e2_i internal/reflectlite.ifaceE2I
+//x:linkname iface_e2_i internal/reflectlite.ifaceE2I
 extern function iface_e2_i(t: &abi::Type, src: any, dst: unsafe::Pointer)
 
 // typedmemmove copies a value of type t to dst from src.
-//go:noescape
+//x:noescape
 extern function typedmemmove(t: &abi::Type, dst: unsafe::Pointer, src: unsafe::Pointer)

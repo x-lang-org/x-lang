@@ -1,13 +1,13 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 || arm || mips || mipsle || wasm || (gccgo && (ppc || s390))
+//x:build 386 || arm || mips || mipsle || wasm || (gccgo && (ppc || s390))
 // wasm is a treated as a 32-bit architecture for the purposes of the page
 // allocator, even though it has 64-bit pointers. This is because any wasm
 // pointer always has its top 32 bits as zero, so the effective heap address
 // space is only 2^32 bytes in size (see heapAddrBits).
 
-// Translated from go1.27.5 src/runtime/mpagealloc_32bit.go
+// X 0.0.1 — src/runtime/mpagealloc_32bit.x
 module runtime
 
 import unsafe
@@ -26,19 +26,19 @@ const PAGE_ALLOC64_BIT = 0
 // there should this number change.
 const PALLOC_CHUNKS_L1_BITS = 0
 
-//go:linkname level_bits runtime.levelBits
+//x:linkname level_bits runtime.levelBits
 // See comment in mpagealloc_64bit.go.
 let level_bits = ([uint; SUMMARY_LEVELS]) { SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS }
 
-//go:linkname level_shift runtime.levelShift
+//x:linkname level_shift runtime.levelShift
 // See comment in mpagealloc_64bit.go.
 let level_shift = ([uint; SUMMARY_LEVELS]) { HEAP_ADDR_BITS - SUMMARY_L0_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS }
 
-//go:linkname level_log_pages runtime.levelLogPages
+//x:linkname level_log_pages runtime.levelLogPages
 // See comment in mpagealloc_64bit.go.
 let level_log_pages = ([uint; SUMMARY_LEVELS]) { LOG_PALLOC_CHUNK_PAGES + 3 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 2 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES + 1 * SUMMARY_LEVEL_BITS, LOG_PALLOC_CHUNK_PAGES }
 
-//go:linkname scavenge_index_array runtime.scavengeIndexArray
+//x:linkname scavenge_index_array runtime.scavengeIndexArray
 // scavenge_index_array is the backing store for p.scav.index.chunks.
 // On 32-bit platforms, it's small enough to just be a global.
 let mutable scavenge_index_array: [AtomicScavChunkData; (1 << HEAP_ADDR_BITS) / PALLOC_CHUNK_BYTES]

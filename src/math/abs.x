@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/abs.go
+// X 0.0.1 — src/math/abs.x
 module math
 
 import unsafe as _
 
-//go:linkname abs math.Abs
+//x:linkname abs math.Abs
 // abs returns the absolute value of x.
 // Special cases are:
 // Abs(±Inf) = +Inf

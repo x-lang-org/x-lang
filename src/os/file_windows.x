@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/file_windows.go
+// X 0.0.1 — src/os/file_windows.x
 module os
 
 import errors
@@ -59,7 +59,7 @@ const KIND_SOCK: NewFileKind = 3
 // KIND_CONSOLE means that the descriptor is a console handle.
 const KIND_CONSOLE: NewFileKind = 4
 
-//go:linkname new_file_inner os.newFile
+//x:linkname new_file_inner os.newFile
 // new_file_inner returns a new File with the given file handle and name.
 // Unlike NewFile, it does not check that h is syscall.InvalidHandle.
 // If nonBlocking is true, it tries to add the file to the runtime poller.
@@ -100,13 +100,13 @@ function new_file_inner(h: syscall::Handle, name: string, kind: NewFileKind, mut
     return f
 }
 
-//go:linkname new_console_file os.newConsoleFile
+//x:linkname new_console_file os.newConsoleFile
 // new_console_file creates new File that will be used as console.
 function new_console_file(h: syscall::Handle, name: string) -> &File {
     return new_file_inner(h, name, KIND_CONSOLE, false)
 }
 
-//go:linkname new_file_from_new_file os.newFileFromNewFile
+//x:linkname new_file_from_new_file os.newFileFromNewFile
 // new_file_from_new_file is called by `new_file`.
 function new_file_from_new_file(fd: uintptr, name: string) -> &File {
     let h = fd as syscall::Handle
@@ -119,7 +119,7 @@ function new_file_from_new_file(fd: uintptr, name: string) -> &File {
 // net_new_windows_file is a hidden entry point called by net.conn.File.
 // This is used so that the File.pfd.close method calls `syscall::closesocket`
 // instead of `syscall::close_handle`.
-//go:linkname net_new_windows_file net.newWindowsFile
+//x:linkname net_new_windows_file net.newWindowsFile
 function net_new_windows_file(h: syscall::Handle, name: string) -> &File {
     if h == syscall::INVALID_HANDLE {
         panic("invalid FD")
@@ -134,7 +134,7 @@ function epipecheck(file: &File, e: Error) {
 // On Unix-like systems, it is "/dev/null"; on Windows, "NUL".
 export const DEV_NULL = "NUL"
 
-//go:linkname open_file_nolog os.openFileNolog
+//x:linkname open_file_nolog os.openFileNolog
 // open_file_nolog is the Windows implementation of OpenFile.
 function open_file_nolog(name: string, flag: integer, perm: FileMode) -> (&File, Error) {
     if name == "" {
@@ -149,7 +149,7 @@ function open_file_nolog(name: string, flag: integer, perm: FileMode) -> (&File,
     return (new_file_inner(r, name, KIND_OPEN_FILE, nonblocking), nil)
 }
 
-//go:linkname open_dir_nolog os.openDirNolog
+//x:linkname open_dir_nolog os.openDirNolog
 function open_dir_nolog(name: string) -> (&File, Error) {
     return open_file_nolog(name, O_RDONLY | windows::O_DIRECTORY, 0)
 }
@@ -196,7 +196,7 @@ function (mutable f: &File).seek_inner(offset: int64, whence: integer) -> (int64
     return (ret, err)
 }
 
-//go:linkname truncate os.Truncate
+//x:linkname truncate os.Truncate
 // truncate changes the size of the named file.
 // If the file is a symbolic link, it changes the size of the link's target.
 export function truncate(name: string, size: int64) -> Error {
@@ -212,7 +212,7 @@ export function truncate(name: string, size: int64) -> Error {
     return nil
 }
 
-//go:linkname remove os.Remove
+//x:linkname remove os.Remove
 // remove removes the named file or directory.
 // If there is an error, it will be of type `&PathError`.
 export function remove(name: string) -> Error {
@@ -253,7 +253,7 @@ export function remove(name: string) -> Error {
     return &PathError { op: "remove", path: name, err: e }
 }
 
-//go:linkname rename_inner os.rename
+//x:linkname rename_inner os.rename
 function rename_inner(oldname: string, newname: string) -> Error {
     let e = windows::rename(fix_long_path(oldname), fix_long_path(newname))
     if e != nil {
@@ -262,7 +262,7 @@ function rename_inner(oldname: string, newname: string) -> Error {
     return nil
 }
 
-//go:linkname pipe os.Pipe
+//x:linkname pipe os.Pipe
 // pipe returns a connected pair of Files; reads from r return bytes written to w.
 // It returns the files and an error, if any. The Windows handles underlying
 // the returned files are marked as inheritable by child processes.
@@ -275,12 +275,12 @@ export function pipe() -> (&File, &File, Error) {
     return (new_file_inner(p[0], "|0", KIND_PIPE, false), new_file_inner(p[1], "|1", KIND_PIPE, false), nil)
 }
 
-//go:linkname use_get_temp_path2 os.useGetTempPath2
+//x:linkname use_get_temp_path2 os.useGetTempPath2
 let use_get_temp_path2 = sync::once_value(function() -> boolean {
     return windows::error_loading_get_temp_path2() == nil
 })
 
-//go:linkname temp_dir_inner os.tempDir
+//x:linkname temp_dir_inner os.tempDir
 function temp_dir_inner() -> string {
     let mutable get_temp_path = syscall::get_temp_path
     if use_get_temp_path2() {
@@ -301,7 +301,7 @@ function temp_dir_inner() -> string {
     }
 }
 
-//go:linkname link os.Link
+//x:linkname link os.Link
 // link creates newname as a hard link to the oldname file.
 // If there is an error, it will be of type *LinkError.
 export function link(oldname: string, newname: string) -> Error {
@@ -321,7 +321,7 @@ export function link(oldname: string, newname: string) -> Error {
     return nil
 }
 
-//go:linkname symlink os.Symlink
+//x:linkname symlink os.Symlink
 // symlink creates newname as a symbolic link to oldname.
 // On Windows, a symlink to a non-existent oldname creates a file symlink;
 // if oldname is later created as a directory the symlink will not work.
@@ -375,7 +375,7 @@ export function symlink(mutable oldname: string, newname: string) -> Error {
     return nil
 }
 
-//go:linkname open_symlink os.openSymlink
+//x:linkname open_symlink os.openSymlink
 // open_symlink calls CreateFile Windows API with FILE_FLAG_OPEN_REPARSE_POINT
 // parameter, so that Windows does not follow symlink, if path is a symlink.
 // openSymlink returns opened file handle.
@@ -396,7 +396,7 @@ function open_symlink(path: string) -> (syscall::Handle, Error) {
 
 let mutable winreadlinkvolume = godebug::new("winreadlinkvolume")
 
-//go:linkname normalise_link_path os.normaliseLinkPath
+//x:linkname normalise_link_path os.normaliseLinkPath
 // normalise_link_path converts absolute paths returned by
 // DeviceIoControl(h, FSCTL_GET_REPARSE_POINT, ...)
 // into paths acceptable by all Windows APIs.
@@ -448,7 +448,7 @@ function normalise_link_path(path: string) -> (string, Error) {
     return ("", errors::new("GetFinalPathNameByHandle returned unexpected path: " + s))
 }
 
-//go:linkname read_reparse_link os.readReparseLink
+//x:linkname read_reparse_link os.readReparseLink
 function read_reparse_link(path: string) -> (string, Error) {
     let (h, err) = open_symlink(path)
     if err != nil {
@@ -458,7 +458,7 @@ function read_reparse_link(path: string) -> (string, Error) {
     return read_reparse_link_handle(h)
 }
 
-//go:linkname read_reparse_link_handle os.readReparseLinkHandle
+//x:linkname read_reparse_link_handle os.readReparseLinkHandle
 function read_reparse_link_handle(h: syscall::Handle) -> (string, Error) {
     let mutable rdbbuf = ([byte])::with_length(syscall::MAXIMUM_REPARSE_DATA_BUFFER_SIZE)
     let mutable bytes_returned: uint32 = 0
@@ -485,7 +485,7 @@ function read_reparse_link_handle(h: syscall::Handle) -> (string, Error) {
     }
 }
 
-//go:linkname readlink_inner os.readlink
+//x:linkname readlink_inner os.readlink
 function readlink_inner(name: string) -> (string, Error) {
     let (s, err) = read_reparse_link(fix_long_path(name))
     if err != nil {

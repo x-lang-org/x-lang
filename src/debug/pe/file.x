@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// Translated from go1.27.5 src/debug/pe/file.go
+// X 0.0.1 — src/debug/pe/file.x
 module pe
 
 import bytes

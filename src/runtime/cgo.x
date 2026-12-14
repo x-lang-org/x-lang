@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cgo.go
+// X 0.0.1 — src/runtime/cgo.x
 module runtime
 
 import unsafe
@@ -38,7 +38,7 @@ let mutable cgo_getstackbound: unsafe::Pointer
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname iscgo runtime.iscgo
+//x:linkname iscgo runtime.iscgo
 let mutable iscgo: boolean
 
 // set_crosscall2 is set by the runtime/cgo package
@@ -48,10 +48,10 @@ let mutable iscgo: boolean
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname set_crosscall2 runtime.set_crosscall2
+//x:linkname set_crosscall2 runtime.set_crosscall2
 let mutable set_crosscall2: () -> unit
 
-//go:linkname cgo_has_extra_m runtime.cgoHasExtraM
+//x:linkname cgo_has_extra_m runtime.cgoHasExtraM
 // cgo_has_extra_m is set on startup when an extra M is created for cgo.
 // The extra M must be created before any C/C++ code calls cgocallback.
 let mutable cgo_has_extra_m: boolean
@@ -85,7 +85,7 @@ function cgo_keep_alive(_: any) {
 // escape/alive analysis result. The test is cheaper than the call.
 let mutable cgo_always_false: boolean
 
-//go:linkname cgo_yield_inner runtime.cgo_yield
+//x:linkname cgo_yield_inner runtime.cgo_yield
 let cgo_yield_inner = &cgo_yield
 
 function cgo_no_callback(v: boolean) {
@@ -96,16 +96,16 @@ function cgo_no_callback(v: boolean) {
     g.nocgocallback = v
 }
 
-//go:cgo_export_static main
-//go:linkname cgo_init _cgo_init
-//go:linkname cgo_thread_start _cgo_thread_start
-//go:linkname cgo_sys_thread_create _cgo_sys_thread_create
-//go:linkname cgo_notify_runtime_init_done _cgo_notify_runtime_init_done
-//go:linkname cgo_callers _cgo_callers
-//go:linkname cgo_set_traceback_functions _cgo_set_traceback_functions
-//go:linkname cgo_call_traceback_function _cgo_call_traceback_function
-//go:linkname cgo_call_symbolizer_function _cgo_call_symbolizer_function
-//go:linkname cgo_yield _cgo_yield
-//go:linkname cgo_pthread_key_created _cgo_pthread_key_created
-//go:linkname cgo_bindm _cgo_bindm
-//go:linkname cgo_getstackbound _cgo_getstackbound
+//x:cgo_export_static main
+//x:linkname cgo_init _cgo_init
+//x:linkname cgo_thread_start _cgo_thread_start
+//x:linkname cgo_sys_thread_create _cgo_sys_thread_create
+//x:linkname cgo_notify_runtime_init_done _cgo_notify_runtime_init_done
+//x:linkname cgo_callers _cgo_callers
+//x:linkname cgo_set_traceback_functions _cgo_set_traceback_functions
+//x:linkname cgo_call_traceback_function _cgo_call_traceback_function
+//x:linkname cgo_call_symbolizer_function _cgo_call_symbolizer_function
+//x:linkname cgo_yield _cgo_yield
+//x:linkname cgo_pthread_key_created _cgo_pthread_key_created
+//x:linkname cgo_bindm _cgo_bindm
+//x:linkname cgo_getstackbound _cgo_getstackbound

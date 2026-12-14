@@ -5,7 +5,7 @@
 // Only referred to (and thus linked in) by softfloat targets
 // and by tests in this directory.
 
-// Translated from go1.27.5 src/runtime/softfloat64.go
+// X 0.0.1 — src/runtime/softfloat64.x
 module runtime
 
 const MANTBITS64: uint = 52

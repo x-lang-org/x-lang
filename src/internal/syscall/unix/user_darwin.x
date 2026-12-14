@@ -2,17 +2,17 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/user_darwin.go
+// X 0.0.1 — src/internal/syscall/unix/user_darwin.x
 module unix
 
 import internal.abi
 import syscall
 import unsafe
 
-//go:cgo_import_dynamic libc_getgrouplist getgrouplist "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getgrouplist getgrouplist "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrouplist_trampoline()
 
-//go:linkname getgrouplist internal/syscall/unix.Getgrouplist
+//x:linkname getgrouplist internal/syscall/unix.Getgrouplist
 export function getgrouplist(name: &byte, gid: uint32, gids: &uint32, n: &int32) -> Error {
     let (_, _, errno) = syscall_syscall6(abi::func_pcabi0(libc_getgrouplist_trampoline), name as unsafe::Pointer as uintptr, gid as uintptr, gids as unsafe::Pointer as uintptr, n as unsafe::Pointer as uintptr, 0, 0)
     if errno != 0 {
@@ -45,46 +45,46 @@ export struct Group {
     export mem: &&byte,
 }
 
-//go:cgo_import_dynamic libc_getpwnam_r getpwnam_r  "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getpwnam_r getpwnam_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getpwnam_r_trampoline()
 
-//go:linkname getpwnam internal/syscall/unix.Getpwnam
+//x:linkname getpwnam internal/syscall/unix.Getpwnam
 export function getpwnam(name: &byte, pwd: &Passwd, buf: &byte, size: uintptr, result: &&Passwd) -> syscall::Errno {
     let (errno, _, _) = syscall_syscall6(abi::func_pcabi0(libc_getpwnam_r_trampoline), name as unsafe::Pointer as uintptr, pwd as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, size, result as unsafe::Pointer as uintptr, 0)
     return errno as syscall::Errno
 }
 
-//go:cgo_import_dynamic libc_getpwuid_r getpwuid_r  "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getpwuid_r getpwuid_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getpwuid_r_trampoline()
 
-//go:linkname getpwuid internal/syscall/unix.Getpwuid
+//x:linkname getpwuid internal/syscall/unix.Getpwuid
 export function getpwuid(uid: uint32, pwd: &Passwd, buf: &byte, size: uintptr, result: &&Passwd) -> syscall::Errno {
     let (errno, _, _) = syscall_syscall6(abi::func_pcabi0(libc_getpwuid_r_trampoline), uid as uintptr, pwd as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, size, result as unsafe::Pointer as uintptr, 0)
     return errno as syscall::Errno
 }
 
-//go:cgo_import_dynamic libc_getgrnam_r getgrnam_r  "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getgrnam_r getgrnam_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrnam_r_trampoline()
 
-//go:linkname getgrnam internal/syscall/unix.Getgrnam
+//x:linkname getgrnam internal/syscall/unix.Getgrnam
 export function getgrnam(name: &byte, grp: &Group, buf: &byte, size: uintptr, result: &&Group) -> syscall::Errno {
     let (errno, _, _) = syscall_syscall6(abi::func_pcabi0(libc_getgrnam_r_trampoline), name as unsafe::Pointer as uintptr, grp as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, size, result as unsafe::Pointer as uintptr, 0)
     return errno as syscall::Errno
 }
 
-//go:cgo_import_dynamic libc_getgrgid_r getgrgid_r  "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getgrgid_r getgrgid_r  "/usr/lib/libSystem.B.dylib"
 extern function libc_getgrgid_r_trampoline()
 
-//go:linkname getgrgid internal/syscall/unix.Getgrgid
+//x:linkname getgrgid internal/syscall/unix.Getgrgid
 export function getgrgid(gid: uint32, grp: &Group, buf: &byte, size: uintptr, result: &&Group) -> syscall::Errno {
     let (errno, _, _) = syscall_syscall6(abi::func_pcabi0(libc_getgrgid_r_trampoline), gid as uintptr, grp as unsafe::Pointer as uintptr, buf as unsafe::Pointer as uintptr, size, result as unsafe::Pointer as uintptr, 0)
     return errno as syscall::Errno
 }
 
-//go:cgo_import_dynamic libc_sysconf sysconf "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sysconf sysconf "/usr/lib/libSystem.B.dylib"
 extern function libc_sysconf_trampoline()
 
-//go:linkname sysconf internal/syscall/unix.Sysconf
+//x:linkname sysconf internal/syscall/unix.Sysconf
 export function sysconf(key: int32) -> int64 {
     let (val, _, errno) = syscall_syscall6_x(abi::func_pcabi0(libc_sysconf_trampoline), key as uintptr, 0, 0, 0, 0, 0)
     if errno != 0 {

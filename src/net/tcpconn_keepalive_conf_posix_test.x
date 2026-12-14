@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || dragonfly || freebsd || illumos || linux || netbsd || windows
+//x:build aix || darwin || dragonfly || freebsd || illumos || linux || netbsd || windows
 
-// Translated from go1.27.5 src/net/tcpconn_keepalive_conf_posix_test.go
+// X 0.0.1 — src/net/tcpconn_keepalive_conf_posix_test.x
 module net
 
 import time

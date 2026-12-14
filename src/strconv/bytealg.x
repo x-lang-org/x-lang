@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !compiler_bootstrap
+//x:build !compiler_bootstrap
 
-// Translated from go1.27.5 src/strconv/bytealg.go
+// X 0.0.1 — src/strconv/bytealg.x
 module strconv
 
 import internal.bytealg

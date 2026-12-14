@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/fuse_branchredirect.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/fuse_branchredirect.x
 module ssa
 
 import unsafe as _
 
-//go:linkname fuse_branch_redirect cmd/compile/internal/ssa.fuseBranchRedirect
+//x:linkname fuse_branch_redirect cmd/compile/internal/ssa.fuseBranchRedirect
 // fuse_branch_redirect checks for a CFG in which the outbound branch
 // of an If block can be derived from its predecessor If block, in
 // some such cases, we can redirect the predecessor If block to the

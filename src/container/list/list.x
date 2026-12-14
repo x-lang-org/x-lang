@@ -9,7 +9,7 @@
 //		// do something with e.Value
 //	}
 
-// Translated from go1.27.5 src/container/list/list.go
+// X 0.0.1 — src/container/list/list.x
 module list
 
 // Element is an element of a linked list.

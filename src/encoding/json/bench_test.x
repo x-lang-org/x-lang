@@ -6,9 +6,9 @@
 // go, webkit, and chromium open source projects.
 // We benchmark converting between the JSON form
 // and in-memory data structures.
-//go:build !goexperiment.jsonv2
+//x:build !goexperiment.jsonv2
 
-// Translated from go1.27.5 src/encoding/json/bench_test.go
+// X 0.0.1 — src/encoding/json/bench_test.x
 module json
 
 import bytes

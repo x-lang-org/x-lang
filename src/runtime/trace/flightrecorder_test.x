@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/flightrecorder_test.go
+// X 0.0.1 — src/runtime/trace/flightrecorder_test.x
 module trace_test
 
 import bytes
@@ -18,7 +18,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_flight_recorder_double_start runtime/trace.TestFlightRecorderDoubleStart
+//x:linkname test_flight_recorder_double_start runtime/trace.TestFlightRecorderDoubleStart
 export function test_flight_recorder_double_start(mutable t: &testing::T) {
     let mutable fr = trace::new_flight_recorder(trace::FlightRecorderConfig {})
     {
@@ -36,7 +36,7 @@ export function test_flight_recorder_double_start(mutable t: &testing::T) {
     fr.stop()
 }
 
-//go:linkname test_flight_recorder_enabled runtime/trace.TestFlightRecorderEnabled
+//x:linkname test_flight_recorder_enabled runtime/trace.TestFlightRecorderEnabled
 export function test_flight_recorder_enabled(mutable t: &testing::T) {
     let mutable fr = trace::new_flight_recorder(trace::FlightRecorderConfig {})
     if fr.enabled() {
@@ -57,7 +57,7 @@ export function test_flight_recorder_enabled(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_flight_recorder_write_to_disabled runtime/trace.TestFlightRecorderWriteToDisabled
+//x:linkname test_flight_recorder_write_to_disabled runtime/trace.TestFlightRecorderWriteToDisabled
 export function test_flight_recorder_write_to_disabled(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let mutable fr = trace::new_flight_recorder(trace::FlightRecorderConfig {})
@@ -82,7 +82,7 @@ export function test_flight_recorder_write_to_disabled(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_flight_recorder_concurrent_write_to runtime/trace.TestFlightRecorderConcurrentWriteTo
+//x:linkname test_flight_recorder_concurrent_write_to runtime/trace.TestFlightRecorderConcurrentWriteTo
 export function test_flight_recorder_concurrent_write_to(mutable t: &testing::T) {
     let mutable fr = trace::new_flight_recorder(trace::FlightRecorderConfig {})
     {
@@ -131,14 +131,14 @@ export function test_flight_recorder_concurrent_write_to(mutable t: &testing::T)
     }
 }
 
-//go:linkname test_flight_recorder runtime/trace.TestFlightRecorder
+//x:linkname test_flight_recorder runtime/trace.TestFlightRecorder
 export function test_flight_recorder(t: &testing::T) {
     test_flight_recorder_inner(t, trace::new_flight_recorder(trace::FlightRecorderConfig {}), function(snapshot: () -> unit) {
         snapshot()
     })
 }
 
-//go:linkname test_flight_recorder_start_stop runtime/trace.TestFlightRecorderStartStop
+//x:linkname test_flight_recorder_start_stop runtime/trace.TestFlightRecorderStartStop
 export function test_flight_recorder_start_stop(t: &testing::T) {
     let fr = trace::new_flight_recorder(trace::FlightRecorderConfig {})
     {
@@ -152,7 +152,7 @@ export function test_flight_recorder_start_stop(t: &testing::T) {
     }
 }
 
-//go:linkname test_flight_recorder_log runtime/trace.TestFlightRecorderLog
+//x:linkname test_flight_recorder_log runtime/trace.TestFlightRecorderLog
 export function test_flight_recorder_log(mutable t: &testing::T) {
     let tr = test_flight_recorder_inner(t, trace::new_flight_recorder(trace::FlightRecorderConfig {}), function(snapshot: () -> unit) {
         trace::log(context::background(), "message", "hello")
@@ -181,7 +181,7 @@ export function test_flight_recorder_log(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_flight_recorder_generation_count runtime/trace.TestFlightRecorderGenerationCount
+//x:linkname test_flight_recorder_generation_count runtime/trace.TestFlightRecorderGenerationCount
 export function test_flight_recorder_generation_count(mutable t: &testing::T) {
     let test = function(mutable t: &testing::T, fr: &trace::FlightRecorder) {
         let tr = test_flight_recorder_inner(t, fr, function(snapshot: () -> unit) {
@@ -231,7 +231,7 @@ export function test_flight_recorder_generation_count(mutable t: &testing::T) {
 
 type FlightRecorderTestFunc = (() -> unit) -> unit
 
-//go:linkname test_flight_recorder_inner runtime/trace.testFlightRecorder
+//x:linkname test_flight_recorder_inner runtime/trace.testFlightRecorder
 function test_flight_recorder_inner(mutable t: &testing::T, mutable fr: &trace::FlightRecorder, f: FlightRecorderTestFunc) -> [byte] {
     if trace::is_enabled() {
         t.skip("cannot run flight recorder tests when tracing is enabled")
@@ -263,7 +263,7 @@ function test_flight_recorder_inner(mutable t: &testing::T, mutable fr: &trace::
     return trace_bytes
 }
 
-//go:linkname test_reader runtime/trace.testReader
+//x:linkname test_reader runtime/trace.testReader
 function test_reader(mutable t: &testing::T, tb: [byte], mutable exp: &testtrace::Expectation) {
     let (mutable r, err) = inttrace::new_reader(bytes::new_reader(tb))
     if err != nil {
@@ -309,7 +309,7 @@ function test_reader(mutable t: &testing::T, tb: [byte], mutable exp: &testtrace
     }
 }
 
-//go:linkname test_trace_and_flight_recorder runtime/trace.TestTraceAndFlightRecorder
+//x:linkname test_trace_and_flight_recorder runtime/trace.TestTraceAndFlightRecorder
 export function test_trace_and_flight_recorder(mutable t: &testing::T) {
     let mutable t_buf = bytes::Buffer {}
     let mutable fr_buf = bytes::Buffer {}

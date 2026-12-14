@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/type_test.go
+// X 0.0.1 — src/reflect/type_test.x
 module reflect_test
 
 import reflect
 import testing
 import unsafe as _
 
-//go:linkname test_type_for reflect.TestTypeFor
+//x:linkname test_type_for reflect.TestTypeFor
 export function test_type_for(mutable t: &testing::T) {
     type Mystring = string
     type Myiface = any
@@ -29,7 +29,7 @@ export function test_type_for(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_embedded_iface_method_call reflect.TestStructOfEmbeddedIfaceMethodCall
+//x:linkname test_struct_of_embedded_iface_method_call reflect.TestStructOfEmbeddedIfaceMethodCall
 export function test_struct_of_embedded_iface_method_call(t: &testing::T) {
     interface Named {
         function name() -> string
@@ -43,7 +43,7 @@ export function test_struct_of_embedded_iface_method_call(t: &testing::T) {
     })
 }
 
-//go:linkname test_is_regular_memory reflect.TestIsRegularMemory
+//x:linkname test_is_regular_memory reflect.TestIsRegularMemory
 export function test_is_regular_memory(mutable t: &testing::T) {
     struct Args {
         t: reflect::Type,
@@ -75,10 +75,10 @@ export function test_is_regular_memory(mutable t: &testing::T) {
     }
 }
 
-//go:linkname sink_type reflect.sinkType
+//x:linkname sink_type reflect.sinkType
 let mutable sink_type: reflect::Type
 
-//go:linkname benchmark_type_for_string reflect.BenchmarkTypeForString
+//x:linkname benchmark_type_for_string reflect.BenchmarkTypeForString
 export function benchmark_type_for_string(b: &testing::B) {
     {
         let mutable i = 0
@@ -89,7 +89,7 @@ export function benchmark_type_for_string(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_type_for_error reflect.BenchmarkTypeForError
+//x:linkname benchmark_type_for_error reflect.BenchmarkTypeForError
 export function benchmark_type_for_error(b: &testing::B) {
     {
         let mutable i = 0
@@ -100,7 +100,7 @@ export function benchmark_type_for_error(b: &testing::B) {
     }
 }
 
-//go:linkname test_type_can_seq reflect.TestType_CanSeq
+//x:linkname test_type_can_seq reflect.TestType_CanSeq
 export function test_type_can_seq(mutable t: &testing::T) {
     let tests: [struct { name: string, tr: reflect::Type, want: boolean }] = [struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int) bool)", tr: reflect::type_of(function(_: (integer) -> boolean) {
     }), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int))", tr: reflect::type_of(function(_: (integer) -> unit) {
@@ -117,7 +117,7 @@ export function test_type_can_seq(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_can_seq2 reflect.TestType_CanSeq2
+//x:linkname test_type_can_seq2 reflect.TestType_CanSeq2
 export function test_type_can_seq2(mutable t: &testing::T) {
     let tests: [struct { name: string, tr: reflect::Type, want: boolean }] = [struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int, int) bool)", tr: reflect::type_of(function(_: (integer, integer) -> boolean) {
     }), want: true }, struct { name: string, tr: reflect::Type, want: boolean } { name: "func(func(int, int))", tr: reflect::type_of(function(_: (integer, integer) -> unit) {

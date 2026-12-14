@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/decoratemappings_test.go
+// X 0.0.1 — src/runtime/decoratemappings_test.x
 module runtime_test
 
 import os
@@ -11,7 +11,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname validate_map_labels runtime.validateMapLabels
+//x:linkname validate_map_labels runtime.validateMapLabels
 function validate_map_labels(mutable t: &testing::T, labels: [string]) {
     let mutable regions = {
         "allspans array": false,
@@ -41,7 +41,7 @@ function validate_map_labels(mutable t: &testing::T, labels: [string]) {
     }
 }
 
-//go:linkname test_decorate_mappings runtime.TestDecorateMappings
+//x:linkname test_decorate_mappings runtime.TestDecorateMappings
 export function test_decorate_mappings(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
         t.skip("decoratemappings is only supported on Linux")

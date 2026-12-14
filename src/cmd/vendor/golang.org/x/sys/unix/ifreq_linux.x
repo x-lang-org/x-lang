@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/ifreq_linux.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/ifreq_linux.x
 module unix
 
 import unsafe
@@ -20,7 +20,7 @@ export struct Ifreq {
     raw: Ifreq_inner,
 }
 
-//go:linkname new_ifreq golang.org/x/sys/unix.NewIfreq
+//x:linkname new_ifreq golang.org/x/sys/unix.NewIfreq
 // new_ifreq creates an Ifreq with the input network interface name after
 // validating the name does not exceed IFNAMSIZ-1 (trailing NULL required)
 // bytes.

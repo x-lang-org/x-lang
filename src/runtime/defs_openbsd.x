@@ -1,7 +1,7 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // 
 // Input to cgo.
 // 
@@ -11,7 +11,7 @@
 // GOARCH=arm64 go tool cgo -godefs defs_openbsd.go
 // 
 
-// Translated from go1.27.5 src/runtime/defs_openbsd.go
+// X 0.0.1 — src/runtime/defs_openbsd.x
 module runtime
 
 import "C" as c

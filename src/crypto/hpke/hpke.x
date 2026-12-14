@@ -6,7 +6,7 @@
 //
 // [RFC 9180]: https://www.rfc-editor.org/rfc/rfc9180.html
 
-// Translated from go1.27.5 src/crypto/hpke/hpke.go
+// X 0.0.1 — src/crypto/hpke/hpke.x
 module hpke
 
 import crypto.cipher

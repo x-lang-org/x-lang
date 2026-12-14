@@ -9,7 +9,7 @@
 // values produce unknown values unless specified
 // otherwise.
 
-// Translated from go1.27.5 src/go/constant/value.go
+// X 0.0.1 — src/go/constant/value.x
 module constant
 
 import fmt

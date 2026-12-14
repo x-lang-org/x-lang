@@ -6,7 +6,7 @@
 // and be generated automatically, but that requires some API
 // development first.
 
-// Translated from go1.27.5 src/unicode/casetables.go
+// X 0.0.1 — src/unicode/casetables.x
 module unicode
 
 export let turkish_case: SpecialCase = turkish_case_inner

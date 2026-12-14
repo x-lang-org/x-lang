@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/faccessat_darwin.go
+// X 0.0.1 — src/internal/syscall/unix/faccessat_darwin.x
 module unix
 
 import internal.abi
@@ -23,4 +23,4 @@ function faccessat(dirfd: integer, path: string, mode: uint32, flags: integer) -
     return nil
 }
 
-//go:cgo_import_dynamic libc_faccessat faccessat "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_faccessat faccessat "/usr/lib/libSystem.B.dylib"

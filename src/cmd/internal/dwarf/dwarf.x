@@ -5,7 +5,7 @@
 // DWARF generation is split between the compiler and the linker,
 // this package contains the shared code.
 
-// Translated from go1.27.5 src/cmd/internal/dwarf/dwarf.go
+// X 0.0.1 — src/cmd/internal/dwarf/dwarf.x
 module dwarf
 
 import bytes

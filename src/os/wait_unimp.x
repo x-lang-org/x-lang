@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // aix, darwin, js/wasm, openbsd, solaris and wasip1/wasm don't implement
 // waitid/wait6.
-//go:build aix || darwin || (js && wasm) || openbsd || solaris || wasip1
+//x:build aix || darwin || (js && wasm) || openbsd || solaris || wasip1
 
-// Translated from go1.27.5 src/os/wait_unimp.go
+// X 0.0.1 — src/os/wait_unimp.x
 module os
 
 // Process.block_until_waitable attempts to block until a call to p.Wait will

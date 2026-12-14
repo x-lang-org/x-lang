@@ -16,7 +16,7 @@
 // See Mullender and Cox, ``Semaphores in Plan 9,''
 // https://swtch.com/semaphore.pdf
 
-// Translated from go1.27.5 src/runtime/sema.go
+// X 0.0.1 — src/runtime/sema.x
 module runtime
 
 import internal.cpu
@@ -57,12 +57,12 @@ function (mutable t: &SemTable).root_for(addr: &uint32) -> &SemaRoot {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sync_runtime_semacquire sync.runtime_Semacquire
+//x:linkname sync_runtime_semacquire sync.runtime_Semacquire
 function sync_runtime_semacquire(addr: &uint32) {
     semacquire1(addr, false, SEMA_BLOCK_PROFILE, 0, WAIT_REASON_SEMACQUIRE)
 }
 
-//go:linkname poll_runtime_semacquire internal/poll.runtime_Semacquire
+//x:linkname poll_runtime_semacquire internal/poll.runtime_Semacquire
 function poll_runtime_semacquire(addr: &uint32) {
     semacquire1(addr, false, SEMA_BLOCK_PROFILE, 0, WAIT_REASON_SEMACQUIRE)
 }
@@ -74,27 +74,27 @@ function poll_runtime_semacquire(addr: &uint32) {
 // - github.com/sagernet/gvisor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sync_runtime_semrelease sync.runtime_Semrelease
+//x:linkname sync_runtime_semrelease sync.runtime_Semrelease
 function sync_runtime_semrelease(addr: &uint32, handoff: boolean, skipframes: integer) {
     semrelease1(addr, handoff, skipframes)
 }
 
-//go:linkname internal_sync_runtime_semacquire_mutex internal/sync.runtime_SemacquireMutex
+//x:linkname internal_sync_runtime_semacquire_mutex internal/sync.runtime_SemacquireMutex
 function internal_sync_runtime_semacquire_mutex(addr: &uint32, lifo: boolean, skipframes: integer) {
     semacquire1(addr, lifo, SEMA_BLOCK_PROFILE | SEMA_MUTEX_PROFILE, skipframes, WAIT_REASON_SYNC_MUTEX_LOCK)
 }
 
-//go:linkname sync_runtime_semacquire_rw_mutex_r sync.runtime_SemacquireRWMutexR
+//x:linkname sync_runtime_semacquire_rw_mutex_r sync.runtime_SemacquireRWMutexR
 function sync_runtime_semacquire_rw_mutex_r(addr: &uint32, lifo: boolean, skipframes: integer) {
     semacquire1(addr, lifo, SEMA_BLOCK_PROFILE | SEMA_MUTEX_PROFILE, skipframes, WAIT_REASON_SYNC_RW_MUTEX_R_LOCK)
 }
 
-//go:linkname sync_runtime_semacquire_rw_mutex sync.runtime_SemacquireRWMutex
+//x:linkname sync_runtime_semacquire_rw_mutex sync.runtime_SemacquireRWMutex
 function sync_runtime_semacquire_rw_mutex(addr: &uint32, lifo: boolean, skipframes: integer) {
     semacquire1(addr, lifo, SEMA_BLOCK_PROFILE | SEMA_MUTEX_PROFILE, skipframes, WAIT_REASON_SYNC_RW_MUTEX_LOCK)
 }
 
-//go:linkname sync_runtime_semacquire_wait_group sync.runtime_SemacquireWaitGroup
+//x:linkname sync_runtime_semacquire_wait_group sync.runtime_SemacquireWaitGroup
 function sync_runtime_semacquire_wait_group(addr: &uint32, synctest_durable: boolean) {
     let mutable reason = WAIT_REASON_SYNC_WAIT_GROUP_WAIT
     if synctest_durable {
@@ -103,17 +103,17 @@ function sync_runtime_semacquire_wait_group(addr: &uint32, synctest_durable: boo
     semacquire1(addr, false, SEMA_BLOCK_PROFILE, 0, reason)
 }
 
-//go:linkname poll_runtime_semrelease internal/poll.runtime_Semrelease
+//x:linkname poll_runtime_semrelease internal/poll.runtime_Semrelease
 function poll_runtime_semrelease(addr: &uint32) {
     semrelease(addr)
 }
 
-//go:linkname internal_sync_runtime_semrelease internal/sync.runtime_Semrelease
+//x:linkname internal_sync_runtime_semrelease internal/sync.runtime_Semrelease
 function internal_sync_runtime_semrelease(addr: &uint32, handoff: boolean, skipframes: integer) {
     semrelease1(addr, handoff, skipframes)
 }
 
-//go:linkname ready_with_time runtime.readyWithTime
+//x:linkname ready_with_time runtime.readyWithTime
 function ready_with_time(mutable s: &Sudog, traceskip: integer) {
     if s.releasetime != 0 {
         s.releasetime = cputicks()
@@ -465,14 +465,14 @@ function less(a: uint32, b: uint32) -> boolean {
 // notify_list_add adds the caller to a notify list such that it can receive
 // notifications. The caller must eventually call notifyListWait to wait for
 // such a notification, passing the returned ticket number.
-//go:linkname notify_list_add sync.runtime_notifyListAdd
+//x:linkname notify_list_add sync.runtime_notifyListAdd
 function notify_list_add(mutable l: &NotifyList) -> uint32 {
     return l.wait.add(1) - 1
 }
 
 // notify_list_wait waits for a notification. If one has been sent since
 // notifyListAdd was called, it returns immediately. Otherwise, it blocks.
-//go:linkname notify_list_wait sync.runtime_notifyListWait
+//x:linkname notify_list_wait sync.runtime_notifyListWait
 function notify_list_wait(mutable l: &NotifyList, t: uint32) {
     lock_with_rank(&l.lock, LOCK_RANK_NOTIFY_LIST)
     if less(t, l.notify) {
@@ -506,7 +506,7 @@ function notify_list_wait(mutable l: &NotifyList, t: uint32) {
 }
 
 // notify_list_notify_all notifies all entries in the list.
-//go:linkname notify_list_notify_all sync.runtime_notifyListNotifyAll
+//x:linkname notify_list_notify_all sync.runtime_notifyListNotifyAll
 function notify_list_notify_all(mutable l: &NotifyList) {
     if l.wait.load() == atomic::load(&l.notify) {
         return
@@ -530,7 +530,7 @@ function notify_list_notify_all(mutable l: &NotifyList) {
 }
 
 // notify_list_notify_one notifies one entry in the list.
-//go:linkname notify_list_notify_one sync.runtime_notifyListNotifyOne
+//x:linkname notify_list_notify_one sync.runtime_notifyListNotifyOne
 function notify_list_notify_one(mutable l: &NotifyList) {
     if l.wait.load() == atomic::load(&l.notify) {
         return
@@ -571,7 +571,7 @@ function notify_list_notify_one(mutable l: &NotifyList) {
     unlock(&l.lock)
 }
 
-//go:linkname notify_list_check sync.runtime_notifyListCheck
+//x:linkname notify_list_check sync.runtime_notifyListCheck
 function notify_list_check(sz: uintptr) {
     if sz != unsafe::sizeof(NotifyList {}) {
         print("runtime: bad notifyList size - sync=", sz, " runtime=", unsafe::sizeof(NotifyList {}), "\n")
@@ -579,7 +579,7 @@ function notify_list_check(sz: uintptr) {
     }
 }
 
-//go:linkname internal_sync_nanotime internal/sync.runtime_nanotime
+//x:linkname internal_sync_nanotime internal/sync.runtime_nanotime
 function internal_sync_nanotime() -> int64 {
     return nanotime()
 }

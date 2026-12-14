@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/lif/address.go
+// X 0.0.1 — src/vendor/golang.org/x/net/lif/address.x
 module lif
 
 import errors
@@ -38,7 +38,7 @@ export function (a: &Inet6Addr).family() -> integer {
     return syscall::AF_INET6
 }
 
-//go:linkname addrs golang.org/x/net/lif.Addrs
+//x:linkname addrs golang.org/x/net/lif.Addrs
 // addrs returns a list of interface addresses.
 // The provided af must be an address family and name must be a data
 // link name. The zero value of af or name means a wildcard.
@@ -95,7 +95,7 @@ export function addrs(af: integer, name: string) -> ([Addr], Error) {
     return (as, nil)
 }
 
-//go:linkname parse_link_addr golang.org/x/net/lif.parseLinkAddr
+//x:linkname parse_link_addr golang.org/x/net/lif.parseLinkAddr
 function parse_link_addr(mutable b: [byte]) -> ([byte], Error) {
     let nlen = b[1] as integer
     let alen = b[2] as integer

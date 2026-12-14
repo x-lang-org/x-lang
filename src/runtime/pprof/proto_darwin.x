@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/proto_darwin.go
+// X 0.0.1 — src/runtime/pprof/proto_darwin.x
 module pprof
 
 import errors
@@ -18,7 +18,7 @@ function (mutable b: &ProfileBuilder).read_mapping() {
     }
 }
 
-//go:linkname read_main_module_mapping runtime/pprof.readMainModuleMapping
+//x:linkname read_main_module_mapping runtime/pprof.readMainModuleMapping
 function read_main_module_mapping() -> (uint64, uint64, string, string, Error) {
     let mutable start: uint64 = 0
     let mutable end: uint64 = 0

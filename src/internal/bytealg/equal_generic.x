@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/bytealg/equal_generic.go
+// X 0.0.1 — src/internal/bytealg/equal_generic.x
 module bytealg
 
 import unsafe as _
 
-//go:linkname equal internal/bytealg.Equal
+//x:linkname equal internal/bytealg.Equal
 // equal reports whether a and b
 // are the same length and contain the same bytes.
 // A nil argument is equivalent to an empty slice.

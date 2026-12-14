@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/format_rfc3339.go
+// X 0.0.1 — src/time/format_rfc3339.x
 module time
 
 import errors
@@ -129,7 +129,7 @@ function parse_rfc3339<Bytes: [byte] | string>(mutable s: Bytes, mutable local: 
     return (t, true)
 }
 
-//go:linkname parse_strict_rfc3339 time.parseStrictRFC3339
+//x:linkname parse_strict_rfc3339 time.parseStrictRFC3339
 function parse_strict_rfc3339(b: [byte]) -> (Time, Error) {
     let (t, ok) = parse_rfc3339(b, local)
     if not ok {

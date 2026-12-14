@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/memmove_test.go
+// X 0.0.1 — src/runtime/memmove_test.x
 module runtime_test
 
 import crypto.rand
@@ -17,7 +17,7 @@ import sync.atomic
 import testing
 import unsafe
 
-//go:linkname test_memmove runtime.TestMemmove
+//x:linkname test_memmove runtime.TestMemmove
 export function test_memmove(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -92,7 +92,7 @@ export function test_memmove(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_memmove_alias runtime.TestMemmoveAlias
+//x:linkname test_memmove_alias runtime.TestMemmoveAlias
 export function test_memmove_alias(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -159,7 +159,7 @@ export function test_memmove_alias(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_memmove_large0x180000 runtime.TestMemmoveLarge0x180000
+//x:linkname test_memmove_large0x180000 runtime.TestMemmoveLarge0x180000
 export function test_memmove_large0x180000(mutable t: &testing::T) {
     if testing::short() and testenv::builder() == "" {
         t.skip("-short")
@@ -171,7 +171,7 @@ export function test_memmove_large0x180000(mutable t: &testing::T) {
     test_size(t, 0x180000)
 }
 
-//go:linkname test_memmove_overlap_large0x120000 runtime.TestMemmoveOverlapLarge0x120000
+//x:linkname test_memmove_overlap_large0x120000 runtime.TestMemmoveOverlapLarge0x120000
 export function test_memmove_overlap_large0x120000(mutable t: &testing::T) {
     if testing::short() and testenv::builder() == "" {
         t.skip("-short")
@@ -183,7 +183,7 @@ export function test_memmove_overlap_large0x120000(mutable t: &testing::T) {
     test_overlap(t, 0x120000)
 }
 
-//go:linkname test_size runtime.testSize
+//x:linkname test_size runtime.testSize
 function test_size(mutable t: &testing::T, size: integer) {
     let src = ([byte])::with_length(size)
     let dst = ([byte])::with_length(size)
@@ -217,7 +217,7 @@ function test_size(mutable t: &testing::T, size: integer) {
     }
 }
 
-//go:linkname test_overlap runtime.testOverlap
+//x:linkname test_overlap runtime.testOverlap
 function test_overlap(mutable t: &testing::T, size: integer) {
     let src = ([byte])::with_length(size)
     let test = ([byte])::with_length(size)
@@ -276,7 +276,7 @@ function copybw(mutable dst: [byte], src: [byte]) {
     }
 }
 
-//go:linkname match_len runtime.matchLen
+//x:linkname match_len runtime.matchLen
 // Returns offset of difference
 function match_len(mutable a: [byte], mutable b: [byte], max: integer) -> integer {
     a = a[..<max]
@@ -297,7 +297,7 @@ function cmpb(a: [byte], b: [byte]) -> integer {
     return l
 }
 
-//go:linkname test_memmove_atomicity runtime.TestMemmoveAtomicity
+//x:linkname test_memmove_atomicity runtime.TestMemmoveAtomicity
 // Ensure that memmove writes pointers atomically, so the GC won't
 // observe a partially updated pointer.
 export function test_memmove_atomicity(mutable t: &testing::T) {
@@ -356,7 +356,7 @@ export function test_memmove_atomicity(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_sizes runtime.benchmarkSizes
+//x:linkname benchmark_sizes runtime.benchmarkSizes
 function benchmark_sizes(mutable b: &testing::B, sizes: [integer], fn: (&testing::B, integer) -> unit) {
     for n in sizes {
         b.run(fmt::sprint(n), function(mutable b: &testing::B) {
@@ -366,13 +366,13 @@ function benchmark_sizes(mutable b: &testing::B, sizes: [integer], fn: (&testing
     }
 }
 
-//go:linkname buf_sizes runtime.bufSizes
+//x:linkname buf_sizes runtime.bufSizes
 let buf_sizes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096]
 
-//go:linkname buf_sizes_overlap runtime.bufSizesOverlap
+//x:linkname buf_sizes_overlap runtime.bufSizesOverlap
 let buf_sizes_overlap = [32, 64, 128, 256, 512, 1024, 2048, 4096]
 
-//go:linkname benchmark_memmove runtime.BenchmarkMemmove
+//x:linkname benchmark_memmove runtime.BenchmarkMemmove
 export function benchmark_memmove(b: &testing::B) {
     benchmark_sizes(b, buf_sizes, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n)
@@ -388,7 +388,7 @@ export function benchmark_memmove(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memmove_overlap runtime.BenchmarkMemmoveOverlap
+//x:linkname benchmark_memmove_overlap runtime.BenchmarkMemmoveOverlap
 export function benchmark_memmove_overlap(b: &testing::B) {
     benchmark_sizes(b, buf_sizes_overlap, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n + 16)
@@ -403,7 +403,7 @@ export function benchmark_memmove_overlap(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memmove_unaligned_dst runtime.BenchmarkMemmoveUnalignedDst
+//x:linkname benchmark_memmove_unaligned_dst runtime.BenchmarkMemmoveUnalignedDst
 export function benchmark_memmove_unaligned_dst(b: &testing::B) {
     benchmark_sizes(b, buf_sizes, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n + 1)
@@ -419,7 +419,7 @@ export function benchmark_memmove_unaligned_dst(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memmove_unaligned_dst_overlap runtime.BenchmarkMemmoveUnalignedDstOverlap
+//x:linkname benchmark_memmove_unaligned_dst_overlap runtime.BenchmarkMemmoveUnalignedDstOverlap
 export function benchmark_memmove_unaligned_dst_overlap(b: &testing::B) {
     benchmark_sizes(b, buf_sizes_overlap, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n + 16)
@@ -434,7 +434,7 @@ export function benchmark_memmove_unaligned_dst_overlap(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memmove_unaligned_src runtime.BenchmarkMemmoveUnalignedSrc
+//x:linkname benchmark_memmove_unaligned_src runtime.BenchmarkMemmoveUnalignedSrc
 export function benchmark_memmove_unaligned_src(b: &testing::B) {
     benchmark_sizes(b, buf_sizes, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n)
@@ -450,7 +450,7 @@ export function benchmark_memmove_unaligned_src(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memmove_unaligned_src_dst runtime.BenchmarkMemmoveUnalignedSrcDst
+//x:linkname benchmark_memmove_unaligned_src_dst runtime.BenchmarkMemmoveUnalignedSrcDst
 export function benchmark_memmove_unaligned_src_dst(mutable b: &testing::B) {
     for n in [16, 64, 256, 4096, 65536] {
         let buf = ([byte])::with_length((n + 8) * 2)
@@ -481,7 +481,7 @@ export function benchmark_memmove_unaligned_src_dst(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_memmove_unaligned_src_overlap runtime.BenchmarkMemmoveUnalignedSrcOverlap
+//x:linkname benchmark_memmove_unaligned_src_overlap runtime.BenchmarkMemmoveUnalignedSrcOverlap
 export function benchmark_memmove_unaligned_src_overlap(b: &testing::B) {
     benchmark_sizes(b, buf_sizes_overlap, function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n + 1)
@@ -496,7 +496,7 @@ export function benchmark_memmove_unaligned_src_overlap(b: &testing::B) {
     })
 }
 
-//go:linkname test_memclr runtime.TestMemclr
+//x:linkname test_memclr runtime.TestMemclr
 export function test_memclr(mutable t: &testing::T) {
     let mutable size = 512
     if testing::short() {
@@ -553,7 +553,7 @@ export function test_memclr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_memclr runtime.BenchmarkMemclr
+//x:linkname benchmark_memclr runtime.BenchmarkMemclr
 export function benchmark_memclr(mutable b: &testing::B) {
     for n in [5, 16, 64, 256, 4096, 65536] {
         let x = ([byte])::with_length(n)
@@ -583,7 +583,7 @@ export function benchmark_memclr(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_memclr_unaligned runtime.BenchmarkMemclrUnaligned
+//x:linkname benchmark_memclr_unaligned runtime.BenchmarkMemclrUnaligned
 export function benchmark_memclr_unaligned(mutable b: &testing::B) {
     for off in [0, 1, 4, 7] {
         for n in [5, 16, 64, 256, 4096, 65536] {
@@ -617,7 +617,7 @@ export function benchmark_memclr_unaligned(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_go_memclr runtime.BenchmarkGoMemclr
+//x:linkname benchmark_go_memclr runtime.BenchmarkGoMemclr
 export function benchmark_go_memclr(b: &testing::B) {
     benchmark_sizes(b, [5, 16, 64, 256], function(mutable b: &testing::B, n: integer) {
         let x = ([byte])::with_length(n)
@@ -632,7 +632,7 @@ export function benchmark_go_memclr(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_memclr_range runtime.BenchmarkMemclrRange
+//x:linkname benchmark_memclr_range runtime.BenchmarkMemclrRange
 export function benchmark_memclr_range(mutable b: &testing::B) {
     struct RunData {
         data: [integer],
@@ -689,7 +689,7 @@ export function benchmark_memclr_range(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat3 runtime.BenchmarkClearFat3
+//x:linkname benchmark_clear_fat3 runtime.BenchmarkClearFat3
 export function benchmark_clear_fat3(mutable b: &testing::B) {
     let mutable p = &([byte; 3])::zero()
     escape(p)
@@ -703,7 +703,7 @@ export function benchmark_clear_fat3(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat4 runtime.BenchmarkClearFat4
+//x:linkname benchmark_clear_fat4 runtime.BenchmarkClearFat4
 export function benchmark_clear_fat4(mutable b: &testing::B) {
     let mutable p = &([uint32; 4 / 4])::zero()
     escape(p)
@@ -717,7 +717,7 @@ export function benchmark_clear_fat4(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat5 runtime.BenchmarkClearFat5
+//x:linkname benchmark_clear_fat5 runtime.BenchmarkClearFat5
 export function benchmark_clear_fat5(mutable b: &testing::B) {
     let mutable p = &([byte; 5])::zero()
     escape(p)
@@ -731,7 +731,7 @@ export function benchmark_clear_fat5(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat6 runtime.BenchmarkClearFat6
+//x:linkname benchmark_clear_fat6 runtime.BenchmarkClearFat6
 export function benchmark_clear_fat6(mutable b: &testing::B) {
     let mutable p = &([byte; 6])::zero()
     escape(p)
@@ -745,7 +745,7 @@ export function benchmark_clear_fat6(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat7 runtime.BenchmarkClearFat7
+//x:linkname benchmark_clear_fat7 runtime.BenchmarkClearFat7
 export function benchmark_clear_fat7(mutable b: &testing::B) {
     let mutable p = &([byte; 7])::zero()
     escape(p)
@@ -759,7 +759,7 @@ export function benchmark_clear_fat7(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat8 runtime.BenchmarkClearFat8
+//x:linkname benchmark_clear_fat8 runtime.BenchmarkClearFat8
 export function benchmark_clear_fat8(mutable b: &testing::B) {
     let mutable p = &([uint32; 8 / 4])::zero()
     escape(p)
@@ -773,7 +773,7 @@ export function benchmark_clear_fat8(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat9 runtime.BenchmarkClearFat9
+//x:linkname benchmark_clear_fat9 runtime.BenchmarkClearFat9
 export function benchmark_clear_fat9(mutable b: &testing::B) {
     let mutable p = &([byte; 9])::zero()
     escape(p)
@@ -787,7 +787,7 @@ export function benchmark_clear_fat9(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat10 runtime.BenchmarkClearFat10
+//x:linkname benchmark_clear_fat10 runtime.BenchmarkClearFat10
 export function benchmark_clear_fat10(mutable b: &testing::B) {
     let mutable p = &([byte; 10])::zero()
     escape(p)
@@ -801,7 +801,7 @@ export function benchmark_clear_fat10(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat11 runtime.BenchmarkClearFat11
+//x:linkname benchmark_clear_fat11 runtime.BenchmarkClearFat11
 export function benchmark_clear_fat11(mutable b: &testing::B) {
     let mutable p = &([byte; 11])::zero()
     escape(p)
@@ -815,7 +815,7 @@ export function benchmark_clear_fat11(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat12 runtime.BenchmarkClearFat12
+//x:linkname benchmark_clear_fat12 runtime.BenchmarkClearFat12
 export function benchmark_clear_fat12(mutable b: &testing::B) {
     let mutable p = &([uint32; 12 / 4])::zero()
     escape(p)
@@ -829,7 +829,7 @@ export function benchmark_clear_fat12(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat13 runtime.BenchmarkClearFat13
+//x:linkname benchmark_clear_fat13 runtime.BenchmarkClearFat13
 export function benchmark_clear_fat13(mutable b: &testing::B) {
     let mutable p = &([byte; 13])::zero()
     escape(p)
@@ -843,7 +843,7 @@ export function benchmark_clear_fat13(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat14 runtime.BenchmarkClearFat14
+//x:linkname benchmark_clear_fat14 runtime.BenchmarkClearFat14
 export function benchmark_clear_fat14(mutable b: &testing::B) {
     let mutable p = &([byte; 14])::zero()
     escape(p)
@@ -857,7 +857,7 @@ export function benchmark_clear_fat14(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat15 runtime.BenchmarkClearFat15
+//x:linkname benchmark_clear_fat15 runtime.BenchmarkClearFat15
 export function benchmark_clear_fat15(mutable b: &testing::B) {
     let mutable p = &([byte; 15])::zero()
     escape(p)
@@ -871,7 +871,7 @@ export function benchmark_clear_fat15(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat16 runtime.BenchmarkClearFat16
+//x:linkname benchmark_clear_fat16 runtime.BenchmarkClearFat16
 export function benchmark_clear_fat16(mutable b: &testing::B) {
     let mutable p = &([uint32; 16 / 4])::zero()
     escape(p)
@@ -885,7 +885,7 @@ export function benchmark_clear_fat16(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat18 runtime.BenchmarkClearFat18
+//x:linkname benchmark_clear_fat18 runtime.BenchmarkClearFat18
 export function benchmark_clear_fat18(mutable b: &testing::B) {
     let mutable p = &([byte; 18])::zero()
     escape(p)
@@ -899,7 +899,7 @@ export function benchmark_clear_fat18(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat20 runtime.BenchmarkClearFat20
+//x:linkname benchmark_clear_fat20 runtime.BenchmarkClearFat20
 export function benchmark_clear_fat20(mutable b: &testing::B) {
     let mutable p = &([uint32; 20 / 4])::zero()
     escape(p)
@@ -913,7 +913,7 @@ export function benchmark_clear_fat20(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat24 runtime.BenchmarkClearFat24
+//x:linkname benchmark_clear_fat24 runtime.BenchmarkClearFat24
 export function benchmark_clear_fat24(mutable b: &testing::B) {
     let mutable p = &([uint32; 24 / 4])::zero()
     escape(p)
@@ -927,7 +927,7 @@ export function benchmark_clear_fat24(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat32 runtime.BenchmarkClearFat32
+//x:linkname benchmark_clear_fat32 runtime.BenchmarkClearFat32
 export function benchmark_clear_fat32(mutable b: &testing::B) {
     let mutable p = &([uint32; 32 / 4])::zero()
     escape(p)
@@ -941,7 +941,7 @@ export function benchmark_clear_fat32(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat40 runtime.BenchmarkClearFat40
+//x:linkname benchmark_clear_fat40 runtime.BenchmarkClearFat40
 export function benchmark_clear_fat40(mutable b: &testing::B) {
     let mutable p = &([uint32; 40 / 4])::zero()
     escape(p)
@@ -955,7 +955,7 @@ export function benchmark_clear_fat40(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat48 runtime.BenchmarkClearFat48
+//x:linkname benchmark_clear_fat48 runtime.BenchmarkClearFat48
 export function benchmark_clear_fat48(mutable b: &testing::B) {
     let mutable p = &([uint32; 48 / 4])::zero()
     escape(p)
@@ -969,7 +969,7 @@ export function benchmark_clear_fat48(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat56 runtime.BenchmarkClearFat56
+//x:linkname benchmark_clear_fat56 runtime.BenchmarkClearFat56
 export function benchmark_clear_fat56(mutable b: &testing::B) {
     let mutable p = &([uint32; 56 / 4])::zero()
     escape(p)
@@ -983,7 +983,7 @@ export function benchmark_clear_fat56(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat64 runtime.BenchmarkClearFat64
+//x:linkname benchmark_clear_fat64 runtime.BenchmarkClearFat64
 export function benchmark_clear_fat64(mutable b: &testing::B) {
     let mutable p = &([uint32; 64 / 4])::zero()
     escape(p)
@@ -997,7 +997,7 @@ export function benchmark_clear_fat64(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat72 runtime.BenchmarkClearFat72
+//x:linkname benchmark_clear_fat72 runtime.BenchmarkClearFat72
 export function benchmark_clear_fat72(mutable b: &testing::B) {
     let mutable p = &([uint32; 72 / 4])::zero()
     escape(p)
@@ -1011,7 +1011,7 @@ export function benchmark_clear_fat72(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat128 runtime.BenchmarkClearFat128
+//x:linkname benchmark_clear_fat128 runtime.BenchmarkClearFat128
 export function benchmark_clear_fat128(mutable b: &testing::B) {
     let mutable p = &([uint32; 128 / 4])::zero()
     escape(p)
@@ -1025,7 +1025,7 @@ export function benchmark_clear_fat128(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat256 runtime.BenchmarkClearFat256
+//x:linkname benchmark_clear_fat256 runtime.BenchmarkClearFat256
 export function benchmark_clear_fat256(mutable b: &testing::B) {
     let mutable p = &([uint32; 256 / 4])::zero()
     escape(p)
@@ -1039,7 +1039,7 @@ export function benchmark_clear_fat256(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat512 runtime.BenchmarkClearFat512
+//x:linkname benchmark_clear_fat512 runtime.BenchmarkClearFat512
 export function benchmark_clear_fat512(mutable b: &testing::B) {
     let mutable p = &([uint32; 512 / 4])::zero()
     escape(p)
@@ -1053,7 +1053,7 @@ export function benchmark_clear_fat512(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat1024 runtime.BenchmarkClearFat1024
+//x:linkname benchmark_clear_fat1024 runtime.BenchmarkClearFat1024
 export function benchmark_clear_fat1024(mutable b: &testing::B) {
     let mutable p = &([uint32; 1024 / 4])::zero()
     escape(p)
@@ -1067,7 +1067,7 @@ export function benchmark_clear_fat1024(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat1032 runtime.BenchmarkClearFat1032
+//x:linkname benchmark_clear_fat1032 runtime.BenchmarkClearFat1032
 export function benchmark_clear_fat1032(mutable b: &testing::B) {
     let mutable p = &([uint32; 1032 / 4])::zero()
     escape(p)
@@ -1081,7 +1081,7 @@ export function benchmark_clear_fat1032(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_clear_fat1040 runtime.BenchmarkClearFat1040
+//x:linkname benchmark_clear_fat1040 runtime.BenchmarkClearFat1040
 export function benchmark_clear_fat1040(mutable b: &testing::B) {
     let mutable p = &([uint32; 1040 / 4])::zero()
     escape(p)
@@ -1095,7 +1095,7 @@ export function benchmark_clear_fat1040(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat3 runtime.BenchmarkCopyFat3
+//x:linkname benchmark_copy_fat3 runtime.BenchmarkCopyFat3
 export function benchmark_copy_fat3(mutable b: &testing::B) {
     let x: [byte; 3] = ([byte; 3])::zero()
     let mutable p = &([byte; 3])::zero()
@@ -1110,7 +1110,7 @@ export function benchmark_copy_fat3(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat4 runtime.BenchmarkCopyFat4
+//x:linkname benchmark_copy_fat4 runtime.BenchmarkCopyFat4
 export function benchmark_copy_fat4(mutable b: &testing::B) {
     let x: [uint32; 4 / 4] = ([uint32; 1])::zero()
     let mutable p = &([uint32; 4 / 4])::zero()
@@ -1125,7 +1125,7 @@ export function benchmark_copy_fat4(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat5 runtime.BenchmarkCopyFat5
+//x:linkname benchmark_copy_fat5 runtime.BenchmarkCopyFat5
 export function benchmark_copy_fat5(mutable b: &testing::B) {
     let x: [byte; 5] = ([byte; 5])::zero()
     let mutable p = &([byte; 5])::zero()
@@ -1140,7 +1140,7 @@ export function benchmark_copy_fat5(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat6 runtime.BenchmarkCopyFat6
+//x:linkname benchmark_copy_fat6 runtime.BenchmarkCopyFat6
 export function benchmark_copy_fat6(mutable b: &testing::B) {
     let x: [byte; 6] = ([byte; 6])::zero()
     let mutable p = &([byte; 6])::zero()
@@ -1155,7 +1155,7 @@ export function benchmark_copy_fat6(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat7 runtime.BenchmarkCopyFat7
+//x:linkname benchmark_copy_fat7 runtime.BenchmarkCopyFat7
 export function benchmark_copy_fat7(mutable b: &testing::B) {
     let x: [byte; 7] = ([byte; 7])::zero()
     let mutable p = &([byte; 7])::zero()
@@ -1170,7 +1170,7 @@ export function benchmark_copy_fat7(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat8 runtime.BenchmarkCopyFat8
+//x:linkname benchmark_copy_fat8 runtime.BenchmarkCopyFat8
 export function benchmark_copy_fat8(mutable b: &testing::B) {
     let x: [uint32; 8 / 4] = ([uint32; 2])::zero()
     let mutable p = &([uint32; 8 / 4])::zero()
@@ -1185,7 +1185,7 @@ export function benchmark_copy_fat8(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat9 runtime.BenchmarkCopyFat9
+//x:linkname benchmark_copy_fat9 runtime.BenchmarkCopyFat9
 export function benchmark_copy_fat9(mutable b: &testing::B) {
     let x: [byte; 9] = ([byte; 9])::zero()
     let mutable p = &([byte; 9])::zero()
@@ -1200,7 +1200,7 @@ export function benchmark_copy_fat9(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat10 runtime.BenchmarkCopyFat10
+//x:linkname benchmark_copy_fat10 runtime.BenchmarkCopyFat10
 export function benchmark_copy_fat10(mutable b: &testing::B) {
     let x: [byte; 10] = ([byte; 10])::zero()
     let mutable p = &([byte; 10])::zero()
@@ -1215,7 +1215,7 @@ export function benchmark_copy_fat10(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat11 runtime.BenchmarkCopyFat11
+//x:linkname benchmark_copy_fat11 runtime.BenchmarkCopyFat11
 export function benchmark_copy_fat11(mutable b: &testing::B) {
     let x: [byte; 11] = ([byte; 11])::zero()
     let mutable p = &([byte; 11])::zero()
@@ -1230,7 +1230,7 @@ export function benchmark_copy_fat11(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat12 runtime.BenchmarkCopyFat12
+//x:linkname benchmark_copy_fat12 runtime.BenchmarkCopyFat12
 export function benchmark_copy_fat12(mutable b: &testing::B) {
     let x: [uint32; 12 / 4] = ([uint32; 3])::zero()
     let mutable p = &([uint32; 12 / 4])::zero()
@@ -1245,7 +1245,7 @@ export function benchmark_copy_fat12(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat13 runtime.BenchmarkCopyFat13
+//x:linkname benchmark_copy_fat13 runtime.BenchmarkCopyFat13
 export function benchmark_copy_fat13(mutable b: &testing::B) {
     let x: [byte; 13] = ([byte; 13])::zero()
     let mutable p = &([byte; 13])::zero()
@@ -1260,7 +1260,7 @@ export function benchmark_copy_fat13(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat14 runtime.BenchmarkCopyFat14
+//x:linkname benchmark_copy_fat14 runtime.BenchmarkCopyFat14
 export function benchmark_copy_fat14(mutable b: &testing::B) {
     let x: [byte; 14] = ([byte; 14])::zero()
     let mutable p = &([byte; 14])::zero()
@@ -1275,7 +1275,7 @@ export function benchmark_copy_fat14(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat15 runtime.BenchmarkCopyFat15
+//x:linkname benchmark_copy_fat15 runtime.BenchmarkCopyFat15
 export function benchmark_copy_fat15(mutable b: &testing::B) {
     let x: [byte; 15] = ([byte; 15])::zero()
     let mutable p = &([byte; 15])::zero()
@@ -1290,7 +1290,7 @@ export function benchmark_copy_fat15(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat16 runtime.BenchmarkCopyFat16
+//x:linkname benchmark_copy_fat16 runtime.BenchmarkCopyFat16
 export function benchmark_copy_fat16(mutable b: &testing::B) {
     let x: [uint32; 16 / 4] = ([uint32; 4])::zero()
     let mutable p = &([uint32; 16 / 4])::zero()
@@ -1305,7 +1305,7 @@ export function benchmark_copy_fat16(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat18 runtime.BenchmarkCopyFat18
+//x:linkname benchmark_copy_fat18 runtime.BenchmarkCopyFat18
 export function benchmark_copy_fat18(mutable b: &testing::B) {
     let x: [byte; 18] = ([byte; 18])::zero()
     let mutable p = &([byte; 18])::zero()
@@ -1320,7 +1320,7 @@ export function benchmark_copy_fat18(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat20 runtime.BenchmarkCopyFat20
+//x:linkname benchmark_copy_fat20 runtime.BenchmarkCopyFat20
 export function benchmark_copy_fat20(mutable b: &testing::B) {
     let x: [uint32; 20 / 4] = ([uint32; 5])::zero()
     let mutable p = &([uint32; 20 / 4])::zero()
@@ -1335,7 +1335,7 @@ export function benchmark_copy_fat20(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat24 runtime.BenchmarkCopyFat24
+//x:linkname benchmark_copy_fat24 runtime.BenchmarkCopyFat24
 export function benchmark_copy_fat24(mutable b: &testing::B) {
     let x: [uint32; 24 / 4] = ([uint32; 6])::zero()
     let mutable p = &([uint32; 24 / 4])::zero()
@@ -1350,7 +1350,7 @@ export function benchmark_copy_fat24(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat32 runtime.BenchmarkCopyFat32
+//x:linkname benchmark_copy_fat32 runtime.BenchmarkCopyFat32
 export function benchmark_copy_fat32(mutable b: &testing::B) {
     let x: [uint32; 32 / 4] = ([uint32; 8])::zero()
     let mutable p = &([uint32; 32 / 4])::zero()
@@ -1365,7 +1365,7 @@ export function benchmark_copy_fat32(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat64 runtime.BenchmarkCopyFat64
+//x:linkname benchmark_copy_fat64 runtime.BenchmarkCopyFat64
 export function benchmark_copy_fat64(mutable b: &testing::B) {
     let x: [uint32; 64 / 4] = ([uint32; 16])::zero()
     let mutable p = &([uint32; 64 / 4])::zero()
@@ -1380,7 +1380,7 @@ export function benchmark_copy_fat64(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat72 runtime.BenchmarkCopyFat72
+//x:linkname benchmark_copy_fat72 runtime.BenchmarkCopyFat72
 export function benchmark_copy_fat72(mutable b: &testing::B) {
     let x: [uint32; 72 / 4] = ([uint32; 18])::zero()
     let mutable p = &([uint32; 72 / 4])::zero()
@@ -1395,7 +1395,7 @@ export function benchmark_copy_fat72(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat128 runtime.BenchmarkCopyFat128
+//x:linkname benchmark_copy_fat128 runtime.BenchmarkCopyFat128
 export function benchmark_copy_fat128(mutable b: &testing::B) {
     let x: [uint32; 128 / 4] = ([uint32; 32])::zero()
     let mutable p = &([uint32; 128 / 4])::zero()
@@ -1410,7 +1410,7 @@ export function benchmark_copy_fat128(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat256 runtime.BenchmarkCopyFat256
+//x:linkname benchmark_copy_fat256 runtime.BenchmarkCopyFat256
 export function benchmark_copy_fat256(mutable b: &testing::B) {
     let x: [uint32; 256 / 4] = ([uint32; 64])::zero()
     let mutable p = &([uint32; 256 / 4])::zero()
@@ -1425,7 +1425,7 @@ export function benchmark_copy_fat256(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat512 runtime.BenchmarkCopyFat512
+//x:linkname benchmark_copy_fat512 runtime.BenchmarkCopyFat512
 export function benchmark_copy_fat512(mutable b: &testing::B) {
     let x: [uint32; 512 / 4] = ([uint32; 128])::zero()
     let mutable p = &([uint32; 512 / 4])::zero()
@@ -1440,7 +1440,7 @@ export function benchmark_copy_fat512(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat520 runtime.BenchmarkCopyFat520
+//x:linkname benchmark_copy_fat520 runtime.BenchmarkCopyFat520
 export function benchmark_copy_fat520(mutable b: &testing::B) {
     let x: [uint32; 520 / 4] = ([uint32; 130])::zero()
     let mutable p = &([uint32; 520 / 4])::zero()
@@ -1455,7 +1455,7 @@ export function benchmark_copy_fat520(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat1024 runtime.BenchmarkCopyFat1024
+//x:linkname benchmark_copy_fat1024 runtime.BenchmarkCopyFat1024
 export function benchmark_copy_fat1024(mutable b: &testing::B) {
     let x: [uint32; 1024 / 4] = ([uint32; 256])::zero()
     let mutable p = &([uint32; 1024 / 4])::zero()
@@ -1470,7 +1470,7 @@ export function benchmark_copy_fat1024(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat1032 runtime.BenchmarkCopyFat1032
+//x:linkname benchmark_copy_fat1032 runtime.BenchmarkCopyFat1032
 export function benchmark_copy_fat1032(mutable b: &testing::B) {
     let x: [uint32; 1032 / 4] = ([uint32; 258])::zero()
     let mutable p = &([uint32; 1032 / 4])::zero()
@@ -1485,7 +1485,7 @@ export function benchmark_copy_fat1032(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_copy_fat1040 runtime.BenchmarkCopyFat1040
+//x:linkname benchmark_copy_fat1040 runtime.BenchmarkCopyFat1040
 export function benchmark_copy_fat1040(mutable b: &testing::B) {
     let x: [uint32; 1040 / 4] = ([uint32; 260])::zero()
     let mutable p = &([uint32; 1040 / 4])::zero()
@@ -1500,7 +1500,7 @@ export function benchmark_copy_fat1040(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_issue18740 runtime.BenchmarkIssue18740
+//x:linkname benchmark_issue18740 runtime.BenchmarkIssue18740
 // benchmark_issue18740 ensures that memmove uses 4 and 8 byte load/store to move 4 and 8 bytes.
 // It used to do 2 2-byte load/stores, which leads to a pipeline stall
 // when we try to read the result with one 4-byte load.
@@ -1534,10 +1534,10 @@ export function benchmark_issue18740(mutable b: &testing::B) {
     }
 }
 
-//go:linkname memclr_sink runtime.memclrSink
+//x:linkname memclr_sink runtime.memclrSink
 let mutable memclr_sink: [int8]
 
-//go:linkname benchmark_memclr_known_size1 runtime.BenchmarkMemclrKnownSize1
+//x:linkname benchmark_memclr_known_size1 runtime.BenchmarkMemclrKnownSize1
 export function benchmark_memclr_known_size1(mutable b: &testing::B) {
     let mutable x: [int8; 1] = ([int8; 1])::zero()
     b.set_bytes(1)
@@ -1553,7 +1553,7 @@ export function benchmark_memclr_known_size1(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size2 runtime.BenchmarkMemclrKnownSize2
+//x:linkname benchmark_memclr_known_size2 runtime.BenchmarkMemclrKnownSize2
 export function benchmark_memclr_known_size2(mutable b: &testing::B) {
     let mutable x: [int8; 2] = ([int8; 2])::zero()
     b.set_bytes(2)
@@ -1569,7 +1569,7 @@ export function benchmark_memclr_known_size2(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size4 runtime.BenchmarkMemclrKnownSize4
+//x:linkname benchmark_memclr_known_size4 runtime.BenchmarkMemclrKnownSize4
 export function benchmark_memclr_known_size4(mutable b: &testing::B) {
     let mutable x: [int8; 4] = ([int8; 4])::zero()
     b.set_bytes(4)
@@ -1585,7 +1585,7 @@ export function benchmark_memclr_known_size4(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size8 runtime.BenchmarkMemclrKnownSize8
+//x:linkname benchmark_memclr_known_size8 runtime.BenchmarkMemclrKnownSize8
 export function benchmark_memclr_known_size8(mutable b: &testing::B) {
     let mutable x: [int8; 8] = ([int8; 8])::zero()
     b.set_bytes(8)
@@ -1601,7 +1601,7 @@ export function benchmark_memclr_known_size8(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size16 runtime.BenchmarkMemclrKnownSize16
+//x:linkname benchmark_memclr_known_size16 runtime.BenchmarkMemclrKnownSize16
 export function benchmark_memclr_known_size16(mutable b: &testing::B) {
     let mutable x: [int8; 16] = ([int8; 16])::zero()
     b.set_bytes(16)
@@ -1617,7 +1617,7 @@ export function benchmark_memclr_known_size16(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size32 runtime.BenchmarkMemclrKnownSize32
+//x:linkname benchmark_memclr_known_size32 runtime.BenchmarkMemclrKnownSize32
 export function benchmark_memclr_known_size32(mutable b: &testing::B) {
     let mutable x: [int8; 32] = ([int8; 32])::zero()
     b.set_bytes(32)
@@ -1633,7 +1633,7 @@ export function benchmark_memclr_known_size32(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size64 runtime.BenchmarkMemclrKnownSize64
+//x:linkname benchmark_memclr_known_size64 runtime.BenchmarkMemclrKnownSize64
 export function benchmark_memclr_known_size64(mutable b: &testing::B) {
     let mutable x: [int8; 64] = ([int8; 64])::zero()
     b.set_bytes(64)
@@ -1649,7 +1649,7 @@ export function benchmark_memclr_known_size64(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size112 runtime.BenchmarkMemclrKnownSize112
+//x:linkname benchmark_memclr_known_size112 runtime.BenchmarkMemclrKnownSize112
 export function benchmark_memclr_known_size112(mutable b: &testing::B) {
     let mutable x: [int8; 112] = ([int8; 112])::zero()
     b.set_bytes(112)
@@ -1665,7 +1665,7 @@ export function benchmark_memclr_known_size112(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size128 runtime.BenchmarkMemclrKnownSize128
+//x:linkname benchmark_memclr_known_size128 runtime.BenchmarkMemclrKnownSize128
 export function benchmark_memclr_known_size128(mutable b: &testing::B) {
     let mutable x: [int8; 128] = ([int8; 128])::zero()
     b.set_bytes(128)
@@ -1681,7 +1681,7 @@ export function benchmark_memclr_known_size128(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size192 runtime.BenchmarkMemclrKnownSize192
+//x:linkname benchmark_memclr_known_size192 runtime.BenchmarkMemclrKnownSize192
 export function benchmark_memclr_known_size192(mutable b: &testing::B) {
     let mutable x: [int8; 192] = ([int8; 192])::zero()
     b.set_bytes(192)
@@ -1697,7 +1697,7 @@ export function benchmark_memclr_known_size192(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size248 runtime.BenchmarkMemclrKnownSize248
+//x:linkname benchmark_memclr_known_size248 runtime.BenchmarkMemclrKnownSize248
 export function benchmark_memclr_known_size248(mutable b: &testing::B) {
     let mutable x: [int8; 248] = ([int8; 248])::zero()
     b.set_bytes(248)
@@ -1713,7 +1713,7 @@ export function benchmark_memclr_known_size248(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size256 runtime.BenchmarkMemclrKnownSize256
+//x:linkname benchmark_memclr_known_size256 runtime.BenchmarkMemclrKnownSize256
 export function benchmark_memclr_known_size256(mutable b: &testing::B) {
     let mutable x: [int8; 256] = ([int8; 256])::zero()
     b.set_bytes(256)
@@ -1729,7 +1729,7 @@ export function benchmark_memclr_known_size256(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size512 runtime.BenchmarkMemclrKnownSize512
+//x:linkname benchmark_memclr_known_size512 runtime.BenchmarkMemclrKnownSize512
 export function benchmark_memclr_known_size512(mutable b: &testing::B) {
     let mutable x: [int8; 512] = ([int8; 512])::zero()
     b.set_bytes(512)
@@ -1745,7 +1745,7 @@ export function benchmark_memclr_known_size512(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size1024 runtime.BenchmarkMemclrKnownSize1024
+//x:linkname benchmark_memclr_known_size1024 runtime.BenchmarkMemclrKnownSize1024
 export function benchmark_memclr_known_size1024(mutable b: &testing::B) {
     let mutable x: [int8; 1024] = ([int8; 1024])::zero()
     b.set_bytes(1024)
@@ -1761,7 +1761,7 @@ export function benchmark_memclr_known_size1024(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size4096 runtime.BenchmarkMemclrKnownSize4096
+//x:linkname benchmark_memclr_known_size4096 runtime.BenchmarkMemclrKnownSize4096
 export function benchmark_memclr_known_size4096(mutable b: &testing::B) {
     let mutable x: [int8; 4096] = ([int8; 4096])::zero()
     b.set_bytes(4096)
@@ -1777,7 +1777,7 @@ export function benchmark_memclr_known_size4096(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memclr_known_size512_ki_b runtime.BenchmarkMemclrKnownSize512KiB
+//x:linkname benchmark_memclr_known_size512_ki_b runtime.BenchmarkMemclrKnownSize512KiB
 export function benchmark_memclr_known_size512_ki_b(mutable b: &testing::B) {
     let mutable x: [int8; 524288] = ([int8; 524288])::zero()
     b.set_bytes(524288)
@@ -1793,7 +1793,7 @@ export function benchmark_memclr_known_size512_ki_b(mutable b: &testing::B) {
     memclr_sink = x[..]
 }
 
-//go:linkname benchmark_memmove_known_size112 runtime.BenchmarkMemmoveKnownSize112
+//x:linkname benchmark_memmove_known_size112 runtime.BenchmarkMemmoveKnownSize112
 export function benchmark_memmove_known_size112(mutable b: &testing::B) {
     struct T {
         x: [int8; 112],
@@ -1811,7 +1811,7 @@ export function benchmark_memmove_known_size112(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size128 runtime.BenchmarkMemmoveKnownSize128
+//x:linkname benchmark_memmove_known_size128 runtime.BenchmarkMemmoveKnownSize128
 export function benchmark_memmove_known_size128(mutable b: &testing::B) {
     struct T {
         x: [int8; 128],
@@ -1829,7 +1829,7 @@ export function benchmark_memmove_known_size128(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size192 runtime.BenchmarkMemmoveKnownSize192
+//x:linkname benchmark_memmove_known_size192 runtime.BenchmarkMemmoveKnownSize192
 export function benchmark_memmove_known_size192(mutable b: &testing::B) {
     struct T {
         x: [int8; 192],
@@ -1847,7 +1847,7 @@ export function benchmark_memmove_known_size192(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size248 runtime.BenchmarkMemmoveKnownSize248
+//x:linkname benchmark_memmove_known_size248 runtime.BenchmarkMemmoveKnownSize248
 export function benchmark_memmove_known_size248(mutable b: &testing::B) {
     struct T {
         x: [int8; 248],
@@ -1865,7 +1865,7 @@ export function benchmark_memmove_known_size248(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size256 runtime.BenchmarkMemmoveKnownSize256
+//x:linkname benchmark_memmove_known_size256 runtime.BenchmarkMemmoveKnownSize256
 export function benchmark_memmove_known_size256(mutable b: &testing::B) {
     struct T {
         x: [int8; 256],
@@ -1883,7 +1883,7 @@ export function benchmark_memmove_known_size256(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size512 runtime.BenchmarkMemmoveKnownSize512
+//x:linkname benchmark_memmove_known_size512 runtime.BenchmarkMemmoveKnownSize512
 export function benchmark_memmove_known_size512(mutable b: &testing::B) {
     struct T {
         x: [int8; 512],
@@ -1901,7 +1901,7 @@ export function benchmark_memmove_known_size512(mutable b: &testing::B) {
     memclr_sink = p.x[..]
 }
 
-//go:linkname benchmark_memmove_known_size1024 runtime.BenchmarkMemmoveKnownSize1024
+//x:linkname benchmark_memmove_known_size1024 runtime.BenchmarkMemmoveKnownSize1024
 export function benchmark_memmove_known_size1024(mutable b: &testing::B) {
     struct T {
         x: [int8; 1024],

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace buffer management.
 
-// Translated from go1.27.5 src/runtime/tracebuf.go
+// X 0.0.1 — src/runtime/tracebuf.x
 module runtime
 
 import internal.runtime.sys
@@ -254,7 +254,7 @@ function (self_recv: TraceWriter).writer() -> TraceWriter {
 // Better yet, callers just looking to write events should use eventWriter
 // when possible, which is a much safer wrapper around this function.
 // nosplit to allow for safe reentrant tracing from stack growth paths.
-//go:nosplit
+//x:nosplit
 function (mutable tl: TraceLocker).writer() -> TraceWriter {
     if DEBUG_TRACE_REENTRANCY {
         let mutable gp = getg()
@@ -266,7 +266,7 @@ function (mutable tl: TraceLocker).writer() -> TraceWriter {
     return TraceWriter { trace_locker: tl, trace_buf: tl.mp.trace.buf[tl.gen % 2][tracev2::NO_EXPERIMENT] }
 }
 
-//go:linkname unsafe_trace_writer runtime.unsafeTraceWriter
+//x:linkname unsafe_trace_writer runtime.unsafeTraceWriter
 // unsafe_trace_writer produces a traceWriter that doesn't lock the trace.
 // It should only be used in contexts where either:
 // - Another traceLocker is held.
@@ -280,7 +280,7 @@ function unsafe_trace_writer(gen: uintptr, buf: &TraceBuf) -> TraceWriter {
 // TraceWriter.event writes out the bytes of an event into the event stream.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).event(ev: tracev2::EventType, args: [TraceArg]...) -> TraceWriter {
     (w, _) = w.ensure(1 + (args.length() + 1) * TRACE_BYTES_PER_NUMBER)
     let mutable ts = trace_clock_now()
@@ -300,7 +300,7 @@ function (mutable w: TraceWriter).event(ev: tracev2::EventType, args: [TraceArg]
 // TraceWriter.end writes the buffer back into the m.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).end() {
     if w.trace_locker.mp == nil {
         return
@@ -318,7 +318,7 @@ function (mutable w: TraceWriter).end() {
 // Returns whether the buffer was flushed.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).ensure(max_size: integer) -> (TraceWriter, boolean) {
     let refill = w.trace_buf == nil or not w.trace_buf.available(max_size)
     if refill {
@@ -330,7 +330,7 @@ function (mutable w: TraceWriter).ensure(max_size: integer) -> (TraceWriter, boo
 // TraceWriter.flush puts w.traceBuf on the queue of full buffers.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).flush() -> TraceWriter {
     systemstack(function() {
         lock(&trace.lock)
@@ -392,7 +392,7 @@ function (tl: TraceLocker).exp_writer(exp: tracev2::Experiment) -> TraceWriter {
     return TraceWriter { trace_locker: tl, trace_buf: tl.mp.trace.buf[tl.gen % 2][exp], exp: exp }
 }
 
-//go:linkname unsafe_trace_exp_writer runtime.unsafeTraceExpWriter
+//x:linkname unsafe_trace_exp_writer runtime.unsafeTraceExpWriter
 // unsafe_trace_exp_writer produces a traceWriter for experimental trace batches
 // that doesn't lock the trace. Data written to experimental batches need not
 // conform to the standard trace format.
@@ -459,7 +459,7 @@ struct TraceBuf {
 // TraceBuf.byte appends v to buf.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable buf: &TraceBuf).byte(v: byte) {
     buf.arr[buf.trace_buf_header.pos] = v
     buf.trace_buf_header.pos += 1
@@ -468,7 +468,7 @@ function (mutable buf: &TraceBuf).byte(v: byte) {
 // TraceBuf.varint appends v to buf in little-endian-base-128 encoding.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable buf: &TraceBuf).varint(mutable v: uint64) {
     let mutable pos = buf.trace_buf_header.pos
     let mutable arr = buf.arr[pos..<pos + TRACE_BYTES_PER_NUMBER]
@@ -488,7 +488,7 @@ function (mutable buf: &TraceBuf).varint(mutable v: uint64) {
 // Space reserved this way can be filled in with the varintAt method.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable buf: &TraceBuf).varint_reserve() -> integer {
     let p = buf.trace_buf_header.pos
     buf.trace_buf_header.pos += TRACE_BYTES_PER_NUMBER
@@ -498,14 +498,14 @@ function (mutable buf: &TraceBuf).varint_reserve() -> integer {
 // TraceBuf.string_data appends s's data directly to buf.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable buf: &TraceBuf).string_data(s: string) {
     buf.trace_buf_header.pos += buf.arr[buf.trace_buf_header.pos..].copy_from(s)
 }
 
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (buf: &TraceBuf).available(size: integer) -> boolean {
     return buf.arr.length() - buf.trace_buf_header.pos >= size
 }
@@ -516,7 +516,7 @@ function (buf: &TraceBuf).available(size: integer) -> boolean {
 // Use varintReserve to reserve this space.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable buf: &TraceBuf).varint_at(mutable pos: integer, mutable v: uint64) {
     {
         let mutable i = 0
@@ -536,10 +536,10 @@ function (mutable buf: &TraceBuf).varint_at(mutable pos: integer, mutable v: uin
     }
 }
 
-//go:linkname trace_buf_flush runtime.traceBufFlush
+//x:linkname trace_buf_flush runtime.traceBufFlush
 // trace_buf_flush flushes a trace buffer.
 // Must run on the system stack because trace.lock must be held.
-//go:systemstack
+//x:systemstack
 function trace_buf_flush(mutable buf: &TraceBuf, gen: uintptr) {
     assert_lock_held(&trace.lock)
     buf.varint_at(buf.trace_buf_header.len_pos, (buf.trace_buf_header.pos - (buf.trace_buf_header.len_pos + TRACE_BYTES_PER_NUMBER)) as uint64)

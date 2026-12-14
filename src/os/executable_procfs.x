@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/os/executable_procfs.go
+// X 0.0.1 — src/os/executable_procfs.x
 module os
 
 import errors
@@ -11,7 +11,7 @@ import internal.stringslite
 import runtime
 import unsafe as _
 
-//go:linkname executable_inner os.executable
+//x:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable procfn: string = ""
     when runtime::GOOS is {

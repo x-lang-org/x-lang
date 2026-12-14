@@ -1,16 +1,16 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build SELECT_USING_THIS_TAG
+//x:build SELECT_USING_THIS_TAG
 
-// Translated from go1.27.5 src/internal/coverage/cfile/snapshot_test.go
+// X 0.0.1 — src/internal/coverage/cfile/snapshot_test.x
 module cfile
 
 import testing
 
 let mutable func_invoked: boolean
 
-//go:noinline
+//x:noinline
 function this_function_only_called_from_snapshot_test(n: integer) -> integer {
     if func_invoked {
         panic("bad")

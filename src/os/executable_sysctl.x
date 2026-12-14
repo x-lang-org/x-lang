@@ -1,15 +1,15 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd || dragonfly || netbsd
+//x:build freebsd || dragonfly || netbsd
 
-// Translated from go1.27.5 src/os/executable_sysctl.go
+// X 0.0.1 — src/os/executable_sysctl.x
 module os
 
 import syscall
 import unsafe
 
-//go:linkname executable_inner os.executable
+//x:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable n = 0 as uintptr
     let (_, _, mutable err) = syscall::syscall6(syscall::SYS_SYSCTL, (&executable_mib[0]) as unsafe::Pointer as uintptr, 4, 0, (&n) as unsafe::Pointer as uintptr, 0, 0)

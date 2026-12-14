@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/symtab_test.go
+// X 0.0.1 — src/runtime/symtab_test.x
 module runtime_test
 
 import runtime
@@ -10,7 +10,7 @@ import strings
 import testing
 import unsafe
 
-//go:linkname test_caller runtime.TestCaller
+//x:linkname test_caller runtime.TestCaller
 export function test_caller(t: &testing::T) {
     let procs = runtime::gomaxprocs(-1)
     let c = Channel<boolean>::new(procs)
@@ -35,16 +35,16 @@ export function test_caller(t: &testing::T) {
     }
 }
 
-//go:linkname test_caller_foo runtime.testCallerFoo
+//x:linkname test_caller_foo runtime.testCallerFoo
 // These are marked noinline so that we can use FuncForPC
 // in testCallerBar.
-//go:noinline
+//x:noinline
 function test_caller_foo(t: &testing::T) {
     test_caller_bar(t)
 }
 
-//go:linkname test_caller_bar runtime.testCallerBar
-//go:noinline
+//x:linkname test_caller_bar runtime.testCallerBar
+//x:noinline
 function test_caller_bar(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -59,38 +59,38 @@ function test_caller_bar(mutable t: &testing::T) {
     }
 }
 
-//go:linkname line_number runtime.lineNumber
+//x:linkname line_number runtime.lineNumber
 function line_number() -> integer {
     let (_, _, line, _) = runtime::caller(1)
     return line
 }
 
-//go:linkname first_line runtime.firstLine
+//x:linkname first_line runtime.firstLine
 // Do not add/remove lines in this block without updating the line numbers.
 let first_line = line_number()
 
-//go:linkname line_var1 runtime.lineVar1
+//x:linkname line_var1 runtime.lineVar1
 let line_var1 = line_number()
 
-//go:linkname line_var2a runtime.lineVar2a
+//x:linkname line_var2a runtime.lineVar2a
 let line_var2a = line_number()
 
-//go:linkname line_var2b runtime.lineVar2b
+//x:linkname line_var2b runtime.lineVar2b
 let line_var2b = line_number()
 
-//go:linkname comp_lit runtime.compLit
+//x:linkname comp_lit runtime.compLit
 let comp_lit: [struct { line_a: integer, line_b: integer }] = [struct { line_a: integer, line_b: integer } { line_a: line_number(), line_b: line_number() }, struct { line_a: integer, line_b: integer } { line_a: line_number(), line_b: line_number() }, struct { line_a: integer, line_b: integer } { line_b: line_number(), line_a: line_number() }]
 
-//go:linkname array_lit runtime.arrayLit
+//x:linkname array_lit runtime.arrayLit
 let array_lit = ([integer; 4]) { line_number(), line_number(), line_number(), line_number() }
 
-//go:linkname slice_lit runtime.sliceLit
+//x:linkname slice_lit runtime.sliceLit
 let slice_lit = [line_number(), line_number(), line_number(), line_number()]
 
-//go:linkname map_lit runtime.mapLit
+//x:linkname map_lit runtime.mapLit
 let map_lit = { 29: line_number(), 30: line_number(), line_number(): 31, line_number(): 32 }
 
-//go:linkname int_lit runtime.intLit
+//x:linkname int_lit runtime.intLit
 let int_lit = line_number() + line_number() + line_number()
 
 function trythis() {
@@ -103,14 +103,14 @@ let mutable l39: integer
 
 let mutable l40: integer
 
-//go:linkname record_lines runtime.recordLines
+//x:linkname record_lines runtime.recordLines
 function record_lines(a: integer, b: integer, c: integer) {
     l38 = a
     l39 = b
     l40 = c
 }
 
-//go:linkname test_line_number runtime.TestLineNumber
+//x:linkname test_line_number runtime.TestLineNumber
 export function test_line_number(mutable t: &testing::T) {
     trythis()
     for test in [
@@ -150,7 +150,7 @@ export function test_line_number(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nil_name runtime.TestNilName
+//x:linkname test_nil_name runtime.TestNilName
 export function test_nil_name(mutable t: &testing::T) {
     defer function() {
         {
@@ -174,10 +174,10 @@ function inlined() {
     dummy = 42
 }
 
-//go:linkname traceback_func runtime.tracebackFunc
+//x:linkname traceback_func runtime.tracebackFunc
 // A function with an InlTree. Returns a PC within the function body.
 // No inline to ensure this complete function appears in output.
-//go:noinline
+//x:noinline
 function traceback_func(mutable t: &testing::T) -> uintptr {
     inlined()
     inlined()
@@ -188,7 +188,7 @@ function traceback_func(mutable t: &testing::T) -> uintptr {
     return pc
 }
 
-//go:linkname test_function_alignment_traceback runtime.TestFunctionAlignmentTraceback
+//x:linkname test_function_alignment_traceback runtime.TestFunctionAlignmentTraceback
 // Test that CallersFrames handles PCs in the alignment region between
 // functions (int 3 on amd64) without crashing.
 // Go will never generate a stack trace containing such an address, as it is
@@ -229,7 +229,7 @@ export function test_function_alignment_traceback(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_func runtime.BenchmarkFunc
+//x:linkname benchmark_func runtime.BenchmarkFunc
 export function benchmark_func(mutable b: &testing::B) {
     let (pc, _, _, ok) = runtime::caller(0)
     if not ok {

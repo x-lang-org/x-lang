@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Runtime type representation.
 
-// Translated from go1.27.5 src/runtime/type.go
+// X 0.0.1 — src/runtime/type.x
 module runtime
 
 import internal.abi
@@ -11,7 +11,7 @@ import internal.goarch
 import internal.runtime.atomic
 import unsafe
 
-//go:linkname maps_type_string internal/runtime/maps.typeString
+//x:linkname maps_type_string internal/runtime/maps.typeString
 function maps_type_string(typ: &abi::Type) -> string {
     return to_r_type(typ).string()
 }
@@ -182,10 +182,10 @@ function (mutable t: Rtype).pkgpath() -> string {
     return ""
 }
 
-//go:linkname get_gc_mask runtime.getGCMask
+//x:linkname get_gc_mask runtime.getGCMask
 // get_gc_mask returns the pointer/nonpointer bitmask for type t.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function get_gc_mask(t: &Type) -> &byte {
     if t.t_flag & abi::T_FLAG_GC_MASK_ON_DEMAND != 0 {
         return get_gc_mask_on_demand(t)
@@ -193,14 +193,14 @@ function get_gc_mask(t: &Type) -> &byte {
     return t.gc_data
 }
 
-//go:linkname in_progress runtime.inProgress
+//x:linkname in_progress runtime.inProgress
 // in_progress is a byte whose address is a sentinel indicating that
 // some thread is currently building the GC bitmask for a type.
 let mutable in_progress: byte
 
-//go:linkname get_gc_mask_on_demand runtime.getGCMaskOnDemand
+//x:linkname get_gc_mask_on_demand runtime.getGCMaskOnDemand
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function get_gc_mask_on_demand(t: &Type) -> &byte {
     let mutable addr = t.gc_data as unsafe::Pointer
     if GOOS == "aix" {
@@ -271,7 +271,7 @@ function (b: BitCursor).offset(cnt: uintptr) -> BitCursor {
     return BitCursor { ptr: b.ptr, n: b.n + cnt }
 }
 
-//go:linkname build_gc_mask runtime.buildGCMask
+//x:linkname build_gc_mask runtime.buildGCMask
 // build_gc_mask writes the ptr/nonptr bitmap for t to dst.
 // t must have a pointer.
 function build_gc_mask(mutable t: &Type, mutable dst: BitCursor) {
@@ -326,7 +326,7 @@ function build_gc_mask(mutable t: &Type, mutable dst: BitCursor) {
     }
 }
 
-//go:linkname reflect_offs runtime.reflectOffs
+//x:linkname reflect_offs runtime.reflectOffs
 // reflect_offs holds type offsets defined at run time by the reflect package.
 // When a type is defined at run time, its *rtype data lives on the heap.
 // There are a wide range of possible addresses the heap may use, that
@@ -339,7 +339,7 @@ function build_gc_mask(mutable t: &Type, mutable dst: BitCursor) {
 // Entries are created by reflect.addReflectOff.
 let mutable reflect_offs: struct { lock: Mutex, next: int32, m: {int32: unsafe::Pointer}, minv: {unsafe::Pointer: int32} }
 
-//go:linkname reflect_offs_lock runtime.reflectOffsLock
+//x:linkname reflect_offs_lock runtime.reflectOffsLock
 function reflect_offs_lock() {
     lock(&reflect_offs.lock)
     if RACEENABLED {
@@ -347,7 +347,7 @@ function reflect_offs_lock() {
     }
 }
 
-//go:linkname reflect_offs_unlock runtime.reflectOffsUnlock
+//x:linkname reflect_offs_unlock runtime.reflectOffsUnlock
 function reflect_offs_unlock() {
     if RACEENABLED {
         racerelease((&reflect_offs.lock) as unsafe::Pointer)
@@ -355,7 +355,7 @@ function reflect_offs_unlock() {
     unlock(&reflect_offs.lock)
 }
 
-//go:linkname resolve_name_off runtime.resolveNameOff
+//x:linkname resolve_name_off runtime.resolveNameOff
 function resolve_name_off(ptr_in_module: unsafe::Pointer, off: NameOff) -> Name {
     if off == 0 {
         return Name {}
@@ -396,7 +396,7 @@ function (t: Rtype).name_off(off: NameOff) -> Name {
     return resolve_name_off(t.type as unsafe::Pointer, off)
 }
 
-//go:linkname resolve_type_off runtime.resolveTypeOff
+//x:linkname resolve_type_off runtime.resolveTypeOff
 function resolve_type_off(ptr_in_module: unsafe::Pointer, off: TypeOff) -> &Type {
     if off == 0 or off == -1 {
         return nil
@@ -504,7 +504,7 @@ alias Name = abi::Name
 
 alias Structtype = abi::StructType
 
-//go:linkname pkg_path runtime.pkgPath
+//x:linkname pkg_path runtime.pkgPath
 function pkg_path(n: Name) -> string {
     if n.bytes == nil or *n.data(0) & (1 << 2) == 0 {
         return ""
@@ -569,13 +569,13 @@ function typelinksinit() {
     }
 }
 
-//go:linkname module_to_typelinks runtime.moduleToTypelinks
+//x:linkname module_to_typelinks runtime.moduleToTypelinks
 let mutable module_to_typelinks: {&Moduledata: [&Type]}
 
-//go:linkname module_to_typelinks_lock runtime.moduleToTypelinksLock
+//x:linkname module_to_typelinks_lock runtime.moduleToTypelinksLock
 let mutable module_to_typelinks_lock: Mutex
 
-//go:linkname module_typelinks runtime.moduleTypelinks
+//x:linkname module_typelinks runtime.moduleTypelinks
 // module_typelinks takes a moduledata and returns the type
 // descriptors that the reflect package needs to know about.
 // These are the typelinks. They are the types that the user
@@ -624,12 +624,12 @@ struct TypePair {
     t2: &Type,
 }
 
-//go:linkname to_r_type runtime.toRType
+//x:linkname to_r_type runtime.toRType
 function to_r_type(t: &abi::Type) -> Rtype {
     return Rtype { type: t }
 }
 
-//go:linkname types_equal runtime.typesEqual
+//x:linkname types_equal runtime.typesEqual
 // types_equal reports whether two types are equal.
 // Everywhere in the runtime and reflect packages, it is assumed that
 // there is exactly one *_type per Go type, so that pointer equality

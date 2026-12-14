@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/issue62407_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/issue62407_test.x
 module test
 
 import reflect
 import testing
 
-//go:noinline
+//x:noinline
 function foo() -> string {
     return "foofoofoofoofoofo"
 }
 
-//go:noinline
+//x:noinline
 function empty() -> string {
     return ""
 }

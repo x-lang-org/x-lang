@@ -1,15 +1,15 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 || amd64 || arm || arm64 || loong64 || ppc64 || ppc64le || riscv64 || s390x
+//x:build 386 || amd64 || arm || arm64 || loong64 || ppc64 || ppc64le || riscv64 || s390x
 
-// Translated from go1.27.5 src/runtime/libinit.go
+// X 0.0.1 — src/runtime/libinit.x
 module runtime
 
 import internal.abi
 import unsafe
 
-//go:linkname rt0_lib_go_fn runtime.rt0LibGoFn
+//x:linkname rt0_lib_go_fn runtime.rt0LibGoFn
 // rt0_lib_go_fn holds the function pointer to rt0_lib_go suitable for thread
 // creation. On most platforms it is zero, meaning the raw code address should
 // be used. On AIX it is set by libpreinit to a function descriptor pointer,
@@ -17,12 +17,12 @@ import unsafe
 // code address.
 let mutable rt0_lib_go_fn: uintptr
 
-//go:linkname lib_init runtime.libInit
+//x:linkname lib_init runtime.libInit
 // lib_init is common startup code for most architectures when
 // using -buildmode=c-archive or -buildmode=c-shared.
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function lib_init() {
     libpreinit()
     let mutable fn = rt0_lib_go_fn as unsafe::Pointer

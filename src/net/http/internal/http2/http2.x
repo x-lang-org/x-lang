@@ -11,7 +11,7 @@
 //
 // See https://http2.github.io/ for more information on HTTP/2.
 
-// Translated from go1.27.5 src/net/http/internal/http2/http2.go
+// X 0.0.1 — src/net/http/internal/http2/http2.x
 module http2
 
 import bufio

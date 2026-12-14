@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ppc64 || ppc64le
+//x:build ppc64 || ppc64le
 
-// Translated from go1.27.5 src/internal/cpu/cpu_ppc64x.go
+// X 0.0.1 — src/internal/cpu/cpu_ppc64x.x
 module cpu
 
 import unsafe as _
@@ -15,12 +15,12 @@ function doinit() {
     osinit()
 }
 
-//go:linkname is_set internal/cpu.isSet
+//x:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }
 
-//go:linkname name internal/cpu.Name
+//x:linkname name internal/cpu.Name
 export function name() -> string {
     when {
         ppc64.is_power10 => {

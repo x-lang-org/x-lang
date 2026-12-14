@@ -1,19 +1,19 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !windows
+//x:build !windows
 
-// Translated from go1.27.5 src/runtime/preempt_nonwindows.go
+// X 0.0.1 — src/runtime/preempt_nonwindows.x
 module runtime
 
 import unsafe as _
 
-//go:linkname os_preempt_ext_enter runtime.osPreemptExtEnter
-//go:nosplit
+//x:linkname os_preempt_ext_enter runtime.osPreemptExtEnter
+//x:nosplit
 function os_preempt_ext_enter(mp: &M) {
 }
 
-//go:linkname os_preempt_ext_exit runtime.osPreemptExtExit
-//go:nosplit
+//x:linkname os_preempt_ext_exit runtime.osPreemptExtExit
+//x:nosplit
 function os_preempt_ext_exit(mp: &M) {
 }

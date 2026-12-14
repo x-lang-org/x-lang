@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/chanbarrier_test.go
+// X 0.0.1 — src/runtime/chanbarrier_test.x
 module runtime_test
 
 import runtime
@@ -18,7 +18,7 @@ export function (MyError).error() -> string {
     return ""
 }
 
-//go:linkname do_request runtime.doRequest
+//x:linkname do_request runtime.doRequest
 function do_request(use_select: boolean) -> (&Response, Error) {
     struct Async {
         resp: &Response,
@@ -45,19 +45,19 @@ function do_request(use_select: boolean) -> (&Response, Error) {
     return (r.resp, r.err)
 }
 
-//go:linkname test_chan_send_select_barrier runtime.TestChanSendSelectBarrier
+//x:linkname test_chan_send_select_barrier runtime.TestChanSendSelectBarrier
 export function test_chan_send_select_barrier(mutable t: &testing::T) {
     t.parallel()
     test_chan_send_barrier_inner(true)
 }
 
-//go:linkname test_chan_send_barrier runtime.TestChanSendBarrier
+//x:linkname test_chan_send_barrier runtime.TestChanSendBarrier
 export function test_chan_send_barrier(mutable t: &testing::T) {
     t.parallel()
     test_chan_send_barrier_inner(false)
 }
 
-//go:linkname test_chan_send_barrier_inner runtime.testChanSendBarrier
+//x:linkname test_chan_send_barrier_inner runtime.testChanSendBarrier
 function test_chan_send_barrier_inner(use_select: boolean) {
     let mutable wg = sync::WaitGroup {}
     let mutable outer = 100
@@ -93,8 +93,8 @@ function test_chan_send_barrier_inner(use_select: boolean) {
     wg.wait()
 }
 
-//go:linkname make_byte runtime.makeByte
-//go:noinline
+//x:linkname make_byte runtime.makeByte
+//x:noinline
 function make_byte() -> [byte] {
     return ([byte])::with_length(1 << 10)
 }

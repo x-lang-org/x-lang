@@ -4,5 +4,5 @@
 // All of the actual test files have limited build constraints. This file
 // ensures there's at least one test file on every platform.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/testsanitizers/empty_test.go
+// X 0.0.1 — src/cmd/cgo/internal/testsanitizers/empty_test.x
 module sanitizers_test

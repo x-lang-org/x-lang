@@ -6,7 +6,7 @@
 // [runtime/pprof.LabelSet]. The type is duplicated due to go.dev/issue/65437
 // preventing the use of a type-alias in an existing public interface.
 
-// Translated from go1.27.5 src/internal/runtime/pprof/label/labelset.go
+// X 0.0.1 — src/internal/runtime/pprof/label/labelset.x
 module label
 
 import unsafe as _
@@ -22,7 +22,7 @@ export struct Set {
     export list: [Label],
 }
 
-//go:linkname new_set internal/runtime/pprof/label.NewSet
+//x:linkname new_set internal/runtime/pprof/label.NewSet
 // new_set constructs a LabelSet that wraps the provided labels.
 export function new_set(list: [Label]) -> Set {
     return Set { list: list }

@@ -1,7 +1,7 @@
 // created by cgo -cdefs and then converted to Go
 // cgo -cdefs defs_netbsd.go defs_netbsd_arm.go
 
-// Translated from go1.27.5 src/runtime/defs1_netbsd_arm64.go
+// X 0.0.1 — src/runtime/defs1_netbsd_arm64.x
 module runtime
 
 const EINTR = 0x4

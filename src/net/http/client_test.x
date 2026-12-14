@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for client.go
 
-// Translated from go1.27.5 src/net/http/client_test.go
+// X 0.0.1 — src/net/http/client_test.x
 module http_test
 
 import bytes

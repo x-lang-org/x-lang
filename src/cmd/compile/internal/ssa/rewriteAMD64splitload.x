@@ -1,11 +1,11 @@
 // Code generated from _gen/AMD64splitload.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteAMD64splitload.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteAMD64splitload.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_value_amd64splitload cmd/compile/internal/ssa.rewriteValueAMD64splitload
+//x:linkname rewrite_value_amd64splitload cmd/compile/internal/ssa.rewriteValueAMD64splitload
 function rewrite_value_amd64splitload(v: &Value) -> boolean {
     when v.op is {
         OP_AMD64_CMP_BCONSTLOAD => {
@@ -78,7 +78,7 @@ function rewrite_value_amd64splitload(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_bconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBconstload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_bconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBconstload
 function rewrite_value_amd64splitload_op_amd64_cmp_bconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -120,7 +120,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_bconstload(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_bconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBconstloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_bconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBconstloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_bconstloadidx1(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -165,7 +165,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_bconstloadidx1(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_bload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_bload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBload
 function rewrite_value_amd64splitload_op_amd64_cmp_bload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -187,7 +187,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_bload(mutable v: &Value) -> b
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_bloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_bloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPBloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_bloadidx1(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -211,7 +211,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_bloadidx1(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstload
 function rewrite_value_amd64splitload_op_amd64_cmp_lconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -253,7 +253,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lconstload(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx1(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -298,7 +298,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx1(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx4 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstloadidx4
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx4 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLconstloadidx4
 function rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx4(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -343,7 +343,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lconstloadidx4(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLload
 function rewrite_value_amd64splitload_op_amd64_cmp_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -365,7 +365,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lload(mutable v: &Value) -> b
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_lloadidx1(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -389,7 +389,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lloadidx1(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_lloadidx4 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLloadidx4
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_lloadidx4 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPLloadidx4
 function rewrite_value_amd64splitload_op_amd64_cmp_lloadidx4(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -413,7 +413,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_lloadidx4(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstload
 function rewrite_value_amd64splitload_op_amd64_cmp_qconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -455,7 +455,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qconstload(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx1(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -500,7 +500,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx1(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx8 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstloadidx8
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx8 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQconstloadidx8
 function rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -545,7 +545,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qconstloadidx8(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQload
 function rewrite_value_amd64splitload_op_amd64_cmp_qload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -567,7 +567,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qload(mutable v: &Value) -> b
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_qloadidx1(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -591,7 +591,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qloadidx1(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_qloadidx8 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQloadidx8
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_qloadidx8 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPQloadidx8
 function rewrite_value_amd64splitload_op_amd64_cmp_qloadidx8(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -615,7 +615,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_qloadidx8(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstload
 function rewrite_value_amd64splitload_op_amd64_cmp_wconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -657,7 +657,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wconstload(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx1(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -702,7 +702,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx1(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx2 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstloadidx2
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx2 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWconstloadidx2
 function rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx2(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -747,7 +747,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wconstloadidx2(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWload
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wload cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWload
 function rewrite_value_amd64splitload_op_amd64_cmp_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -769,7 +769,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wload(mutable v: &Value) -> b
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWloadidx1
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wloadidx1 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWloadidx1
 function rewrite_value_amd64splitload_op_amd64_cmp_wloadidx1(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -793,7 +793,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wloadidx1(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_value_amd64splitload_op_amd64_cmp_wloadidx2 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWloadidx2
+//x:linkname rewrite_value_amd64splitload_op_amd64_cmp_wloadidx2 cmd/compile/internal/ssa.rewriteValueAMD64splitload_OpAMD64CMPWloadidx2
 function rewrite_value_amd64splitload_op_amd64_cmp_wloadidx2(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -817,7 +817,7 @@ function rewrite_value_amd64splitload_op_amd64_cmp_wloadidx2(mutable v: &Value) 
     }
 }
 
-//go:linkname rewrite_block_amd64splitload cmd/compile/internal/ssa.rewriteBlockAMD64splitload
+//x:linkname rewrite_block_amd64splitload cmd/compile/internal/ssa.rewriteBlockAMD64splitload
 function rewrite_block_amd64splitload(b: &Block) -> boolean {
     return false
 }

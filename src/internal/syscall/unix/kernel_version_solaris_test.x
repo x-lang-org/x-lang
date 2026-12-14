@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/internal/syscall/unix/kernel_version_solaris_test.go
+// X 0.0.1 — src/internal/syscall/unix/kernel_version_solaris_test.x
 module unix_test
 
 import internal.syscall.unix
@@ -12,7 +12,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_support_sock_nonblock_cloexec internal/syscall/unix.TestSupportSockNonblockCloexec
+//x:linkname test_support_sock_nonblock_cloexec internal/syscall/unix.TestSupportSockNonblockCloexec
 export function test_support_sock_nonblock_cloexec(mutable t: &testing::T) {
     let (s, mutable err) = syscall::socket(syscall::AF_INET, syscall::SOCK_STREAM | syscall::SOCK_NONBLOCK | syscall::SOCK_CLOEXEC, 0)
     if err == nil {

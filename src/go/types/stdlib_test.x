@@ -4,7 +4,7 @@
 // This file tests types.Check by using it to
 // typecheck the standard library and tests.
 
-// Translated from go1.27.5 src/go/types/stdlib_test.go
+// X 0.0.1 — src/go/types/stdlib_test.x
 module types_test
 
 import errors

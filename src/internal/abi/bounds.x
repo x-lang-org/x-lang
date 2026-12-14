@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/abi/bounds.go
+// X 0.0.1 — src/internal/abi/bounds.x
 module abi
 
 import unsafe as _
@@ -35,7 +35,7 @@ export const BOUNDS_MAX_REG = 15
 
 export const BOUNDS_MAX_CONST = 31
 
-//go:linkname bounds_encode internal/abi.BoundsEncode
+//x:linkname bounds_encode internal/abi.BoundsEncode
 // Encode bounds failure information into an integer for PCDATA_PanicBounds.
 // Register numbers must be in 0-15. Constants must be in 0-31.
 export function bounds_encode(code: BoundsErrorCode, signed: boolean, x_is_reg: boolean, y_is_reg: boolean, x_val: integer, y_val: integer) -> integer {
@@ -70,7 +70,7 @@ export function bounds_encode(code: BoundsErrorCode, signed: boolean, x_is_reg: 
     return c * (NUM_BOUNDS_CODES as integer) + (code as integer)
 }
 
-//go:linkname bounds_decode internal/abi.BoundsDecode
+//x:linkname bounds_decode internal/abi.BoundsDecode
 export function bounds_decode(v: integer) -> (BoundsErrorCode, boolean, boolean, boolean, integer, integer) {
     let mutable code: BoundsErrorCode = 0
     let mutable signed: boolean = false

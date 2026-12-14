@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/iter/pull_test.go
+// X 0.0.1 — src/iter/pull_test.x
 module iter_test
 
 import fmt

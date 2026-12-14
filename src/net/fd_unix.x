@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/net/fd_unix.go
+// X 0.0.1 — src/net/fd_unix.x
 module net
 
 import context
@@ -170,7 +170,7 @@ function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
     return (netfd, nil)
 }
 
-//go:linkname new_unix_file net.newUnixFile
+//x:linkname new_unix_file net.newUnixFile
 // Defined in os package.
 extern function new_unix_file(fd: integer, name: string) -> &os::File
 

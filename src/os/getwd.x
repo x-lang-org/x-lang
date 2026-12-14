@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/getwd.go
+// X 0.0.1 — src/os/getwd.x
 module os
 
 import runtime
@@ -10,10 +10,10 @@ import sync
 import syscall
 import unsafe as _
 
-//go:linkname getwd_cache os.getwdCache
+//x:linkname getwd_cache os.getwdCache
 let mutable getwd_cache: struct { export mutex: sync::Mutex, dir: string }
 
-//go:linkname getwd os.Getwd
+//x:linkname getwd os.Getwd
 // getwd returns an absolute path name corresponding to the
 // current directory. If the current directory can be
 // reached via multiple paths (due to symbolic links),

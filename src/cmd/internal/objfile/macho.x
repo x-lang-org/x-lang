@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of Mach-O executables (OS X).
 
-// Translated from go1.27.5 src/cmd/internal/objfile/macho.go
+// X 0.0.1 — src/cmd/internal/objfile/macho.x
 module objfile
 
 import debug.dwarf

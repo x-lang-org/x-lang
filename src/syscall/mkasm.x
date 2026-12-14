@@ -1,11 +1,11 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // mkasm.go generates assembly trampolines to call library routines from Go.
 // This program must be run after mksyscall.pl.
 
-// Translated from go1.27.5 src/syscall/mkasm.go
+// X 0.0.1 — src/syscall/mkasm.x
 module main
 
 import bytes

@@ -526,7 +526,7 @@
 // TODO: Could call runtime.deferrangefuncend after f.
 // 
 
-// Translated from go1.27.5 src/cmd/compile/internal/rangefunc/rewrite.go
+// X 0.0.1 — src/cmd/compile/internal/rangefunc/rewrite.x
 module rangefunc
 
 import cmd.compile.internal.base

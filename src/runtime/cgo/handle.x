@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cgo/handle.go
+// X 0.0.1 — src/runtime/cgo/handle.x
 module cgo
 
 import sync
@@ -88,7 +88,7 @@ import unsafe as _
 // }
 export type Handle = uintptr
 
-//go:linkname new_handle runtime/cgo.NewHandle
+//x:linkname new_handle runtime/cgo.NewHandle
 // new_handle returns a handle for a given value.
 // The handle is valid until the program calls Delete on it. The handle
 // uses resources, and this package assumes that C code may hold on to
@@ -128,5 +128,5 @@ export function (h: Handle).delete() {
 
 let mutable handles = sync::Map {}
 
-//go:linkname handle_idx runtime/cgo.handleIdx
+//x:linkname handle_idx runtime/cgo.handleIdx
 let mutable handle_idx: atomic::Uintptr

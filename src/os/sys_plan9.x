@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/sys_plan9.go
+// X 0.0.1 — src/os/sys_plan9.x
 module os
 
 import unsafe as _
 
-//go:linkname hostname_inner os.hostname
+//x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable err: Error = nil
     let mutable f: &File = nil

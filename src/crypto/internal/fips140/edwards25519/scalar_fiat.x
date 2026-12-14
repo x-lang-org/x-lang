@@ -36,7 +36,7 @@
 //
 //                            if x1 & (2^256-1) < 2^255 then x1 & (2^256-1) else (x1 & (2^256-1)) - 2^256
 
-// Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/scalar_fiat.go
+// X 0.0.1 — src/crypto/internal/fips140/edwards25519/scalar_fiat.x
 module edwards25519
 
 import math.bits

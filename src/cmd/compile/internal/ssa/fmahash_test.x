@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/fmahash_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/fmahash_test.x
 module ssa_test
 
 import internal.testenv
@@ -12,7 +12,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_fma_hash cmd/compile/internal/ssa.TestFmaHash
+//x:linkname test_fma_hash cmd/compile/internal/ssa.TestFmaHash
 // test_fma_hash checks that the hash-test machinery works properly for a single case.
 // It also runs ssa/check and gccheck to be sure that those are checked at least a
 // little in each run.bash.  It does not check or run the generated code.

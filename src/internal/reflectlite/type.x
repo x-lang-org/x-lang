@@ -4,7 +4,7 @@
 // Package reflectlite implements lightweight version of reflect, not using
 // any package except for "runtime", "unsafe", and "internal/abi"
 
-// Translated from go1.27.5 src/internal/reflectlite/type.go
+// X 0.0.1 — src/internal/reflectlite/type.x
 module reflectlite
 
 import internal.abi
@@ -224,7 +224,7 @@ function (n: Name).tag() -> string {
     return unsafe::string(n.data(1 + i + l + i2, "non-empty string"), l2)
 }
 
-//go:linkname pkg_path internal/reflectlite.pkgPath
+//x:linkname pkg_path internal/reflectlite.pkgPath
 function pkg_path(n: abi::Name) -> string {
     if n.bytes == nil or *n.data_checked(0, "name flag field") & (1 << 2) == 0 {
         return ""
@@ -241,18 +241,18 @@ function pkg_path(n: abi::Name) -> string {
     return pkg_path_name.name()
 }
 
-//go:linkname resolve_name_off internal/reflectlite.resolveNameOff
+//x:linkname resolve_name_off internal/reflectlite.resolveNameOff
 // resolve_name_off resolves a name offset from a base pointer.
 // The (*rtype).nameOff method is a convenience wrapper for this function.
 // Implemented in the runtime package.
-//go:noescape
+//x:noescape
 extern function resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer
 
-//go:linkname resolve_type_off internal/reflectlite.resolveTypeOff
+//x:linkname resolve_type_off internal/reflectlite.resolveTypeOff
 // resolve_type_off resolves an *rtype offset from a base type.
 // The (*rtype).typeOff method is a convenience wrapper for this function.
 // Implemented in the runtime package.
-//go:noescape
+//x:noescape
 extern function resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer
 
 function (t: Rtype).name_off(off: NameOff) -> abi::Name {
@@ -327,7 +327,7 @@ export function (mutable t: Rtype).name() -> string {
     return s[i + 1..]
 }
 
-//go:linkname to_r_type internal/reflectlite.toRType
+//x:linkname to_r_type internal/reflectlite.toRType
 function to_r_type(t: &abi::Type) -> Rtype {
     return Rtype { type: t }
 }
@@ -410,7 +410,7 @@ function add(p: unsafe::Pointer, x: uintptr, why_safe: string) -> unsafe::Pointe
     return ((p as uintptr) + x) as unsafe::Pointer
 }
 
-//go:linkname type_of internal/reflectlite.TypeOf
+//x:linkname type_of internal/reflectlite.TypeOf
 // type_of returns the reflection Type that represents the dynamic type of i.
 // If i is a nil interface value, TypeOf returns nil.
 export function type_of(i: any) -> Type {
@@ -529,7 +529,7 @@ function implements(mutable t_1: &abi::Type, mutable v_1: &abi::Type) -> boolean
     return false
 }
 
-//go:linkname directly_assignable internal/reflectlite.directlyAssignable
+//x:linkname directly_assignable internal/reflectlite.directlyAssignable
 // directly_assignable reports whether a value x of type V can be directly
 // assigned (using memmove) to a value of type T.
 // https://golang.org/doc/go_spec.html#Assignability
@@ -545,7 +545,7 @@ function directly_assignable(mutable t: &abi::Type, mutable v: &abi::Type) -> bo
     return have_identical_underlying_type(t, v, true)
 }
 
-//go:linkname have_identical_type internal/reflectlite.haveIdenticalType
+//x:linkname have_identical_type internal/reflectlite.haveIdenticalType
 function have_identical_type(mutable t: &abi::Type, mutable v: &abi::Type, cmp_tags: boolean) -> boolean {
     if cmp_tags {
         return t == v
@@ -556,7 +556,7 @@ function have_identical_type(mutable t: &abi::Type, mutable v: &abi::Type, cmp_t
     return have_identical_underlying_type(t, v, false)
 }
 
-//go:linkname have_identical_underlying_type internal/reflectlite.haveIdenticalUnderlyingType
+//x:linkname have_identical_underlying_type internal/reflectlite.haveIdenticalUnderlyingType
 function have_identical_underlying_type(mutable t_1: &abi::Type, mutable v_1: &abi::Type, cmp_tags: boolean) -> boolean {
     if t_1 == v_1 {
         return true
@@ -652,7 +652,7 @@ function have_identical_underlying_type(mutable t_1: &abi::Type, mutable v_1: &a
     return false
 }
 
-//go:linkname to_type internal/reflectlite.toType
+//x:linkname to_type internal/reflectlite.toType
 // to_type converts from a *rtype to a Type that can be returned
 // to the client of package reflect. In gc, the only concern is that
 // a nil *rtype must be replaced by a nil Type, but in gccgo this

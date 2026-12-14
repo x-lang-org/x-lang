@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/linkname_shim.go
+// X 0.0.1 — src/runtime/linkname_shim.x
 module runtime
 
 import internal.abi
@@ -66,7 +66,7 @@ struct LinknameIter {
 // - github.com/wI2L/jettison
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapiterinit runtime.mapiterinit
+//x:linkname mapiterinit runtime.mapiterinit
 function mapiterinit(t: &abi::MapType, m: &maps::Map, mutable it: &LinknameIter) {
     if RACEENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -92,7 +92,7 @@ function mapiterinit(t: &abi::MapType, m: &maps::Map, mutable it: &LinknameIter)
 // - github.com/wI2L/jettison
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_mapiterinit reflect.mapiterinit
+//x:linkname reflect_mapiterinit reflect.mapiterinit
 function reflect_mapiterinit(t: &abi::MapType, m: &maps::Map, it: &LinknameIter) {
     mapiterinit(t, m, it)
 }
@@ -110,7 +110,7 @@ function reflect_mapiterinit(t: &abi::MapType, m: &maps::Map, it: &LinknameIter)
 // - gonum.org/v1/gonum
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapiternext runtime.mapiternext
+//x:linkname mapiternext runtime.mapiternext
 function mapiternext(mutable it: &LinknameIter) {
     if RACEENABLED {
         let callerpc = sys::get_caller_pc()
@@ -134,7 +134,7 @@ function mapiternext(mutable it: &LinknameIter) {
 // - github.com/wI2L/jettison
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_mapiternext reflect.mapiternext
+//x:linkname reflect_mapiternext reflect.mapiternext
 function reflect_mapiternext(it: &LinknameIter) {
     mapiternext(it)
 }
@@ -149,7 +149,7 @@ function reflect_mapiternext(it: &LinknameIter) {
 // - gonum.org/v1/gonum
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_mapiterkey reflect.mapiterkey
+//x:linkname reflect_mapiterkey reflect.mapiterkey
 function reflect_mapiterkey(mutable it: &LinknameIter) -> unsafe::Pointer {
     return it.it.key()
 }
@@ -164,7 +164,7 @@ function reflect_mapiterkey(mutable it: &LinknameIter) -> unsafe::Pointer {
 // - gonum.org/v1/gonum
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_mapiterelem reflect.mapiterelem
+//x:linkname reflect_mapiterelem reflect.mapiterelem
 function reflect_mapiterelem(mutable it: &LinknameIter) -> unsafe::Pointer {
     return it.it.elem()
 }

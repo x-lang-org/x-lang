@@ -1,15 +1,15 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build dragonfly || freebsd || linux || netbsd
+//x:build dragonfly || freebsd || linux || netbsd
 
-// Translated from go1.27.5 src/internal/syscall/unix/at.go
+// X 0.0.1 — src/internal/syscall/unix/at.x
 module unix
 
 import syscall
 import unsafe
 
-//go:linkname unlinkat internal/syscall/unix.Unlinkat
+//x:linkname unlinkat internal/syscall/unix.Unlinkat
 export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -22,7 +22,7 @@ export function unlinkat(dirfd: integer, path: string, flags: integer) -> Error 
     return nil
 }
 
-//go:linkname openat internal/syscall/unix.Openat
+//x:linkname openat internal/syscall/unix.Openat
 export function openat(dirfd: integer, path: string, flags: integer, perm: uint32) -> (integer, Error) {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -35,7 +35,7 @@ export function openat(dirfd: integer, path: string, flags: integer, perm: uint3
     return (fd as integer, nil)
 }
 
-//go:linkname readlinkat internal/syscall/unix.Readlinkat
+//x:linkname readlinkat internal/syscall/unix.Readlinkat
 export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) -> (integer, Error) {
     let (p0, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -54,7 +54,7 @@ export function readlinkat(dirfd: integer, path: string, mutable buf: [byte]) ->
     return (n as integer, nil)
 }
 
-//go:linkname mkdirat internal/syscall/unix.Mkdirat
+//x:linkname mkdirat internal/syscall/unix.Mkdirat
 export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -67,7 +67,7 @@ export function mkdirat(dirfd: integer, path: string, mode: uint32) -> Error {
     return nil
 }
 
-//go:linkname fchownat internal/syscall/unix.Fchownat
+//x:linkname fchownat internal/syscall/unix.Fchownat
 export function fchownat(dirfd: integer, path: string, uid: integer, gid: integer, flags: integer) -> Error {
     let (p, err) = syscall::byte_ptr_from_string(path)
     if err != nil {
@@ -80,7 +80,7 @@ export function fchownat(dirfd: integer, path: string, uid: integer, gid: intege
     return nil
 }
 
-//go:linkname renameat internal/syscall/unix.Renameat
+//x:linkname renameat internal/syscall/unix.Renameat
 export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {
@@ -98,7 +98,7 @@ export function renameat(olddirfd: integer, oldpath: string, newdirfd: integer, 
     return nil
 }
 
-//go:linkname linkat internal/syscall/unix.Linkat
+//x:linkname linkat internal/syscall/unix.Linkat
 export function linkat(olddirfd: integer, oldpath: string, newdirfd: integer, newpath: string, flag: integer) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {
@@ -116,7 +116,7 @@ export function linkat(olddirfd: integer, oldpath: string, newdirfd: integer, ne
     return nil
 }
 
-//go:linkname symlinkat internal/syscall/unix.Symlinkat
+//x:linkname symlinkat internal/syscall/unix.Symlinkat
 export function symlinkat(oldpath: string, newdirfd: integer, newpath: string) -> Error {
     let (oldp, mutable err) = syscall::byte_ptr_from_string(oldpath)
     if err != nil {

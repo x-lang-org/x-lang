@@ -1,14 +1,14 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 // Package js gives access to the WebAssembly host environment when using the js/wasm architecture.
 // Its API is based on JavaScript semantics.
 //
 // This package is EXPERIMENTAL. Its current scope is only to allow tests to run, but not yet to provide a
 // comprehensive API for users. It is exempt from the Go compatibility promise.
 
-// Translated from go1.27.5 src/syscall/js/js.go
+// X 0.0.1 — src/syscall/js/js.x
 module js
 
 import runtime
@@ -43,7 +43,7 @@ const TYPE_FLAG_SYMBOL = 3
 
 const TYPE_FLAG_FUNCTION = 4
 
-//go:linkname make_value syscall/js.makeValue
+//x:linkname make_value syscall/js.makeValue
 function make_value(r: Ref) -> Value {
     let mutable gc_ptr: &Ref = nil
     let type_flag = (r >> 32) & 7
@@ -57,16 +57,16 @@ function make_value(r: Ref) -> Value {
     return Value { ref: r, gc_ptr: gc_ptr }
 }
 
-//go:linkname finalize_ref syscall/js.finalizeRef
-//go:wasmimport gojs syscall/js.finalizeRef
+//x:linkname finalize_ref syscall/js.finalizeRef
+//x:wasmimport gojs syscall/js.finalizeRef
 extern function finalize_ref(r: Ref)
 
-//go:linkname predef_value syscall/js.predefValue
+//x:linkname predef_value syscall/js.predefValue
 function predef_value(id: uint32, type_flag: byte) -> Value {
     return Value { ref: ((NAN_HEAD | (type_flag as Ref)) << 32) | (id as Ref) }
 }
 
-//go:linkname float_value syscall/js.floatValue
+//x:linkname float_value syscall/js.floatValue
 function float_value(mutable f: float) -> Value {
     if f == 0 {
         return value_zero
@@ -175,34 +175,34 @@ export function (e: ErrorValue).error() -> string {
     return "JavaScript error: " + e.value.get("message").string()
 }
 
-//go:linkname value_undefined syscall/js.valueUndefined
+//x:linkname value_undefined syscall/js.valueUndefined
 let value_undefined = Value { ref: 0 }
 
-//go:linkname value_nan syscall/js.valueNaN
+//x:linkname value_nan syscall/js.valueNaN
 let value_nan = predef_value(0, TYPE_FLAG_NONE)
 
-//go:linkname value_zero syscall/js.valueZero
+//x:linkname value_zero syscall/js.valueZero
 let value_zero = predef_value(1, TYPE_FLAG_NONE)
 
-//go:linkname value_null syscall/js.valueNull
+//x:linkname value_null syscall/js.valueNull
 let value_null = predef_value(2, TYPE_FLAG_NONE)
 
-//go:linkname value_true syscall/js.valueTrue
+//x:linkname value_true syscall/js.valueTrue
 let value_true = predef_value(3, TYPE_FLAG_NONE)
 
-//go:linkname value_false syscall/js.valueFalse
+//x:linkname value_false syscall/js.valueFalse
 let value_false = predef_value(4, TYPE_FLAG_NONE)
 
-//go:linkname value_global syscall/js.valueGlobal
+//x:linkname value_global syscall/js.valueGlobal
 let value_global = predef_value(5, TYPE_FLAG_OBJECT)
 
-//go:linkname js_go syscall/js.jsGo
+//x:linkname js_go syscall/js.jsGo
 let js_go = predef_value(6, TYPE_FLAG_OBJECT)
 
-//go:linkname object_constructor syscall/js.objectConstructor
+//x:linkname object_constructor syscall/js.objectConstructor
 let object_constructor = value_global.get("Object")
 
-//go:linkname array_constructor syscall/js.arrayConstructor
+//x:linkname array_constructor syscall/js.arrayConstructor
 let array_constructor = value_global.get("Array")
 
 // Value.equal reports whether v and w are equal according to JavaScript's === operator.
@@ -210,7 +210,7 @@ export function (v: Value).equal(w: Value) -> boolean {
     return v.ref == w.ref and v.ref != value_nan.ref
 }
 
-//go:linkname undefined syscall/js.Undefined
+//x:linkname undefined syscall/js.Undefined
 // undefined returns the JavaScript value "undefined".
 export function undefined() -> Value {
     return value_undefined
@@ -221,7 +221,7 @@ export function (v: Value).is_undefined() -> boolean {
     return v.ref == value_undefined.ref
 }
 
-//go:linkname null syscall/js.Null
+//x:linkname null syscall/js.Null
 // null returns the JavaScript value "null".
 export function null() -> Value {
     return value_null
@@ -237,13 +237,13 @@ export function (v: Value).is_nan() -> boolean {
     return v.ref == value_nan.ref
 }
 
-//go:linkname global syscall/js.Global
+//x:linkname global syscall/js.Global
 // global returns the JavaScript global object, usually "window" or "global".
 export function global() -> Value {
     return value_global
 }
 
-//go:linkname value_of syscall/js.ValueOf
+//x:linkname value_of syscall/js.ValueOf
 // value_of returns x as a JavaScript value:
 // | Go                     | JavaScript             |
 // | ---------------------- | ---------------------- |
@@ -339,12 +339,12 @@ export function value_of(x: any) -> Value {
     }
 }
 
-//go:linkname string_val syscall/js.stringVal
+//x:linkname string_val syscall/js.stringVal
 // string_val copies string x to Javascript and returns a ref.
 // Using go:noescape is safe because no references are maintained to the
 // Go string x after the syscall returns.
-//go:wasmimport gojs syscall/js.stringVal
-//go:noescape
+//x:wasmimport gojs syscall/js.stringVal
+//x:noescape
 extern function string_val(x: string) -> Ref
 
 // Type represents the JavaScript type of a Value.
@@ -453,12 +453,12 @@ export function (v: Value).get(p: string) -> Value {
     return r
 }
 
-//go:linkname value_get syscall/js.valueGet
+//x:linkname value_get syscall/js.valueGet
 // value_get returns a ref to JavaScript property p of ref v.
 // Using go:noescape is safe because no references are maintained to the
 // Go string p after the syscall returns.
-//go:wasmimport gojs syscall/js.valueGet
-//go:noescape
+//x:wasmimport gojs syscall/js.valueGet
+//x:noescape
 extern function value_get(v: Ref, p: string) -> Ref
 
 // Value.set sets the JavaScript property p of value v to ValueOf(x).
@@ -476,12 +476,12 @@ export function (v: Value).set(p: string, x: any) {
     runtime::keep_alive(xv)
 }
 
-//go:linkname value_set syscall/js.valueSet
+//x:linkname value_set syscall/js.valueSet
 // value_set sets property p of ref v to ref x.
 // Using go:noescape is safe because no references are maintained to the
 // Go string p after the syscall returns.
-//go:wasmimport gojs syscall/js.valueSet
-//go:noescape
+//x:wasmimport gojs syscall/js.valueSet
+//x:noescape
 extern function value_set(v: Ref, p: string, x: Ref)
 
 // Value.delete deletes the JavaScript property p of value v.
@@ -497,12 +497,12 @@ export function (v: Value).delete(p: string) {
     runtime::keep_alive(v)
 }
 
-//go:linkname value_delete syscall/js.valueDelete
+//x:linkname value_delete syscall/js.valueDelete
 // value_delete deletes the JavaScript property p of ref v.
 // Using go:noescape is safe because no references are maintained to the
 // Go string p after the syscall returns.
-//go:wasmimport gojs syscall/js.valueDelete
-//go:noescape
+//x:wasmimport gojs syscall/js.valueDelete
+//x:noescape
 extern function value_delete(v: Ref, p: string)
 
 // Value.index returns JavaScript index i of value v.
@@ -519,8 +519,8 @@ export function (v: Value).index(i: integer) -> Value {
     return r
 }
 
-//go:linkname value_index syscall/js.valueIndex
-//go:wasmimport gojs syscall/js.valueIndex
+//x:linkname value_index syscall/js.valueIndex
+//x:wasmimport gojs syscall/js.valueIndex
 extern function value_index(v: Ref, i: integer) -> Ref
 
 // Value.set_index sets the JavaScript index i of value v to ValueOf(x).
@@ -538,11 +538,11 @@ export function (v: Value).set_index(i: integer, x: any) {
     runtime::keep_alive(xv)
 }
 
-//go:linkname value_set_index syscall/js.valueSetIndex
-//go:wasmimport gojs syscall/js.valueSetIndex
+//x:linkname value_set_index syscall/js.valueSetIndex
+//x:wasmimport gojs syscall/js.valueSetIndex
 extern function value_set_index(v: Ref, i: integer, x: Ref)
 
-//go:linkname make_arg_slices syscall/js.makeArgSlices
+//x:linkname make_arg_slices syscall/js.makeArgSlices
 // make_arg_slices makes two slices to hold JavaScript arg data.
 // It can be paired with storeArgs to make-and-store JavaScript arg slices.
 // However, the two functions are separated to ensure makeArgSlices is inlined
@@ -564,7 +564,7 @@ function make_arg_slices(size: integer) -> ([Value], [Ref]) {
     return (arg_vals, arg_refs)
 }
 
-//go:linkname store_args syscall/js.storeArgs
+//x:linkname store_args syscall/js.storeArgs
 // store_args maps input args onto respective Value and ref slices.
 // It can be paired with makeArgSlices to make-and-store JavaScript arg slices.
 function store_args(args: [any], mutable arg_vals_dst: [Value], mutable arg_refs_dst: [Ref]) {
@@ -589,8 +589,8 @@ export function (v: Value).length() -> integer {
     return r
 }
 
-//go:linkname value_length syscall/js.valueLength
-//go:wasmimport gojs syscall/js.valueLength
+//x:linkname value_length syscall/js.valueLength
+//x:wasmimport gojs syscall/js.valueLength
 extern function value_length(v: Ref) -> integer
 
 // Value.call does a JavaScript call to the method m of value v with the given arguments.
@@ -620,15 +620,15 @@ export function (v: Value).call(m: string, args: [any]...) -> Value {
     return make_value(res)
 }
 
-//go:linkname value_call syscall/js.valueCall
+//x:linkname value_call syscall/js.valueCall
 // value_call does a JavaScript call to the method name m of ref v with the given arguments.
 // Using go:noescape is safe because no references are maintained to the
 // Go string m after the syscall returns. Additionally, the args slice
 // is only used temporarily to collect the JavaScript objects for
 // the JavaScript method invocation.
-//go:wasmimport gojs syscall/js.valueCall
-//go:nosplit
-//go:noescape
+//x:wasmimport gojs syscall/js.valueCall
+//x:nosplit
+//x:noescape
 extern function value_call(v: Ref, m: string, args: [Ref]) -> (Ref, boolean)
 
 // Value.invoke does a JavaScript call of the value v with the given arguments.
@@ -652,13 +652,13 @@ export function (v: Value).invoke(args: [any]...) -> Value {
     return make_value(res)
 }
 
-//go:linkname value_invoke syscall/js.valueInvoke
+//x:linkname value_invoke syscall/js.valueInvoke
 // value_invoke does a JavaScript call to value v with the given arguments.
 // Using go:noescape is safe because the args slice is only used temporarily
 // to collect the JavaScript objects for the JavaScript method
 // invocation.
-//go:wasmimport gojs syscall/js.valueInvoke
-//go:noescape
+//x:wasmimport gojs syscall/js.valueInvoke
+//x:noescape
 extern function value_invoke(v: Ref, args: [Ref]) -> (Ref, boolean)
 
 // Value.new uses JavaScript's "new" operator with value v as constructor and the given arguments.
@@ -682,12 +682,12 @@ export function (v: Value).new(args: [any]...) -> Value {
     return make_value(res)
 }
 
-//go:linkname value_new syscall/js.valueNew
+//x:linkname value_new syscall/js.valueNew
 // value_new uses JavaScript's "new" operator with value v as a constructor and the given arguments.
 // Using go:noescape is safe because the args slice is only used temporarily
 // to collect the JavaScript objects for the constructor execution.
-//go:wasmimport gojs syscall/js.valueNew
-//go:noescape
+//x:wasmimport gojs syscall/js.valueNew
+//x:noescape
 extern function value_new(v: Ref, args: [Ref]) -> (Ref, boolean)
 
 function (v: Value).is_number() -> boolean {
@@ -794,7 +794,7 @@ export function (v: Value).string() -> string {
     }
 }
 
-//go:linkname js_string syscall/js.jsString
+//x:linkname js_string syscall/js.jsString
 function js_string(v: Value) -> string {
     let (str, length) = value_prepare_string(v.ref)
     runtime::keep_alive(v)
@@ -804,16 +804,16 @@ function js_string(v: Value) -> string {
     return b as string
 }
 
-//go:linkname value_prepare_string syscall/js.valuePrepareString
-//go:wasmimport gojs syscall/js.valuePrepareString
+//x:linkname value_prepare_string syscall/js.valuePrepareString
+//x:wasmimport gojs syscall/js.valuePrepareString
 extern function value_prepare_string(v: Ref) -> (Ref, integer)
 
-//go:linkname value_load_string syscall/js.valueLoadString
+//x:linkname value_load_string syscall/js.valueLoadString
 // value_load_string loads string data located at ref v into byte slice b.
 // Using go:noescape is safe because the byte slice is only used as a destination
 // for storing the string data and references to it are not maintained.
-//go:wasmimport gojs syscall/js.valueLoadString
-//go:noescape
+//x:wasmimport gojs syscall/js.valueLoadString
+//x:noescape
 extern function value_load_string(v: Ref, b: [byte])
 
 // Value.instance_of reports whether v is an instance of type t according to JavaScript's instanceof operator.
@@ -824,8 +824,8 @@ export function (v: Value).instance_of(t: Value) -> boolean {
     return r
 }
 
-//go:linkname value_instance_of syscall/js.valueInstanceOf
-//go:wasmimport gojs syscall/js.valueInstanceOf
+//x:linkname value_instance_of syscall/js.valueInstanceOf
+//x:wasmimport gojs syscall/js.valueInstanceOf
 extern function value_instance_of(v: Ref, t: Ref) -> boolean
 
 // A ValueError occurs when a Value method is invoked on
@@ -840,7 +840,7 @@ export function (e: &ValueError).error() -> string {
     return "syscall/js: call of " + e.method + " on " + e.type.string()
 }
 
-//go:linkname copy_bytes_to_go syscall/js.CopyBytesToGo
+//x:linkname copy_bytes_to_go syscall/js.CopyBytesToGo
 // copy_bytes_to_go copies bytes from src to dst.
 // It panics if src is not a Uint8Array or Uint8ClampedArray.
 // It returns the number of bytes copied, which will be the minimum of the lengths of src and dst.
@@ -853,15 +853,15 @@ export function copy_bytes_to_go(dst: [byte], src: Value) -> integer {
     return n
 }
 
-//go:linkname copy_bytes_to_go_inner syscall/js.copyBytesToGo
+//x:linkname copy_bytes_to_go_inner syscall/js.copyBytesToGo
 // copy_bytes_to_go_inner copies bytes from src to dst.
 // Using go:noescape is safe because the dst byte slice is only used as a dst
 // copy buffer and no references to it are maintained.
-//go:wasmimport gojs syscall/js.copyBytesToGo
-//go:noescape
+//x:wasmimport gojs syscall/js.copyBytesToGo
+//x:noescape
 extern function copy_bytes_to_go_inner(dst: [byte], src: Ref) -> (integer, boolean)
 
-//go:linkname copy_bytes_to_js syscall/js.CopyBytesToJS
+//x:linkname copy_bytes_to_js syscall/js.CopyBytesToJS
 // copy_bytes_to_js copies bytes from src to dst.
 // It panics if dst is not a Uint8Array or Uint8ClampedArray.
 // It returns the number of bytes copied, which will be the minimum of the lengths of src and dst.
@@ -874,10 +874,10 @@ export function copy_bytes_to_js(dst: Value, src: [byte]) -> integer {
     return n
 }
 
-//go:linkname copy_bytes_to_js_inner syscall/js.copyBytesToJS
+//x:linkname copy_bytes_to_js_inner syscall/js.copyBytesToJS
 // copy_bytes_to_js_inner copies bytes from src to dst.
 // Using go:noescape is safe because the src byte slice is only used as a src
 // copy buffer and no references to it are maintained.
-//go:wasmimport gojs syscall/js.copyBytesToJS
-//go:noescape
+//x:wasmimport gojs syscall/js.copyBytesToJS
+//x:noescape
 extern function copy_bytes_to_js_inner(dst: Ref, src: [byte]) -> (integer, boolean)

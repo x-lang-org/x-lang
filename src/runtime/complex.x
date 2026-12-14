@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/complex.go
+// X 0.0.1 — src/runtime/complex.x
 module runtime
 
 // inf2one returns a signed 1 if f is an infinity and a signed 0 otherwise.

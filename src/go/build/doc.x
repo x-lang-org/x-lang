@@ -95,5 +95,5 @@
 // [Import] and [ImportDir] will still set the BinaryOnly flag in packages
 // containing these comments for use in tools and error messages.
 
-// Translated from go1.27.5 src/go/build/doc.go
+// X 0.0.1 — src/go/build/doc.x
 module build

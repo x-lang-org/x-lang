@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/at_windows.go
+// X 0.0.1 — src/internal/syscall/windows/at_windows.x
 module windows
 
 import internal.oserror
@@ -19,7 +19,7 @@ export const O_NOFOLLOW_ANY = 0x200000000
 
 export const O_WRITE_ATTRS = 0x800000000
 
-//go:linkname openat internal/syscall/windows.Openat
+//x:linkname openat internal/syscall/windows.Openat
 export function openat(dirfd: syscall::Handle, name: string, flag: uint64, perm: uint32) -> (syscall::Handle, Error) {
     if name.length() == 0 {
         return (syscall::INVALID_HANDLE, syscall::ERROR_FILE_NOT_FOUND)
@@ -153,12 +153,12 @@ export function openat(dirfd: syscall::Handle, name: string, flag: uint64, perm:
     return (h, nil)
 }
 
-//go:linkname test_openat_fallback internal/syscall/windows.TestOpenatFallback
+//x:linkname test_openat_fallback internal/syscall/windows.TestOpenatFallback
 // test_openat_fallback should only be used for testing purposes.
 // When set, Openat simulates a system that does not support OBJ_DONT_REPARSE.
 export let mutable test_openat_fallback: boolean
 
-//go:linkname openat_fallback internal/syscall/windows.openatFallback
+//x:linkname openat_fallback internal/syscall/windows.openatFallback
 // openat_fallback implements O_NOFOLLOW_ANY for a single path component on
 // Windows versions that do not support OBJ_DONT_REPARSE (including Windows 10
 // build 10240). See go.dev/issue/78131.
@@ -197,7 +197,7 @@ function openat_fallback(name: string, access: uint32, mutable attrs: OBJECT_ATT
     return (dh, nil)
 }
 
-//go:linkname nt_create_file_error internal/syscall/windows.ntCreateFileError
+//x:linkname nt_create_file_error internal/syscall/windows.ntCreateFileError
 // nt_create_file_error maps error returns from NTCreateFile to user-visible errors.
 function nt_create_file_error(err: Error, flag: uint64) -> Error {
     let (s, ok) = try_as<NTStatus>(err)
@@ -223,7 +223,7 @@ function nt_create_file_error(err: Error, flag: uint64) -> Error {
     return s.errno()
 }
 
-//go:linkname mkdirat internal/syscall/windows.Mkdirat
+//x:linkname mkdirat internal/syscall/windows.Mkdirat
 export function mkdirat(dirfd: syscall::Handle, name: string, mode: uint32) -> Error {
     let mutable obj_attrs = &OBJECT_ATTRIBUTES {}
     {
@@ -241,7 +241,7 @@ export function mkdirat(dirfd: syscall::Handle, name: string, mode: uint32) -> E
     return nil
 }
 
-//go:linkname deleteat internal/syscall/windows.Deleteat
+//x:linkname deleteat internal/syscall/windows.Deleteat
 export function deleteat(dirfd: syscall::Handle, name: string, options: uint32) -> Error {
     if name == "." {
         return syscall::EINVAL
@@ -286,12 +286,12 @@ export function deleteat(dirfd: syscall::Handle, name: string, options: uint32) 
     }
 }
 
-//go:linkname test_deleteat_fallback internal/syscall/windows.TestDeleteatFallback
+//x:linkname test_deleteat_fallback internal/syscall/windows.TestDeleteatFallback
 // test_deleteat_fallback should only be used for testing purposes.
 // When set, `deleteat` uses the fallback path unconditionally.
 export let mutable test_deleteat_fallback: boolean
 
-//go:linkname deleteat_fallback internal/syscall/windows.deleteatFallback
+//x:linkname deleteat_fallback internal/syscall/windows.deleteatFallback
 // deleteat_fallback is a deleteat implementation that strives
 // for compatibility with older Windows versions and file systems
 // over performance.
@@ -314,7 +314,7 @@ function deleteat_fallback(h: syscall::Handle) -> Error {
     return set_file_information_by_handle(h, FILE_DISPOSITION_INFO_inner, (&FILE_DISPOSITION_INFO { delete_file: 1 }) as unsafe::Pointer, unsafe::sizeof(FILE_DISPOSITION_INFO {}) as uint32)
 }
 
-//go:linkname renameat internal/syscall/windows.Renameat
+//x:linkname renameat internal/syscall/windows.Renameat
 export function renameat(olddirfd: syscall::Handle, oldpath: string, newdirfd: syscall::Handle, newpath: string) -> Error {
     let mutable obj_attrs = &OBJECT_ATTRIBUTES {}
     {
@@ -359,7 +359,7 @@ export function renameat(olddirfd: syscall::Handle, oldpath: string, newdirfd: s
     return err
 }
 
-//go:linkname linkat internal/syscall/windows.Linkat
+//x:linkname linkat internal/syscall/windows.Linkat
 export function linkat(olddirfd: syscall::Handle, oldpath: string, newdirfd: syscall::Handle, newpath: string) -> Error {
     let mutable obj_attrs = &OBJECT_ATTRIBUTES {}
     {
@@ -410,14 +410,14 @@ export const SYMLINKAT_DIRECTORY = 1
 
 export const SYMLINKAT_RELATIVE = 2
 
-//go:linkname symlinkat internal/syscall/windows.Symlinkat
+//x:linkname symlinkat internal/syscall/windows.Symlinkat
 export function symlinkat(oldname: string, newdirfd: syscall::Handle, newname: string, flags: SymlinkatFlags) -> Error {
     return with_privilege("SeCreateSymbolicLinkPrivilege", function() -> Error {
         return symlinkat_inner(oldname, newdirfd, newname, flags)
     })
 }
 
-//go:linkname symlinkat_inner internal/syscall/windows.symlinkat
+//x:linkname symlinkat_inner internal/syscall/windows.symlinkat
 function symlinkat_inner(oldname: string, newdirfd: syscall::Handle, newname: string, flags: SymlinkatFlags) -> Error {
     let (mutable oldnameu16, mutable err) = syscall::utf16_from_string(oldname)
     if err != nil {
@@ -481,7 +481,7 @@ function symlinkat_inner(oldname: string, newdirfd: syscall::Handle, newname: st
     return nil
 }
 
-//go:linkname with_privilege internal/syscall/windows.withPrivilege
+//x:linkname with_privilege internal/syscall/windows.withPrivilege
 // with_privilege temporariliy acquires the named privilege and runs f.
 // If the privilege cannot be acquired it runs f anyway,
 // which should fail with an appropriate error.

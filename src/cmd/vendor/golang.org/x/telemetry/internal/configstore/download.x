@@ -7,7 +7,7 @@
 // counters download the latest config using `go mod download`. This provides
 // verification of downloaded configuration and cacheability.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/telemetry/internal/configstore/download.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/internal/configstore/download.x
 module configstore
 
 import bytes

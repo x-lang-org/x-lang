@@ -6,7 +6,7 @@
 //
 // TODO: Consider moving this to internal/runtime, see golang.org/issue/65355.
 
-// Translated from go1.27.5 src/internal/profilerecord/profilerecord.go
+// X 0.0.1 — src/internal/profilerecord/profilerecord.x
 module profilerecord
 
 export struct StackRecord {

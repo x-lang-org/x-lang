@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/strconv/fp_test.go
+// X 0.0.1 — src/internal/strconv/fp_test.x
 module strconv_test
 
 import embed as _
@@ -101,7 +101,7 @@ function myatof32(s: string) -> (float32, boolean) {
     return (f1, true)
 }
 
-//go:embed testdata/testfp.txt
+//x:embed testdata/testfp.txt
 let mutable testfp: string
 
 export function test_fp(mutable t: &testing::T) {
@@ -154,10 +154,10 @@ let testbase = flag::bool_val("testbase", false, "download and test full testbas
 // There is also a copy on "https://swtch.com/testbase/".
 let testbase_url = "https://gist.githubusercontent.com/rsc/606b378b0bf95c24a6fd6cef99e262e1/raw/128a03890e536bdf403e6cc768b0737405c6734d/"
 
-//go:embed testdata/atof1k.txt
+//x:embed testdata/atof1k.txt
 let mutable atof1ktxt: string
 
-//go:embed testdata/ftoa1k.txt
+//x:embed testdata/ftoa1k.txt
 let mutable ftoa1ktxt: string
 
 // open_testbase opens the named testbase data file.

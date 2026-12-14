@@ -9,7 +9,7 @@
 // are identified by their unique id, instead of their
 // object name.
 
-// Translated from go1.27.5 src/go/types/objset.go
+// X 0.0.1 — src/go/types/objset.x
 module types
 
 // An objset is a set of objects identified by their unique id.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/numberlines.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/numberlines.x
 module ssa
 
 import cmd.internal.src
@@ -10,7 +10,7 @@ import fmt
 import sort
 import unsafe as _
 
-//go:linkname is_poor_statement_op cmd/compile/internal/ssa.isPoorStatementOp
+//x:linkname is_poor_statement_op cmd/compile/internal/ssa.isPoorStatementOp
 function is_poor_statement_op(op: Op) -> boolean {
     when op is {
         OP_ADDR | OP_LOCAL_ADDR | OP_OFF_PTR | OP_STRUCT_SELECT | OP_PHI | OP_I_TAB | OP_I_DATA | OP_I_MAKE | OP_STRING_MAKE | OP_SLICE_MAKE | OP_STRUCT_MAKE | OP_CONST_BOOL | OP_CONST8 | OP_CONST16 | OP_CONST32 | OP_CONST64 | OP_CONST32_F | OP_CONST64_F | OP_SB | OP_SP | OP_ARG_INT_REG | OP_ARG_FLOAT_REG => {
@@ -20,7 +20,7 @@ function is_poor_statement_op(op: Op) -> boolean {
     return false
 }
 
-//go:linkname next_good_statement_index cmd/compile/internal/ssa.nextGoodStatementIndex
+//x:linkname next_good_statement_index cmd/compile/internal/ssa.nextGoodStatementIndex
 // next_good_statement_index returns an index at i or later that is believed
 // to be a good place to start the statement for b.  This decision is
 // based on v's Op, the possibility of a better later operation, and
@@ -55,7 +55,7 @@ function next_good_statement_index(v: &Value, i: integer, b: &Block) -> integer 
     return i
 }
 
-//go:linkname not_stmt_boundary cmd/compile/internal/ssa.notStmtBoundary
+//x:linkname not_stmt_boundary cmd/compile/internal/ssa.notStmtBoundary
 // not_stmt_boundary reports whether a value with opcode op can never be a statement
 // boundary. Such values don't correspond to a user's understanding of a
 // statement boundary.
@@ -104,7 +104,7 @@ export function (mutable fap: FileAndPairs).swap(i: integer, j: integer) {
     (fap[i], fap[j]) = (fap[j], fap[i])
 }
 
-//go:linkname number_lines cmd/compile/internal/ssa.numberLines
+//x:linkname number_lines cmd/compile/internal/ssa.numberLines
 // -d=ssa/number_lines/stats=1 (that bit) for line and file distribution statistics
 // -d=ssa/number_lines/debug for information about why particular values are marked as statements.
 function number_lines(mutable f: &Func) {

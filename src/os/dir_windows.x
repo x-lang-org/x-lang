@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/dir_windows.go
+// X 0.0.1 — src/os/dir_windows.x
 module os
 
 import internal.syscall.windows
@@ -32,7 +32,7 @@ struct DirInfo {
 // Windows 8.1 and earlier only works with buffer sizes up to 64 kB.
 const DIR_BUF_SIZE = 64 * 1024
 
-//go:linkname dir_buf_pool os.dirBufPool
+//x:linkname dir_buf_pool os.dirBufPool
 let mutable dir_buf_pool = sync::Pool { new: function() -> any {
     let mutable buf = ([byte])::with_length(DIR_BUF_SIZE)
     return &buf
@@ -46,7 +46,7 @@ function (mutable d: &DirInfo).close() {
     }
 }
 
-//go:linkname allow_read_dir_file_id os.allowReadDirFileID
+//x:linkname allow_read_dir_file_id os.allowReadDirFileID
 // allow_read_dir_file_id indicates whether File.readdir should try to use FILE_ID_BOTH_DIR_INFO
 // if the underlying file system supports it.
 // Useful for testing purposes.

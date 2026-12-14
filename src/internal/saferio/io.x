@@ -7,7 +7,7 @@
 // data but the input may be corrupt, or may be provided by an
 // untrustworthy attacker.
 
-// Translated from go1.27.5 src/internal/saferio/io.go
+// X 0.0.1 — src/internal/saferio/io.x
 module saferio
 
 import io

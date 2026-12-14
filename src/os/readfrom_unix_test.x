@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd || linux || solaris
+//x:build freebsd || linux || solaris
 
-// Translated from go1.27.5 src/os/readfrom_unix_test.go
+// X 0.0.1 — src/os/readfrom_unix_test.x
 module os_test
 
 import bytes
@@ -22,7 +22,7 @@ type CopyFileTestFunc = (&testing::T, int64) -> (&File, &File, [byte], &CopyFile
 
 type CopyFileTestHook = (&testing::T) -> (&CopyFileHook, string)
 
-//go:linkname test_copy_file os.TestCopyFile
+//x:linkname test_copy_file os.TestCopyFile
 export function test_copy_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("Basic", function(mutable t: &testing::T) {
@@ -331,7 +331,7 @@ export function test_copy_file(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_copy_file_inner os.testCopyFile
+//x:linkname test_copy_file_inner os.testCopyFile
 function test_copy_file_inner(mutable t: &testing::T, mutable dst: &File, mutable src: &File, mutable data: [byte], hook: &CopyFileHook, limit: int64, test_name: string) {
     let mutable realsrc: io::Reader = nil
     let mutable lr: &io::LimitedReader = nil
@@ -388,7 +388,7 @@ function test_copy_file_inner(mutable t: &testing::T, mutable dst: &File, mutabl
     }
 }
 
-//go:linkname must_contain_data os.mustContainData
+//x:linkname must_contain_data os.mustContainData
 // must_contain_data ensures that the specified file contains exactly the
 // specified data.
 function must_contain_data(mutable t: &testing::T, mutable f: &File, data: [byte]) {
@@ -411,7 +411,7 @@ function must_contain_data(mutable t: &testing::T, mutable f: &File, data: [byte
     }
 }
 
-//go:linkname must_seek_start os.mustSeekStart
+//x:linkname must_seek_start os.mustSeekStart
 function must_seek_start(mutable t: &testing::T, mutable f: &File) {
     {
         let (_, err) = f.seek(0, io::SEEK_START)
@@ -421,7 +421,7 @@ function must_seek_start(mutable t: &testing::T, mutable f: &File) {
     }
 }
 
-//go:linkname new_copy_file_test os.newCopyFileTest
+//x:linkname new_copy_file_test os.newCopyFileTest
 // new_copy_file_test initializes a new test for copying data between files.
 // It creates source and destination files, and populates the source file
 // with random data of the specified size, then rewind it, so it can be
@@ -451,7 +451,7 @@ struct CopyFileHook {
     err: Error,
 }
 
-//go:linkname create_temp_file os.createTempFile
+//x:linkname create_temp_file os.createTempFile
 function create_temp_file(tb: testing::TB, name: string, size: int64) -> (&File, [byte]) {
     let (mutable f, err) = create_temp(tb.temp_dir(), name)
     if err != nil {

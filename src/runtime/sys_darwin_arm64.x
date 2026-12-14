@@ -2,15 +2,15 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/sys_darwin_arm64.go
+// X 0.0.1 — src/runtime/sys_darwin_arm64.x
 module runtime
 
 import internal.abi
 import internal.goarch
 import unsafe
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function g0_pthread_key_create(mutable k: &Pthreadkey, destructor: uintptr) -> int32 {
     let ret = asmcgocall(abi::func_pcabi0(pthread_key_create_trampoline) as unsafe::Pointer, (&k) as unsafe::Pointer)
     keep_alive(k)
@@ -19,8 +19,8 @@ function g0_pthread_key_create(mutable k: &Pthreadkey, destructor: uintptr) -> i
 
 extern function pthread_key_create_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function g0_pthread_setspecific(mutable k: Pthreadkey, value: uintptr) -> int32 {
     return asmcgocall(abi::func_pcabi0(pthread_setspecific_trampoline) as unsafe::Pointer, (&k) as unsafe::Pointer)
 }
@@ -33,7 +33,7 @@ extern function pthread_setspecific_trampoline()
 // This runs at startup on g0 stack, but before g is set, so it must
 // not split stack (transitively). g is expected to be nil, so things
 // (e.g. asmcgocall) will skip saving or reading g.
-//go:nosplit
+//x:nosplit
 function tlsinit(mutable tlsg: &uintptr, tlsbase: &[uintptr; PTHREAD_KEYS_MAX]) {
     let mutable k: Pthreadkey = 0
     let mutable err = g0_pthread_key_create(&k, 0)
@@ -55,5 +55,5 @@ function tlsinit(mutable tlsg: &uintptr, tlsbase: &[uintptr; PTHREAD_KEYS_MAX]) 
     abort()
 }
 
-//go:cgo_import_dynamic libc_pthread_key_create pthread_key_create "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_setspecific pthread_setspecific "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_key_create pthread_key_create "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_setspecific pthread_setspecific "/usr/lib/libSystem.B.dylib"

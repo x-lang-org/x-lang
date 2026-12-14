@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/netpoll_os_test.go
+// X 0.0.1 — src/runtime/netpoll_os_test.x
 module runtime_test
 
 import runtime
@@ -16,7 +16,7 @@ function init() {
     runtime::netpoll_generic_init()
 }
 
-//go:linkname benchmark_netpoll_break runtime.BenchmarkNetpollBreak
+//x:linkname benchmark_netpoll_break runtime.BenchmarkNetpollBreak
 export function benchmark_netpoll_break(mutable b: &testing::B) {
     b.start_timer()
     {

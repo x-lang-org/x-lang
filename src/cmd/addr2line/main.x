@@ -16,7 +16,7 @@
 // This tool is intended for use only by pprof; its interface may change or
 // it may be deleted entirely in future releases.
 
-// Translated from go1.27.5 src/cmd/addr2line/main.go
+// X 0.0.1 — src/cmd/addr2line/main.x
 module main
 
 import bufio

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // “Abstract” syntax representation.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ir/node.go
+// X 0.0.1 — src/cmd/compile/internal/ir/node.x
 module ir
 
 import fmt

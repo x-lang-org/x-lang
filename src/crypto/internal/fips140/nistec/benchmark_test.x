@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/benchmark_test.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/benchmark_test.x
 module nistec_test
 
 import crypto.internal.fips140.nistec
@@ -20,7 +20,7 @@ interface NistPoint<T> {
     function scalar_base_mult(_: [byte]) -> (T, Error)
 }
 
-//go:linkname benchmark_scalar_mult crypto/internal/fips140/nistec.BenchmarkScalarMult
+//x:linkname benchmark_scalar_mult crypto/internal/fips140/nistec.BenchmarkScalarMult
 export function benchmark_scalar_mult(mutable b: &testing::B) {
     b.run("P224", function(b: &testing::B) {
         benchmark_scalar_mult_inner(b, nistec::new_p224_point().set_generator(), 28)
@@ -50,7 +50,7 @@ function benchmark_scalar_mult_inner<P: NistPoint<P>>(mutable b: &testing::B, p:
     }
 }
 
-//go:linkname benchmark_scalar_base_mult crypto/internal/fips140/nistec.BenchmarkScalarBaseMult
+//x:linkname benchmark_scalar_base_mult crypto/internal/fips140/nistec.BenchmarkScalarBaseMult
 export function benchmark_scalar_base_mult(mutable b: &testing::B) {
     b.run("P224", function(b: &testing::B) {
         benchmark_scalar_base_mult_inner(b, nistec::new_p224_point().set_generator(), 28)

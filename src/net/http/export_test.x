@@ -4,7 +4,7 @@
 // Bridge package to expose http internals to tests in the http_test
 // package.
 
-// Translated from go1.27.5 src/net/http/export_test.go
+// X 0.0.1 — src/net/http/export_test.x
 module http
 
 import context

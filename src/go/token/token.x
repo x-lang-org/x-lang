@@ -4,7 +4,7 @@
 // Package token defines constants representing the lexical tokens of the Go
 // programming language and basic operations on tokens (printing, predicates).
 
-// Translated from go1.27.5 src/go/token/token.go
+// X 0.0.1 — src/go/token/token.x
 module token
 
 import strconv

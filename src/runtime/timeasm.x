@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Declarations for operating systems implementing time.now directly in assembly.
-//go:build !faketime && (windows || (linux && amd64))
+//x:build !faketime && (windows || (linux && amd64))
 
-// Translated from go1.27.5 src/runtime/timeasm.go
+// X 0.0.1 — src/runtime/timeasm.x
 module runtime
 
 import unsafe as _
 
-//go:linkname time_now time.now
+//x:linkname time_now time.now
 extern function time_now() -> (int64, int32, int64)

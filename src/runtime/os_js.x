@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/runtime/os_js.go
+// X 0.0.1 — src/runtime/os_js.x
 module runtime
 
 import unsafe
@@ -18,20 +18,20 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     return n
 }
 
-//go:linkname wasm_write runtime.wasmWrite
-//go:wasmimport gojs runtime.wasmWrite
-//go:noescape
+//x:linkname wasm_write runtime.wasmWrite
+//x:wasmimport gojs runtime.wasmWrite
+//x:noescape
 extern function wasm_write(fd: uintptr, p: unsafe::Pointer, n: int32)
 
 function usleep(usec: uint32) {
 }
 
-//go:linkname get_random_data runtime.getRandomData
-//go:wasmimport gojs runtime.getRandomData
-//go:noescape
+//x:linkname get_random_data runtime.getRandomData
+//x:wasmimport gojs runtime.getRandomData
+//x:noescape
 extern function get_random_data(r: [byte])
 
-//go:linkname read_random runtime.readRandom
+//x:linkname read_random runtime.readRandom
 function read_random(r: [byte]) -> integer {
     get_random_data(r)
     return r.length()
@@ -41,13 +41,13 @@ function goenvs() {
     goenvs_unix()
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function libpreinit() {
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }

@@ -8,7 +8,7 @@
 //	Random UDP source port (net.Dial should do that for us).
 //	Random request IDs.
 
-// Translated from go1.27.5 src/net/dnsclient_unix.go
+// X 0.0.1 — src/net/dnsclient_unix.x
 module net
 
 import context

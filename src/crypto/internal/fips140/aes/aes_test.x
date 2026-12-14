@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/aes_test.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/aes_test.x
 module aes
 
 import testing
 import unsafe as _
 
-//go:linkname test_powx crypto/internal/fips140/aes.TestPowx
+//x:linkname test_powx crypto/internal/fips140/aes.TestPowx
 // Test that powx is initialized correctly.
 // (Can adapt this code to generate it too.)
 export function test_powx(mutable t: &testing::T) {
@@ -50,7 +50,7 @@ function mul(b: uint32, c: uint32) -> uint32 {
     return s
 }
 
-//go:linkname test_mul crypto/internal/fips140/aes.TestMul
+//x:linkname test_mul crypto/internal/fips140/aes.TestMul
 // Test all mul inputs against bit-by-bit n² algorithm.
 export function test_mul(mutable t: &testing::T) {
     {
@@ -89,7 +89,7 @@ export function test_mul(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sboxes crypto/internal/fips140/aes.TestSboxes
+//x:linkname test_sboxes crypto/internal/fips140/aes.TestSboxes
 // Check that S-boxes are inverses of each other.
 // They have more structure that we could test,
 // but if this sanity check passes, we'll assume
@@ -115,7 +115,7 @@ export function test_sboxes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_te crypto/internal/fips140/aes.TestTe
+//x:linkname test_te crypto/internal/fips140/aes.TestTe
 // Test that encryption tables are correct.
 // (Can adapt this code to generate them too.)
 export function test_te(mutable t: &testing::T) {
@@ -145,7 +145,7 @@ export function test_te(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_td crypto/internal/fips140/aes.TestTd
+//x:linkname test_td crypto/internal/fips140/aes.TestTd
 // Test that decryption tables are correct.
 // (Can adapt this code to generate them too.)
 export function test_td(mutable t: &testing::T) {

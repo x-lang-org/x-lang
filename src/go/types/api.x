@@ -32,7 +32,7 @@
 //
 // For a tutorial, see https://go.dev/s/types-tutorial.
 
-// Translated from go1.27.5 src/go/types/api.go
+// X 0.0.1 — src/go/types/api.x
 module types
 
 import bytes
@@ -297,4 +297,4 @@ export function (conf: &Config).check(path: string, fset: &token::FileSet, files
     return (pkg, new_checker(conf, fset, pkg, info).files(files))
 }
 
-//go:linkname srcimporter_set_uses_cgo go/types.srcimporter_setUsesCgo
+//x:linkname srcimporter_set_uses_cgo go/types.srcimporter_setUsesCgo

@@ -1,14 +1,14 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 || amd64
+//x:build 386 || amd64
 
-// Translated from go1.27.5 src/internal/cpu/datacache_x86.go
+// X 0.0.1 — src/internal/cpu/datacache_x86.x
 module cpu
 
 import unsafe as _
 
-//go:linkname data_cache_sizes internal/cpu.DataCacheSizes
+//x:linkname data_cache_sizes internal/cpu.DataCacheSizes
 // data_cache_sizes returns the size of each data cache from lowest
 // level in the hierarchy to highest.
 // Unlike other parts of this package's public API, it is not safe
@@ -30,7 +30,7 @@ export function data_cache_sizes() -> [uintptr] {
     return nil
 }
 
-//go:linkname extract_bits internal/cpu.extractBits
+//x:linkname extract_bits internal/cpu.extractBits
 function extract_bits(arg: uint32, l: integer, r: integer) -> uint32 {
     if l > r {
         panic("bad bit range")
@@ -38,7 +38,7 @@ function extract_bits(arg: uint32, l: integer, r: integer) -> uint32 {
     return (arg >> l) & ((1 << (r - l + 1)) - 1)
 }
 
-//go:linkname get_data_cache_sizes_intel internal/cpu.getDataCacheSizesIntel
+//x:linkname get_data_cache_sizes_intel internal/cpu.getDataCacheSizesIntel
 function get_data_cache_sizes_intel(max_id: uint32) -> [uintptr] {
     const NO_CACHE = 0
     const DATA_CACHE = 1
@@ -76,7 +76,7 @@ function get_data_cache_sizes_intel(max_id: uint32) -> [uintptr] {
     return caches
 }
 
-//go:linkname get_data_cache_sizes_amd internal/cpu.getDataCacheSizesAMD
+//x:linkname get_data_cache_sizes_amd internal/cpu.getDataCacheSizesAMD
 function get_data_cache_sizes_amd() -> [uintptr] {
     let (max_extended_function_information, _, _, _) = cpuid(0x80000000, 0)
     if max_extended_function_information < 0x80000006 {

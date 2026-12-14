@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/os/exec_windows_test.go
+// X 0.0.1 — src/os/exec_windows_test.x
 module os_test
 
 import internal.testenv
@@ -16,7 +16,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_remove_all_with_executed_process os.TestRemoveAllWithExecutedProcess
+//x:linkname test_remove_all_with_executed_process os.TestRemoveAllWithExecutedProcess
 export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -99,7 +99,7 @@ export function test_remove_all_with_executed_process(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_process_with_handle_windows os.TestProcessWithHandleWindows
+//x:linkname test_process_with_handle_windows os.TestProcessWithHandleWindows
 export function test_process_with_handle_windows(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {

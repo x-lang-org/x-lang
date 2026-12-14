@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (386 || arm)
+//x:build linux && (386 || arm)
 
-// Translated from go1.27.5 src/syscall/setuidgid_32_linux.go
+// X 0.0.1 — src/syscall/setuidgid_32_linux.x
 module syscall
 
 const SYS_GETEUID_inner = SYS_GETEUID32

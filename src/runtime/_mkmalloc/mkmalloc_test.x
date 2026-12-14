@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/_mkmalloc/mkmalloc_test.go
+// X 0.0.1 — src/runtime/_mkmalloc/mkmalloc_test.x
 module main
 
 import bytes
@@ -10,7 +10,7 @@ import os
 import testing
 import unsafe as _
 
-//go:linkname test_no_change runtime/_mkmalloc.TestNoChange
+//x:linkname test_no_change runtime/_mkmalloc.TestNoChange
 export function test_no_change(mutable t: &testing::T) {
     let classes = make_classes()
     let size_to_size_class = make_size_to_size_class(classes)

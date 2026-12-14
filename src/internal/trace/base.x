@@ -4,7 +4,7 @@
 // This file contains data types that all implementations of the trace format
 // parser need to provide to the rest of the package.
 
-// Translated from go1.27.5 src/internal/trace/base.go
+// X 0.0.1 — src/internal/trace/base.x
 module trace
 
 import fmt

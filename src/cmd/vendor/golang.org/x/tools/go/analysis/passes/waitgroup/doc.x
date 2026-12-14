@@ -31,5 +31,5 @@
 //	}()
 //	wg.Wait()
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/waitgroup/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/waitgroup/doc.x
 module waitgroup

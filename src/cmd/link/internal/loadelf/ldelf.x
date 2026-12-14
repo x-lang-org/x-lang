@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadelf implements an ELF file reader.
 
-// Translated from go1.27.5 src/cmd/link/internal/loadelf/ldelf.go
+// X 0.0.1 — src/cmd/link/internal/loadelf/ldelf.x
 module loadelf
 
 import bytes

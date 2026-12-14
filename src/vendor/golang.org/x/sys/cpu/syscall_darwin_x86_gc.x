@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Minimal copy of x/sys/unix so the cpu package can make a
 // system call on Darwin without depending on x/sys/unix.
-//go:build darwin && amd64 && gc
+//x:build darwin && amd64 && gc
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_x86_gc.x
 module cpu
 
 import syscall
@@ -13,7 +13,7 @@ import unsafe
 
 type C_int = int32
 
-//go:linkname darwin_os_release golang.org/x/sys/cpu.darwinOSRelease
+//x:linkname darwin_os_release golang.org/x/sys/cpu.darwinOSRelease
 // adapted from unix.Uname() at x/sys/unix/syscall_darwin.go L419
 function darwin_os_release(mutable release: &[byte; 256]) -> Error {
     const CTL_KERN = 0x1
@@ -25,7 +25,7 @@ function darwin_os_release(mutable release: &[byte; 256]) -> Error {
 
 export alias Errno = syscall::Errno
 
-//go:linkname zero golang.org/x/sys/cpu._zero
+//x:linkname zero golang.org/x/sys/cpu._zero
 let mutable zero: uintptr
 
 // from x/sys/unix/zsyscall_darwin_amd64.go L791-807
@@ -47,7 +47,7 @@ function sysctl(mutable mib: [C_int], old: &byte, oldlen: &uintptr, new: &byte, 
 
 let mutable libc_sysctl_trampoline_addr: uintptr
 
-//go:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
+//x:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32
@@ -77,6 +77,6 @@ function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, new
 // Implemented in the runtime package (runtime/sys_darwin.go)
 extern function syscall_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
-//go:linkname syscall_syscall6 syscall.syscall6
+//x:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//x:linkname syscall_syscall6 syscall.syscall6

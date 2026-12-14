@@ -1,24 +1,24 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 && netbsd
+//x:build 386 && netbsd
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_386.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_netbsd_386.x
 module unix
 
 import unsafe as _
 
-//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec as int32 }
 }
 
-//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec as int32 }
 }
 
-//go:linkname set_kevent golang.org/x/sys/unix.SetKevent
+//x:linkname set_kevent golang.org/x/sys/unix.SetKevent
 export function set_kevent(mutable k: &Kevent_t, fd: integer, mode: integer, flags: integer) {
     k.ident = fd as uint32
     k.filter = mode as uint32

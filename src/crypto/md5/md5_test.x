@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/md5/md5_test.go
+// X 0.0.1 — src/crypto/md5/md5_test.x
 module md5
 
 import bytes
@@ -55,7 +55,7 @@ let golden: [Md5Test] = [
     Md5Test { out: "132f7619d33b523b1d9e5bd8e0928355", in: "How can you write a big system without C++?  -Paul Glick", half_state: "md5\x01gE#\x01\xefͫ\x89\x98\xba\xdc\xfe\x102TvHow can you write a big syst\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1c" }
 ]
 
-//go:linkname test_golden crypto/md5.TestGolden
+//x:linkname test_golden crypto/md5.TestGolden
 export function test_golden(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -94,7 +94,7 @@ export function test_golden(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_golden_marshal crypto/md5.TestGoldenMarshal
+//x:linkname test_golden_marshal crypto/md5.TestGoldenMarshal
 export function test_golden_marshal(mutable t: &testing::T) {
     for g in golden {
         let h = new()
@@ -139,7 +139,7 @@ export function test_golden_marshal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large crypto/md5.TestLarge
+//x:linkname test_large crypto/md5.TestLarge
 export function test_large(mutable t: &testing::T) {
     const N = 10000
     const OFFSETS = 4
@@ -181,7 +181,7 @@ export function test_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_extra_large crypto/md5.TestExtraLarge
+//x:linkname test_extra_large crypto/md5.TestExtraLarge
 export function test_extra_large(mutable t: &testing::T) {
     const N = 100000
     const OFFSETS = 4
@@ -223,7 +223,7 @@ export function test_extra_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_block_generic crypto/md5.TestBlockGeneric
+//x:linkname test_block_generic crypto/md5.TestBlockGeneric
 // Tests that blockGeneric (pure Go) and block (in assembly for amd64, 386, arm) match.
 export function test_block_generic(mutable t: &testing::T) {
     let gen = assert_as<&Digest>(new())
@@ -250,10 +250,10 @@ struct UnmarshalTest {
     sum: string,
 }
 
-//go:linkname large_unmarshal_tests crypto/md5.largeUnmarshalTests
+//x:linkname large_unmarshal_tests crypto/md5.largeUnmarshalTests
 let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "md5\x01\xa5\xf7\xf0=\xd6S\x85\xd9M\n}\xc3\u0601\x89\xe7@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xa7VCw", sum: "cddefcf74ffec709a0b45a6a987564d5" }, UnmarshalTest { state: "md5\x01{\xda\x1a\xc7\xc9'?\x83EX\xe0\x88q\xfeG\x18@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x87VCw", sum: "fd9f41874ab240698e7bc9c3ae70c8e4" }]
 
-//go:linkname safe_sum crypto/md5.safeSum
+//x:linkname safe_sum crypto/md5.safeSum
 function safe_sum(h: hash::Hash) -> ([byte], Error) {
     let mutable err: Error = nil
     _ = err
@@ -268,7 +268,7 @@ function safe_sum(h: hash::Hash) -> ([byte], Error) {
     return (h.sum(nil), nil)
 }
 
-//go:linkname test_large_hashes crypto/md5.TestLargeHashes
+//x:linkname test_large_hashes crypto/md5.TestLargeHashes
 export function test_large_hashes(mutable t: &testing::T) {
     for (i, test) in large_unmarshal_tests {
         let h = new()
@@ -290,7 +290,7 @@ export function test_large_hashes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_allocations crypto/md5.TestAllocations
+//x:linkname test_allocations crypto/md5.TestAllocations
 export function test_allocations(mutable t: &testing::T) {
     cryptotest::skip_test_allocations(t)
     let in = "hello, world!" as [byte]
@@ -306,18 +306,18 @@ export function test_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_md5_hash crypto/md5.TestMD5Hash
+//x:linkname test_md5_hash crypto/md5.TestMD5Hash
 export function test_md5_hash(t: &testing::T) {
     cryptotest::test_hash(t, new)
 }
 
-//go:linkname test_extra_methods crypto/md5.TestExtraMethods
+//x:linkname test_extra_methods crypto/md5.TestExtraMethods
 export function test_extra_methods(t: &testing::T) {
     let mutable h = maybe_cloner(new())
     cryptotest::no_extra_methods(t, &h, "MarshalBinary", "UnmarshalBinary", "AppendBinary")
 }
 
-//go:linkname maybe_cloner crypto/md5.maybeCloner
+//x:linkname maybe_cloner crypto/md5.maybeCloner
 function maybe_cloner(mutable h: hash::Hash) -> any {
     {
         let (mutable c, ok) = try_as<hash::Cloner>(h)
@@ -332,10 +332,10 @@ let bench = new()
 
 let buf = ([byte])::with_length(1024 * 1024 * 8 + 1)
 
-//go:linkname sum_inner crypto/md5.sum
+//x:linkname sum_inner crypto/md5.sum
 let sum_inner = ([byte])::with_length(bench.size())
 
-//go:linkname benchmark_size crypto/md5.benchmarkSize
+//x:linkname benchmark_size crypto/md5.benchmarkSize
 function benchmark_size(mutable b: &testing::B, size: integer, unaligned: boolean) {
     b.set_bytes(size as int64)
     let mutable buf_1 = buf
@@ -356,62 +356,62 @@ function benchmark_size(mutable b: &testing::B, size: integer, unaligned: boolea
     }
 }
 
-//go:linkname benchmark_hash8_bytes crypto/md5.BenchmarkHash8Bytes
+//x:linkname benchmark_hash8_bytes crypto/md5.BenchmarkHash8Bytes
 export function benchmark_hash8_bytes(b: &testing::B) {
     benchmark_size(b, 8, false)
 }
 
-//go:linkname benchmark_hash64 crypto/md5.BenchmarkHash64
+//x:linkname benchmark_hash64 crypto/md5.BenchmarkHash64
 export function benchmark_hash64(b: &testing::B) {
     benchmark_size(b, 64, false)
 }
 
-//go:linkname benchmark_hash128 crypto/md5.BenchmarkHash128
+//x:linkname benchmark_hash128 crypto/md5.BenchmarkHash128
 export function benchmark_hash128(b: &testing::B) {
     benchmark_size(b, 128, false)
 }
 
-//go:linkname benchmark_hash256 crypto/md5.BenchmarkHash256
+//x:linkname benchmark_hash256 crypto/md5.BenchmarkHash256
 export function benchmark_hash256(b: &testing::B) {
     benchmark_size(b, 256, false)
 }
 
-//go:linkname benchmark_hash512 crypto/md5.BenchmarkHash512
+//x:linkname benchmark_hash512 crypto/md5.BenchmarkHash512
 export function benchmark_hash512(b: &testing::B) {
     benchmark_size(b, 512, false)
 }
 
-//go:linkname benchmark_hash1_k crypto/md5.BenchmarkHash1K
+//x:linkname benchmark_hash1_k crypto/md5.BenchmarkHash1K
 export function benchmark_hash1_k(b: &testing::B) {
     benchmark_size(b, 1024, false)
 }
 
-//go:linkname benchmark_hash8_k crypto/md5.BenchmarkHash8K
+//x:linkname benchmark_hash8_k crypto/md5.BenchmarkHash8K
 export function benchmark_hash8_k(b: &testing::B) {
     benchmark_size(b, 8192, false)
 }
 
-//go:linkname benchmark_hash1_m crypto/md5.BenchmarkHash1M
+//x:linkname benchmark_hash1_m crypto/md5.BenchmarkHash1M
 export function benchmark_hash1_m(b: &testing::B) {
     benchmark_size(b, 1024 * 1024, false)
 }
 
-//go:linkname benchmark_hash8_m crypto/md5.BenchmarkHash8M
+//x:linkname benchmark_hash8_m crypto/md5.BenchmarkHash8M
 export function benchmark_hash8_m(b: &testing::B) {
     benchmark_size(b, 8 * 1024 * 1024, false)
 }
 
-//go:linkname benchmark_hash8_bytes_unaligned crypto/md5.BenchmarkHash8BytesUnaligned
+//x:linkname benchmark_hash8_bytes_unaligned crypto/md5.BenchmarkHash8BytesUnaligned
 export function benchmark_hash8_bytes_unaligned(b: &testing::B) {
     benchmark_size(b, 8, true)
 }
 
-//go:linkname benchmark_hash1_k_unaligned crypto/md5.BenchmarkHash1KUnaligned
+//x:linkname benchmark_hash1_k_unaligned crypto/md5.BenchmarkHash1KUnaligned
 export function benchmark_hash1_k_unaligned(b: &testing::B) {
     benchmark_size(b, 1024, true)
 }
 
-//go:linkname benchmark_hash8_k_unaligned crypto/md5.BenchmarkHash8KUnaligned
+//x:linkname benchmark_hash8_k_unaligned crypto/md5.BenchmarkHash8KUnaligned
 export function benchmark_hash8_k_unaligned(b: &testing::B) {
     benchmark_size(b, 8192, true)
 }

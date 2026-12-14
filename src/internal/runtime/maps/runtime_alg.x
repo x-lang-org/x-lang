@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_alg.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_alg.x
 module maps
 
 import internal.byteorder
@@ -10,7 +10,7 @@ import internal.cpu
 import internal.goarch
 import unsafe
 
-//go:linkname use_aeshash internal/runtime/maps.UseAeshash
+//x:linkname use_aeshash internal/runtime/maps.UseAeshash
 // runtime variable to check if the processor we're running on
 // actually supports the instructions used by the AES-based
 // hash implementation.
@@ -24,7 +24,7 @@ let mutable aeskeysched: [byte; HASH_RANDOM_BYTES]
 // used in hash{32,64}.go to seed the hash function
 let mutable hashkey: [uintptr; 4]
 
-//go:linkname alg_init internal/runtime/maps.AlgInit
+//x:linkname alg_init internal/runtime/maps.AlgInit
 export function alg_init() {
     for i in 0..<hashkey.length() {
         hashkey[i] = bootstrap_rand() as uintptr
@@ -45,7 +45,7 @@ export function alg_init() {
     }
 }
 
-//go:linkname init_alg_aes internal/runtime/maps.initAlgAES
+//x:linkname init_alg_aes internal/runtime/maps.initAlgAES
 function init_alg_aes() {
     use_aeshash = true
     let mutable key = (&aeskeysched) as unsafe::Pointer as &[uint64; HASH_RANDOM_BYTES / 8]
@@ -54,12 +54,12 @@ function init_alg_aes() {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function add(p: unsafe::Pointer, x: uintptr) -> unsafe::Pointer {
     return ((p as uintptr) + x) as unsafe::Pointer
 }
 
-//go:linkname read_unaligned32 internal/runtime/maps.readUnaligned32
+//x:linkname read_unaligned32 internal/runtime/maps.readUnaligned32
 // Note: These routines perform the read with a native endianness.
 function read_unaligned32(p: unsafe::Pointer) -> uint32 {
     let q = p as &[byte; 4]
@@ -69,7 +69,7 @@ function read_unaligned32(p: unsafe::Pointer) -> uint32 {
     return byteorder::le_uint32(q[..])
 }
 
-//go:linkname read_unaligned64 internal/runtime/maps.readUnaligned64
+//x:linkname read_unaligned64 internal/runtime/maps.readUnaligned64
 function read_unaligned64(p: unsafe::Pointer) -> uint64 {
     let q = p as &[byte; 8]
     if goarch::BIG_ENDIAN {

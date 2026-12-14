@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_openbsd_arm64.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_openbsd_arm64.x
 module cpu
 
 import syscall
@@ -29,7 +29,7 @@ function sysctl(mutable mib: [uint32], old: &byte, oldlen: &uintptr, new: &byte,
 
 let mutable libc_sysctl_trampoline_addr: uintptr
 
-//go:linkname sysctl_uint64 golang.org/x/sys/cpu.sysctlUint64
+//x:linkname sysctl_uint64 golang.org/x/sys/cpu.sysctlUint64
 function sysctl_uint64(mib: [uint32]) -> (uint64, boolean) {
     let mutable out: uint64 = 0
     let mutable nout = unsafe::sizeof(out)
@@ -57,5 +57,5 @@ function doinit() {
     initialized = true
 }
 
-//go:linkname syscall_syscall6 syscall.syscall6
-//go:cgo_import_dynamic libc_sysctl sysctl "libc.so"
+//x:linkname syscall_syscall6 syscall.syscall6
+//x:cgo_import_dynamic libc_sysctl sysctl "libc.so"

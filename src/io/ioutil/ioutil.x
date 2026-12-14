@@ -8,7 +8,7 @@
 // should be preferred in new code.
 // See the specific function documentation for details.
 
-// Translated from go1.27.5 src/io/ioutil/ioutil.go
+// X 0.0.1 — src/io/ioutil/ioutil.x
 module ioutil
 
 import io
@@ -22,7 +22,7 @@ import strings
 // defined to read from src until EOF, it does not treat an EOF from Read
 // as an error to be reported.
 // Deprecated: As of Go 1.16, this function simply calls `io::read_all`.
-//go:fix inline
+//x:fix inline
 export function read_all(r: io::Reader) -> ([byte], Error) {
     return io::read_all(r)
 }
@@ -32,7 +32,7 @@ export function read_all(r: io::Reader) -> ([byte], Error) {
 // reads the whole file, it does not treat an EOF from Read as an error
 // to be reported.
 // Deprecated: As of Go 1.16, this function simply calls `os::read_file`.
-//go:fix inline
+//x:fix inline
 export function read_file(filename: string) -> ([byte], Error) {
     return os::read_file(filename)
 }
@@ -41,7 +41,7 @@ export function read_file(filename: string) -> ([byte], Error) {
 // If the file does not exist, WriteFile creates it with permissions perm
 // (before umask); otherwise WriteFile truncates it before writing, without changing permissions.
 // Deprecated: As of Go 1.16, this function simply calls `os::write_file`.
-//go:fix inline
+//x:fix inline
 export function write_file(filename: string, data: [byte], perm: fs::FileMode) -> Error {
     return os::write_file(filename, data, perm)
 }
@@ -83,7 +83,7 @@ export function read_dir(dirname: string) -> ([fs::FileInfo], Error) {
 // nop_closer returns a ReadCloser with a no-op Close method wrapping
 // the provided Reader r.
 // Deprecated: As of Go 1.16, this function simply calls `io::nop_closer`.
-//go:fix inline
+//x:fix inline
 export function nop_closer(r: io::Reader) -> io::ReadCloser {
     return io::nop_closer(r)
 }

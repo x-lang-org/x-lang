@@ -1,12 +1,12 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !android
+//x:build !android
 // Test that pthread_cancel works as expected
 // (NPTL uses SIGRTMIN to implement thread cancellation)
 // See https://golang.org/issue/6997
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/issue6997_linux.go
+// X 0.0.1 — src/cmd/cgo/internal/test/issue6997_linux.x
 module cgotest
 
 import "C" as c

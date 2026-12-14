@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !js
+//x:build !js
 
-// Translated from go1.27.5 src/runtime/pprof/pprof_test.go
+// X 0.0.1 — src/runtime/pprof/pprof_test.x
 module pprof
 
 import bytes
@@ -31,7 +31,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname cpu_hogger runtime/pprof.cpuHogger
+//x:linkname cpu_hogger runtime/pprof.cpuHogger
 function cpu_hogger(f: (integer) -> integer, mutable y: &integer, dur: time::Duration) {
     let t0 = time::now()
     let mutable accum = *y
@@ -49,7 +49,7 @@ let mutable salt1 = 0
 
 let mutable salt2 = 0
 
-//go:linkname cpu_hog1 runtime/pprof.cpuHog1
+//x:linkname cpu_hog1 runtime/pprof.cpuHog1
 // The actual CPU hogging function.
 // Must not call other functions nor access heap/globals in the loop,
 // otherwise under race detector the samples will be in the race runtime.
@@ -57,7 +57,7 @@ function cpu_hog1(x: integer) -> integer {
     return cpu_hog0(x, 1e5)
 }
 
-//go:linkname cpu_hog0 runtime/pprof.cpuHog0
+//x:linkname cpu_hog0 runtime/pprof.cpuHog0
 function cpu_hog0(x: integer, n: integer) -> integer {
     let mutable foo = x
     {
@@ -74,7 +74,7 @@ function cpu_hog0(x: integer, n: integer) -> integer {
     return foo
 }
 
-//go:linkname cpu_hog2 runtime/pprof.cpuHog2
+//x:linkname cpu_hog2 runtime/pprof.cpuHog2
 function cpu_hog2(x: integer) -> integer {
     let mutable foo = x
     {
@@ -91,7 +91,7 @@ function cpu_hog2(x: integer) -> integer {
     return foo
 }
 
-//go:linkname avoid_functions runtime/pprof.avoidFunctions
+//x:linkname avoid_functions runtime/pprof.avoidFunctions
 // Return a list of functions that we don't want to ever appear in CPU
 // profiles. For gccgo, that list includes the sigprof handler itself.
 function avoid_functions() -> [string] {
@@ -101,7 +101,7 @@ function avoid_functions() -> [string] {
     return nil
 }
 
-//go:linkname test_cpu_profile runtime/pprof.TestCPUProfile
+//x:linkname test_cpu_profile runtime/pprof.TestCPUProfile
 export function test_cpu_profile(t: &testing::T) {
     let matches = match_and_avoid_stacks(stack_contains, ["runtime/pprof.cpuHog1"], avoid_functions())
     test_cpu_profile_inner(t, matches, function(dur: time::Duration) {
@@ -109,7 +109,7 @@ export function test_cpu_profile(t: &testing::T) {
     })
 }
 
-//go:linkname test_cpu_profile_multithreaded runtime/pprof.TestCPUProfileMultithreaded
+//x:linkname test_cpu_profile_multithreaded runtime/pprof.TestCPUProfileMultithreaded
 export function test_cpu_profile_multithreaded(t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(2))
     let matches = match_and_avoid_stacks(stack_contains, ["runtime/pprof.cpuHog1", "runtime/pprof.cpuHog2"], avoid_functions())
@@ -124,7 +124,7 @@ export function test_cpu_profile_multithreaded(t: &testing::T) {
     })
 }
 
-//go:linkname test_cpu_profile_multithread_magnitude runtime/pprof.TestCPUProfileMultithreadMagnitude
+//x:linkname test_cpu_profile_multithread_magnitude runtime/pprof.TestCPUProfileMultithreadMagnitude
 export function test_cpu_profile_multithread_magnitude(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
         t.skip("issue 35057 is only confirmed on Linux")
@@ -218,7 +218,7 @@ export function test_cpu_profile_multithread_magnitude(mutable t: &testing::T) {
     }
 }
 
-//go:linkname contains_inlined_call runtime/pprof.containsInlinedCall
+//x:linkname contains_inlined_call runtime/pprof.containsInlinedCall
 // contains_inlined_call reports whether the function body for the function f is
 // known to contain an inlined function call within the first maxBytes bytes.
 function contains_inlined_call(f: any, max_bytes: integer) -> boolean {
@@ -226,7 +226,7 @@ function contains_inlined_call(f: any, max_bytes: integer) -> boolean {
     return found
 }
 
-//go:linkname find_inlined_call runtime/pprof.findInlinedCall
+//x:linkname find_inlined_call runtime/pprof.findInlinedCall
 // find_inlined_call returns the PC of an inlined function call within
 // the function body for the function f if any.
 function find_inlined_call(f: any, max_bytes: integer) -> (uint64, boolean) {
@@ -255,7 +255,7 @@ function find_inlined_call(f: any, max_bytes: integer) -> (uint64, boolean) {
     return (0, false)
 }
 
-//go:linkname test_cpu_profile_inlining runtime/pprof.TestCPUProfileInlining
+//x:linkname test_cpu_profile_inlining runtime/pprof.TestCPUProfileInlining
 export function test_cpu_profile_inlining(mutable t: &testing::T) {
     if not contains_inlined_call(inlined_caller, 4 << 10) {
         t.skip("Can't determine whether inlinedCallee was inlined into inlinedCaller.")
@@ -281,19 +281,19 @@ export function test_cpu_profile_inlining(mutable t: &testing::T) {
     }
 }
 
-//go:linkname inlined_caller runtime/pprof.inlinedCaller
+//x:linkname inlined_caller runtime/pprof.inlinedCaller
 function inlined_caller(mutable x: integer) -> integer {
     x = inlined_callee(x, 1e5)
     return x
 }
 
-//go:linkname inlined_callee runtime/pprof.inlinedCallee
+//x:linkname inlined_callee runtime/pprof.inlinedCallee
 function inlined_callee(x: integer, n: integer) -> integer {
     return cpu_hog0(x, n)
 }
 
-//go:linkname dump_callers runtime/pprof.dumpCallers
-//go:noinline
+//x:linkname dump_callers runtime/pprof.dumpCallers
+//x:noinline
 function dump_callers(pcs: [uintptr]) {
     if pcs == nil {
         return
@@ -302,13 +302,13 @@ function dump_callers(pcs: [uintptr]) {
     runtime::callers(skip, pcs)
 }
 
-//go:linkname inlined_caller_dump runtime/pprof.inlinedCallerDump
-//go:noinline
+//x:linkname inlined_caller_dump runtime/pprof.inlinedCallerDump
+//x:noinline
 function inlined_caller_dump(pcs: [uintptr]) {
     inlined_callee_dump(pcs)
 }
 
-//go:linkname inlined_callee_dump runtime/pprof.inlinedCalleeDump
+//x:linkname inlined_callee_dump runtime/pprof.inlinedCalleeDump
 function inlined_callee_dump(pcs: [uintptr]) {
     dump_callers(pcs)
 }
@@ -323,7 +323,7 @@ function (h: InlineWrapper).dump(pcs: [uintptr]) {
     dump_callers(pcs)
 }
 
-//go:linkname inlined_wrapper_caller_dump runtime/pprof.inlinedWrapperCallerDump
+//x:linkname inlined_wrapper_caller_dump runtime/pprof.inlinedWrapperCallerDump
 function inlined_wrapper_caller_dump(pcs: [uintptr]) {
     let mutable h: InlineWrapperInterface = nil
     _ = &h
@@ -331,7 +331,7 @@ function inlined_wrapper_caller_dump(pcs: [uintptr]) {
     h.dump(pcs)
 }
 
-//go:linkname test_cpu_profile_recursion runtime/pprof.TestCPUProfileRecursion
+//x:linkname test_cpu_profile_recursion runtime/pprof.TestCPUProfileRecursion
 export function test_cpu_profile_recursion(mutable t: &testing::T) {
     let matches = match_and_avoid_stacks(stack_contains, ["runtime/pprof.inlinedCallee", "runtime/pprof.recursionCallee", "runtime/pprof.recursionCaller"], avoid_functions())
     let p = test_cpu_profile_inner(t, matches, function(dur: time::Duration) {
@@ -353,13 +353,13 @@ export function test_cpu_profile_recursion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname recursion_caller runtime/pprof.recursionCaller
+//x:linkname recursion_caller runtime/pprof.recursionCaller
 function recursion_caller(x: integer) -> integer {
     let y = recursion_callee(3, x)
     return y
 }
 
-//go:linkname recursion_callee runtime/pprof.recursionCallee
+//x:linkname recursion_callee runtime/pprof.recursionCallee
 function recursion_callee(n: integer, x: integer) -> integer {
     if n == 0 {
         return 1
@@ -368,7 +368,7 @@ function recursion_callee(n: integer, x: integer) -> integer {
     return y * recursion_callee(n - 1, x)
 }
 
-//go:linkname recursion_chain_top runtime/pprof.recursionChainTop
+//x:linkname recursion_chain_top runtime/pprof.recursionChainTop
 function recursion_chain_top(x: integer, pcs: [uintptr]) {
     if x < 0 {
         return
@@ -376,18 +376,18 @@ function recursion_chain_top(x: integer, pcs: [uintptr]) {
     recursion_chain_middle(x, pcs)
 }
 
-//go:linkname recursion_chain_middle runtime/pprof.recursionChainMiddle
+//x:linkname recursion_chain_middle runtime/pprof.recursionChainMiddle
 function recursion_chain_middle(x: integer, pcs: [uintptr]) {
     recursion_chain_bottom(x, pcs)
 }
 
-//go:linkname recursion_chain_bottom runtime/pprof.recursionChainBottom
+//x:linkname recursion_chain_bottom runtime/pprof.recursionChainBottom
 function recursion_chain_bottom(x: integer, pcs: [uintptr]) {
     dump_callers(pcs)
     recursion_chain_top(x - 1, pcs)
 }
 
-//go:linkname parse_profile runtime/pprof.parseProfile
+//x:linkname parse_profile runtime/pprof.parseProfile
 function parse_profile(mutable t: &testing::T, val_bytes: [byte], f: (uintptr, [&profile::Location], {string: [string]}) -> unit) -> &profile::Profile {
     let (p, err) = profile::parse(bytes::new_reader(val_bytes))
     if err != nil {
@@ -400,7 +400,7 @@ function parse_profile(mutable t: &testing::T, val_bytes: [byte], f: (uintptr, [
     return p
 }
 
-//go:linkname test_cpu_profile_inner runtime/pprof.testCPUProfile
+//x:linkname test_cpu_profile_inner runtime/pprof.testCPUProfile
 // test_cpu_profile_inner runs f under the CPU profiler, checking for some conditions specified by need,
 // as interpreted by matches, and returns the parsed profile.
 function test_cpu_profile_inner(mutable t: &testing::T, matches: ProfileMatchFunc, f: (time::Duration) -> unit) -> &profile::Profile {
@@ -465,10 +465,10 @@ function test_cpu_profile_inner(mutable t: &testing::T, matches: ProfileMatchFun
     return nil
 }
 
-//go:linkname diff_cpu_time_impl runtime/pprof.diffCPUTimeImpl
+//x:linkname diff_cpu_time_impl runtime/pprof.diffCPUTimeImpl
 let mutable diff_cpu_time_impl: (() -> unit) -> (time::Duration, time::Duration)
 
-//go:linkname diff_cpu_time runtime/pprof.diffCPUTime
+//x:linkname diff_cpu_time runtime/pprof.diffCPUTime
 function diff_cpu_time(mutable t: &testing::T, f: () -> unit) -> (time::Duration, time::Duration) {
     {
         let fn = diff_cpu_time_impl
@@ -480,7 +480,7 @@ function diff_cpu_time(mutable t: &testing::T, f: () -> unit) -> (time::Duration
     return (0, 0)
 }
 
-//go:linkname stack_contains runtime/pprof.stackContains
+//x:linkname stack_contains runtime/pprof.stackContains
 // stack_contains matches if a function named spec appears anywhere in the stack trace.
 function stack_contains(spec: string, count: uintptr, stk: [&profile::Location], labels: {string: [string]}) -> boolean {
     for loc in stk {
@@ -495,7 +495,7 @@ function stack_contains(spec: string, count: uintptr, stk: [&profile::Location],
 
 type SampleMatchFunc = (string, uintptr, [&profile::Location], {string: [string]}) -> boolean
 
-//go:linkname profile_ok runtime/pprof.profileOk
+//x:linkname profile_ok runtime/pprof.profileOk
 function profile_ok(mutable t: &testing::T, matches: ProfileMatchFunc, mutable prof: &bytes::Buffer, duration: time::Duration) -> (&profile::Profile, boolean) {
     let mutable ok: boolean = false
     ok = true
@@ -528,7 +528,7 @@ function profile_ok(mutable t: &testing::T, matches: ProfileMatchFunc, mutable p
 
 type ProfileMatchFunc = (&testing::T, &profile::Profile) -> boolean
 
-//go:linkname match_and_avoid_stacks runtime/pprof.matchAndAvoidStacks
+//x:linkname match_and_avoid_stacks runtime/pprof.matchAndAvoidStacks
 function match_and_avoid_stacks(matches: SampleMatchFunc, need: [string], avoid: [string]) -> ProfileMatchFunc {
     return function(mutable t: &testing::T, p: &profile::Profile) -> boolean {
         let mutable ok: boolean = false
@@ -582,7 +582,7 @@ function match_and_avoid_stacks(matches: SampleMatchFunc, need: [string], avoid:
     }
 }
 
-//go:linkname test_cpu_profile_with_fork runtime/pprof.TestCPUProfileWithFork
+//x:linkname test_cpu_profile_with_fork runtime/pprof.TestCPUProfileWithFork
 // Fork can hang if preempted with signals frequently enough (see issue 5517).
 // Ensure that we do not do this.
 export function test_cpu_profile_with_fork(mutable t: &testing::T) {
@@ -624,7 +624,7 @@ export function test_cpu_profile_with_fork(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goroutine_switch runtime/pprof.TestGoroutineSwitch
+//x:linkname test_goroutine_switch runtime/pprof.TestGoroutineSwitch
 // Test that profiler does not observe runtime.gogo as "user" task execution.
 // If it did, it would see inconsistent state and would either record an incorrect stack
 // or crash because the stack was malformed.
@@ -677,7 +677,7 @@ export function test_goroutine_switch(mutable t: &testing::T) {
     }
 }
 
-//go:linkname fprint_stack runtime/pprof.fprintStack
+//x:linkname fprint_stack runtime/pprof.fprintStack
 function fprint_stack(w: io::Writer, stk: [&profile::Location]) {
     if stk.length() == 0 {
         fmt::fprintf(w, " (stack empty)")
@@ -695,7 +695,7 @@ function fprint_stack(w: io::Writer, stk: [&profile::Location]) {
     }
 }
 
-//go:linkname test_math_big_divide runtime/pprof.TestMathBigDivide
+//x:linkname test_math_big_divide runtime/pprof.TestMathBigDivide
 // Test that profiling of division operations is okay, especially on ARM. See issue 6681.
 export function test_math_big_divide(t: &testing::T) {
     test_cpu_profile_inner(t, nil, function(duration: time::Duration) {
@@ -722,7 +722,7 @@ export function test_math_big_divide(t: &testing::T) {
     })
 }
 
-//go:linkname stack_contains_all runtime/pprof.stackContainsAll
+//x:linkname stack_contains_all runtime/pprof.stackContainsAll
 // stack_contains_all matches if all functions in spec (comma-separated) appear somewhere in the stack trace.
 function stack_contains_all(spec: string, count: uintptr, stk: [&profile::Location], labels: {string: [string]}) -> boolean {
     for f in strings::split(spec, ",") {
@@ -733,7 +733,7 @@ function stack_contains_all(spec: string, count: uintptr, stk: [&profile::Locati
     return true
 }
 
-//go:linkname test_morestack runtime/pprof.TestMorestack
+//x:linkname test_morestack runtime/pprof.TestMorestack
 export function test_morestack(t: &testing::T) {
     let matches = match_and_avoid_stacks(stack_contains_all, ["runtime.newstack,runtime/pprof.growstack"], avoid_functions())
     test_cpu_profile_inner(t, matches, function(duration: time::Duration) {
@@ -760,12 +760,12 @@ export function test_morestack(t: &testing::T) {
     })
 }
 
-//go:noinline
+//x:noinline
 function growstack1() {
     growstack(10)
 }
 
-//go:noinline
+//x:noinline
 function growstack(n: integer) {
     let buf: [byte; 8 << 18] = ([byte; 2097152])::zero()
     use(buf)
@@ -774,11 +774,11 @@ function growstack(n: integer) {
     }
 }
 
-//go:noinline
+//x:noinline
 function use(x: [byte; 8 << 18]) {
 }
 
-//go:linkname test_block_profile runtime/pprof.TestBlockProfile
+//x:linkname test_block_profile runtime/pprof.TestBlockProfile
 export function test_block_profile(mutable t: &testing::T) {
     struct TestCase {
         name: string,
@@ -866,7 +866,7 @@ export function test_block_profile(mutable t: &testing::T) {
     })
 }
 
-//go:linkname profile_stacks runtime/pprof.profileStacks
+//x:linkname profile_stacks runtime/pprof.profileStacks
 function profile_stacks(p: &profile::Profile) -> [[string]] {
     let mutable res: [[string]] = nil
     for s in p.sample {
@@ -881,7 +881,7 @@ function profile_stacks(p: &profile::Profile) -> [[string]] {
     return res
 }
 
-//go:linkname block_record_stacks runtime/pprof.blockRecordStacks
+//x:linkname block_record_stacks runtime/pprof.blockRecordStacks
 function block_record_stacks(records: [runtime::BlockProfileRecord]) -> [[string]] {
     let mutable res: [[string]] = nil
     for record in records {
@@ -899,7 +899,7 @@ function block_record_stacks(records: [runtime::BlockProfileRecord]) -> [[string
     return res
 }
 
-//go:linkname contains_stack runtime/pprof.containsStack
+//x:linkname contains_stack runtime/pprof.containsStack
 function contains_stack(got: [[string]], want: [string]) -> boolean {
     for stk in got {
         if stk.length() < want.length() {
@@ -917,7 +917,7 @@ function contains_stack(got: [[string]], want: [string]) -> boolean {
     return false
 }
 
-//go:linkname await_blocked_goroutine runtime/pprof.awaitBlockedGoroutine
+//x:linkname await_blocked_goroutine runtime/pprof.awaitBlockedGoroutine
 // await_blocked_goroutine spins on runtime.Gosched until a runtime stack dump
 // shows a task in the given state with a stack frame in
 // runtime/pprof.<fName>.
@@ -953,7 +953,7 @@ function await_blocked_goroutine(mutable t: &testing::T, state: string, f_name: 
     }
 }
 
-//go:linkname block_chan_recv runtime/pprof.blockChanRecv
+//x:linkname block_chan_recv runtime/pprof.blockChanRecv
 function block_chan_recv(t: &testing::T) {
     let c = Channel<boolean>::new()
     concurrently { function() {
@@ -963,7 +963,7 @@ function block_chan_recv(t: &testing::T) {
     c.receive()
 }
 
-//go:linkname block_chan_send runtime/pprof.blockChanSend
+//x:linkname block_chan_send runtime/pprof.blockChanSend
 function block_chan_send(t: &testing::T) {
     let c = Channel<boolean>::new()
     concurrently { function() {
@@ -973,7 +973,7 @@ function block_chan_send(t: &testing::T) {
     c.send(true)
 }
 
-//go:linkname block_chan_close runtime/pprof.blockChanClose
+//x:linkname block_chan_close runtime/pprof.blockChanClose
 function block_chan_close(t: &testing::T) {
     let c = Channel<boolean>::new()
     concurrently { function() {
@@ -983,7 +983,7 @@ function block_chan_close(t: &testing::T) {
     c.receive()
 }
 
-//go:linkname block_select_recv_async runtime/pprof.blockSelectRecvAsync
+//x:linkname block_select_recv_async runtime/pprof.blockSelectRecvAsync
 function block_select_recv_async(t: &testing::T) {
     const NUM_TRIES = 3
     let c = Channel<boolean>::new(1)
@@ -1012,7 +1012,7 @@ function block_select_recv_async(t: &testing::T) {
     }
 }
 
-//go:linkname block_select_send_sync runtime/pprof.blockSelectSendSync
+//x:linkname block_select_send_sync runtime/pprof.blockSelectSendSync
 function block_select_send_sync(t: &testing::T) {
     let c = Channel<boolean>::new()
     let c2 = Channel<boolean>::new()
@@ -1028,7 +1028,7 @@ function block_select_send_sync(t: &testing::T) {
     }
 }
 
-//go:linkname block_mutex runtime/pprof.blockMutex
+//x:linkname block_mutex runtime/pprof.blockMutex
 function block_mutex(t: &testing::T) {
     let mutable mu = sync::Mutex {}
     mu.lock()
@@ -1039,7 +1039,7 @@ function block_mutex(t: &testing::T) {
     mu.lock()
 }
 
-//go:linkname block_mutex_n runtime/pprof.blockMutexN
+//x:linkname block_mutex_n runtime/pprof.blockMutexN
 function block_mutex_n(t: &testing::T, n: integer, d: time::Duration) {
     let mutable wg = sync::WaitGroup {}
     let mutable mu = sync::Mutex {}
@@ -1064,7 +1064,7 @@ function block_mutex_n(t: &testing::T, n: integer, d: time::Duration) {
     wg.wait()
 }
 
-//go:linkname block_cond runtime/pprof.blockCond
+//x:linkname block_cond runtime/pprof.blockCond
 function block_cond(t: &testing::T) {
     let mutable mu = sync::Mutex {}
     let mutable c = sync::new_cond(&mu)
@@ -1079,7 +1079,7 @@ function block_cond(t: &testing::T) {
     mu.unlock()
 }
 
-//go:linkname test_block_profile_bias runtime/pprof.TestBlockProfileBias
+//x:linkname test_block_profile_bias runtime/pprof.TestBlockProfileBias
 // See http://golang.org/cl/299991.
 export function test_block_profile_bias(mutable t: &testing::T) {
     let rate = 1000 as integer
@@ -1125,7 +1125,7 @@ export function test_block_profile_bias(mutable t: &testing::T) {
     }
 }
 
-//go:linkname block_frequent_short runtime/pprof.blockFrequentShort
+//x:linkname block_frequent_short runtime/pprof.blockFrequentShort
 // block_frequent_short produces 100000 block events with an average duration of
 // rate / 10.
 function block_frequent_short(rate: integer) {
@@ -1138,7 +1138,7 @@ function block_frequent_short(rate: integer) {
     }
 }
 
-//go:linkname block_infrequent_long runtime/pprof.blockInfrequentLong
+//x:linkname block_infrequent_long runtime/pprof.blockInfrequentLong
 // block_infrequent_long produces 10000 block events with an average duration of
 // rate.
 function block_infrequent_long(rate: integer) {
@@ -1152,10 +1152,10 @@ function block_infrequent_long(rate: integer) {
 }
 
 // Used by TestBlockProfileBias.
-//go:linkname blockevent runtime.blockevent
+//x:linkname blockevent runtime.blockevent
 extern function blockevent(cycles: int64, skip: integer)
 
-//go:linkname test_mutex_profile runtime/pprof.TestMutexProfile
+//x:linkname test_mutex_profile runtime/pprof.TestMutexProfile
 export function test_mutex_profile(mutable t: &testing::T) {
     let old = runtime::set_mutex_profile_fraction(1)
     defer runtime::set_mutex_profile_fraction(old)
@@ -1258,7 +1258,7 @@ export function test_mutex_profile(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_mutex_profile_rate_adjust runtime/pprof.TestMutexProfileRateAdjust
+//x:linkname test_mutex_profile_rate_adjust runtime/pprof.TestMutexProfileRateAdjust
 export function test_mutex_profile_rate_adjust(mutable t: &testing::T) {
     let old = runtime::set_mutex_profile_fraction(1)
     defer runtime::set_mutex_profile_fraction(old)
@@ -1329,7 +1329,7 @@ function func4(c: Channel<integer>) {
     c.receive()
 }
 
-//go:linkname test_goroutine_counts runtime/pprof.TestGoroutineCounts
+//x:linkname test_goroutine_counts runtime/pprof.TestGoroutineCounts
 export function test_goroutine_counts(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     let c = Channel<integer>::new()
@@ -1451,7 +1451,7 @@ export function test_goroutine_counts(mutable t: &testing::T) {
     time::sleep(10 * time::MILLISECOND)
 }
 
-//go:linkname contains_in_order runtime/pprof.containsInOrder
+//x:linkname contains_in_order runtime/pprof.containsInOrder
 function contains_in_order(mutable s: string, all: [string]...) -> boolean {
     for t in all {
         let mutable ok: boolean = false
@@ -1465,7 +1465,7 @@ function contains_in_order(mutable s: string, all: [string]...) -> boolean {
     return true
 }
 
-//go:linkname contains_counts_labels runtime/pprof.containsCountsLabels
+//x:linkname contains_counts_labels runtime/pprof.containsCountsLabels
 function contains_counts_labels(prof: &profile::Profile, count_labels: {int64: {string: string}}) -> boolean {
     let mutable m = ({int64: integer})::new()
     struct Nkey {
@@ -1504,15 +1504,15 @@ function contains_counts_labels(prof: &profile::Profile, count_labels: {int64: {
     return true
 }
 
-//go:linkname goroutine_leak_example runtime/pprof.goroutineLeakExample
+//x:linkname goroutine_leak_example runtime/pprof.goroutineLeakExample
 // Inlining disabled to make identification simpler.
-//go:noinline
+//x:noinline
 function goroutine_leak_example() {
     Channel<struct {}>::new().receive()
     panic("unreachable")
 }
 
-//go:linkname test_goroutine_leak_profile_concurrency runtime/pprof.TestGoroutineLeakProfileConcurrency
+//x:linkname test_goroutine_leak_profile_concurrency runtime/pprof.TestGoroutineLeakProfileConcurrency
 export function test_goroutine_leak_profile_concurrency(mutable t: &testing::T) {
     const LEAK_COUNT = 3
     testenv::must_have_parallelism(t)
@@ -1698,7 +1698,7 @@ export function test_goroutine_leak_profile_concurrency(mutable t: &testing::T) 
     })
 }
 
-//go:linkname test_goroutine_profile_concurrency runtime/pprof.TestGoroutineProfileConcurrency
+//x:linkname test_goroutine_profile_concurrency runtime/pprof.TestGoroutineProfileConcurrency
 export function test_goroutine_profile_concurrency(mutable t: &testing::T) {
     testenv::must_have_parallelism(t)
     let mutable goroutine_prof = lookup("goroutine")
@@ -1883,7 +1883,7 @@ export function test_goroutine_profile_concurrency(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goroutine_profile_coro runtime/pprof.TestGoroutineProfileCoro
+//x:linkname test_goroutine_profile_coro runtime/pprof.TestGoroutineProfileCoro
 // Regression test for #69998.
 export function test_goroutine_profile_coro(t: &testing::T) {
     testenv::must_have_parallelism(t)
@@ -1926,7 +1926,7 @@ export function test_goroutine_profile_coro(t: &testing::T) {
     goroutine_prof.write_to(io::discard, 1)
 }
 
-//go:linkname test_goroutine_profile_issue74090 runtime/pprof.TestGoroutineProfileIssue74090
+//x:linkname test_goroutine_profile_issue74090 runtime/pprof.TestGoroutineProfileIssue74090
 // This test tries to provoke a situation wherein the finalizer task is
 // erroneously inspected by the task profiler in such a way that could
 // cause a crash. See go.dev/issue/74090.
@@ -1952,7 +1952,7 @@ export function test_goroutine_profile_issue74090(t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_goroutine runtime/pprof.BenchmarkGoroutine
+//x:linkname benchmark_goroutine runtime/pprof.BenchmarkGoroutine
 export function benchmark_goroutine(mutable b: &testing::B) {
     let with_idle = function(n: integer, fn: (&testing::B) -> unit) -> (&testing::B) -> unit {
         return function(b: &testing::B) {
@@ -2046,10 +2046,10 @@ export function benchmark_goroutine(mutable b: &testing::B) {
     }
 }
 
-//go:linkname empty_call_stack_test_run runtime/pprof.emptyCallStackTestRun
+//x:linkname empty_call_stack_test_run runtime/pprof.emptyCallStackTestRun
 let mutable empty_call_stack_test_run: int64
 
-//go:linkname test_empty_call_stack runtime/pprof.TestEmptyCallStack
+//x:linkname test_empty_call_stack runtime/pprof.TestEmptyCallStack
 // Issue 18836.
 export function test_empty_call_stack(mutable t: &testing::T) {
     let name = fmt::sprintf("test18836_%d", empty_call_stack_test_run)
@@ -2071,7 +2071,7 @@ export function test_empty_call_stack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname stack_contains_labeled runtime/pprof.stackContainsLabeled
+//x:linkname stack_contains_labeled runtime/pprof.stackContainsLabeled
 // stack_contains_labeled takes a spec like funcname;key=value and matches if the stack has that key
 // and value and has funcname somewhere in the stack.
 function stack_contains_labeled(spec: string, count: uintptr, stk: [&profile::Location], labels: {string: [string]}) -> boolean {
@@ -2091,7 +2091,7 @@ function stack_contains_labeled(spec: string, count: uintptr, stk: [&profile::Lo
     return stack_contains(base, count, stk, labels)
 }
 
-//go:linkname test_cpu_profile_label runtime/pprof.TestCPUProfileLabel
+//x:linkname test_cpu_profile_label runtime/pprof.TestCPUProfileLabel
 export function test_cpu_profile_label(t: &testing::T) {
     let matches = match_and_avoid_stacks(stack_contains_labeled, ["runtime/pprof.cpuHogger;key=value"], avoid_functions())
     test_cpu_profile_inner(t, matches, function(dur: time::Duration) {
@@ -2101,7 +2101,7 @@ export function test_cpu_profile_label(t: &testing::T) {
     })
 }
 
-//go:linkname test_label_race runtime/pprof.TestLabelRace
+//x:linkname test_label_race runtime/pprof.TestLabelRace
 export function test_label_race(t: &testing::T) {
     testenv::must_have_parallelism(t)
     let matches = match_and_avoid_stacks(stack_contains_labeled, ["runtime/pprof.cpuHogger;key=value"], nil)
@@ -2128,7 +2128,7 @@ export function test_label_race(t: &testing::T) {
     })
 }
 
-//go:linkname test_goroutine_profile_label_race runtime/pprof.TestGoroutineProfileLabelRace
+//x:linkname test_goroutine_profile_label_race runtime/pprof.TestGoroutineProfileLabelRace
 export function test_goroutine_profile_label_race(mutable t: &testing::T) {
     testenv::must_have_parallelism(t)
     t.run("reset", function(t: &testing::T) {
@@ -2188,7 +2188,7 @@ export function test_goroutine_profile_label_race(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_label_systemstack runtime/pprof.TestLabelSystemstack
+//x:linkname test_label_systemstack runtime/pprof.TestLabelSystemstack
 // test_label_systemstack makes sure CPU profiler samples of tasks running
 // on systemstack include the correct pprof labels. See issue #48577
 export function test_label_systemstack(mutable t: &testing::T) {
@@ -2250,7 +2250,7 @@ export function test_label_systemstack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname label_hog runtime/pprof.labelHog
+//x:linkname label_hog runtime/pprof.labelHog
 // label_hog is designed to burn CPU time in a way that a high number of CPU
 // samples end up running on systemstack.
 function label_hog(stop: Channel<struct {}>, gogc: integer) {
@@ -2271,7 +2271,7 @@ function label_hog(stop: Channel<struct {}>, gogc: integer) {
     }
 }
 
-//go:linkname parallel_label_hog runtime/pprof.parallelLabelHog
+//x:linkname parallel_label_hog runtime/pprof.parallelLabelHog
 // parallel_label_hog runs GOMAXPROCS tasks running labelHog.
 function parallel_label_hog(ctx: context::Context, dur: time::Duration, gogc: integer) {
     let mutable wg = sync::WaitGroup {}
@@ -2292,7 +2292,7 @@ function parallel_label_hog(ctx: context::Context, dur: time::Duration, gogc: in
     wg.wait()
 }
 
-//go:linkname test_atomic_load_store64 runtime/pprof.TestAtomicLoadStore64
+//x:linkname test_atomic_load_store64 runtime/pprof.TestAtomicLoadStore64
 // Check that there is no deadlock when the program receives SIGPROF while in
 // 64bit atomics' critical section. Used to happen on mips{,le}. See #20146.
 export function test_atomic_load_store64(mutable t: &testing::T) {
@@ -2322,7 +2322,7 @@ export function test_atomic_load_store64(mutable t: &testing::T) {
     done.receive()
 }
 
-//go:linkname test_traceback_all runtime/pprof.TestTracebackAll
+//x:linkname test_traceback_all runtime/pprof.TestTracebackAll
 export function test_traceback_all(mutable t: &testing::T) {
     let (mutable f, err) = os::create_temp("", "proftraceback")
     if err != nil {
@@ -2363,7 +2363,7 @@ export function test_traceback_all(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_try_add runtime/pprof.TestTryAdd
+//x:linkname test_try_add runtime/pprof.TestTryAdd
 // test_try_add tests the cases that are hard to test with real program execution.
 // For example, the current go compilers may not always inline functions
 // involved in recursion but that may not be true in the future compilers. This
@@ -2518,7 +2518,7 @@ export function test_try_add(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_time_vdso runtime/pprof.TestTimeVDSO
+//x:linkname test_time_vdso runtime/pprof.TestTimeVDSO
 export function test_time_vdso(mutable t: &testing::T) {
     if runtime::GOOS == "android" {
         testenv::skip_flaky(t, 48655)
@@ -2548,7 +2548,7 @@ export function test_time_vdso(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_profiler_stack_depth runtime/pprof.TestProfilerStackDepth
+//x:linkname test_profiler_stack_depth runtime/pprof.TestProfilerStackDepth
 export function test_profiler_stack_depth(mutable t: &testing::T) {
     t.cleanup(disable_sampling())
     const DEPTH = 128
@@ -2606,12 +2606,12 @@ export function test_profiler_stack_depth(mutable t: &testing::T) {
     }
 }
 
-//go:linkname has_prefix runtime/pprof.hasPrefix
+//x:linkname has_prefix runtime/pprof.hasPrefix
 function has_prefix(stk: [string], prefix: [string]) -> boolean {
     return prefix.length() <= stk.length() and slices::equal(stk[..<prefix.length()], prefix)
 }
 
-//go:linkname alloc_deep runtime/pprof.allocDeep
+//x:linkname alloc_deep runtime/pprof.allocDeep
 // alloc_deep calls itself n times before calling fn.
 function alloc_deep(n: integer) {
     if n > 1 {
@@ -2621,7 +2621,7 @@ function alloc_deep(n: integer) {
     mem_sink = ([byte])::with_length(1 << 20)
 }
 
-//go:linkname block_chan_deep runtime/pprof.blockChanDeep
+//x:linkname block_chan_deep runtime/pprof.blockChanDeep
 // block_chan_deep produces a block profile event at stack depth n, including the
 // caller.
 function block_chan_deep(t: &testing::T, n: integer) {
@@ -2637,7 +2637,7 @@ function block_chan_deep(t: &testing::T, n: integer) {
     ch.receive()
 }
 
-//go:linkname block_mutex_deep runtime/pprof.blockMutexDeep
+//x:linkname block_mutex_deep runtime/pprof.blockMutexDeep
 // block_mutex_deep produces a block profile event at stack depth n, including the
 // caller.
 function block_mutex_deep(t: &testing::T, n: integer) {
@@ -2654,7 +2654,7 @@ function block_mutex_deep(t: &testing::T, n: integer) {
     mu.unlock()
 }
 
-//go:linkname goroutine_deep runtime/pprof.goroutineDeep
+//x:linkname goroutine_deep runtime/pprof.goroutineDeep
 // goroutine_deep blocks at stack depth n, including the caller until the test is
 // finished.
 function goroutine_deep(mutable t: &testing::T, n: integer) {
@@ -2669,7 +2669,7 @@ function goroutine_deep(mutable t: &testing::T, n: integer) {
     wait.receive()
 }
 
-//go:linkname produce_profile_events runtime/pprof.produceProfileEvents
+//x:linkname produce_profile_events runtime/pprof.produceProfileEvents
 // produce_profile_events produces pprof events at the given stack depth and then
 // blocks in goroutineDeep until the test completes. The stack traces are
 // guaranteed to have exactly the desired depth with produceProfileEvents as
@@ -2683,7 +2683,7 @@ function produce_profile_events(t: &testing::T, depth: integer) {
     goroutine_deep(t, depth - 4)
 }
 
-//go:linkname get_profile_stacks runtime/pprof.getProfileStacks
+//x:linkname get_profile_stacks runtime/pprof.getProfileStacks
 function get_profile_stacks(collect: ([runtime::BlockProfileRecord]) -> (integer, boolean), file_line: boolean, pcs: boolean) -> [string] {
     let mutable n: integer = 0
     let mutable ok: boolean = false
@@ -2721,7 +2721,7 @@ function get_profile_stacks(collect: ([runtime::BlockProfileRecord]) -> (integer
     return stacks
 }
 
-//go:linkname test_mutex_block_full_aggregation runtime/pprof.TestMutexBlockFullAggregation
+//x:linkname test_mutex_block_full_aggregation runtime/pprof.TestMutexBlockFullAggregation
 export function test_mutex_block_full_aggregation(mutable t: &testing::T) {
     let mutable m = sync::Mutex {}
     let prev = runtime::set_mutex_profile_fraction(-1)
@@ -2769,40 +2769,40 @@ export function test_mutex_block_full_aggregation(mutable t: &testing::T) {
     })
 }
 
-//go:linkname inline_a runtime/pprof.inlineA
+//x:linkname inline_a runtime/pprof.inlineA
 function inline_a(mu: &sync::Mutex, wg: &sync::WaitGroup) {
     inline_b(mu, wg)
 }
 
-//go:linkname inline_b runtime/pprof.inlineB
+//x:linkname inline_b runtime/pprof.inlineB
 function inline_b(mu: &sync::Mutex, wg: &sync::WaitGroup) {
     inline_c(mu, wg)
 }
 
-//go:linkname inline_c runtime/pprof.inlineC
+//x:linkname inline_c runtime/pprof.inlineC
 function inline_c(mutable mu: &sync::Mutex, mutable wg: &sync::WaitGroup) {
     defer wg.done()
     mu.lock()
     mu.unlock()
 }
 
-//go:linkname inline_d runtime/pprof.inlineD
+//x:linkname inline_d runtime/pprof.inlineD
 function inline_d(mu: &sync::Mutex, wg: &sync::WaitGroup) {
     inline_e(mu, wg)
 }
 
-//go:linkname inline_e runtime/pprof.inlineE
+//x:linkname inline_e runtime/pprof.inlineE
 function inline_e(mu: &sync::Mutex, wg: &sync::WaitGroup) {
     inline_f(mu, wg)
 }
 
-//go:linkname inline_f runtime/pprof.inlineF
+//x:linkname inline_f runtime/pprof.inlineF
 function inline_f(mutable mu: &sync::Mutex, mutable wg: &sync::WaitGroup) {
     defer wg.done()
     mu.unlock()
 }
 
-//go:linkname test_block_mutex_profile_inline_expansion runtime/pprof.TestBlockMutexProfileInlineExpansion
+//x:linkname test_block_mutex_profile_inline_expansion runtime/pprof.TestBlockMutexProfileInlineExpansion
 export function test_block_mutex_profile_inline_expansion(mutable t: &testing::T) {
     runtime::set_block_profile_rate(1)
     defer runtime::set_block_profile_rate(0)
@@ -2832,7 +2832,7 @@ export function test_block_mutex_profile_inline_expansion(mutable t: &testing::T
     }
 }
 
-//go:linkname test_profile_record_null_padding runtime/pprof.TestProfileRecordNullPadding
+//x:linkname test_profile_record_null_padding runtime/pprof.TestProfileRecordNullPadding
 export function test_profile_record_null_padding(mutable t: &testing::T) {
     t.cleanup(disable_sampling())
     mem_sink = ([byte])::with_length(1)
@@ -2896,7 +2896,7 @@ function test_profile_record_null_padding_inner<T: runtime::StackRecord | runtim
     })
 }
 
-//go:linkname disable_sampling runtime/pprof.disableSampling
+//x:linkname disable_sampling runtime/pprof.disableSampling
 // disable_sampling configures the profilers to capture all events, otherwise
 // it's difficult to assert anything.
 function disable_sampling() -> () -> unit {

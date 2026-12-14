@@ -1,22 +1,22 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !linux
+//x:build !linux
 
-// Translated from go1.27.5 src/runtime/cgroup_stubs.go
+// X 0.0.1 — src/runtime/cgroup_stubs.x
 module runtime
 
 import unsafe as _
 
-//go:linkname default_gomaxprocs_init runtime.defaultGOMAXPROCSInit
+//x:linkname default_gomaxprocs_init runtime.defaultGOMAXPROCSInit
 function default_gomaxprocs_init() {
 }
 
-//go:linkname default_gomaxprocs_update_godebug runtime.defaultGOMAXPROCSUpdateGODEBUG
+//x:linkname default_gomaxprocs_update_godebug runtime.defaultGOMAXPROCSUpdateGODEBUG
 function default_gomaxprocs_update_godebug() {
 }
 
-//go:linkname default_gomaxprocs runtime.defaultGOMAXPROCS
+//x:linkname default_gomaxprocs runtime.defaultGOMAXPROCS
 function default_gomaxprocs(ncpu: int32) -> int32 {
     let mutable procs = ncpu
     if procs <= 0 {

@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/pprof/rusage_test.go
+// X 0.0.1 — src/runtime/pprof/rusage_test.x
 module pprof
 
 import syscall
@@ -14,7 +14,7 @@ function init() {
     diff_cpu_time_impl = diff_cpu_time_r_usage
 }
 
-//go:linkname diff_cpu_time_r_usage runtime/pprof.diffCPUTimeRUsage
+//x:linkname diff_cpu_time_r_usage runtime/pprof.diffCPUTimeRUsage
 function diff_cpu_time_r_usage(f: () -> unit) -> (time::Duration, time::Duration) {
     let mutable user: time::Duration = 0
     let mutable system: time::Duration = 0

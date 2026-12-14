@@ -16,7 +16,7 @@
 // In contrast to strconv/decimal.go, only right shift is implemented in
 // decimal format - left shift can be done precisely in binary format.
 
-// Translated from go1.27.5 src/math/big/decimal.go
+// X 0.0.1 — src/math/big/decimal.x
 module big
 
 import unsafe as _
@@ -153,7 +153,7 @@ export function (x: &Decimal).string() -> string {
     return buf as string
 }
 
-//go:linkname append_zeros math/big.appendZeros
+//x:linkname append_zeros math/big.appendZeros
 // append_zeros appends n 0 digits to buf and returns buf.
 function append_zeros(mutable buf: [byte], mutable n: integer) -> [byte] {
     while n > 0 {
@@ -163,7 +163,7 @@ function append_zeros(mutable buf: [byte], mutable n: integer) -> [byte] {
     return buf
 }
 
-//go:linkname should_round_up math/big.shouldRoundUp
+//x:linkname should_round_up math/big.shouldRoundUp
 // should_round_up reports if x should be rounded up
 // if shortened to n digits. n must be a valid index
 // for x.mant.

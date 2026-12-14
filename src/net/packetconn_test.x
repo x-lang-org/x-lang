@@ -4,7 +4,7 @@
 // This file implements API tests across platforms and should never have a build
 // constraint.
 
-// Translated from go1.27.5 src/net/packetconn_test.go
+// X 0.0.1 — src/net/packetconn_test.x
 module net
 
 import os

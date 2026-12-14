@@ -1,20 +1,20 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || openbsd
+//x:build darwin || openbsd
 
-// Translated from go1.27.5 src/runtime/sys_libc.go
+// X 0.0.1 — src/runtime/sys_libc.x
 module runtime
 
 import internal.runtime.sys
 import unsafe
 
-//go:linkname libc_call runtime.libcCall
+//x:linkname libc_call runtime.libcCall
 // Call fn with arg as its argument. Return what fn returns.
 // fn is the raw pc value of the entry point of the desired function.
 // Switches to the system stack, if not already there.
 // Preserves the calling point as the location where a profiler traceback will begin.
-//go:nosplit
+//x:nosplit
 function libc_call(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     let gp = getg()
     let mutable mp: &M = nil

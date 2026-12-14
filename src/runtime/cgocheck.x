@@ -4,7 +4,7 @@
 // Code to check that pointer writes follow the cgo rules.
 // These functions are invoked when GOEXPERIMENT=cgocheck2 is enabled.
 
-// Translated from go1.27.5 src/runtime/cgocheck.go
+// X 0.0.1 — src/runtime/cgocheck.x
 module runtime
 
 import internal.goarch
@@ -12,13 +12,13 @@ import unsafe
 
 const CGO_WRITE_BARRIER_FAIL = "unpinned Go pointer stored into non-Go memory"
 
-//go:linkname cgo_check_ptr_write runtime.cgoCheckPtrWrite
+//x:linkname cgo_check_ptr_write runtime.cgoCheckPtrWrite
 // cgo_check_ptr_write is called whenever a pointer is stored into memory.
 // It throws if the program is storing an unpinned Go pointer into non-Go
 // memory.
 // This is called from generated code when GOEXPERIMENT=cgocheck2 is enabled.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_ptr_write(dst: &unsafe::Pointer, src: unsafe::Pointer) {
     if not main_started {
         return
@@ -48,25 +48,25 @@ function cgo_check_ptr_write(dst: &unsafe::Pointer, src: unsafe::Pointer) {
     })
 }
 
-//go:linkname cgo_check_memmove runtime.cgoCheckMemmove
+//x:linkname cgo_check_memmove runtime.cgoCheckMemmove
 // cgo_check_memmove is called when moving a block of memory.
 // It throws if the program is copying a block that contains an unpinned Go
 // pointer into non-Go memory.
 // This is called from generated code when GOEXPERIMENT=cgocheck2 is enabled.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_memmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     cgo_check_memmove2(typ, dst, src, 0, typ.size_)
 }
 
-//go:linkname cgo_check_memmove2 runtime.cgoCheckMemmove2
+//x:linkname cgo_check_memmove2 runtime.cgoCheckMemmove2
 // cgo_check_memmove2 is called when moving a block of memory.
 // dst and src point off bytes into the value to copy.
 // size is the number of bytes to copy.
 // It throws if the program is copying a block that contains an unpinned Go
 // pointer into non-Go memory.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_memmove2(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer, off: uintptr, size: uintptr) {
     if not typ.pointers() {
         return
@@ -80,14 +80,14 @@ function cgo_check_memmove2(mutable typ: &Type, dst: unsafe::Pointer, src: unsaf
     cgo_check_typed_block(typ, src, off, size)
 }
 
-//go:linkname cgo_check_slice_copy runtime.cgoCheckSliceCopy
+//x:linkname cgo_check_slice_copy runtime.cgoCheckSliceCopy
 // cgo_check_slice_copy is called when copying n elements of a slice.
 // src and dst are pointers to the first element of the slice.
 // typ is the element type of the slice.
 // It throws if the program is copying slice elements that contain unpinned Go
 // pointers into non-Go memory.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_slice_copy(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer, n: integer) {
     if not typ.pointers() {
         return
@@ -109,12 +109,12 @@ function cgo_check_slice_copy(mutable typ: &Type, dst: unsafe::Pointer, src: uns
     }
 }
 
-//go:linkname cgo_check_typed_block runtime.cgoCheckTypedBlock
+//x:linkname cgo_check_typed_block runtime.cgoCheckTypedBlock
 // cgo_check_typed_block checks the block of memory at src, for up to size bytes,
 // and throws if it finds an unpinned Go pointer. The type of the memory is typ,
 // and src is off bytes into that type.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_typed_block(typ: &Type, src: unsafe::Pointer, off: uintptr, mutable size: uintptr) {
     if typ.ptr_bytes <= off {
         return
@@ -128,12 +128,12 @@ function cgo_check_typed_block(typ: &Type, src: unsafe::Pointer, off: uintptr, m
     cgo_check_bits(src, get_gc_mask(typ), off, size)
 }
 
-//go:linkname cgo_check_bits runtime.cgoCheckBits
+//x:linkname cgo_check_bits runtime.cgoCheckBits
 // cgo_check_bits checks the block of memory at src, for up to size
 // bytes, and throws if it finds an unpinned Go pointer. The gcbits mark each
 // pointer value. The src pointer is off bytes into the gcbits.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function cgo_check_bits(mutable src: unsafe::Pointer, gcbits: &byte, mutable off: uintptr, mutable size: uintptr) {
     let skip_mask = off / goarch::PTR_SIZE / 8
     let skip_bytes = skip_mask * goarch::PTR_SIZE * 8

@@ -5,9 +5,9 @@
 // implementations to share the code, it does not use cgo directly.
 // Instead of C.foo it uses _C_foo, which is defined in either
 // cgo_unix_cgo.go or cgo_unix_syscall.go
-//go:build !netgo && ((cgo && unix) || darwin)
+//x:build !netgo && ((cgo && unix) || darwin)
 
-// Translated from go1.27.5 src/net/cgo_unix.go
+// X 0.0.1 — src/net/cgo_unix.x
 module net
 
 import context

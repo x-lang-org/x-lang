@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mpallocbits.go
+// X 0.0.1 — src/runtime/mpallocbits.x
 module runtime
 
 import internal.runtime.sys
@@ -370,7 +370,7 @@ function (b: &PallocBits).alloc_pages64(i: uint, alloc: uint64) {
     (b as &PageBits).set_block64(i, alloc)
 }
 
-//go:linkname find_bit_range64 runtime.findBitRange64
+//x:linkname find_bit_range64 runtime.findBitRange64
 // find_bit_range64 returns the bit index of the first set of
 // n consecutive 1 bits. If no consecutive set of 1 bits of
 // size n may be found in c, then it returns an integer >= 64.

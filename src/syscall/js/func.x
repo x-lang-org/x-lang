@@ -1,21 +1,21 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/syscall/js/func.go
+// X 0.0.1 — src/syscall/js/func.x
 module js
 
 import internal.synctest
 import sync
 import unsafe as _
 
-//go:linkname funcs_mu syscall/js.funcsMu
+//x:linkname funcs_mu syscall/js.funcsMu
 let mutable funcs_mu: sync::Mutex
 
 let mutable funcs = ({uint32: (Value, [Value]) -> any})::new()
 
-//go:linkname next_func_id syscall/js.nextFuncID
+//x:linkname next_func_id syscall/js.nextFuncID
 let mutable next_func_id: uint32 = 1
 
 // Func is a wrapped Go function to be called by JavaScript.
@@ -113,7 +113,7 @@ function (self_recv: Func).is_number() -> boolean {
     return self_recv.value.is_number()
 }
 
-//go:linkname func_of syscall/js.FuncOf
+//x:linkname func_of syscall/js.FuncOf
 // func_of returns a function to be used by JavaScript.
 // The Go function fn is called with the value of JavaScript's "this" keyword and the
 // arguments of the invocation. The return value of the invocation is
@@ -158,7 +158,7 @@ export function (mutable c: Func).release() {
     funcs_mu.unlock()
 }
 
-//go:linkname set_event_handler syscall/js.setEventHandler
+//x:linkname set_event_handler syscall/js.setEventHandler
 // set_event_handler is defined in the runtime package.
 extern function set_event_handler(fn: () -> boolean)
 
@@ -166,7 +166,7 @@ function init() {
     set_event_handler(handle_event)
 }
 
-//go:linkname handle_event syscall/js.handleEvent
+//x:linkname handle_event syscall/js.handleEvent
 // handle_event retrieves the pending event (window._pendingEvent) and calls the js.Func on it.
 // It returns true if an event was handled.
 function handle_event() -> boolean {

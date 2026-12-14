@@ -25,7 +25,7 @@
 // token. If multiple error comments appear before a token, only
 // the last one is considered.
 
-// Translated from go1.27.5 src/cmd/compile/internal/syntax/error_test.go
+// X 0.0.1 — src/cmd/compile/internal/syntax/error_test.x
 module syntax
 
 import flag

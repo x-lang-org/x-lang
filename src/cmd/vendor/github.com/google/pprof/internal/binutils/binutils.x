@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package binutils provides access to the GNU binutils.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/binutils/binutils.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/binutils/binutils.x
 module binutils
 
 import debug.elf

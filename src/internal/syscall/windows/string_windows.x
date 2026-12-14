@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/string_windows.go
+// X 0.0.1 — src/internal/syscall/windows/string_windows.x
 module windows
 
 import syscall
@@ -15,7 +15,7 @@ export struct NTUnicodeString {
     export buffer: &uint16,
 }
 
-//go:linkname new_nt_unicode_string internal/syscall/windows.NewNTUnicodeString
+//x:linkname new_nt_unicode_string internal/syscall/windows.NewNTUnicodeString
 // new_nt_unicode_string returns a new NTUnicodeString structure for use with native
 // NT APIs that work over the NTUnicodeString type. Note that most Windows APIs
 // do not use NTUnicodeString, and instead UTF16PtrFromString should be used for

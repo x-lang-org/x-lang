@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/stack.go
+// X 0.0.1 — src/runtime/stack.x
 module runtime
 
 import internal.abi
@@ -71,7 +71,7 @@ const STACK_NO_CACHE = 0
 // check the BP links during traceback.
 const DEBUG_CHECK_BP = false
 
-//go:linkname stack_poison_copy runtime.stackPoisonCopy
+//x:linkname stack_poison_copy runtime.stackPoisonCopy
 let stack_poison_copy = 0
 
 const UINTPTR_MASK = (1 << (8 * goarch::PTR_SIZE)) - 1
@@ -103,7 +103,7 @@ struct StackpoolItem {
     span: MSpanList,
 }
 
-//go:linkname stack_large runtime.stackLarge
+//x:linkname stack_large runtime.stackLarge
 // Global pool of large stack spans.
 let mutable stack_large: struct { lock: Mutex, free: [MSpanList; HEAP_ADDR_BITS - gc_pkg::PAGE_SHIFT] }
 
@@ -196,7 +196,7 @@ function stackpoolfree(x: Gclinkptr, order: uint8) {
 
 // stackcacherefill/stackcacherelease implement a global pool of stack segments.
 // The pool is required to prevent unlimited growth of per-thread caches.
-//go:systemstack
+//x:systemstack
 function stackcacherefill(mutable c: &Mcache, order: uint8) {
     if STACK_DEBUG >= 1 {
         print("stackcacherefill order=", order, "\n")
@@ -215,7 +215,7 @@ function stackcacherefill(mutable c: &Mcache, order: uint8) {
     c.stackcache[order].size = size
 }
 
-//go:systemstack
+//x:systemstack
 function stackcacherelease(mutable c: &Mcache, order: uint8) {
     if STACK_DEBUG >= 1 {
         print("stackcacherelease order=", order, "\n")
@@ -234,7 +234,7 @@ function stackcacherelease(mutable c: &Mcache, order: uint8) {
     c.stackcache[order].size = size
 }
 
-//go:systemstack
+//x:systemstack
 function stackcache_clear(mutable c: &Mcache) {
     if STACK_DEBUG >= 1 {
         print("stackcache clear\n")
@@ -260,7 +260,7 @@ function stackcache_clear(mutable c: &Mcache) {
 // stackalloc allocates an n byte stack.
 // stackalloc must run on the system stack because it uses per-P
 // resources and must not split the stack.
-//go:systemstack
+//x:systemstack
 function stackalloc(mutable n: uint32) -> Stack {
     let thisg = getg()
     if thisg != thisg.m.g0 {
@@ -356,7 +356,7 @@ function stackalloc(mutable n: uint32) -> Stack {
 // stackfree frees an n byte stack allocation at stk.
 // stackfree must run on the system stack because it uses per-P
 // resources and must not split the stack.
-//go:systemstack
+//x:systemstack
 function stackfree(stk: Stack) {
     let gp = getg()
     let v = stk.lo as unsafe::Pointer
@@ -802,7 +802,7 @@ function round2(x: int32) -> int32 {
 // This must be nowritebarrierrec because it can be called as part of
 // stack growth from other nowritebarrierrec functions, but the
 // compiler doesn't check this.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function newstack() {
     let mutable thisg = getg()
     if thisg.m.morebuf.g.ptr().stackguard0 == STACK_FORK {
@@ -913,7 +913,7 @@ function newstack() {
     gogo(&gp.sched)
 }
 
-//go:nosplit
+//x:nosplit
 function nilfunc() {
     *(nil as &uint8) = 0
 }
@@ -930,7 +930,7 @@ function gostartcallfn(gobuf: &Gobuf, fv: &Funcval) {
     gostartcall(gobuf, fn, fv as unsafe::Pointer)
 }
 
-//go:linkname is_shrink_stack_safe runtime.isShrinkStackSafe
+//x:linkname is_shrink_stack_safe runtime.isShrinkStackSafe
 // is_shrink_stack_safe returns whether it's safe to attempt to shrink
 // gp's stack. Shrinking the stack is only safe when we have precise
 // pointer maps for all frames on the stack. The caller must hold the
@@ -993,7 +993,7 @@ function shrinkstack(gp: &G) {
     copystack(gp, newsize)
 }
 
-//go:linkname free_stack_spans runtime.freeStackSpans
+//x:linkname free_stack_spans runtime.freeStackSpans
 // free_stack_spans frees unused stack spans at the end of GC.
 function free_stack_spans() {
     for order in 0..<stackpool.length() {
@@ -1064,20 +1064,20 @@ function (r: &StackObjectRecord).gcdata() -> (uintptr, &byte) {
 }
 
 // This is exported as ABI0 via linkname so obj can call it.
-//go:nosplit
-//go:linkname morestackc runtime.morestackc
+//x:nosplit
+//x:linkname morestackc runtime.morestackc
 function morestackc() {
     throw("attempt to execute system stack code on user stack")
 }
 
-//go:linkname starting_stack_size runtime.startingStackSize
+//x:linkname starting_stack_size runtime.startingStackSize
 // starting_stack_size is the amount of stack that new tasks start with.
 // It is a power of 2, and between fixedStack and maxstacksize, inclusive.
 // startingStackSize is updated every GC by tracking the average size of
 // stacks scanned during the GC.
 let mutable starting_stack_size: uint32 = FIXED_STACK
 
-//go:linkname gc_compute_starting_stack_size runtime.gcComputeStartingStackSize
+//x:linkname gc_compute_starting_stack_size runtime.gcComputeStartingStackSize
 function gc_compute_starting_stack_size() {
     if debug.adaptivestackstart == 0 {
         return

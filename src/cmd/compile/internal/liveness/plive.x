@@ -10,7 +10,7 @@
 //
 // Each level includes the earlier output as well.
 
-// Translated from go1.27.5 src/cmd/compile/internal/liveness/plive.go
+// X 0.0.1 — src/cmd/compile/internal/liveness/plive.x
 module liveness
 
 import cmp

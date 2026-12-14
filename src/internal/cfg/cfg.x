@@ -5,7 +5,7 @@
 // Definitions that don't need to be exposed outside of cmd/go should be in
 // cmd/go/internal/cfg instead of this package.
 
-// Translated from go1.27.5 src/internal/cfg/cfg.go
+// X 0.0.1 — src/internal/cfg/cfg.x
 module cfg
 
 // KNOWN_ENV is a list of environment variables that affect the operation

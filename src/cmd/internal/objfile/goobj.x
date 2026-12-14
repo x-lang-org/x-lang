@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of Go intermediate object files and archives.
 
-// Translated from go1.27.5 src/cmd/internal/objfile/goobj.go
+// X 0.0.1 — src/cmd/internal/objfile/goobj.x
 module objfile
 
 import cmd.internal.archive

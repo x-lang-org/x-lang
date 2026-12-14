@@ -14,5 +14,5 @@
 //
 // where c is an unbuffered channel, which can be at risk of missing the signal.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/sigchanyzer/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/sigchanyzer/doc.x
 module sigchanyzer

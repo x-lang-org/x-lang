@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Memory statistics
 
-// Translated from go1.27.5 src/runtime/mstats.go
+// X 0.0.1 — src/runtime/mstats.x
 module runtime
 
 import internal.runtime.atomic
@@ -86,7 +86,7 @@ function init() {
     }
 }
 
-//go:linkname read_mem_stats runtime.ReadMemStats
+//x:linkname read_mem_stats runtime.ReadMemStats
 // read_mem_stats populates m with memory allocator statistics.
 // The returned memory allocator statistics are up to date as of the
 // call to ReadMemStats. This is in contrast with a heap profile,
@@ -101,7 +101,7 @@ export function read_mem_stats(m: &MemStats) {
     start_the_world(stw)
 }
 
-//go:linkname double_check_read_mem_stats runtime.doubleCheckReadMemStats
+//x:linkname double_check_read_mem_stats runtime.doubleCheckReadMemStats
 // double_check_read_mem_stats controls a double-check mode for ReadMemStats that
 // ensures consistency between the values that ReadMemStats is using and the
 // runtime-internal stats.
@@ -208,17 +208,17 @@ function readmemstats_m(mutable stats: &MemStats) {
     stats.by_size[..].copy_from(by_size[..])
 }
 
-//go:linkname read_gc_stats runtime/debug.readGCStats
+//x:linkname read_gc_stats runtime/debug.readGCStats
 function read_gc_stats(pauses: &[uint64]) {
     systemstack(function() {
         read_gc_stats_m(pauses)
     })
 }
 
-//go:linkname read_gc_stats_m runtime.readGCStats_m
+//x:linkname read_gc_stats_m runtime.readGCStats_m
 // read_gc_stats_m must be called on the system stack because it acquires the heap
 // lock. See mheap for details.
-//go:systemstack
+//x:systemstack
 function read_gc_stats_m(mutable pauses: &[uint64]) {
     let mutable p = *pauses
     if p.capacity() < memstats.pause_ns.length() + 3 {
@@ -248,7 +248,7 @@ function read_gc_stats_m(mutable pauses: &[uint64]) {
 
 // flushmcache flushes the mcache of allp[i].
 // The world must be stopped.
-//go:nowritebarrier
+//x:nowritebarrier
 function flushmcache(i: integer) {
     assert_world_stopped()
     let p = allp[i]
@@ -262,7 +262,7 @@ function flushmcache(i: integer) {
 
 // flushallmcaches flushes the mcaches of all Ps.
 // The world must be stopped.
-//go:nowritebarrier
+//x:nowritebarrier
 function flushallmcaches() {
     assert_world_stopped()
     {
@@ -280,14 +280,14 @@ type SysMemStat = uint64
 
 // SysMemStat.load atomically reads the value of the stat.
 // Must be nosplit as it is called in runtime initialization, e.g. newosproc0.
-//go:nosplit
+//x:nosplit
 function (s: &SysMemStat).load() -> uint64 {
     return atomic::load64(s as &uint64)
 }
 
 // SysMemStat.add atomically adds the sysMemStat by n.
 // Must be nosplit as it is called in runtime initialization, e.g. newosproc0.
-//go:nosplit
+//x:nosplit
 function (s: &SysMemStat).add(n: int64) {
     let val = atomic::xadd64(s as &uint64, n)
     if (n > 0 and val as int64 < n) or (n < 0 and (val as int64) + n < n) {
@@ -358,7 +358,7 @@ struct ConsistentHeapStats {
 // nosplit because a stack growth in this function could
 // lead to a stack allocation that could reenter the
 // function.
-//go:nosplit
+//x:nosplit
 function (mutable m: &ConsistentHeapStats).acquire() -> &HeapStatsDelta {
     {
         let mutable pp = getg().m.p.ptr()
@@ -386,7 +386,7 @@ function (mutable m: &ConsistentHeapStats).acquire() -> &HeapStatsDelta {
 // nosplit because a stack growth in this function could
 // lead to a stack allocation that causes another acquire
 // before this operation has completed.
-//go:nosplit
+//x:nosplit
 function (mutable m: &ConsistentHeapStats).release() {
     {
         let mutable pp = getg().m.p.ptr()

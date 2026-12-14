@@ -1,14 +1,14 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 //
 // usage:
 //
 // go run genzabbrs.go -output zoneinfo_abbrs_windows.go
 //
 
-// Translated from go1.27.5 src/time/genzabbrs.go
+// X 0.0.1 — src/time/genzabbrs.x
 module main
 
 import bytes
@@ -27,7 +27,7 @@ import unsafe as _
 
 let filename = flag::string_val("output", "zoneinfo_abbrs_windows.go", "output file name")
 
-//go:linkname get_abbrs time.getAbbrs
+//x:linkname get_abbrs time.getAbbrs
 // get_abbrs finds timezone abbreviations (standard and daylight saving time)
 // for location l.
 function get_abbrs(l: &time::Location) -> (string, string) {
@@ -69,7 +69,7 @@ export struct SupplementalData {
     export zones: [MapZone],
 }
 
-//go:linkname read_windows_zones time.readWindowsZones
+//x:linkname read_windows_zones time.readWindowsZones
 function read_windows_zones() -> ([&Zone], Error) {
     let (r, mutable err) = http::get(WZ_URL)
     if err != nil {

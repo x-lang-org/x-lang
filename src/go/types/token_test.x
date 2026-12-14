@@ -4,7 +4,7 @@
 // This file checks invariants of token.Token ordering that we rely on
 // since package go/token doesn't provide any guarantees at the moment.
 
-// Translated from go1.27.5 src/go/types/token_test.go
+// X 0.0.1 — src/go/types/token_test.x
 module types
 
 import go.token

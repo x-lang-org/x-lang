@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/shortcircuit.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/shortcircuit.x
 module ssa
 
 import unsafe as _
@@ -48,7 +48,7 @@ function shortcircuit(mutable f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_SHORT_CIRCUIT)
 }
 
-//go:linkname shortcircuit_block cmd/compile/internal/ssa.shortcircuitBlock
+//x:linkname shortcircuit_block cmd/compile/internal/ssa.shortcircuitBlock
 // shortcircuit_block checks for a CFG in which an If block
 // has as its control value a Phi that has a ConstBool arg.
 // In some such cases, we can rewrite the CFG into a flatter form.
@@ -209,7 +209,7 @@ function shortcircuit_block(mutable b: &Block) -> boolean {
     return true
 }
 
-//go:linkname shortcircuit_phi_plan cmd/compile/internal/ssa.shortcircuitPhiPlan
+//x:linkname shortcircuit_phi_plan cmd/compile/internal/ssa.shortcircuitPhiPlan
 // shortcircuit_phi_plan returns a function to handle non-ctl phi values in b,
 // where b is as described in shortcircuitBlock.
 // The returned function accepts a value v

@@ -9,7 +9,7 @@
 // This package has minimal imports, so that it can be vendored into the
 // main go repo.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/build/relnote/relnote.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/build/relnote/relnote.x
 module relnote
 
 import bufio

@@ -2,24 +2,24 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/magic_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/magic_test.x
 module ssa
 
 import math.big
 import testing
 import unsafe as _
 
-//go:linkname test_magic_exhaustive8 cmd/compile/internal/ssa.TestMagicExhaustive8
+//x:linkname test_magic_exhaustive8 cmd/compile/internal/ssa.TestMagicExhaustive8
 export function test_magic_exhaustive8(t: &testing::T) {
     test_magic_exhaustive(t, 8)
 }
 
-//go:linkname test_magic_exhaustive8_u cmd/compile/internal/ssa.TestMagicExhaustive8U
+//x:linkname test_magic_exhaustive8_u cmd/compile/internal/ssa.TestMagicExhaustive8U
 export function test_magic_exhaustive8_u(t: &testing::T) {
     test_magic_exhaustive_u(t, 8)
 }
 
-//go:linkname test_magic_exhaustive16 cmd/compile/internal/ssa.TestMagicExhaustive16
+//x:linkname test_magic_exhaustive16 cmd/compile/internal/ssa.TestMagicExhaustive16
 export function test_magic_exhaustive16(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -27,7 +27,7 @@ export function test_magic_exhaustive16(mutable t: &testing::T) {
     test_magic_exhaustive(t, 16)
 }
 
-//go:linkname test_magic_exhaustive16_u cmd/compile/internal/ssa.TestMagicExhaustive16U
+//x:linkname test_magic_exhaustive16_u cmd/compile/internal/ssa.TestMagicExhaustive16U
 export function test_magic_exhaustive16_u(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -35,7 +35,7 @@ export function test_magic_exhaustive16_u(mutable t: &testing::T) {
     test_magic_exhaustive_u(t, 16)
 }
 
-//go:linkname test_magic_exhaustive cmd/compile/internal/ssa.testMagicExhaustive
+//x:linkname test_magic_exhaustive cmd/compile/internal/ssa.testMagicExhaustive
 // exhaustive test of magic for n bits
 function test_magic_exhaustive(mutable t: &testing::T, n: uint) {
     let min = -(1 as int64) << (n - 1)
@@ -68,7 +68,7 @@ function test_magic_exhaustive(mutable t: &testing::T, n: uint) {
     }
 }
 
-//go:linkname test_magic_exhaustive_u cmd/compile/internal/ssa.testMagicExhaustiveU
+//x:linkname test_magic_exhaustive_u cmd/compile/internal/ssa.testMagicExhaustiveU
 function test_magic_exhaustive_u(mutable t: &testing::T, n: uint) {
     let max = (1 as uint64) << n
     {
@@ -96,7 +96,7 @@ function test_magic_exhaustive_u(mutable t: &testing::T, n: uint) {
     }
 }
 
-//go:linkname test_magic_unsigned cmd/compile/internal/ssa.TestMagicUnsigned
+//x:linkname test_magic_unsigned cmd/compile/internal/ssa.TestMagicUnsigned
 export function test_magic_unsigned(mutable t: &testing::T) {
     let one = (&big::Int {}).set_uint64(1)
     for n in ([uint; 4]) { 8, 16, 32, 64 } {
@@ -133,7 +133,7 @@ export function test_magic_unsigned(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_magic_signed cmd/compile/internal/ssa.TestMagicSigned
+//x:linkname test_magic_signed cmd/compile/internal/ssa.TestMagicSigned
 export function test_magic_signed(mutable t: &testing::T) {
     let one = (&big::Int {}).set_int64(1)
     for n in ([uint; 4]) { 8, 16, 32, 64 } {
@@ -173,7 +173,7 @@ export function test_magic_signed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_divisible_exhaustive_u cmd/compile/internal/ssa.testDivisibleExhaustiveU
+//x:linkname test_divisible_exhaustive_u cmd/compile/internal/ssa.testDivisibleExhaustiveU
 function test_divisible_exhaustive_u(mutable t: &testing::T, n: uint) {
     let max_u = (1 as uint64) << n
     {
@@ -205,12 +205,12 @@ function test_divisible_exhaustive_u(mutable t: &testing::T, n: uint) {
     }
 }
 
-//go:linkname test_divisible_exhaustive8_u cmd/compile/internal/ssa.TestDivisibleExhaustive8U
+//x:linkname test_divisible_exhaustive8_u cmd/compile/internal/ssa.TestDivisibleExhaustive8U
 export function test_divisible_exhaustive8_u(t: &testing::T) {
     test_divisible_exhaustive_u(t, 8)
 }
 
-//go:linkname test_divisible_exhaustive16_u cmd/compile/internal/ssa.TestDivisibleExhaustive16U
+//x:linkname test_divisible_exhaustive16_u cmd/compile/internal/ssa.TestDivisibleExhaustive16U
 export function test_divisible_exhaustive16_u(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -218,7 +218,7 @@ export function test_divisible_exhaustive16_u(mutable t: &testing::T) {
     test_divisible_exhaustive_u(t, 16)
 }
 
-//go:linkname test_divisible_unsigned cmd/compile/internal/ssa.TestDivisibleUnsigned
+//x:linkname test_divisible_unsigned cmd/compile/internal/ssa.TestDivisibleUnsigned
 export function test_divisible_unsigned(mutable t: &testing::T) {
     let one = (&big::Int {}).set_uint64(1)
     for n in ([uint; 4]) { 8, 16, 32, 64 } {
@@ -256,7 +256,7 @@ export function test_divisible_unsigned(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_divisible_exhaustive cmd/compile/internal/ssa.testDivisibleExhaustive
+//x:linkname test_divisible_exhaustive cmd/compile/internal/ssa.testDivisibleExhaustive
 function test_divisible_exhaustive(mutable t: &testing::T, n: uint) {
     let min_i = -(1 as int64) << (n - 1)
     let max_i = (1 as int64) << (n - 1)
@@ -290,12 +290,12 @@ function test_divisible_exhaustive(mutable t: &testing::T, n: uint) {
     }
 }
 
-//go:linkname test_divisible_exhaustive8 cmd/compile/internal/ssa.TestDivisibleExhaustive8
+//x:linkname test_divisible_exhaustive8 cmd/compile/internal/ssa.TestDivisibleExhaustive8
 export function test_divisible_exhaustive8(t: &testing::T) {
     test_divisible_exhaustive(t, 8)
 }
 
-//go:linkname test_divisible_exhaustive16 cmd/compile/internal/ssa.TestDivisibleExhaustive16
+//x:linkname test_divisible_exhaustive16 cmd/compile/internal/ssa.TestDivisibleExhaustive16
 export function test_divisible_exhaustive16(mutable t: &testing::T) {
     if testing::short() {
         t.skip("slow test; skipping")
@@ -303,7 +303,7 @@ export function test_divisible_exhaustive16(mutable t: &testing::T) {
     test_divisible_exhaustive(t, 16)
 }
 
-//go:linkname test_divisible_signed cmd/compile/internal/ssa.TestDivisibleSigned
+//x:linkname test_divisible_signed cmd/compile/internal/ssa.TestDivisibleSigned
 export function test_divisible_signed(mutable t: &testing::T) {
     let one = (&big::Int {}).set_int64(1)
     for n in ([uint; 4]) { 8, 16, 32, 64 } {

@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package elfexec provides utility routines to examine ELF binaries.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/elfexec/elfexec.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/elfexec/elfexec.x
 module elfexec
 
 import bufio

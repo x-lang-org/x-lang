@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/tick.go
+// X 0.0.1 — src/time/tick.x
 module time
 
 import unsafe
@@ -14,7 +14,7 @@ export struct Ticker {
     init_ticker: boolean,
 }
 
-//go:linkname new_ticker time.NewTicker
+//x:linkname new_ticker time.NewTicker
 // new_ticker returns a new `Ticker` containing a channel that will send
 // the current time on the channel after each tick. The period of the
 // ticks is specified by the duration argument. The ticker will adjust
@@ -63,7 +63,7 @@ export function (t: &Ticker).reset(d: Duration) {
     reset_timer(t as unsafe::Pointer as &Timer, when_val(d), d as int64)
 }
 
-//go:linkname tick time.Tick
+//x:linkname tick time.Tick
 // tick is a convenience wrapper for `new_ticker` providing access to the ticking
 // channel only. Unlike NewTicker, Tick will return nil if d <= 0.
 // Before Go 1.23, this documentation warned that the underlying

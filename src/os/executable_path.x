@@ -1,23 +1,23 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || openbsd
+//x:build aix || openbsd
 
-// Translated from go1.27.5 src/os/executable_path.go
+// X 0.0.1 — src/os/executable_path.x
 module os
 
 import unsafe as _
 
-//go:linkname init_wd os.initWd
+//x:linkname init_wd os.initWd
 // We query the working directory at init, to use it later to search for the
 // executable file
 // errWd will be checked later, if we need to use initWd
 let mutable init_wd
 
-//go:linkname err_wd os.errWd
+//x:linkname err_wd os.errWd
 let mutable err_wd
 
-//go:linkname executable_inner os.executable
+//x:linkname executable_inner os.executable
 function executable_inner() -> (string, Error) {
     let mutable exe_path: string = ""
     if args.length() == 0 or args[0] == "" {
@@ -72,7 +72,7 @@ function executable_inner() -> (string, Error) {
     return ("", err_not_exist)
 }
 
-//go:linkname is_executable os.isExecutable
+//x:linkname is_executable os.isExecutable
 // is_executable returns an error if a given file is not an executable.
 function is_executable(path: string) -> Error {
     let (stat_1, err) = stat(path)
@@ -89,7 +89,7 @@ function is_executable(path: string) -> Error {
     return nil
 }
 
-//go:linkname split_path_list os.splitPathList
+//x:linkname split_path_list os.splitPathList
 // split_path_list splits a path list.
 // This is based on genSplit from strings/strings.go
 function split_path_list(path_list: string) -> [string] {

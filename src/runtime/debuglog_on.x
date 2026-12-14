@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build debuglog
+//x:build debuglog
 
-// Translated from go1.27.5 src/runtime/debuglog_on.go
+// X 0.0.1 — src/runtime/debuglog_on.x
 module runtime
 
 import unsafe as _
@@ -26,7 +26,7 @@ struct DlogPerM {
     dlog_cache: &DloggerImpl,
 }
 
-//go:linkname get_cached_dlogger runtime.getCachedDlogger
+//x:linkname get_cached_dlogger runtime.getCachedDlogger
 // get_cached_dlogger returns a cached dlogger if it can do so
 // efficiently, or nil otherwise. The returned dlogger will be owned.
 function get_cached_dlogger() -> &DloggerImpl {
@@ -40,7 +40,7 @@ function get_cached_dlogger() -> &DloggerImpl {
     return l
 }
 
-//go:linkname put_cached_dlogger runtime.putCachedDlogger
+//x:linkname put_cached_dlogger runtime.putCachedDlogger
 // put_cached_dlogger attempts to return l to the local cache. It
 // returns false if this fails.
 function put_cached_dlogger(l: &DloggerImpl) -> boolean {

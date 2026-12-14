@@ -1,25 +1,25 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix && !ios && !android
+//x:build unix && !ios && !android
 // Parse "zoneinfo" time zone file.
 // This is a fairly standard file format used on OS X, Linux, BSD, Sun, and others.
 // See tzfile(5), https://en.wikipedia.org/wiki/Zoneinfo,
 // and ftp://munnari.oz.au/pub/oldtz/
 
-// Translated from go1.27.5 src/time/zoneinfo_unix.go
+// X 0.0.1 — src/time/zoneinfo_unix.x
 module time
 
 import syscall
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 // Many systems use /usr/share/zoneinfo, Solaris 2 has
 // /usr/share/lib/zoneinfo, IRIX 6 has /usr/lib/locale/TZ,
 // NixOS has /etc/zoneinfo.
 let platform_zone_sources = ["/usr/share/zoneinfo/", "/usr/share/lib/zoneinfo/", "/usr/lib/locale/TZ/", "/etc/zoneinfo"]
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     let (mutable tz, ok) = syscall::getenv("TZ")
     when {

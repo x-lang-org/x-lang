@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/cond_test.go
+// X 0.0.1 — src/sync/cond_test.x
 module sync_test
 
 import reflect
@@ -11,7 +11,7 @@ import sync as .
 import testing
 import unsafe as _
 
-//go:linkname test_cond_signal sync.TestCondSignal
+//x:linkname test_cond_signal sync.TestCondSignal
 export function test_cond_signal(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -62,7 +62,7 @@ export function test_cond_signal(mutable t: &testing::T) {
     c.signal()
 }
 
-//go:linkname test_cond_signal_generations sync.TestCondSignalGenerations
+//x:linkname test_cond_signal_generations sync.TestCondSignalGenerations
 export function test_cond_signal_generations(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -94,7 +94,7 @@ export function test_cond_signal_generations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cond_broadcast sync.TestCondBroadcast
+//x:linkname test_cond_broadcast sync.TestCondBroadcast
 export function test_cond_broadcast(mutable t: &testing::T) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable c = new_cond(&m)
@@ -167,7 +167,7 @@ export function test_cond_broadcast(mutable t: &testing::T) {
     c.broadcast()
 }
 
-//go:linkname test_race sync.TestRace
+//x:linkname test_race sync.TestRace
 export function test_race(mutable t: &testing::T) {
     let mutable x = 0
     let mutable c = new_cond(&Mutex {})
@@ -224,7 +224,7 @@ export function test_race(mutable t: &testing::T) {
     done.receive()
 }
 
-//go:linkname test_cond_signal_stealing sync.TestCondSignalStealing
+//x:linkname test_cond_signal_stealing sync.TestCondSignalStealing
 export function test_cond_signal_stealing(t: &testing::T) {
     {
         let mutable iters = 0
@@ -263,7 +263,7 @@ export function test_cond_signal_stealing(t: &testing::T) {
     }
 }
 
-//go:linkname test_cond_copy sync.TestCondCopy
+//x:linkname test_cond_copy sync.TestCondCopy
 export function test_cond_copy(mutable t: &testing::T) {
     defer function() {
         let err = recover()
@@ -278,37 +278,37 @@ export function test_cond_copy(mutable t: &testing::T) {
     c2.signal()
 }
 
-//go:linkname benchmark_cond1 sync.BenchmarkCond1
+//x:linkname benchmark_cond1 sync.BenchmarkCond1
 export function benchmark_cond1(b: &testing::B) {
     benchmark_cond(b, 1)
 }
 
-//go:linkname benchmark_cond2 sync.BenchmarkCond2
+//x:linkname benchmark_cond2 sync.BenchmarkCond2
 export function benchmark_cond2(b: &testing::B) {
     benchmark_cond(b, 2)
 }
 
-//go:linkname benchmark_cond4 sync.BenchmarkCond4
+//x:linkname benchmark_cond4 sync.BenchmarkCond4
 export function benchmark_cond4(b: &testing::B) {
     benchmark_cond(b, 4)
 }
 
-//go:linkname benchmark_cond8 sync.BenchmarkCond8
+//x:linkname benchmark_cond8 sync.BenchmarkCond8
 export function benchmark_cond8(b: &testing::B) {
     benchmark_cond(b, 8)
 }
 
-//go:linkname benchmark_cond16 sync.BenchmarkCond16
+//x:linkname benchmark_cond16 sync.BenchmarkCond16
 export function benchmark_cond16(b: &testing::B) {
     benchmark_cond(b, 16)
 }
 
-//go:linkname benchmark_cond32 sync.BenchmarkCond32
+//x:linkname benchmark_cond32 sync.BenchmarkCond32
 export function benchmark_cond32(b: &testing::B) {
     benchmark_cond(b, 32)
 }
 
-//go:linkname benchmark_cond sync.benchmarkCond
+//x:linkname benchmark_cond sync.benchmarkCond
 function benchmark_cond(b: &testing::B, waiters: integer) {
     let mutable c = new_cond(&Mutex {})
     let done = Channel<boolean>::new()

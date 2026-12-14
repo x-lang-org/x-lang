@@ -15,7 +15,7 @@
 //
 //	https://godoc.org/?q=smtp
 
-// Translated from go1.27.5 src/net/smtp/smtp.go
+// X 0.0.1 — src/net/smtp/smtp.x
 module smtp
 
 import crypto.tls

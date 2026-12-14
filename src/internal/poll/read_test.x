@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/read_test.go
+// X 0.0.1 — src/internal/poll/read_test.x
 module poll_test
 
 import os
@@ -12,7 +12,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_read internal/poll.TestRead
+//x:linkname test_read internal/poll.TestRead
 export function test_read(mutable t: &testing::T) {
     t.run("SpecialFile", function(mutable t: &testing::T) {
         let mutable wg = sync::WaitGroup {}
@@ -46,7 +46,7 @@ export function test_read(mutable t: &testing::T) {
     })
 }
 
-//go:linkname special_files internal/poll.specialFiles
+//x:linkname special_files internal/poll.specialFiles
 function special_files() -> [string] {
     let mutable ps: [string] = nil
     when runtime::GOOS is {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/stack_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/stack_test.x
 module test
 
 import internal.testenv
@@ -13,7 +13,7 @@ import unsafe
 // Matches constant of the same name in ../walk/builtin.go:walkMakeSlice.
 const MAX_STACK_SIZE = 32
 
-//go:noinline
+//x:noinline
 function generic_use<T>(s: [T]) {
 }
 

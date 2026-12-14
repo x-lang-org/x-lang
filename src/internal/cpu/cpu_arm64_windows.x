@@ -1,14 +1,14 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm64
+//x:build arm64
 
-// Translated from go1.27.5 src/internal/cpu/cpu_arm64_windows.go
+// X 0.0.1 — src/internal/cpu/cpu_arm64_windows.x
 module cpu
 
 import unsafe as _
 
-//go:linkname os_init internal/cpu.osInit
+//x:linkname os_init internal/cpu.osInit
 function os_init() {
     arm64.has_cpuid = false
     arm64.has_dit = false

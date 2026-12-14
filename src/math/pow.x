@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/pow.go
+// X 0.0.1 — src/math/pow.x
 module math
 
 import unsafe as _
 
-//go:linkname is_odd_int math.isOddInt
+//x:linkname is_odd_int math.isOddInt
 function is_odd_int(x: float) -> boolean {
     if abs(x) >= 1 << 53 {
         return false
@@ -16,7 +16,7 @@ function is_odd_int(x: float) -> boolean {
     return xf == 0 and (xi as int64) & 1 == 1
 }
 
-//go:linkname pow math.Pow
+//x:linkname pow math.Pow
 // pow returns x**y, the base-x exponential of y.
 // Special cases are (in order):
 // Pow(x, ±0) = 1 for any x
@@ -46,7 +46,7 @@ export function pow(x: float, y: float) -> float {
     return pow_inner(x, y)
 }
 
-//go:linkname pow_inner math.pow
+//x:linkname pow_inner math.pow
 function pow_inner(x: float, y: float) -> float {
     when {
         y == 0 or x == 1 => {

@@ -4,7 +4,7 @@
 // Malloc profiling.
 // Patterned after tcmalloc's algorithms; shorter code.
 
-// Translated from go1.27.5 src/runtime/mprof.go
+// X 0.0.1 — src/runtime/mprof.x
 module runtime
 
 import internal.abi
@@ -14,19 +14,19 @@ import internal.runtime.atomic
 import internal.runtime.sys
 import unsafe
 
-//go:linkname prof_insert_lock runtime.profInsertLock
+//x:linkname prof_insert_lock runtime.profInsertLock
 // prof_insert_lock protects changes to the start of all *bucket linked lists
 let mutable prof_insert_lock: Mutex
 
-//go:linkname prof_block_lock runtime.profBlockLock
+//x:linkname prof_block_lock runtime.profBlockLock
 // prof_block_lock protects the contents of every blockRecord struct
 let mutable prof_block_lock: Mutex
 
-//go:linkname prof_mem_active_lock runtime.profMemActiveLock
+//x:linkname prof_mem_active_lock runtime.profMemActiveLock
 // prof_mem_active_lock protects the active field of every memRecord struct
 let mutable prof_mem_active_lock: Mutex
 
-//go:linkname prof_mem_future_lock runtime.profMemFutureLock
+//x:linkname prof_mem_future_lock runtime.profMemFutureLock
 // prof_mem_future_lock is a set of locks that protect the respective elements
 // of the future array of every memRecord struct
 let mutable prof_mem_future_lock: [Mutex; MemRecord {}.future.length()]
@@ -112,7 +112,7 @@ let mutable xbuckets: atomic::UnsafePointer
 
 let mutable buckhash: atomic::UnsafePointer
 
-//go:linkname m_prof_cycle runtime.mProfCycle
+//x:linkname m_prof_cycle runtime.mProfCycle
 let mutable m_prof_cycle: MProfCycleHolder
 
 type BuckhashArray = [atomic::UnsafePointer; BUCK_HASH_SIZE]
@@ -165,7 +165,7 @@ function (mutable c: &MProfCycleHolder).increment() {
     }
 }
 
-//go:linkname new_bucket runtime.newBucket
+//x:linkname new_bucket runtime.newBucket
 // new_bucket allocates a bucket with the given type and number of stack entries.
 function new_bucket(typ: BucketType, nstk: integer) -> &Bucket {
     let mutable size = unsafe::sizeof(Bucket {}) + (nstk as uintptr) * unsafe::sizeof(0 as uintptr)
@@ -296,7 +296,7 @@ function eqslice(x: [uintptr], y: [uintptr]) -> boolean {
     return true
 }
 
-//go:linkname m_prof_next_cycle runtime.mProf_NextCycle
+//x:linkname m_prof_next_cycle runtime.mProf_NextCycle
 // m_prof_next_cycle publishes the next heap profile cycle and creates a
 // fresh heap profile cycle. This operation is fast and can be done
 // during STW. The caller must call mProf_Flush before calling
@@ -308,7 +308,7 @@ function m_prof_next_cycle() {
     m_prof_cycle.increment()
 }
 
-//go:linkname m_prof_flush runtime.mProf_Flush
+//x:linkname m_prof_flush runtime.mProf_Flush
 // m_prof_flush flushes the events from the current heap profiling
 // cycle into the active profile. After this it is safe to start a new
 // heap profiling cycle with mProf_NextCycle.
@@ -328,7 +328,7 @@ function m_prof_flush() {
     unlock(&prof_mem_active_lock)
 }
 
-//go:linkname m_prof_flush_locked runtime.mProf_FlushLocked
+//x:linkname m_prof_flush_locked runtime.mProf_FlushLocked
 // m_prof_flush_locked flushes the events from the heap profiling cycle at index
 // into the active profile. The caller must hold the lock for the active profile
 // (profMemActiveLock) and for the profiling cycle at index
@@ -349,7 +349,7 @@ function m_prof_flush_locked(index: uint32) {
     }
 }
 
-//go:linkname m_prof_post_sweep runtime.mProf_PostSweep
+//x:linkname m_prof_post_sweep runtime.mProf_PostSweep
 // m_prof_post_sweep records that all sweep frees for this GC cycle have
 // completed. This has the effect of publishing the heap profile
 // snapshot as of the last mark termination without advancing the heap
@@ -364,7 +364,7 @@ function m_prof_post_sweep() {
     unlock(&prof_mem_active_lock)
 }
 
-//go:linkname m_prof_malloc runtime.mProf_Malloc
+//x:linkname m_prof_malloc runtime.mProf_Malloc
 // Called by malloc to record a profiled block.
 function m_prof_malloc(mp: &M, p: unsafe::Pointer, size: uintptr) {
     if mp.prof_stack == nil {
@@ -383,7 +383,7 @@ function m_prof_malloc(mp: &M, p: unsafe::Pointer, size: uintptr) {
     })
 }
 
-//go:linkname m_prof_free runtime.mProf_Free
+//x:linkname m_prof_free runtime.mProf_Free
 // Called when freeing a profiled block.
 function m_prof_free(mutable b: &Bucket) {
     let index = (m_prof_cycle.read() + 1) % (MemRecord {}.future.length() as uint32)
@@ -396,7 +396,7 @@ function m_prof_free(mutable b: &Bucket) {
 
 let mutable blockprofilerate: uint64
 
-//go:linkname set_block_profile_rate runtime.SetBlockProfileRate
+//x:linkname set_block_profile_rate runtime.SetBlockProfileRate
 // set_block_profile_rate controls the fraction of task blocking events
 // that are reported in the blocking profile. The profiler aims to sample
 // an average of one blocking event per rate nanoseconds spent blocked.
@@ -475,7 +475,7 @@ function saveblockevent(cycles: int64, rate: int64, mutable skip: integer, which
     releasem(mp)
 }
 
-//go:linkname fp_traceback_partial_expand runtime.fpTracebackPartialExpand
+//x:linkname fp_traceback_partial_expand runtime.fpTracebackPartialExpand
 // fp_traceback_partial_expand records a call stack obtained starting from fp.
 // This function will skip the given number of frames, properly accounting for
 // inlining, and save remaining frames as "physical" return addresses. The
@@ -572,7 +572,7 @@ function (mutable prof: &MLockProfile).end(start: int64) {
 // MLockProfile.record_unlock prepares data for later addition to the mutex contention
 // profile. The M may hold arbitrary locks during this call.
 // From unlock2, we might not be holding a p in this code.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable prof: &MLockProfile).record_unlock(mutable cycles: int64) {
     if cycles < 0 {
         cycles = 0
@@ -626,7 +626,7 @@ function (mutable prof: &MLockProfile).capture_stack() {
 
 // MLockProfile.store adds the M's local record to the mutex contention profile.
 // From unlock2, we might not be holding a p in this code.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable prof: &MLockProfile).store() {
     {
         let gp = getg()
@@ -667,7 +667,7 @@ function (mutable prof: &MLockProfile).store_slow() {
     releasem(mp)
 }
 
-//go:linkname save_block_event_stack runtime.saveBlockEventStack
+//x:linkname save_block_event_stack runtime.saveBlockEventStack
 function save_block_event_stack(cycles: int64, rate: int64, stk: [uintptr], which: BucketType) {
     let mutable b = stkbucket(which, 0, stk, true)
     let mutable bp = b.bp()
@@ -687,7 +687,7 @@ function save_block_event_stack(cycles: int64, rate: int64, stk: [uintptr], whic
 
 let mutable mutexprofilerate: uint64
 
-//go:linkname set_mutex_profile_fraction runtime.SetMutexProfileFraction
+//x:linkname set_mutex_profile_fraction runtime.SetMutexProfileFraction
 // set_mutex_profile_fraction controls the fraction of mutex contention events
 // that are reported in the mutex profile. On average 1/rate events are
 // reported. The previous rate is returned.
@@ -729,7 +729,7 @@ export function (r: &StackRecord).stack() -> [uintptr] {
     return r.stack0[0..]
 }
 
-//go:linkname mem_profile_rate runtime.MemProfileRate
+//x:linkname mem_profile_rate runtime.MemProfileRate
 // mem_profile_rate controls the fraction of memory allocations
 // that are recorded and reported in the memory profile.
 // The profiler aims to sample an average of
@@ -744,7 +744,7 @@ export function (r: &StackRecord).stack() -> [uintptr] {
 // at the beginning of main).
 export let mutable mem_profile_rate: integer = 512 * 1024
 
-//go:linkname disable_memory_profiling runtime.disableMemoryProfiling
+//x:linkname disable_memory_profiling runtime.disableMemoryProfiling
 // disable_memory_profiling is set by the linker if memory profiling
 // is not used and the link type guarantees nobody else could use it
 // elsewhere.
@@ -782,7 +782,7 @@ export function (r: &MemProfileRecord).stack() -> [uintptr] {
     return r.stack0[0..]
 }
 
-//go:linkname mem_profile runtime.MemProfile
+//x:linkname mem_profile runtime.MemProfile
 // mem_profile returns a profile of memory allocated and freed per allocation
 // site.
 // MemProfile returns n, the number of records in the current memory profile.
@@ -807,7 +807,7 @@ export function mem_profile(mutable p: [MemProfileRecord], inuse_zero: boolean) 
     })
 }
 
-//go:linkname mem_profile_internal runtime.memProfileInternal
+//x:linkname mem_profile_internal runtime.memProfileInternal
 // mem_profile_internal returns the number of records n in the profile. If there
 // are less than size records, copyFn is invoked for each record, and ok returns
 // true.
@@ -815,7 +815,7 @@ export function mem_profile(mutable p: [MemProfileRecord], inuse_zero: boolean) 
 // if this function is not reachable. Mark it noinline to ensure the symbol exists.
 // (This function is big and normally not inlined anyway.)
 // See also disableMemoryProfiling above and cmd/link/internal/ld/lib.go:linksetup.
-//go:noinline
+//x:noinline
 function mem_profile_internal(size: integer, inuse_zero: boolean, copy_fn: (profilerecord::MemProfileRecord) -> unit) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
@@ -882,7 +882,7 @@ function mem_profile_internal(size: integer, inuse_zero: boolean, copy_fn: (prof
     return (n, ok)
 }
 
-//go:linkname copy_mem_profile_record runtime.copyMemProfileRecord
+//x:linkname copy_mem_profile_record runtime.copyMemProfileRecord
 function copy_mem_profile_record(mutable dst: &MemProfileRecord, src: profilerecord::MemProfileRecord) {
     dst.alloc_bytes = src.alloc_objects * src.object_size
     dst.free_bytes = src.free_objects * src.object_size
@@ -901,7 +901,7 @@ function copy_mem_profile_record(mutable dst: &MemProfileRecord, src: profilerec
     dst.stack0[i..].clear()
 }
 
-//go:linkname pprof_mem_profile_internal runtime.pprof_memProfileInternal
+//x:linkname pprof_mem_profile_internal runtime.pprof_memProfileInternal
 function pprof_mem_profile_internal(mutable p: [profilerecord::MemProfileRecord], inuse_zero: boolean) -> (integer, boolean) {
     return mem_profile_internal(p.length(), inuse_zero, function(r: profilerecord::MemProfileRecord) {
         p[0] = r
@@ -935,7 +935,7 @@ export function (self_recv: &BlockProfileRecord).stack() -> [uintptr] {
     return self_recv.stack_record.stack()
 }
 
-//go:linkname block_profile runtime.BlockProfile
+//x:linkname block_profile runtime.BlockProfile
 // block_profile returns n, the number of records in the current blocking profile.
 // If p.length() >= n, BlockProfile copies the profile into p and returns n, true.
 // If p.length() < n, BlockProfile does not change p and returns n, false.
@@ -956,7 +956,7 @@ export function block_profile(mutable p: [BlockProfileRecord]) -> (integer, bool
     return (n, ok)
 }
 
-//go:linkname expand_frames runtime.expandFrames
+//x:linkname expand_frames runtime.expandFrames
 function expand_frames(mutable p: [BlockProfileRecord]) {
     let mutable expanded_stack = make_prof_stack()
     for i in 0..<p.length() {
@@ -975,7 +975,7 @@ function expand_frames(mutable p: [BlockProfileRecord]) {
     }
 }
 
-//go:linkname block_profile_internal runtime.blockProfileInternal
+//x:linkname block_profile_internal runtime.blockProfileInternal
 // block_profile_internal returns the number of records n in the profile. If there
 // are less than size records, copyFn is invoked for each record, and ok returns
 // true.
@@ -1010,7 +1010,7 @@ function block_profile_internal(size: integer, copy_fn: (profilerecord::BlockPro
     return (n, ok)
 }
 
-//go:linkname copy_block_profile_record runtime.copyBlockProfileRecord
+//x:linkname copy_block_profile_record runtime.copyBlockProfileRecord
 // copy_block_profile_record copies the sample values and call stack from src to dst.
 // The call stack is copied as-is. The caller is responsible for handling inline
 // expansion, needed when the call stack was collected with frame pointer unwinding.
@@ -1030,7 +1030,7 @@ function copy_block_profile_record(mutable dst: &BlockProfileRecord, src: profil
     dst.stack_record.stack0[i..].clear()
 }
 
-//go:linkname pprof_block_profile_internal runtime.pprof_blockProfileInternal
+//x:linkname pprof_block_profile_internal runtime.pprof_blockProfileInternal
 function pprof_block_profile_internal(mutable p: [profilerecord::BlockProfileRecord]) -> (integer, boolean) {
     return block_profile_internal(p.length(), function(r: profilerecord::BlockProfileRecord) {
         p[0] = r
@@ -1038,7 +1038,7 @@ function pprof_block_profile_internal(mutable p: [profilerecord::BlockProfileRec
     })
 }
 
-//go:linkname mutex_profile runtime.MutexProfile
+//x:linkname mutex_profile runtime.MutexProfile
 // mutex_profile returns n, the number of records in the current mutex profile.
 // If p.length() >= n, MutexProfile copies the profile into p and returns n, true.
 // Otherwise, MutexProfile does not change p, and returns n, false.
@@ -1058,7 +1058,7 @@ export function mutex_profile(mutable p: [BlockProfileRecord]) -> (integer, bool
     return (n, ok)
 }
 
-//go:linkname mutex_profile_internal runtime.mutexProfileInternal
+//x:linkname mutex_profile_internal runtime.mutexProfileInternal
 // mutex_profile_internal returns the number of records n in the profile. If there
 // are less than size records, copyFn is invoked for each record, and ok returns
 // true.
@@ -1090,7 +1090,7 @@ function mutex_profile_internal(size: integer, copy_fn: (profilerecord::BlockPro
     return (n, ok)
 }
 
-//go:linkname pprof_mutex_profile_internal runtime.pprof_mutexProfileInternal
+//x:linkname pprof_mutex_profile_internal runtime.pprof_mutexProfileInternal
 function pprof_mutex_profile_internal(mutable p: [profilerecord::BlockProfileRecord]) -> (integer, boolean) {
     return mutex_profile_internal(p.length(), function(r: profilerecord::BlockProfileRecord) {
         p[0] = r
@@ -1098,7 +1098,7 @@ function pprof_mutex_profile_internal(mutable p: [profilerecord::BlockProfileRec
     })
 }
 
-//go:linkname thread_create_profile runtime.ThreadCreateProfile
+//x:linkname thread_create_profile runtime.ThreadCreateProfile
 // thread_create_profile returns n, the number of records in the thread creation profile.
 // If p.length() >= n, ThreadCreateProfile copies the profile into p and returns n, true.
 // If p.length() < n, ThreadCreateProfile does not change p and returns n, false.
@@ -1112,7 +1112,7 @@ export function thread_create_profile(mutable p: [StackRecord]) -> (integer, boo
     })
 }
 
-//go:linkname thread_create_profile_internal runtime.threadCreateProfileInternal
+//x:linkname thread_create_profile_internal runtime.threadCreateProfileInternal
 // thread_create_profile_internal returns the number of records n in the profile.
 // If there are less than size records, copyFn is invoked for each record, and
 // ok returns true.
@@ -1141,7 +1141,7 @@ function thread_create_profile_internal(size: integer, copy_fn: (profilerecord::
     return (n, ok)
 }
 
-//go:linkname pprof_thread_create_internal runtime.pprof_threadCreateInternal
+//x:linkname pprof_thread_create_internal runtime.pprof_threadCreateInternal
 function pprof_thread_create_internal(mutable p: [profilerecord::StackRecord]) -> (integer, boolean) {
     return thread_create_profile_internal(p.length(), function(r: profilerecord::StackRecord) {
         p[0] = r
@@ -1149,12 +1149,12 @@ function pprof_thread_create_internal(mutable p: [profilerecord::StackRecord]) -
     })
 }
 
-//go:linkname pprof_goroutine_profile_with_labels runtime.pprof_goroutineProfileWithLabels
+//x:linkname pprof_goroutine_profile_with_labels runtime.pprof_goroutineProfileWithLabels
 function pprof_goroutine_profile_with_labels(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean) {
     return goroutine_profile_with_labels(p, labels)
 }
 
-//go:linkname goroutine_profile_with_labels runtime.goroutineProfileWithLabels
+//x:linkname goroutine_profile_with_labels runtime.goroutineProfileWithLabels
 // labels may be nil. If labels is non-nil, it must have the same length as p.
 function goroutine_profile_with_labels(p: [profilerecord::StackRecord], mutable labels: [unsafe::Pointer]) -> (integer, boolean) {
     if labels != nil and labels.length() != p.length() {
@@ -1163,12 +1163,12 @@ function goroutine_profile_with_labels(p: [profilerecord::StackRecord], mutable 
     return goroutine_profile_with_labels_concurrent(p, labels)
 }
 
-//go:linkname pprof_goroutine_leak_profile_with_labels runtime.pprof_goroutineLeakProfileWithLabels
+//x:linkname pprof_goroutine_leak_profile_with_labels runtime.pprof_goroutineLeakProfileWithLabels
 function pprof_goroutine_leak_profile_with_labels(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean) {
     return goroutine_leak_profile_with_labels(p, labels)
 }
 
-//go:linkname goroutine_leak_profile_with_labels runtime.goroutineLeakProfileWithLabels
+//x:linkname goroutine_leak_profile_with_labels runtime.goroutineLeakProfileWithLabels
 // labels may be nil. If labels is non-nil, it must have the same length as p.
 function goroutine_leak_profile_with_labels(p: [profilerecord::StackRecord], mutable labels: [unsafe::Pointer]) -> (integer, boolean) {
     if labels != nil and labels.length() != p.length() {
@@ -1177,7 +1177,7 @@ function goroutine_leak_profile_with_labels(p: [profilerecord::StackRecord], mut
     return goroutine_leak_profile_with_labels_concurrent(p, labels)
 }
 
-//go:linkname goroutine_profile_inner runtime.goroutineProfile
+//x:linkname goroutine_profile_inner runtime.goroutineProfile
 let mutable goroutine_profile_inner = struct { sema: uint32, active: boolean, offset: atomic::Int64, records: [profilerecord::StackRecord], labels: [unsafe::Pointer] } { sema: 1 }
 
 // GoroutineProfileState indicates the status of a task's stack for the
@@ -1212,7 +1212,7 @@ export function (p: &GoroutineProfileStateHolder).compare_and_swap(old: Goroutin
     return (p as &atomic::Uint32).compare_and_swap(old as uint32, new as uint32)
 }
 
-//go:linkname goroutine_leak_profile_with_labels_concurrent runtime.goroutineLeakProfileWithLabelsConcurrent
+//x:linkname goroutine_leak_profile_with_labels_concurrent runtime.goroutineLeakProfileWithLabelsConcurrent
 function goroutine_leak_profile_with_labels_concurrent(mutable p: [profilerecord::StackRecord], mutable labels: [unsafe::Pointer]) -> (integer, boolean) {
     let mutable n: integer = 0
     if p.length() == 0 {
@@ -1241,7 +1241,7 @@ function goroutine_leak_profile_with_labels_concurrent(mutable p: [profilerecord
     return (n, true)
 }
 
-//go:linkname goroutine_profile_with_labels_concurrent runtime.goroutineProfileWithLabelsConcurrent
+//x:linkname goroutine_profile_with_labels_concurrent runtime.goroutineProfileWithLabelsConcurrent
 function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::StackRecord], mutable labels: [unsafe::Pointer]) -> (integer, boolean) {
     let mutable n: integer = 0
     if p.length() == 0 {
@@ -1296,10 +1296,10 @@ function goroutine_profile_with_labels_concurrent(mutable p: [profilerecord::Sta
     return (n, true)
 }
 
-//go:linkname try_record_goroutine_profile_wb runtime.tryRecordGoroutineProfileWB
+//x:linkname try_record_goroutine_profile_wb runtime.tryRecordGoroutineProfileWB
 // try_record_goroutine_profile_wb asserts that write barriers are allowed and calls
 // tryRecordGoroutineProfile.
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function try_record_goroutine_profile_wb(gp1: &G) {
     if getg().m.p.ptr() == nil {
         throw("no P available, write barriers are forbidden")
@@ -1307,7 +1307,7 @@ function try_record_goroutine_profile_wb(gp1: &G) {
     try_record_goroutine_profile(gp1, nil, osyield)
 }
 
-//go:linkname try_record_goroutine_profile runtime.tryRecordGoroutineProfile
+//x:linkname try_record_goroutine_profile runtime.tryRecordGoroutineProfile
 // try_record_goroutine_profile ensures that gp1 has the appropriate representation
 // in the current task profile: either that it should not be profiled, or
 // that a snapshot of its call stack and labels are now in the profile.
@@ -1336,7 +1336,7 @@ function try_record_goroutine_profile(mutable gp1: &G, pcbuf: [uintptr], yield: 
     }
 }
 
-//go:linkname do_record_goroutine_profile runtime.doRecordGoroutineProfile
+//x:linkname do_record_goroutine_profile runtime.doRecordGoroutineProfile
 // do_record_goroutine_profile writes gp1's call stack and labels to an in-progress
 // task profile. Preemption is disabled.
 // This may be called via tryRecordGoroutineProfile in two ways: by the
@@ -1363,7 +1363,7 @@ function do_record_goroutine_profile(gp1: &G, pcbuf: [uintptr]) {
     }
 }
 
-//go:linkname goroutine_profile_with_labels_sync runtime.goroutineProfileWithLabelsSync
+//x:linkname goroutine_profile_with_labels_sync runtime.goroutineProfileWithLabelsSync
 function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], labels: [unsafe::Pointer]) -> (integer, boolean) {
     let mutable n: integer = 0
     let mutable ok: boolean = false
@@ -1429,7 +1429,7 @@ function goroutine_profile_with_labels_sync(p: [profilerecord::StackRecord], lab
     return (n, ok)
 }
 
-//go:linkname goroutine_profile runtime.GoroutineProfile
+//x:linkname goroutine_profile runtime.GoroutineProfile
 // goroutine_profile returns n, the number of records in the active task stack profile.
 // If p.length() >= n, GoroutineProfile copies the profile into p and returns n, true.
 // If p.length() < n, GoroutineProfile does not change p and returns n, false.
@@ -1450,7 +1450,7 @@ export function goroutine_profile(p: [StackRecord]) -> (integer, boolean) {
     return (n, ok)
 }
 
-//go:linkname goroutine_profile_internal runtime.goroutineProfileInternal
+//x:linkname goroutine_profile_internal runtime.goroutineProfileInternal
 function goroutine_profile_internal(p: [profilerecord::StackRecord]) -> (integer, boolean) {
     return goroutine_profile_with_labels(p, nil)
 }
@@ -1466,7 +1466,7 @@ function saveg(pc: uintptr, sp: uintptr, gp: &G, mutable r: &profilerecord::Stac
     r.stack.copy_from(pcbuf)
 }
 
-//go:linkname stack runtime.Stack
+//x:linkname stack runtime.Stack
 // stack formats a stack trace of the calling task into buf
 // and returns the number of bytes written to buf.
 // If all is true, Stack formats stack traces of all other tasks

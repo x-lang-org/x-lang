@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // This file implements sysSocket for platforms that do not provide a fast path
 // for setting SetNonblock and CloseOnExec.
-//go:build aix || darwin
+//x:build aix || darwin
 
-// Translated from go1.27.5 src/net/sys_cloexec.go
+// X 0.0.1 — src/net/sys_cloexec.x
 module net
 
 import internal.poll

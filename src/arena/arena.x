@@ -1,7 +1,7 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.arenas
+//x:build goexperiment.arenas
 // 
 // The arena package provides the ability to allocate memory for a collection
 // of Go values and free that space manually all at once, safely. The purpose
@@ -25,7 +25,7 @@
 // reserves the right to occasionally do so for some Go values.
 // 
 
-// Translated from go1.27.5 src/arena/arena.go
+// X 0.0.1 — src/arena/arena.x
 module arena
 
 import internal.reflectlite
@@ -42,7 +42,7 @@ export struct Arena {
     a: unsafe::Pointer,
 }
 
-//go:linkname new_arena arena.NewArena
+//x:linkname new_arena arena.NewArena
 // new_arena allocates a new arena.
 export function new_arena() -> &Arena {
     return &Arena { a: runtime_arena_new_arena() }
@@ -82,24 +82,24 @@ export function clone<T>(s: T) -> T {
     return assert_as<T>(runtime_arena_heapify(s))
 }
 
-//go:linkname reflect_arena_new reflect.arena_New
+//x:linkname reflect_arena_new reflect.arena_New
 function reflect_arena_new(a: &Arena, typ: any) -> any {
     return runtime_arena_arena_new(a.a, typ)
 }
 
-//go:linkname runtime_arena_new_arena arena.runtime_arena_newArena
+//x:linkname runtime_arena_new_arena arena.runtime_arena_newArena
 extern function runtime_arena_new_arena() -> unsafe::Pointer
 
-//go:linkname runtime_arena_arena_new arena.runtime_arena_arena_New
+//x:linkname runtime_arena_arena_new arena.runtime_arena_arena_New
 extern function runtime_arena_arena_new(arena: unsafe::Pointer, typ: any) -> any
 
 // Mark as noescape to avoid escaping the slice header.
-//go:noescape
-//go:linkname runtime_arena_arena_slice arena.runtime_arena_arena_Slice
+//x:noescape
+//x:linkname runtime_arena_arena_slice arena.runtime_arena_arena_Slice
 extern function runtime_arena_arena_slice(arena: unsafe::Pointer, slice: any, cap: integer)
 
-//go:linkname runtime_arena_arena_free arena.runtime_arena_arena_Free
+//x:linkname runtime_arena_arena_free arena.runtime_arena_arena_Free
 extern function runtime_arena_arena_free(arena: unsafe::Pointer)
 
-//go:linkname runtime_arena_heapify arena.runtime_arena_heapify
+//x:linkname runtime_arena_heapify arena.runtime_arena_heapify
 extern function runtime_arena_heapify(_: any) -> any

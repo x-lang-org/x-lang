@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewrite_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewrite_test.x
 module ssa
 
 import cmd.compile.internal.rttype
@@ -12,7 +12,7 @@ import reflect
 import testing
 import unsafe
 
-//go:linkname test_move cmd/compile/internal/ssa.TestMove
+//x:linkname test_move cmd/compile/internal/ssa.TestMove
 // We generate memmove for copy(x[1:], x[:]), however we may change it to OpMove,
 // because size is known. Check that OpMove is alias-safe, or we did call memmove.
 export function test_move(mutable t: &testing::T) {
@@ -29,7 +29,7 @@ export function test_move(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_move_small cmd/compile/internal/ssa.TestMoveSmall
+//x:linkname test_move_small cmd/compile/internal/ssa.TestMoveSmall
 export function test_move_small(mutable t: &testing::T) {
     let x = ([byte; 7]) { 1, 2, 3, 4, 5, 6, 7 }
     x[1..].copy_from(x[..])
@@ -44,7 +44,7 @@ export function test_move_small(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sub_flags cmd/compile/internal/ssa.TestSubFlags
+//x:linkname test_sub_flags cmd/compile/internal/ssa.TestSubFlags
 export function test_sub_flags(mutable t: &testing::T) {
     if not sub_flags32(0, 1).lt() {
         t.errorf("subFlags32(0,1).lt() returned false")
@@ -54,7 +54,7 @@ export function test_sub_flags(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function unopt(f: (float) -> float, x: float32) -> float32 {
     return f(x as float) as float32
 }
@@ -66,7 +66,7 @@ function differ(x: float32, y: float32) -> boolean {
     return math::float32bits(x) != math::float32bits(y)
 }
 
-//go:linkname test32bit_unary_inner cmd/compile/internal/ssa.test32bitUnary
+//x:linkname test32bit_unary_inner cmd/compile/internal/ssa.test32bitUnary
 function test32bit_unary_inner(mutable t: &testing::T, x: float32) {
     {
         let want = unopt(math::round, x)
@@ -123,7 +123,7 @@ function test32bit_unary_inner(mutable t: &testing::T, x: float32) {
 
 let mutable zero: float32
 
-//go:linkname test32bit_unary cmd/compile/internal/ssa.Test32bitUnary
+//x:linkname test32bit_unary cmd/compile/internal/ssa.Test32bitUnary
 export function test32bit_unary(t: &testing::T) {
     test32bit_unary_inner(t, -1.5)
     test32bit_unary_inner(t, -0.5)
@@ -150,7 +150,7 @@ export function test32bit_unary(t: &testing::T) {
     }
 }
 
-//go:linkname test_is_ppc64_word_rotate_mask cmd/compile/internal/ssa.TestIsPPC64WordRotateMask
+//x:linkname test_is_ppc64_word_rotate_mask cmd/compile/internal/ssa.TestIsPPC64WordRotateMask
 export function test_is_ppc64_word_rotate_mask(mutable t: &testing::T) {
     let tests: [struct { input: int64, expected: boolean }] = [
         struct { input: int64, expected: boolean } { input: 0x00000001, expected: true },
@@ -173,7 +173,7 @@ export function test_is_ppc64_word_rotate_mask(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_encode_decode_ppc64_word_rotate_mask cmd/compile/internal/ssa.TestEncodeDecodePPC64WordRotateMask
+//x:linkname test_encode_decode_ppc64_word_rotate_mask cmd/compile/internal/ssa.TestEncodeDecodePPC64WordRotateMask
 export function test_encode_decode_ppc64_word_rotate_mask(mutable t: &testing::T) {
     let tests: [struct { rotate: int64, mask: uint64, nbits: int64, mb: int64, me: int64, encoded: int64 }] = [struct { rotate: int64, mask: uint64, nbits: int64, mb: int64, me: int64, encoded: int64 } {
         rotate: 1,
@@ -265,7 +265,7 @@ export function test_encode_decode_ppc64_word_rotate_mask(mutable t: &testing::T
     }
 }
 
-//go:linkname test_merge_ppc64_clrlsldi_srw cmd/compile/internal/ssa.TestMergePPC64ClrlsldiSrw
+//x:linkname test_merge_ppc64_clrlsldi_srw cmd/compile/internal/ssa.TestMergePPC64ClrlsldiSrw
 export function test_merge_ppc64_clrlsldi_srw(mutable t: &testing::T) {
     let tests: [struct { clrlsldi: int32, srw: int64, valid: boolean, rotate: int64, mask: uint64 }] = [struct { clrlsldi: int32, srw: int64, valid: boolean, rotate: int64, mask: uint64 } {
         clrlsldi: new_ppc64_shift_aux_int(4, 56, 63, 64),
@@ -315,7 +315,7 @@ export function test_merge_ppc64_clrlsldi_srw(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_merge_ppc64_clrlsldi_rlwinm cmd/compile/internal/ssa.TestMergePPC64ClrlsldiRlwinm
+//x:linkname test_merge_ppc64_clrlsldi_rlwinm cmd/compile/internal/ssa.TestMergePPC64ClrlsldiRlwinm
 export function test_merge_ppc64_clrlsldi_rlwinm(mutable t: &testing::T) {
     let tests: [struct { clrlsldi: int32, rlwinm: int64, valid: boolean, rotate: int64, mask: uint64 }] = [struct { clrlsldi: int32, rlwinm: int64, valid: boolean, rotate: int64, mask: uint64 } {
         clrlsldi: new_ppc64_shift_aux_int(4, 56, 63, 64),
@@ -371,7 +371,7 @@ export function test_merge_ppc64_clrlsldi_rlwinm(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_merge_ppc64_sldi_srw cmd/compile/internal/ssa.TestMergePPC64SldiSrw
+//x:linkname test_merge_ppc64_sldi_srw cmd/compile/internal/ssa.TestMergePPC64SldiSrw
 export function test_merge_ppc64_sldi_srw(mutable t: &testing::T) {
     let tests: [struct { sld: int64, srw: int64, valid: boolean, rotate: int64, mask: uint64 }] = [struct { sld: int64, srw: int64, valid: boolean, rotate: int64, mask: uint64 } {
         sld: 4,
@@ -439,7 +439,7 @@ export function test_merge_ppc64_sldi_srw(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_merge_ppc64_and_srwi cmd/compile/internal/ssa.TestMergePPC64AndSrwi
+//x:linkname test_merge_ppc64_and_srwi cmd/compile/internal/ssa.TestMergePPC64AndSrwi
 export function test_merge_ppc64_and_srwi(mutable t: &testing::T) {
     let tests: [struct { and: int64, srw: int64, valid: boolean, rotate: int64, mask: uint64 }] = [struct { and: int64, srw: int64, valid: boolean, rotate: int64, mask: uint64 } {
         and: 0x000000FF,
@@ -501,7 +501,7 @@ export function test_merge_ppc64_and_srwi(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_disjoint_types cmd/compile/internal/ssa.TestDisjointTypes
+//x:linkname test_disjoint_types cmd/compile/internal/ssa.TestDisjointTypes
 export function test_disjoint_types(mutable t: &testing::T) {
     let tests: [struct { v1: any, v2: any, expected: boolean }] = [
         struct { v1: any, v2: any, expected: boolean } { v1: &int8::zero(), v2: &int8::zero(), expected: false },
@@ -536,14 +536,14 @@ export function test_disjoint_types(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function foo(mutable p1: &int64, mutable p2: &float) -> int64 {
     *p1 = 10
     *p2 = 0
     return *p1
 }
 
-//go:linkname test_disjoint_types_run cmd/compile/internal/ssa.TestDisjointTypesRun
+//x:linkname test_disjoint_types_run cmd/compile/internal/ssa.TestDisjointTypesRun
 export function test_disjoint_types_run(mutable t: &testing::T) {
     let mutable f = 0 as float
     let i = (&f) as unsafe::Pointer as &int64
@@ -553,7 +553,7 @@ export function test_disjoint_types_run(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_modular_multiplicative_inverse cmd/compile/internal/ssa.TestModularMultiplicativeInverse
+//x:linkname test_modular_multiplicative_inverse cmd/compile/internal/ssa.TestModularMultiplicativeInverse
 export function test_modular_multiplicative_inverse(mutable t: &testing::T) {
     t.parallel()
     // We've got 63 bits of phase space for the Multiplier

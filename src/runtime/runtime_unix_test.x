@@ -4,9 +4,9 @@
 // Only works on systems with syscall.Close.
 // We need a fast system call to provoke the race,
 // and Close(-1) is nearly universally fast.
-//go:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || plan9
+//x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || plan9
 
-// Translated from go1.27.5 src/runtime/runtime_unix_test.go
+// X 0.0.1 — src/runtime/runtime_unix_test.x
 module runtime_test
 
 import runtime
@@ -16,7 +16,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_goroutine_profile runtime.TestGoroutineProfile
+//x:linkname test_goroutine_profile runtime.TestGoroutineProfile
 export function test_goroutine_profile(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(100))
     let mutable stop: uint32 = 0

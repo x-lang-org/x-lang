@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Run all SIMD-related code generators.
 
-// Translated from go1.27.5 src/simd/archsimd/_gen/main.go
+// X 0.0.1 — src/simd/archsimd/_gen/main.x
 module main
 
 import flag

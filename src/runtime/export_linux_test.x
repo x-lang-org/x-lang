@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Export guts for testing.
 
-// Translated from go1.27.5 src/runtime/export_linux_test.go
+// X 0.0.1 — src/runtime/export_linux_test.x
 module runtime
 
 import unsafe as _
@@ -12,13 +12,13 @@ export const SIGINFO_MAX_SIZE = SI_MAX_SIZE
 
 export const SIGEVENT_MAX_SIZE = SIGEV_MAX_SIZE
 
-//go:linkname new_os_proc0 runtime.NewOSProc0
+//x:linkname new_os_proc0 runtime.NewOSProc0
 export let new_os_proc0 = newosproc0
 
-//go:linkname mincore runtime.Mincore
+//x:linkname mincore runtime.Mincore
 export let mincore = mincore_inner
 
-//go:linkname parse_release runtime.ParseRelease
+//x:linkname parse_release runtime.ParseRelease
 export let parse_release = parse_release_inner
 
 export type Siginfo = Siginfo_inner

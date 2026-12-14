@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/intmarsh_test.go
+// X 0.0.1 — src/math/big/intmarsh_test.x
 module big
 
 import bytes
@@ -12,13 +12,13 @@ import encoding.xml
 import testing
 import unsafe as _
 
-//go:linkname encoding_tests math/big.encodingTests
+//x:linkname encoding_tests math/big.encodingTests
 let encoding_tests = [
     "0", "1", "2", "10", "1000", "1234567890",
     "298472983472983471903246121093472394872319615612417471234712061"
 ]
 
-//go:linkname test_int_gob_encoding math/big.TestIntGobEncoding
+//x:linkname test_int_gob_encoding math/big.TestIntGobEncoding
 export function test_int_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -51,7 +51,7 @@ export function test_int_gob_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gob_encoding_nil_int_in_slice math/big.TestGobEncodingNilIntInSlice
+//x:linkname test_gob_encoding_nil_int_in_slice math/big.TestGobEncodingNilIntInSlice
 // Sending a nil Int pointer (inside a slice) on a round trip through gob should yield a zero.
 // TODO: top-level nils.
 export function test_gob_encoding_nil_int_in_slice(mutable t: &testing::T) {
@@ -77,7 +77,7 @@ export function test_gob_encoding_nil_int_in_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_json_encoding math/big.TestIntJSONEncoding
+//x:linkname test_int_json_encoding math/big.TestIntJSONEncoding
 export function test_int_json_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -104,7 +104,7 @@ export function test_int_json_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_json_encoding_nil math/big.TestIntJSONEncodingNil
+//x:linkname test_int_json_encoding_nil math/big.TestIntJSONEncodingNil
 export function test_int_json_encoding_nil(mutable t: &testing::T) {
     let mutable x: &Int = nil
     let (b, err) = x.marshal_json()
@@ -118,7 +118,7 @@ export function test_int_json_encoding_nil(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_xml_encoding math/big.TestIntXMLEncoding
+//x:linkname test_int_xml_encoding math/big.TestIntXMLEncoding
 export function test_int_xml_encoding(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -145,7 +145,7 @@ export function test_int_xml_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_append_text math/big.TestIntAppendText
+//x:linkname test_int_append_text math/big.TestIntAppendText
 export function test_int_append_text(mutable t: &testing::T) {
     for test in encoding_tests {
         for sign in ["", "+", "-"] {
@@ -173,7 +173,7 @@ export function test_int_append_text(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_append_text_nil math/big.TestIntAppendTextNil
+//x:linkname test_int_append_text_nil math/big.TestIntAppendTextNil
 export function test_int_append_text_nil(mutable t: &testing::T) {
     let mutable x: &Int = nil
     let buf = ([byte])::with_length_and_capacity(4, 16)

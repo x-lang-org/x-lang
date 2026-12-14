@@ -26,7 +26,7 @@
 //		_ = x /* ERROR "undeclared" */ + 1
 //	}
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/check_test.go
+// X 0.0.1 — src/cmd/compile/internal/types2/check_test.x
 module types2_test
 
 import bytes

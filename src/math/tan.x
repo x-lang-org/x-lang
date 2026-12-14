@@ -2,19 +2,19 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/tan.go
+// X 0.0.1 — src/math/tan.x
 module math
 
 import unsafe as _
 
-//go:linkname tan_p math._tanP
+//x:linkname tan_p math._tanP
 // tan coefficients
 let tan_p = ([float; 3]) { -1.30936939181383777646e4, 1.15351664838587416140e6, -1.79565251976484877988e7 }
 
-//go:linkname tan_q math._tanQ
+//x:linkname tan_q math._tanQ
 let tan_q = ([float; 5]) { 1.00000000000000000000e0, 1.36812963470692954678e4, -1.32089234440210967447e6, 2.50083801823357915839e7, -5.38695755929454629881e7 }
 
-//go:linkname tan math.Tan
+//x:linkname tan math.Tan
 // tan returns the tangent of the radian argument x.
 // Special cases are:
 // Tan(±0) = ±0
@@ -27,7 +27,7 @@ export function tan(x: float) -> float {
     return tan_inner(x)
 }
 
-//go:linkname tan_inner math.tan
+//x:linkname tan_inner math.tan
 function tan_inner(mutable x: float) -> float {
     const PI4_A = 7.85398125648498535156e-1
     const PI4_B = 3.77489470793079817668e-8

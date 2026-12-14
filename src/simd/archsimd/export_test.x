@@ -1,10 +1,10 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && amd64
+//x:build goexperiment.simd && amd64
 // This exposes some internal interfaces to simd_test.
 
-// Translated from go1.27.5 src/simd/archsimd/export_test.go
+// X 0.0.1 — src/simd/archsimd/export_test.x
 module archsimd
 
 import unsafe as _
@@ -41,7 +41,7 @@ export function (x: Int32x4).export_test_tern(table: uint8, y: Int32x4, z: Int32
     return x.tern(table, y, z)
 }
 
-//go:linkname export_test_csc_imm4 simd/archsimd.ExportTestCscImm4
+//x:linkname export_test_csc_imm4 simd/archsimd.ExportTestCscImm4
 export function export_test_csc_imm4(a: uint8, b: uint8, c: uint8, d: uint8) -> uint8 {
     return cscimm4(a, b, c, d)
 }

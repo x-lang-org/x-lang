@@ -5,7 +5,7 @@
 // This is a copy of sync/rwmutex_test.go rewritten to test the
 // runtime rwmutex.
 
-// Translated from go1.27.5 src/runtime/rwmutex_test.go
+// X 0.0.1 — src/runtime/rwmutex_test.x
 module runtime_test
 
 import fmt
@@ -15,7 +15,7 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//go:linkname parallel_reader runtime.parallelReader
+//x:linkname parallel_reader runtime.parallelReader
 function parallel_reader(m: &RWMutex, clocked: Channel<boolean>, mutable cunlock: &atomic::Bool, cdone: Channel<boolean>) {
     m.r_lock()
     clocked.send(true)
@@ -25,7 +25,7 @@ function parallel_reader(m: &RWMutex, clocked: Channel<boolean>, mutable cunlock
     cdone.send(true)
 }
 
-//go:linkname do_test_parallel_readers runtime.doTestParallelReaders
+//x:linkname do_test_parallel_readers runtime.doTestParallelReaders
 function do_test_parallel_readers(num_readers: integer) {
     gomaxprocs(num_readers + 1)
     let mutable m: RWMutex = any::zero()
@@ -57,7 +57,7 @@ function do_test_parallel_readers(num_readers: integer) {
     }
 }
 
-//go:linkname test_parallel_rw_mutex_readers runtime.TestParallelRWMutexReaders
+//x:linkname test_parallel_rw_mutex_readers runtime.TestParallelRWMutexReaders
 export function test_parallel_rw_mutex_readers(mutable t: &testing::T) {
     if GOARCH == "wasm" {
         t.skip("wasm has no threads yet")
@@ -116,7 +116,7 @@ function writer(rwm: &RWMutex, num_iterations: integer, activity: &int32, cdone:
     cdone.send(true)
 }
 
-//go:linkname hammer_rw_mutex runtime.HammerRWMutex
+//x:linkname hammer_rw_mutex runtime.HammerRWMutex
 export function hammer_rw_mutex(gomaxprocs: integer, num_readers: integer, num_iterations: integer) {
     gomaxprocs(gomaxprocs)
     let mutable activity: int32 = 0
@@ -146,7 +146,7 @@ export function hammer_rw_mutex(gomaxprocs: integer, num_readers: integer, num_i
     }
 }
 
-//go:linkname test_rw_mutex runtime.TestRWMutex
+//x:linkname test_rw_mutex runtime.TestRWMutex
 export function test_rw_mutex(t: &testing::T) {
     defer gomaxprocs(gomaxprocs(-1))
     let mutable n = 1000
@@ -165,7 +165,7 @@ export function test_rw_mutex(t: &testing::T) {
     hammer_rw_mutex(10, 5, n)
 }
 
-//go:linkname benchmark_rw_mutex_uncontended runtime.BenchmarkRWMutexUncontended
+//x:linkname benchmark_rw_mutex_uncontended runtime.BenchmarkRWMutexUncontended
 export function benchmark_rw_mutex_uncontended(mutable b: &testing::B) {
     struct PaddedRWMutex {
         export rw_mutex: RWMutex,
@@ -185,7 +185,7 @@ export function benchmark_rw_mutex_uncontended(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_rw_mutex runtime.benchmarkRWMutex
+//x:linkname benchmark_rw_mutex runtime.benchmarkRWMutex
 function benchmark_rw_mutex(mutable b: &testing::B, local_work: integer, write_ratio: integer) {
     let rwm: RWMutex = any::zero()
     rwm.init()
@@ -213,22 +213,22 @@ function benchmark_rw_mutex(mutable b: &testing::B, local_work: integer, write_r
     })
 }
 
-//go:linkname benchmark_rw_mutex_write100 runtime.BenchmarkRWMutexWrite100
+//x:linkname benchmark_rw_mutex_write100 runtime.BenchmarkRWMutexWrite100
 export function benchmark_rw_mutex_write100(b: &testing::B) {
     benchmark_rw_mutex(b, 0, 100)
 }
 
-//go:linkname benchmark_rw_mutex_write10 runtime.BenchmarkRWMutexWrite10
+//x:linkname benchmark_rw_mutex_write10 runtime.BenchmarkRWMutexWrite10
 export function benchmark_rw_mutex_write10(b: &testing::B) {
     benchmark_rw_mutex(b, 0, 10)
 }
 
-//go:linkname benchmark_rw_mutex_work_write100 runtime.BenchmarkRWMutexWorkWrite100
+//x:linkname benchmark_rw_mutex_work_write100 runtime.BenchmarkRWMutexWorkWrite100
 export function benchmark_rw_mutex_work_write100(b: &testing::B) {
     benchmark_rw_mutex(b, 100, 100)
 }
 
-//go:linkname benchmark_rw_mutex_work_write10 runtime.BenchmarkRWMutexWorkWrite10
+//x:linkname benchmark_rw_mutex_work_write10 runtime.BenchmarkRWMutexWorkWrite10
 export function benchmark_rw_mutex_work_write10(b: &testing::B) {
     benchmark_rw_mutex(b, 100, 10)
 }

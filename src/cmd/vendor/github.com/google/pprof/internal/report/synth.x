@@ -1,4 +1,4 @@
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/report/synth.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/report/synth.x
 module report
 
 import "github.com/google/pprof/profile"

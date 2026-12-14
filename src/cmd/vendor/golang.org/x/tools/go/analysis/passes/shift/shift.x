@@ -4,7 +4,7 @@
 // Package shift defines an Analyzer that checks for shifts that exceed
 // the width of an integer.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/shift.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/shift/shift.x
 module shift
 
 import go.ast

@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Test use of raw connections.
 //
-//go:build !plan9 && !js && !wasip1
+//x:build !plan9 && !js && !wasip1
 
-// Translated from go1.27.5 src/os/rawconn_test.go
+// X 0.0.1 — src/os/rawconn_test.x
 module os_test
 
 import os
@@ -13,7 +13,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_raw_conn_read_write os.TestRawConnReadWrite
+//x:linkname test_raw_conn_read_write os.TestRawConnReadWrite
 export function test_raw_conn_read_write(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, mutable err) = os::pipe()

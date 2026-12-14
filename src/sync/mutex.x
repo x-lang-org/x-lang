@@ -8,7 +8,7 @@
 //
 // Values containing the types defined in this package should not be copied.
 
-// Translated from go1.27.5 src/sync/mutex.go
+// X 0.0.1 — src/sync/mutex.x
 module sync
 
 import internal.sync as isync

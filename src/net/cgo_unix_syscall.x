@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !netgo && darwin
+//x:build !netgo && darwin
 
-// Translated from go1.27.5 src/net/cgo_unix_syscall.go
+// X 0.0.1 — src/net/cgo_unix_syscall.x
 module net
 
 import internal.syscall.unix

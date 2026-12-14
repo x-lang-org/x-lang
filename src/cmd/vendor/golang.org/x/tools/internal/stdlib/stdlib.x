@@ -1,12 +1,12 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go run generate.go
+//x:generate go run generate.go
 // Package stdlib provides a table of all exported symbols in the
 // standard library, along with the version at which they first
 // appeared. It also provides the import graph of std packages.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/stdlib/stdlib.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/stdlib/stdlib.x
 module stdlib
 
 import fmt

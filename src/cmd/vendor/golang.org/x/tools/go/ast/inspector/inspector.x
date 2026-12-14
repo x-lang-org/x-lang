@@ -26,7 +26,7 @@
 // recommend using methods of Cursor in preference to Inspector where
 // possible.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/ast/inspector/inspector.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/inspector/inspector.x
 module inspector
 
 import go.ast

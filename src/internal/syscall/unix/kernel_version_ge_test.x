@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/kernel_version_ge_test.go
+// X 0.0.1 — src/internal/syscall/unix/kernel_version_ge_test.x
 module unix_test
 
 import internal.syscall.unix
 import testing
 import unsafe as _
 
-//go:linkname test_kernel_version_ge internal/syscall/unix.TestKernelVersionGE
+//x:linkname test_kernel_version_ge internal/syscall/unix.TestKernelVersionGE
 export function test_kernel_version_ge(mutable t: &testing::T) {
     let (major, minor) = unix::kernel_version()
     t.logf("Running on kernel %d.%d", major, minor)

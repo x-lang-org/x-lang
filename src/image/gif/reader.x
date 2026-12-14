@@ -9,7 +9,7 @@
 // calling [Decode] or [DecodeAll]; see those functions and the "Security
 // Considerations" section in the [image] package documentation.
 
-// Translated from go1.27.5 src/image/gif/reader.go
+// X 0.0.1 — src/image/gif/reader.x
 module gif
 
 import bufio

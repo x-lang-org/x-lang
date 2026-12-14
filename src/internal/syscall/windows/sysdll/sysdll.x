@@ -1,17 +1,17 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 // Package sysdll is an internal leaf package that records and reports
 // which Windows DLL names are used by Go itself. These DLLs are then
 // only loaded from the System32 directory. See Issue 14959.
 
-// Translated from go1.27.5 src/internal/syscall/windows/sysdll/sysdll.go
+// X 0.0.1 — src/internal/syscall/windows/sysdll/sysdll.x
 module sysdll
 
 import unsafe as _
 
-//go:linkname is_system_dll internal/syscall/windows/sysdll.IsSystemDLL
+//x:linkname is_system_dll internal/syscall/windows/sysdll.IsSystemDLL
 // is_system_dll reports whether the named dll key (a base name, like
 // "foo.dll") is a system DLL which should only be loaded from the
 // Windows SYSTEM32 directory.
@@ -22,7 +22,7 @@ import unsafe as _
 // (currently: during init), and not concurrent with DLL loading.
 export let mutable is_system_dll = ({string: boolean})::new()
 
-//go:linkname add internal/syscall/windows/sysdll.Add
+//x:linkname add internal/syscall/windows/sysdll.Add
 // add notes that dll is a system32 DLL which should only be loaded
 // from the Windows SYSTEM32 directory. It returns its argument back,
 // for ease of use in generated code.

@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/internal/syscall/windows/registry/registry_test.go
+// X 0.0.1 — src/internal/syscall/windows/registry/registry_test.x
 module registry_test
 
 import bytes
@@ -15,7 +15,7 @@ import testing
 import unsafe
 import internal.syscall.windows.registry
 
-//go:linkname rand_key_name internal/syscall/windows/registry.randKeyName
+//x:linkname rand_key_name internal/syscall/windows/registry.randKeyName
 function rand_key_name(prefix: string) -> string {
     const NUMBERS = "0123456789"
     let mutable buf = ([byte])::with_length(10)
@@ -26,7 +26,7 @@ function rand_key_name(prefix: string) -> string {
     return prefix + (buf as string)
 }
 
-//go:linkname test_read_sub_key_names internal/syscall/windows/registry.TestReadSubKeyNames
+//x:linkname test_read_sub_key_names internal/syscall/windows/registry.TestReadSubKeyNames
 export function test_read_sub_key_names(mutable t: &testing::T) {
     let (k, mutable err) = registry::open_key(registry::CLASSES_ROOT, "TypeLib", registry::ENUMERATE_SUB_KEYS)
     if err != nil {
@@ -49,7 +49,7 @@ export function test_read_sub_key_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_create_open_delete_key internal/syscall/windows/registry.TestCreateOpenDeleteKey
+//x:linkname test_create_open_delete_key internal/syscall/windows/registry.TestCreateOpenDeleteKey
 export function test_create_open_delete_key(mutable t: &testing::T) {
     let (k, mutable err) = registry::open_key(registry::CURRENT_USER, "Software", registry::QUERY_VALUE)
     if err != nil {
@@ -104,7 +104,7 @@ export struct ValueTest {
     export will_fail: boolean,
 }
 
-//go:linkname value_tests internal/syscall/windows/registry.ValueTests
+//x:linkname value_tests internal/syscall/windows/registry.ValueTests
 export let value_tests: [ValueTest] = [
     ValueTest { type: registry::SZ, name: "String1", value: "" },
     ValueTest { type: registry::SZ, name: "String2", value: "\000", will_fail: true },
@@ -141,7 +141,7 @@ export let value_tests: [ValueTest] = [
     ValueTest { type: registry::MULTI_SZ, name: "MultiString9", value: ([string]) { "ab", "\000" }, will_fail: true }
 ]
 
-//go:linkname set_values internal/syscall/windows/registry.setValues
+//x:linkname set_values internal/syscall/windows/registry.setValues
 function set_values(mutable t: &testing::T, k: registry::Key) {
     for test in value_tests {
         let mutable err: Error = nil
@@ -180,7 +180,7 @@ function set_values(mutable t: &testing::T, k: registry::Key) {
     }
 }
 
-//go:linkname enumerate_values internal/syscall/windows/registry.enumerateValues
+//x:linkname enumerate_values internal/syscall/windows/registry.enumerateValues
 function enumerate_values(mutable t: &testing::T, k: registry::Key) {
     let (names, err) = k.read_value_names()
     if err != nil {
@@ -209,7 +209,7 @@ function enumerate_values(mutable t: &testing::T, k: registry::Key) {
     }
 }
 
-//go:linkname test_err_not_exist internal/syscall/windows/registry.testErrNotExist
+//x:linkname test_err_not_exist internal/syscall/windows/registry.testErrNotExist
 function test_err_not_exist(mutable t: &testing::T, name: string, err: Error) {
     if err == nil {
         t.errorf("%s value should not exist", name)
@@ -221,7 +221,7 @@ function test_err_not_exist(mutable t: &testing::T, name: string, err: Error) {
     }
 }
 
-//go:linkname test_err_unexpected_type internal/syscall/windows/registry.testErrUnexpectedType
+//x:linkname test_err_unexpected_type internal/syscall/windows/registry.testErrUnexpectedType
 function test_err_unexpected_type(mutable t: &testing::T, test: ValueTest, gottype: uint32, err: Error) {
     if err == nil {
         t.errorf("GetXValue(%q) should not succeed", test.name)
@@ -237,7 +237,7 @@ function test_err_unexpected_type(mutable t: &testing::T, test: ValueTest, gotty
     }
 }
 
-//go:linkname test_get_string_value internal/syscall/windows/registry.testGetStringValue
+//x:linkname test_get_string_value internal/syscall/windows/registry.testGetStringValue
 function test_get_string_value(mutable t: &testing::T, k: registry::Key, test: ValueTest) {
     let (got, gottype, mutable err) = k.get_string_value(test.name)
     if err != nil {
@@ -261,7 +261,7 @@ function test_get_string_value(mutable t: &testing::T, k: registry::Key, test: V
     }
 }
 
-//go:linkname test_get_integer_value internal/syscall/windows/registry.testGetIntegerValue
+//x:linkname test_get_integer_value internal/syscall/windows/registry.testGetIntegerValue
 function test_get_integer_value(mutable t: &testing::T, k: registry::Key, test: ValueTest) {
     let (got, gottype, err) = k.get_integer_value(test.name)
     if err != nil {
@@ -278,7 +278,7 @@ function test_get_integer_value(mutable t: &testing::T, k: registry::Key, test: 
     }
 }
 
-//go:linkname test_get_binary_value internal/syscall/windows/registry.testGetBinaryValue
+//x:linkname test_get_binary_value internal/syscall/windows/registry.testGetBinaryValue
 function test_get_binary_value(mutable t: &testing::T, k: registry::Key, test: ValueTest) {
     let (got, gottype, err) = k.get_binary_value(test.name)
     if err != nil {
@@ -295,7 +295,7 @@ function test_get_binary_value(mutable t: &testing::T, k: registry::Key, test: V
     }
 }
 
-//go:linkname test_get_strings_value internal/syscall/windows/registry.testGetStringsValue
+//x:linkname test_get_strings_value internal/syscall/windows/registry.testGetStringsValue
 function test_get_strings_value(mutable t: &testing::T, k: registry::Key, test: ValueTest) {
     let (got, gottype, err) = k.get_strings_value(test.name)
     if err != nil {
@@ -312,7 +312,7 @@ function test_get_strings_value(mutable t: &testing::T, k: registry::Key, test: 
     }
 }
 
-//go:linkname test_get_value internal/syscall/windows/registry.testGetValue
+//x:linkname test_get_value internal/syscall/windows/registry.testGetValue
 function test_get_value(mutable t: &testing::T, k: registry::Key, test: ValueTest, size: integer) {
     if size <= 0 {
         return
@@ -371,7 +371,7 @@ function test_get_value(mutable t: &testing::T, k: registry::Key, test: ValueTes
     }
 }
 
-//go:linkname test_values_inner internal/syscall/windows/registry.testValues
+//x:linkname test_values_inner internal/syscall/windows/registry.testValues
 function test_values_inner(mutable t: &testing::T, k: registry::Key) {
     for test in value_tests {
         when test.type is {
@@ -435,7 +435,7 @@ function test_values_inner(mutable t: &testing::T, k: registry::Key) {
     }
 }
 
-//go:linkname test_stat internal/syscall/windows/registry.testStat
+//x:linkname test_stat internal/syscall/windows/registry.testStat
 function test_stat(mutable t: &testing::T, k: registry::Key) {
     let (subk, _, mutable err) = registry::create_key(k, "subkey", registry::CREATE_SUB_KEY)
     if err != nil {
@@ -467,7 +467,7 @@ function test_stat(mutable t: &testing::T, k: registry::Key) {
     }
 }
 
-//go:linkname delete_values internal/syscall/windows/registry.deleteValues
+//x:linkname delete_values internal/syscall/windows/registry.deleteValues
 function delete_values(mutable t: &testing::T, k: registry::Key) {
     for test in value_tests {
         if test.will_fail {
@@ -489,7 +489,7 @@ function delete_values(mutable t: &testing::T, k: registry::Key) {
     }
 }
 
-//go:linkname test_values internal/syscall/windows/registry.TestValues
+//x:linkname test_values internal/syscall/windows/registry.TestValues
 export function test_values(mutable t: &testing::T) {
     let (software_k, mutable err) = registry::open_key(registry::CURRENT_USER, "Software", registry::QUERY_VALUE)
     if err != nil {
@@ -515,7 +515,7 @@ export function test_values(mutable t: &testing::T) {
     delete_values(t, k)
 }
 
-//go:linkname test_expand_string internal/syscall/windows/registry.TestExpandString
+//x:linkname test_expand_string internal/syscall/windows/registry.TestExpandString
 export function test_expand_string(mutable t: &testing::T) {
     let (got, err) = registry::expand_string("%PATH%")
     if err != nil {
@@ -527,7 +527,7 @@ export function test_expand_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invalid_values internal/syscall/windows/registry.TestInvalidValues
+//x:linkname test_invalid_values internal/syscall/windows/registry.TestInvalidValues
 export function test_invalid_values(mutable t: &testing::T) {
     let (software_k, mutable err) = registry::open_key(registry::CURRENT_USER, "Software", registry::QUERY_VALUE)
     if err != nil {
@@ -587,7 +587,7 @@ export function test_invalid_values(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_get_mui_string_value internal/syscall/windows/registry.TestGetMUIStringValue
+//x:linkname test_get_mui_string_value internal/syscall/windows/registry.TestGetMUIStringValue
 export function test_get_mui_string_value(mutable t: &testing::T) {
     let mutable dtzi = DynamicTimezoneinformation {}
     {
@@ -635,10 +635,10 @@ export struct DynamicTimezoneinformation {
 
 let mutable modkernel32 = syscall::new_lazy_dll("kernel32.dll")
 
-//go:linkname proc_get_dynamic_time_zone_information internal/syscall/windows/registry.procGetDynamicTimeZoneInformation
+//x:linkname proc_get_dynamic_time_zone_information internal/syscall/windows/registry.procGetDynamicTimeZoneInformation
 let mutable proc_get_dynamic_time_zone_information = modkernel32.new_proc("GetDynamicTimeZoneInformation")
 
-//go:linkname get_dynamic_time_zone_information internal/syscall/windows/registry.GetDynamicTimeZoneInformation
+//x:linkname get_dynamic_time_zone_information internal/syscall/windows/registry.GetDynamicTimeZoneInformation
 export function get_dynamic_time_zone_information(dtzi: &DynamicTimezoneinformation) -> (uint32, Error) {
     let mutable rc: uint32 = 0
     let mutable err: Error = nil

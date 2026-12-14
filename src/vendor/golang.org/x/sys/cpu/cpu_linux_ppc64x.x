@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (ppc64 || ppc64le)
+//x:build linux && (ppc64 || ppc64le)
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_linux_ppc64x.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_linux_ppc64x.x
 module cpu
 
 import unsafe as _
@@ -25,7 +25,7 @@ function doinit() {
     ppc64.has_scv = is_set(hw_cap2, PPC_FEATURE2_SCV)
 }
 
-//go:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

@@ -26,7 +26,7 @@
 //		return nil, nil
 //	}
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inspect/inspect.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/inspect/inspect.x
 module inspect
 
 import reflect

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/map_test.go
+// X 0.0.1 — src/reflect/map_test.x
 module reflect_test
 
 import reflect
 import testing
 import unsafe as _
 
-//go:linkname test_group_size_zero reflect.TestGroupSizeZero
+//x:linkname test_group_size_zero reflect.TestGroupSizeZero
 // See also runtime_test.TestGroupSizeZero.
 export function test_group_size_zero(mutable t: &testing::T) {
     let st = reflect::type_for<struct {}>()

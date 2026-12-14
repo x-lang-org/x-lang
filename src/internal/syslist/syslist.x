@@ -4,7 +4,7 @@
 // Package syslist stores tables of OS and ARCH names that are
 // (or at one point were) acceptable build targets.
 
-// Translated from go1.27.5 src/internal/syslist/syslist.go
+// X 0.0.1 — src/internal/syslist/syslist.x
 module syslist
 
 // known_os is the list of past, present, and future known GOOS values.

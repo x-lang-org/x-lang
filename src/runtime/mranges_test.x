@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mranges_test.go
+// X 0.0.1 — src/runtime/mranges_test.x
 module runtime_test
 
 import runtime as .
 import testing
 import unsafe as _
 
-//go:linkname validate_addr_ranges runtime.validateAddrRanges
+//x:linkname validate_addr_ranges runtime.validateAddrRanges
 function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [AddrRange]...) {
     let ranges = a.ranges()
     if ranges.length() != want.length() {
@@ -54,7 +54,7 @@ function validate_addr_ranges(mutable t: &testing::T, a: &AddrRanges, want: [Add
     }
 }
 
-//go:linkname test_addr_ranges_add runtime.TestAddrRangesAdd
+//x:linkname test_addr_ranges_add runtime.TestAddrRangesAdd
 export function test_addr_ranges_add(t: &testing::T) {
     let mutable a = new_addr_ranges()
     a.add(make_addr_range(512, 1024))
@@ -91,7 +91,7 @@ export function test_addr_ranges_add(t: &testing::T) {
     }
 }
 
-//go:linkname test_addr_ranges_find_succ runtime.TestAddrRangesFindSucc
+//x:linkname test_addr_ranges_find_succ runtime.TestAddrRangesFindSucc
 export function test_addr_ranges_find_succ(mutable t: &testing::T) {
     let mutable large: [AddrRange] = nil
     {

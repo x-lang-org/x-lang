@@ -2,22 +2,22 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/security_aix.go
+// X 0.0.1 — src/runtime/security_aix.x
 module runtime
 
 import unsafe as _
 
-//go:linkname secure_mode runtime.secureMode
+//x:linkname secure_mode runtime.secureMode
 // secure_mode is only ever mutated in schedinit, so we don't need to worry about
 // synchronization primitives.
 let mutable secure_mode: boolean
 
-//go:linkname init_secure_mode runtime.initSecureMode
+//x:linkname init_secure_mode runtime.initSecureMode
 function init_secure_mode() {
     secure_mode = not (getuid() == geteuid() and getgid() == getegid())
 }
 
-//go:linkname is_secure_mode runtime.isSecureMode
+//x:linkname is_secure_mode runtime.isSecureMode
 function is_secure_mode() -> boolean {
     return secure_mode
 }

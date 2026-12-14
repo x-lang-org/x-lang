@@ -13,7 +13,7 @@
 // resources, or cause panics.
 // 
 
-// Translated from go1.27.5 src/debug/plan9obj/file.go
+// X 0.0.1 — src/debug/plan9obj/file.x
 module plan9obj
 
 import encoding.binary

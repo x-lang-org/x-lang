@@ -21,7 +21,7 @@
 // See the [testing/fstest] package for support with testing
 // implementations of file systems.
 
-// Translated from go1.27.5 src/io/fs/fs.go
+// X 0.0.1 — src/io/fs/fs.x
 module fs
 
 import internal.oserror

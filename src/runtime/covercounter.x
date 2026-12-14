@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/covercounter.go
+// X 0.0.1 — src/runtime/covercounter.x
 module runtime
 
 import internal.coverage.rtcov
 import unsafe
 
-//go:linkname coverage_get_cov_counter_list internal/coverage/cfile.getCovCounterList
+//x:linkname coverage_get_cov_counter_list internal/coverage/cfile.getCovCounterList
 function coverage_get_cov_counter_list() -> [rtcov::CovCounterBlob] {
     let mutable res: [rtcov::CovCounterBlob] = []
     let u32sz = unsafe::sizeof(0 as uint32)

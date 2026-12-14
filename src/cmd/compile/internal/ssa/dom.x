@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/dom.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/dom.x
 module ssa
 
 import unsafe as _
@@ -18,7 +18,7 @@ struct BlockAndIndex {
     index: integer,
 }
 
-//go:linkname postorder_with_numbering cmd/compile/internal/ssa.postorderWithNumbering
+//x:linkname postorder_with_numbering cmd/compile/internal/ssa.postorderWithNumbering
 // postorder_with_numbering provides a DFS postordering.
 // This seems to make loop-finding more robust.
 function postorder_with_numbering(mutable f: &Func, mutable ponums: [int32]) -> [&Block] {
@@ -151,7 +151,7 @@ function (f: &Func).dfs_orig(entry: &Block, mutable semi: [ID], mutable vertex: 
     return n
 }
 
-//go:linkname compress_orig cmd/compile/internal/ssa.compressOrig
+//x:linkname compress_orig cmd/compile/internal/ssa.compressOrig
 // compress_orig is the "simple" compress function from LT paper.
 function compress_orig(v: ID, mutable ancestor: [ID], semi: [ID], mutable label: [ID]) {
     if ancestor[ancestor[v]] != 0 {
@@ -163,7 +163,7 @@ function compress_orig(v: ID, mutable ancestor: [ID], semi: [ID], mutable label:
     }
 }
 
-//go:linkname eval_orig cmd/compile/internal/ssa.evalOrig
+//x:linkname eval_orig cmd/compile/internal/ssa.evalOrig
 // eval_orig is the "simple" eval function from LT paper.
 function eval_orig(v: ID, ancestor: [ID], semi: [ID], label: [ID]) -> ID {
     if ancestor[v] == 0 {
@@ -173,12 +173,12 @@ function eval_orig(v: ID, ancestor: [ID], semi: [ID], label: [ID]) -> ID {
     return label[v]
 }
 
-//go:linkname link_orig cmd/compile/internal/ssa.linkOrig
+//x:linkname link_orig cmd/compile/internal/ssa.linkOrig
 function link_orig(v: ID, w: ID, mutable ancestor: [ID]) {
     ancestor[w] = v
 }
 
-//go:linkname dominators_simple cmd/compile/internal/ssa.dominatorsSimple
+//x:linkname dominators_simple cmd/compile/internal/ssa.dominatorsSimple
 // dominators_simple computes the dominator tree for f. It returns a slice
 // which maps block ID to the immediate dominator of that block.
 // Unreachable blocks map to nil. The entry block maps to nil.

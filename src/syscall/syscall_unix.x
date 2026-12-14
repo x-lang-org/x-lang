@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/syscall_unix.go
+// X 0.0.1 — src/syscall/syscall_unix.x
 module syscall
 
 import errors as errorspkg
@@ -17,13 +17,13 @@ import runtime
 import sync as sync_pkg
 import unsafe
 
-//go:linkname stdin syscall.Stdin
+//x:linkname stdin syscall.Stdin
 export let mutable stdin = 0
 
-//go:linkname stdout syscall.Stdout
+//x:linkname stdout syscall.Stdout
 export let mutable stdout = 1
 
-//go:linkname stderr syscall.Stderr
+//x:linkname stderr syscall.Stderr
 export let mutable stderr = 2
 
 const DARWIN64_BIT = (runtime::GOOS == "darwin" or runtime::GOOS == "ios") and SIZEOF_PTR == 8
@@ -146,16 +146,16 @@ export function (e: Errno).timeout() -> boolean {
     return e == EAGAIN or e == EWOULDBLOCK or e == ETIMEDOUT
 }
 
-//go:linkname err_eagain syscall.errEAGAIN
+//x:linkname err_eagain syscall.errEAGAIN
 let err_eagain: Error = EAGAIN
 
-//go:linkname err_einval syscall.errEINVAL
+//x:linkname err_einval syscall.errEINVAL
 let err_einval: Error = EINVAL
 
-//go:linkname err_enoent syscall.errENOENT
+//x:linkname err_enoent syscall.errENOENT
 let err_enoent: Error = ENOENT
 
-//go:linkname errno_err syscall.errnoErr
+//x:linkname errno_err syscall.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 function errno_err(e: Errno) -> Error {
@@ -193,7 +193,7 @@ export function (s: Signal).string() -> string {
     return "signal " + strconv::itoa(s as integer)
 }
 
-//go:linkname read syscall.Read
+//x:linkname read syscall.Read
 export function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -215,7 +215,7 @@ export function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname write syscall.Write
+//x:linkname write syscall.Write
 export function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -242,7 +242,7 @@ export function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname pread syscall.Pread
+//x:linkname pread syscall.Pread
 export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -264,7 +264,7 @@ export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
-//go:linkname pwrite syscall.Pwrite
+//x:linkname pwrite syscall.Pwrite
 export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -284,7 +284,7 @@ export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (intege
     return (n, err)
 }
 
-//go:linkname socket_disable_i_pv6 syscall.SocketDisableIPv6
+//x:linkname socket_disable_i_pv6 syscall.SocketDisableIPv6
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return `EAFNOSUPPORT`.
 export let mutable socket_disable_i_pv6: boolean
@@ -311,7 +311,7 @@ export struct SockaddrUnix {
     raw: RawSockaddrUnix,
 }
 
-//go:linkname bind syscall.Bind
+//x:linkname bind syscall.Bind
 export function bind(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -323,7 +323,7 @@ export function bind(fd: integer, sa: Sockaddr) -> Error {
     return bind_inner(fd, ptr, n)
 }
 
-//go:linkname connect syscall.Connect
+//x:linkname connect syscall.Connect
 export function connect(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -335,7 +335,7 @@ export function connect(fd: integer, sa: Sockaddr) -> Error {
     return connect_inner(fd, ptr, n)
 }
 
-//go:linkname getpeername syscall.Getpeername
+//x:linkname getpeername syscall.Getpeername
 export function getpeername(fd: integer) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -350,7 +350,7 @@ export function getpeername(fd: integer) -> (Sockaddr, Error) {
     return any_to_sockaddr(&rsa)
 }
 
-//go:linkname getsockopt_int syscall.GetsockoptInt
+//x:linkname getsockopt_int syscall.GetsockoptInt
 export function getsockopt_int(fd: integer, level: integer, opt: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable n: int32 = 0
@@ -359,7 +359,7 @@ export function getsockopt_int(fd: integer, level: integer, opt: integer) -> (in
     return (n as integer, err)
 }
 
-//go:linkname recvfrom syscall.Recvfrom
+//x:linkname recvfrom syscall.Recvfrom
 export function recvfrom(fd: integer, p: [byte], flags: integer) -> (integer, Sockaddr, Error) {
     let mutable n: integer = 0
     let mutable from: Sockaddr = nil
@@ -378,7 +378,7 @@ export function recvfrom(fd: integer, p: [byte], flags: integer) -> (integer, So
     return (n, from, err)
 }
 
-//go:linkname recvfrom_inet4 syscall.recvfromInet4
+//x:linkname recvfrom_inet4 syscall.recvfromInet4
 function recvfrom_inet4(fd: integer, p: [byte], flags: integer, mutable from: &SockaddrInet4) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -397,7 +397,7 @@ function recvfrom_inet4(fd: integer, p: [byte], flags: integer, mutable from: &S
     return (n, err)
 }
 
-//go:linkname recvfrom_inet6 syscall.recvfromInet6
+//x:linkname recvfrom_inet6 syscall.recvfromInet6
 function recvfrom_inet6(fd: integer, p: [byte], flags: integer, mutable from: &SockaddrInet6) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -417,7 +417,7 @@ function recvfrom_inet6(fd: integer, p: [byte], flags: integer, mutable from: &S
     return (n, err)
 }
 
-//go:linkname recvmsg_inet4 syscall.recvmsgInet4
+//x:linkname recvmsg_inet4 syscall.recvmsgInet4
 function recvmsg_inet4(fd: integer, p: [byte], oob: [byte], flags: integer, mutable from: &SockaddrInet4) -> (integer, integer, integer, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -435,7 +435,7 @@ function recvmsg_inet4(fd: integer, p: [byte], oob: [byte], flags: integer, muta
     return (n, oobn, recvflags, err)
 }
 
-//go:linkname recvmsg_inet6 syscall.recvmsgInet6
+//x:linkname recvmsg_inet6 syscall.recvmsgInet6
 function recvmsg_inet6(fd: integer, p: [byte], oob: [byte], flags: integer, mutable from: &SockaddrInet6) -> (integer, integer, integer, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -454,7 +454,7 @@ function recvmsg_inet6(fd: integer, p: [byte], oob: [byte], flags: integer, muta
     return (n, oobn, recvflags, err)
 }
 
-//go:linkname recvmsg syscall.Recvmsg
+//x:linkname recvmsg syscall.Recvmsg
 export function recvmsg(fd: integer, p: [byte], oob: [byte], flags: integer) -> (integer, integer, integer, Sockaddr, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -472,14 +472,14 @@ export function recvmsg(fd: integer, p: [byte], oob: [byte], flags: integer) -> 
     return (n, oobn, recvflags, from, err)
 }
 
-//go:linkname sendmsg syscall.Sendmsg
+//x:linkname sendmsg syscall.Sendmsg
 export function sendmsg(fd: integer, p: [byte], oob: [byte], to: Sockaddr, flags: integer) -> Error {
     let mutable err: Error = nil
     (_, err) = sendmsg_n(fd, p, oob, to, flags)
     return err
 }
 
-//go:linkname sendmsg_n syscall.SendmsgN
+//x:linkname sendmsg_n syscall.SendmsgN
 export function sendmsg_n(fd: integer, p: [byte], oob: [byte], to: Sockaddr, flags: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -493,7 +493,7 @@ export function sendmsg_n(fd: integer, p: [byte], oob: [byte], to: Sockaddr, fla
     return sendmsg_n_inner(fd, p, oob, ptr, salen, flags)
 }
 
-//go:linkname sendmsg_n_inet4 syscall.sendmsgNInet4
+//x:linkname sendmsg_n_inet4 syscall.sendmsgNInet4
 function sendmsg_n_inet4(fd: integer, p: [byte], oob: [byte], mutable to: &SockaddrInet4, flags: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -507,7 +507,7 @@ function sendmsg_n_inet4(fd: integer, p: [byte], oob: [byte], mutable to: &Socka
     return sendmsg_n_inner(fd, p, oob, ptr, salen, flags)
 }
 
-//go:linkname sendmsg_n_inet6 syscall.sendmsgNInet6
+//x:linkname sendmsg_n_inet6 syscall.sendmsgNInet6
 function sendmsg_n_inet6(fd: integer, p: [byte], oob: [byte], mutable to: &SockaddrInet6, flags: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -521,7 +521,7 @@ function sendmsg_n_inet6(fd: integer, p: [byte], oob: [byte], mutable to: &Socka
     return sendmsg_n_inner(fd, p, oob, ptr, salen, flags)
 }
 
-//go:linkname sendto_inet4 syscall.sendtoInet4
+//x:linkname sendto_inet4 syscall.sendtoInet4
 function sendto_inet4(fd: integer, p: [byte], flags: integer, mutable to: &SockaddrInet4) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -533,7 +533,7 @@ function sendto_inet4(fd: integer, p: [byte], flags: integer, mutable to: &Socka
     return sendto_inner(fd, p, flags, ptr, n)
 }
 
-//go:linkname sendto_inet6 syscall.sendtoInet6
+//x:linkname sendto_inet6 syscall.sendtoInet6
 function sendto_inet6(fd: integer, p: [byte], flags: integer, mutable to: &SockaddrInet6) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -545,7 +545,7 @@ function sendto_inet6(fd: integer, p: [byte], flags: integer, mutable to: &Socka
     return sendto_inner(fd, p, flags, ptr, n)
 }
 
-//go:linkname sendto syscall.Sendto
+//x:linkname sendto syscall.Sendto
 export function sendto(fd: integer, p: [byte], flags: integer, to: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -559,43 +559,43 @@ export function sendto(fd: integer, p: [byte], flags: integer, to: Sockaddr) -> 
     return sendto_inner(fd, p, flags, ptr, salen)
 }
 
-//go:linkname setsockopt_byte syscall.SetsockoptByte
+//x:linkname setsockopt_byte syscall.SetsockoptByte
 export function setsockopt_byte(fd: integer, level: integer, opt: integer, mutable value: byte) -> Error {
     return setsockopt(fd, level, opt, (&value) as unsafe::Pointer, 1)
 }
 
-//go:linkname setsockopt_int syscall.SetsockoptInt
+//x:linkname setsockopt_int syscall.SetsockoptInt
 export function setsockopt_int(fd: integer, level: integer, opt: integer, value: integer) -> Error {
     let mutable n = value as int32
     return setsockopt(fd, level, opt, (&n) as unsafe::Pointer, 4)
 }
 
-//go:linkname setsockopt_inet4_addr syscall.SetsockoptInet4Addr
+//x:linkname setsockopt_inet4_addr syscall.SetsockoptInet4Addr
 export function setsockopt_inet4_addr(fd: integer, level: integer, opt: integer, mutable value: [byte; 4]) -> Error {
     return setsockopt(fd, level, opt, (&value[0]) as unsafe::Pointer, 4)
 }
 
-//go:linkname setsockopt_ip_mreq syscall.SetsockoptIPMreq
+//x:linkname setsockopt_ip_mreq syscall.SetsockoptIPMreq
 export function setsockopt_ip_mreq(fd: integer, level: integer, opt: integer, mreq: &IPMreq) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, SIZEOF_IP_MREQ)
 }
 
-//go:linkname setsockopt_i_pv6_mreq syscall.SetsockoptIPv6Mreq
+//x:linkname setsockopt_i_pv6_mreq syscall.SetsockoptIPv6Mreq
 export function setsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer, mreq: &IPv6Mreq) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, SIZEOF_I_PV6_MREQ)
 }
 
-//go:linkname setsockopt_icm_pv6_filter syscall.SetsockoptICMPv6Filter
+//x:linkname setsockopt_icm_pv6_filter syscall.SetsockoptICMPv6Filter
 export function setsockopt_icm_pv6_filter(fd: integer, level: integer, opt: integer, filter: &ICMPv6Filter) -> Error {
     return setsockopt(fd, level, opt, filter as unsafe::Pointer, SIZEOF_ICM_PV6_FILTER)
 }
 
-//go:linkname setsockopt_linger syscall.SetsockoptLinger
+//x:linkname setsockopt_linger syscall.SetsockoptLinger
 export function setsockopt_linger(fd: integer, level: integer, opt: integer, l: &Linger) -> Error {
     return setsockopt(fd, level, opt, l as unsafe::Pointer, SIZEOF_LINGER)
 }
 
-//go:linkname setsockopt_string syscall.SetsockoptString
+//x:linkname setsockopt_string syscall.SetsockoptString
 export function setsockopt_string(fd: integer, level: integer, opt: integer, s: string) -> Error {
     let mutable p: unsafe::Pointer = nil
     if s.length() > 0 {
@@ -604,12 +604,12 @@ export function setsockopt_string(fd: integer, level: integer, opt: integer, s: 
     return setsockopt(fd, level, opt, p, s.length() as uintptr)
 }
 
-//go:linkname setsockopt_timeval syscall.SetsockoptTimeval
+//x:linkname setsockopt_timeval syscall.SetsockoptTimeval
 export function setsockopt_timeval(fd: integer, level: integer, opt: integer, tv: &Timeval) -> Error {
     return setsockopt(fd, level, opt, tv as unsafe::Pointer, unsafe::sizeof(*tv))
 }
 
-//go:linkname socket syscall.Socket
+//x:linkname socket syscall.Socket
 export function socket(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -620,7 +620,7 @@ export function socket(domain: integer, typ: integer, proto: integer) -> (intege
     return (fd, err)
 }
 
-//go:linkname socketpair syscall.Socketpair
+//x:linkname socketpair syscall.Socketpair
 export function socketpair(domain: integer, typ: integer, proto: integer) -> ([integer; 2], Error) {
     let mutable fd: [integer; 2] = ([integer; 2])::zero()
     let mutable err: Error = nil
@@ -633,7 +633,7 @@ export function socketpair(domain: integer, typ: integer, proto: integer) -> ([i
     return (fd, err)
 }
 
-//go:linkname sendfile syscall.Sendfile
+//x:linkname sendfile syscall.Sendfile
 // sendfile copies up to count bytes from file descriptor infd to file descriptor outfd.
 // It wraps the sendfile system call. The behavior varies by operating system,
 // particularly regarding the offset argument and how partial writes are reported.
@@ -653,5 +653,5 @@ export function sendfile(outfd: integer, infd: integer, offset: &int64, count: i
     return sendfile_inner(outfd, infd, offset, count)
 }
 
-//go:linkname io_sync syscall.ioSync
+//x:linkname io_sync syscall.ioSync
 let mutable io_sync: int64

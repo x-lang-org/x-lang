@@ -19,7 +19,7 @@
 // }
 // 
 
-// Translated from go1.27.5 src/crypto/hmac/hmac.go
+// X 0.0.1 — src/crypto/hmac/hmac.x
 module hmac
 
 import crypto.internal.boring

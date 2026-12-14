@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mgcwork.go
+// X 0.0.1 — src/runtime/mgcwork.x
 module runtime
 
 import internal.goarch
@@ -61,7 +61,7 @@ function (mutable w: &GcWork).init() {
 
 // GcWork.put_obj enqueues a pointer for the garbage collector to trace.
 // obj must point to the beginning of a heap object or an oblet.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).put_obj(obj: uintptr) {
     let mutable flushed = false
     let mutable wbuf = w.wbuf1
@@ -94,7 +94,7 @@ function (mutable w: &GcWork).put_obj(obj: uintptr) {
 
 // GcWork.put_obj_fast does a put and reports whether it can be done quickly
 // otherwise it returns false and the caller needs to call put.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (w: &GcWork).put_obj_fast(obj: uintptr) -> boolean {
     let mutable wbuf = w.wbuf1
     if wbuf == nil or wbuf.workbufhdr.nobj == wbuf.obj.length() {
@@ -107,7 +107,7 @@ function (w: &GcWork).put_obj_fast(obj: uintptr) -> boolean {
 
 // GcWork.put_obj_batch performs a put on every pointer in obj. See put for
 // constraints on these pointers.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).put_obj_batch(mutable obj: [uintptr]) {
     if obj.length() == 0 {
         return
@@ -143,7 +143,7 @@ function (mutable w: &GcWork).put_obj_batch(mutable obj: [uintptr]) {
 // If there are no pointers remaining in this gcWork or in the global
 // queue, tryGet returns 0.  Note that there may still be pointers in
 // other gcWork instances or other caches.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).try_get_obj() -> uintptr {
     let mutable wbuf = w.wbuf1
     if wbuf == nil {
@@ -170,7 +170,7 @@ function (mutable w: &GcWork).try_get_obj() -> uintptr {
 // GcWork.try_get_obj_fast dequeues a pointer for the garbage collector to trace
 // if one is readily available. Otherwise it returns 0 and
 // the caller is expected to call tryGet().
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (w: &GcWork).try_get_obj_fast() -> uintptr {
     let mutable wbuf = w.wbuf1
     if wbuf == nil or wbuf.workbufhdr.nobj == 0 {
@@ -185,7 +185,7 @@ function (w: &GcWork).try_get_obj_fast() -> uintptr {
 // write barriers will not simply reacquire them before the
 // GC can inspect them. This helps reduce the mutator's
 // ability to hide pointers during the concurrent mark phase.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).dispose() {
     {
         let mutable wbuf = w.wbuf1
@@ -224,7 +224,7 @@ function (mutable w: &GcWork).dispose() {
 
 // GcWork.balance moves some work that's cached in this gcWork back on the
 // global queue.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).balance() {
     if w.wbuf1 == nil {
         return
@@ -257,7 +257,7 @@ function (mutable w: &GcWork).balance() {
 }
 
 // GcWork.empty reports whether w has no mark work available.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function (mutable w: &GcWork).empty() -> boolean {
     return (w.wbuf1 == nil or (w.wbuf1.workbufhdr.nobj == 0 and w.wbuf2.workbufhdr.nobj == 0)) and w.spanq.empty()
 }
@@ -287,7 +287,7 @@ function (b: &Workbuf).checkempty() {
 
 // getempty pops an empty work buffer off the work.empty list,
 // allocating new buffers if none are available.
-//go:nowritebarrier
+//x:nowritebarrier
 function getempty() -> &Workbuf {
     let mutable b: &Workbuf = nil
     if work.empty != 0 {
@@ -340,7 +340,7 @@ function getempty() -> &Workbuf {
 
 // putempty puts a workbuf onto the work.empty list.
 // Upon entry this task owns b. The lfstack.push relinquishes ownership.
-//go:nowritebarrier
+//x:nowritebarrier
 function putempty(mutable b: &Workbuf) {
     b.checkempty()
     work.empty.push(&b.workbufhdr.node)
@@ -349,7 +349,7 @@ function putempty(mutable b: &Workbuf) {
 // putfull puts the workbuf on the work.full list for the GC.
 // putfull accepts partially full buffers so the GC can avoid competing
 // with the mutators for ownership of partially full buffers.
-//go:nowritebarrier
+//x:nowritebarrier
 function putfull(mutable b: &Workbuf) {
     b.checknonempty()
     work.full.push(&b.workbufhdr.node)
@@ -357,7 +357,7 @@ function putfull(mutable b: &Workbuf) {
 
 // trygetfull tries to get a full or partially empty workbuffer.
 // If one is not immediately available return nil.
-//go:nowritebarrier
+//x:nowritebarrier
 function trygetfull() -> &Workbuf {
     let mutable b = work.full.pop() as &Workbuf
     if b != nil {
@@ -367,7 +367,7 @@ function trygetfull() -> &Workbuf {
     return b
 }
 
-//go:nowritebarrier
+//x:nowritebarrier
 function handoff(mutable b: &Workbuf) -> &Workbuf {
     let mutable b1 = getempty()
     let n = b.workbufhdr.nobj / 2
@@ -378,7 +378,7 @@ function handoff(mutable b: &Workbuf) -> &Workbuf {
     return b1
 }
 
-//go:linkname prepare_free_workbufs runtime.prepareFreeWorkbufs
+//x:linkname prepare_free_workbufs runtime.prepareFreeWorkbufs
 // prepare_free_workbufs moves busy workbuf spans to free list so they
 // can be freed to the heap. This must only be called when all
 // workbufs are on the empty list.
@@ -392,7 +392,7 @@ function prepare_free_workbufs() {
     unlock(&work.wbuf_spans.lock)
 }
 
-//go:linkname free_some_wbufs runtime.freeSomeWbufs
+//x:linkname free_some_wbufs runtime.freeSomeWbufs
 // free_some_wbufs frees some workbufs back to the heap and returns
 // true if it should be called again to free more.
 function free_some_wbufs(preemptible: boolean) -> boolean {

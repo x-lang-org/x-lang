@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/splice_linux_test.go
+// X 0.0.1 — src/internal/poll/splice_linux_test.x
 module poll_test
 
 import internal.poll
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname close_hook internal/poll.closeHook
+//x:linkname close_hook internal/poll.closeHook
 let mutable close_hook: atomic::Value
 
 function init() {
@@ -34,7 +34,7 @@ function init() {
     }
 }
 
-//go:linkname test_splice_pipe_pool internal/poll.TestSplicePipePool
+//x:linkname test_splice_pipe_pool internal/poll.TestSplicePipePool
 export function test_splice_pipe_pool(mutable t: &testing::T) {
     const N = 64
     let mutable p: &poll::SplicePipe = any::zero()
@@ -100,7 +100,7 @@ export function test_splice_pipe_pool(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_splice_pipe internal/poll.BenchmarkSplicePipe
+//x:linkname benchmark_splice_pipe internal/poll.BenchmarkSplicePipe
 export function benchmark_splice_pipe(mutable b: &testing::B) {
     b.run("SplicePipeWithPool", function(b: &testing::B) {
         {
@@ -131,7 +131,7 @@ export function benchmark_splice_pipe(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_splice_pipe_pool_parallel internal/poll.BenchmarkSplicePipePoolParallel
+//x:linkname benchmark_splice_pipe_pool_parallel internal/poll.BenchmarkSplicePipePoolParallel
 export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -144,7 +144,7 @@ export function benchmark_splice_pipe_pool_parallel(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_splice_pipe_native_parallel internal/poll.BenchmarkSplicePipeNativeParallel
+//x:linkname benchmark_splice_pipe_native_parallel internal/poll.BenchmarkSplicePipeNativeParallel
 export function benchmark_splice_pipe_native_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {

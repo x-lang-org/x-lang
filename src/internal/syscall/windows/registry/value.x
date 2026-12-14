@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/internal/syscall/windows/registry/value.go
+// X 0.0.1 — src/internal/syscall/windows/registry/value.x
 module registry
 
 import errors
@@ -36,15 +36,15 @@ export const RESOURCE_REQUIREMENTS_LIST = 10
 
 export const QWORD = 11
 
-//go:linkname err_short_buffer internal/syscall/windows/registry.ErrShortBuffer
+//x:linkname err_short_buffer internal/syscall/windows/registry.ErrShortBuffer
 // err_short_buffer is returned when the buffer was too short for the operation.
 export let err_short_buffer = syscall::ERROR_MORE_DATA
 
-//go:linkname err_not_exist internal/syscall/windows/registry.ErrNotExist
+//x:linkname err_not_exist internal/syscall/windows/registry.ErrNotExist
 // err_not_exist is returned when a registry key or value does not exist.
 export let err_not_exist = syscall::ERROR_FILE_NOT_FOUND
 
-//go:linkname err_unexpected_type internal/syscall/windows/registry.ErrUnexpectedType
+//x:linkname err_unexpected_type internal/syscall/windows/registry.ErrUnexpectedType
 // err_unexpected_type is returned by Get*Value when the value's type was unexpected.
 export let err_unexpected_type = errors::new("unexpected key value type")
 
@@ -163,7 +163,7 @@ export function (k: Key).get_mui_string_value(name: string) -> (string, Error) {
     return (syscall::utf16_to_string(buf), nil)
 }
 
-//go:linkname expand_string internal/syscall/windows/registry.ExpandString
+//x:linkname expand_string internal/syscall/windows/registry.ExpandString
 // expand_string expands environment-variable strings and replaces
 // them with the values defined for the current user.
 // Use ExpandString to expand EXPAND_SZ strings.

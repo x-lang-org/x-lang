@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/netpoll_solaris.go
+// X 0.0.1 — src/runtime/netpoll_solaris.x
 module runtime
 
 import internal.goarch
@@ -19,7 +19,7 @@ let mutable libc_port_getn: LibcFunc
 
 let mutable libc_port_alert: LibcFunc
 
-//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+//x:linkname netpoll_wake_sig runtime.netpollWakeSig
 let mutable netpoll_wake_sig: atomic::Uint32
 
 function errno() -> int32 {
@@ -58,7 +58,7 @@ function netpollinit() {
     throw("runtime: netpollinit failed")
 }
 
-//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
+//x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == portfd as uintptr
 }
@@ -116,7 +116,7 @@ function netpollarm(mutable pd: &PollDesc, mode: integer) {
     unlock(&pd.lock)
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts a port_getn wait.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
@@ -230,13 +230,13 @@ function netpoll(delay: int64) -> (GList, int32) {
     return (to_run, delta)
 }
 
-//go:cgo_import_dynamic libc_port_create port_create "libc.so"
-//go:cgo_import_dynamic libc_port_associate port_associate "libc.so"
-//go:cgo_import_dynamic libc_port_dissociate port_dissociate "libc.so"
-//go:cgo_import_dynamic libc_port_getn port_getn "libc.so"
-//go:cgo_import_dynamic libc_port_alert port_alert "libc.so"
-//go:linkname libc_port_create libc_port_create
-//go:linkname libc_port_associate libc_port_associate
-//go:linkname libc_port_dissociate libc_port_dissociate
-//go:linkname libc_port_getn libc_port_getn
-//go:linkname libc_port_alert libc_port_alert
+//x:cgo_import_dynamic libc_port_create port_create "libc.so"
+//x:cgo_import_dynamic libc_port_associate port_associate "libc.so"
+//x:cgo_import_dynamic libc_port_dissociate port_dissociate "libc.so"
+//x:cgo_import_dynamic libc_port_getn port_getn "libc.so"
+//x:cgo_import_dynamic libc_port_alert port_alert "libc.so"
+//x:linkname libc_port_create libc_port_create
+//x:linkname libc_port_associate libc_port_associate
+//x:linkname libc_port_dissociate libc_port_dissociate
+//x:linkname libc_port_getn libc_port_getn
+//x:linkname libc_port_alert libc_port_alert

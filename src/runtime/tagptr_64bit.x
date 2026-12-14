@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x || wasm
+//x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x || wasm
 
-// Translated from go1.27.5 src/runtime/tagptr_64bit.go
+// X 0.0.1 — src/runtime/tagptr_64bit.x
 module runtime
 
 import internal.goarch
@@ -50,7 +50,7 @@ const ADDR_BITS = goos::IS_AIX * AIX_ADDR_BITS + goarch::IS_RISCV64 * RISCV64_AD
 // (see tagptr.go:tagAlignBits). That gives us a total of 25 bits for the tag.
 const TAG_BITS = 64 - ADDR_BITS + TAG_ALIGN_BITS
 
-//go:linkname tagged_pointer_pack runtime.taggedPointerPack
+//x:linkname tagged_pointer_pack runtime.taggedPointerPack
 // tagged_pointer_pack created a taggedPointer from a pointer and a tag.
 // Tag bits that don't fit in the result are discarded.
 function tagged_pointer_pack(ptr: unsafe::Pointer, tag: uintptr) -> TaggedPointer {

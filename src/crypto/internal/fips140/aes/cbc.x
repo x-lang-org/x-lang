@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/cbc.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/cbc.x
 module aes
 
 import crypto.internal.fips140
@@ -15,7 +15,7 @@ export struct CBCEncrypter {
     iv: [byte; BLOCK_SIZE],
 }
 
-//go:linkname new_cbc_encrypter crypto/internal/fips140/aes.NewCBCEncrypter
+//x:linkname new_cbc_encrypter crypto/internal/fips140/aes.NewCBCEncrypter
 // new_cbc_encrypter returns a [cipher.BlockMode] which encrypts in cipher block
 // chaining mode, using the given Block.
 export function new_cbc_encrypter(b: &Block, iv: [byte; BLOCK_SIZE]) -> &CBCEncrypter {
@@ -50,7 +50,7 @@ export function (x: &CBCEncrypter).set_iv(iv: [byte]) {
     x.iv[..].copy_from(iv)
 }
 
-//go:linkname crypt_blocks_enc_generic crypto/internal/fips140/aes.cryptBlocksEncGeneric
+//x:linkname crypt_blocks_enc_generic crypto/internal/fips140/aes.cryptBlocksEncGeneric
 function crypt_blocks_enc_generic(b: &Block, civ: &[byte; BLOCK_SIZE], mutable dst: [byte], mutable src: [byte]) {
     let mutable iv = civ[..]
     while src.length() > 0 {
@@ -68,7 +68,7 @@ export struct CBCDecrypter {
     iv: [byte; BLOCK_SIZE],
 }
 
-//go:linkname new_cbc_decrypter crypto/internal/fips140/aes.NewCBCDecrypter
+//x:linkname new_cbc_decrypter crypto/internal/fips140/aes.NewCBCDecrypter
 // new_cbc_decrypter returns a [cipher.BlockMode] which decrypts in cipher block
 // chaining mode, using the given Block.
 export function new_cbc_decrypter(b: &Block, iv: [byte; BLOCK_SIZE]) -> &CBCDecrypter {
@@ -103,7 +103,7 @@ export function (x: &CBCDecrypter).set_iv(iv: [byte]) {
     x.iv[..].copy_from(iv)
 }
 
-//go:linkname crypt_blocks_dec_generic crypto/internal/fips140/aes.cryptBlocksDecGeneric
+//x:linkname crypt_blocks_dec_generic crypto/internal/fips140/aes.cryptBlocksDecGeneric
 function crypt_blocks_dec_generic(b: &Block, civ: &[byte; BLOCK_SIZE], dst: [byte], src: [byte]) {
     let mutable end = src.length()
     let mutable start = end - BLOCK_SIZE

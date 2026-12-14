@@ -5,7 +5,7 @@
 // It takes a []byte as source which can then be tokenized
 // through repeated calls to the Scan method.
 
-// Translated from go1.27.5 src/go/scanner/scanner.go
+// X 0.0.1 — src/go/scanner/scanner.x
 module scanner
 
 import bytes

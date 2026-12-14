@@ -36,7 +36,7 @@
 // never returned to the connection pool but is immediately reused, then
 // ResetSession is called prior to reuse but IsValid is not called.
 
-// Translated from go1.27.5 src/database/sql/driver/driver.go
+// X 0.0.1 — src/database/sql/driver/driver.x
 module driver
 
 import context

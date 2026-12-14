@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package nettest provides utilities for network testing.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/nettest/nettest.go
+// X 0.0.1 — src/vendor/golang.org/x/net/nettest/nettest.x
 module nettest
 
 import errors

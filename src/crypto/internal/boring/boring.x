@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build boringcrypto && linux && (amd64 || arm64) && !android && !msan
+//x:build boringcrypto && linux && (amd64 || arm64) && !android && !msan
 
-// Translated from go1.27.5 src/crypto/internal/boring/boring.go
+// X 0.0.1 — src/crypto/internal/boring/boring.x
 module boring
 
 import "C" as c
@@ -101,7 +101,7 @@ function big_to_bn_inner(mutable bnp: &&c::GO_BIGNUM, b: BigInt) -> boolean {
 // output depends on the input.  noescape is inlined and currently
 // compiles down to zero instructions.
 // USE CAREFULLY!
-//go:nosplit
+//x:nosplit
 function noescape(p: unsafe::Pointer) -> unsafe::Pointer {
     let x = p as uintptr
     return (x ^ 0) as unsafe::Pointer
@@ -112,7 +112,7 @@ let mutable zero: byte
 // addr converts p to its base addr, including a noescape along the way.
 // If p is nil, addr returns a non-nil pointer, so that the result can always
 // be dereferenced.
-//go:nosplit
+//x:nosplit
 function addr(mutable p: [byte]) -> &byte {
     if p.length() == 0 {
         return &zero

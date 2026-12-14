@@ -5,7 +5,7 @@
 // Loong64 (LoongArch64) instruction set, to minimize its interaction
 // with the core of the assembler.
 
-// Translated from go1.27.5 src/cmd/asm/internal/arch/loong64.go
+// X 0.0.1 — src/cmd/asm/internal/arch/loong64.x
 module arch
 
 import cmd.internal.obj

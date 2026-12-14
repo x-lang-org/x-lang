@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (arm64 || loong64 || riscv64)
+//x:build linux && (arm64 || loong64 || riscv64)
 
-// Translated from go1.27.5 src/internal/syscall/unix/sysnum_linux_generic.go
+// X 0.0.1 — src/internal/syscall/unix/sysnum_linux_generic.x
 module unix
 
 const GETRANDOM_TRAP: uintptr = 278

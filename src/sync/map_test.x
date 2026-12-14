@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/map_test.go
+// X 0.0.1 — src/sync/map_test.x
 module sync_test
 
 import internal.sync as isync
@@ -36,7 +36,7 @@ const OP_COMPARE_AND_DELETE = "CompareAndDelete" as MapOp
 
 const OP_CLEAR = "Clear" as MapOp
 
-//go:linkname map_ops sync.mapOps
+//x:linkname map_ops sync.mapOps
 let map_ops = ([MapOp; 9]) { OP_LOAD, OP_STORE, OP_LOAD_OR_STORE, OP_LOAD_AND_DELETE, OP_DELETE, OP_SWAP, OP_COMPARE_AND_SWAP, OP_COMPARE_AND_DELETE, OP_CLEAR }
 
 // MapCall is a quick.Generator for calls on mapInterface.
@@ -101,7 +101,7 @@ struct MapResult {
     ok: boolean,
 }
 
-//go:linkname rand_value sync.randValue
+//x:linkname rand_value sync.randValue
 function rand_value(mutable r: &rand::Rand) -> any {
     let mutable b = ([byte])::with_length(r.intn(4))
     for i in 0..<b.length() {
@@ -120,7 +120,7 @@ export function (MapCall).generate(r: &rand::Rand, size: integer) -> reflect::Va
     return reflect::value_of(c)
 }
 
-//go:linkname apply_calls sync.applyCalls
+//x:linkname apply_calls sync.applyCalls
 function apply_calls(m: MapInterface, calls: [MapCall]) -> ([MapResult], {any: any}) {
     let mutable results: [MapResult] = nil
     let mutable final: {any: any} = nil
@@ -136,27 +136,27 @@ function apply_calls(m: MapInterface, calls: [MapCall]) -> ([MapResult], {any: a
     return (results, final)
 }
 
-//go:linkname apply_map sync.applyMap
+//x:linkname apply_map sync.applyMap
 function apply_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&sync::Map {}, calls)
 }
 
-//go:linkname apply_rw_mutex_map sync.applyRWMutexMap
+//x:linkname apply_rw_mutex_map sync.applyRWMutexMap
 function apply_rw_mutex_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&RWMutexMap {}, calls)
 }
 
-//go:linkname apply_deep_copy_map sync.applyDeepCopyMap
+//x:linkname apply_deep_copy_map sync.applyDeepCopyMap
 function apply_deep_copy_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&DeepCopyMap {}, calls)
 }
 
-//go:linkname apply_hash_trie_map sync.applyHashTrieMap
+//x:linkname apply_hash_trie_map sync.applyHashTrieMap
 function apply_hash_trie_map(calls: [MapCall]) -> ([MapResult], {any: any}) {
     return apply_calls(&isync::HashTrieMap<any, any> {}, calls)
 }
 
-//go:linkname test_map_matches_rw_mutex sync.TestMapMatchesRWMutex
+//x:linkname test_map_matches_rw_mutex sync.TestMapMatchesRWMutex
 export function test_map_matches_rw_mutex(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_rw_mutex_map, nil)
@@ -166,7 +166,7 @@ export function test_map_matches_rw_mutex(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_matches_deep_copy sync.TestMapMatchesDeepCopy
+//x:linkname test_map_matches_deep_copy sync.TestMapMatchesDeepCopy
 export function test_map_matches_deep_copy(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_deep_copy_map, nil)
@@ -176,7 +176,7 @@ export function test_map_matches_deep_copy(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_matches_hash_trie_map sync.TestMapMatchesHashTrieMap
+//x:linkname test_map_matches_hash_trie_map sync.TestMapMatchesHashTrieMap
 export function test_map_matches_hash_trie_map(mutable t: &testing::T) {
     {
         let err = quick::check_equal(apply_map, apply_hash_trie_map, nil)
@@ -186,7 +186,7 @@ export function test_map_matches_hash_trie_map(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_range sync.TestConcurrentRange
+//x:linkname test_concurrent_range sync.TestConcurrentRange
 export function test_concurrent_range(mutable t: &testing::T) {
     const MAP_SIZE = 1 << 10
     let mutable m = &sync::Map {}
@@ -266,7 +266,7 @@ export function test_concurrent_range(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue40999 sync.TestIssue40999
+//x:linkname test_issue40999 sync.TestIssue40999
 export function test_issue40999(t: &testing::T) {
     let mutable m = sync::Map {}
     m.store(nil, struct {})
@@ -282,7 +282,7 @@ export function test_issue40999(t: &testing::T) {
     }
 }
 
-//go:linkname test_map_range_nested_call sync.TestMapRangeNestedCall
+//x:linkname test_map_range_nested_call sync.TestMapRangeNestedCall
 export function test_map_range_nested_call(mutable t: &testing::T) {
     let mutable m = sync::Map {}
     for (i, v) in ([string; 3]) { "hello", "world", "Go" } {
@@ -325,7 +325,7 @@ export function test_map_range_nested_call(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_non_existing_key sync.TestCompareAndSwap_NonExistingKey
+//x:linkname test_compare_and_swap_non_existing_key sync.TestCompareAndSwap_NonExistingKey
 export function test_compare_and_swap_non_existing_key(mutable t: &testing::T) {
     let mutable m = &sync::Map {}
     if m.compare_and_swap(m, nil, 42) {
@@ -333,7 +333,7 @@ export function test_compare_and_swap_non_existing_key(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_range_no_allocations sync.TestMapRangeNoAllocations
+//x:linkname test_map_range_no_allocations sync.TestMapRangeNoAllocations
 export function test_map_range_no_allocations(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let mutable m = sync::Map {}
@@ -347,7 +347,7 @@ export function test_map_range_no_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_clear sync.TestConcurrentClear
+//x:linkname test_concurrent_clear sync.TestConcurrentClear
 // test_concurrent_clear tests concurrent behavior of sync.Map properties to ensure no data races.
 // Checks for proper synchronization between Clear, Store, Load operations.
 export function test_concurrent_clear(mutable t: &testing::T) {
@@ -399,7 +399,7 @@ export function test_concurrent_clear(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_map_clear_one_allocation sync.TestMapClearOneAllocation
+//x:linkname test_map_clear_one_allocation sync.TestMapClearOneAllocation
 export function test_map_clear_one_allocation(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let mutable m = sync::Map {}

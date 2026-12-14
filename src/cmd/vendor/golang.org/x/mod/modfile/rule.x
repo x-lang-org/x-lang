@@ -17,7 +17,7 @@
 // The [Format] function formats a File back to a byte slice which can be
 // written to a file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/modfile/rule.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/modfile/rule.x
 module modfile
 
 import cmp
@@ -291,21 +291,18 @@ function parse_to_file(file: string, data: [byte], fix: VersionFixer, strict: bo
     return (f, nil)
 }
 
-export let mutable go_version_re = lazyregexp::new("^([1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?([a-z]+[0-9]+)?$")
+export let mutable go_version_re = lazyregexp::new("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))?([a-z]+[0-9]+)?$")
 
-let mutable lax_go_version_re = lazyregexp::new("^v?(([1-9][0-9]*)\\.(0|[1-9][0-9]*))([^0-9].*)$")
+let mutable lax_go_version_re = lazyregexp::new("^v?((0|[1-9][0-9]*)\\.(0|[1-9][0-9]*))([^0-9].*)$")
 
-// Toolchains must be named beginning with `go1`,
-// like "go1.20.3" or "go1.20.3-gccgo". As a special case, "default" is also permitted.
-// Note that this regexp is a much looser condition than go/version.IsValid,
-// for forward compatibility.
-// (This code has to be work to identify new toolchains even if we tweak the syntax in the future.)
-export let mutable toolchain_re = lazyregexp::new("^default$|^go1($|\\.)")
+// Toolchains must be named beginning with `go1` or `x`,
+// like "go1.20.3", "x0.0.1", or "default".
+export let mutable toolchain_re = lazyregexp::new("^default$|^go1($|\\.)|^x[0-9]")
 
 function (mutable f: &File).add(mutable errs: &ErrorList, block: &LineBlock, line: &Line, verb: string, mutable args: [string], fix: VersionFixer, strict: boolean) {
     if not strict {
         when verb is {
-            "go" | "module" | "retract" | "require" | "ignore" => {
+            "go" | "x" | "module" | "retract" | "require" | "ignore" => {
             }
             _ => {
                 return
@@ -322,7 +319,7 @@ function (mutable f: &File).add(mutable errs: &ErrorList, block: &LineBlock, lin
         wrap_error(fmt::errorf(format, args...))
     }
     when verb is {
-        "go" => {
+        "go" | "x" => {
             if f.go != nil {
                 errorf("repeated go statement")
                 return
@@ -596,7 +593,7 @@ function (mutable f: &WorkFile).add(mutable errs: &ErrorList, line: &Line, verb:
         wrap_error(fmt::errorf(format, args...))
     }
     when verb is {
-        "go" => {
+        "go" | "x" => {
             if f.go != nil {
                 errorf("repeated go statement")
                 return

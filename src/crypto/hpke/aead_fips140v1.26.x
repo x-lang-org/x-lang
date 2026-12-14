@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !fips140v1.0
+//x:build !fips140v1.0
 
-// Translated from go1.27.5 src/crypto/hpke/aead_fips140v1.26.go
+// X 0.0.1 — src/crypto/hpke/aead_fips140v1.26.x
 module hpke
 
 import crypto.cipher

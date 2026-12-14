@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/netpoll_windows.go
+// X 0.0.1 — src/runtime/netpoll_windows.x
 module runtime
 
 import internal.goarch
@@ -24,7 +24,7 @@ const SOURCE_BITS = 4
 
 const SOURCE_MASKS = (1 << SOURCE_BITS) - 1
 
-//go:linkname pack_netpoll_key runtime.packNetpollKey
+//x:linkname pack_netpoll_key runtime.packNetpollKey
 // pack_netpoll_key creates a key from a source and a tag.
 // Bits that don't fit in the result are discarded.
 function pack_netpoll_key(source: uint8, pd: &PollDesc) -> uintptr {
@@ -37,7 +37,7 @@ function pack_netpoll_key(source: uint8, pd: &PollDesc) -> uintptr {
     return tagged_pointer_pack(pd as unsafe::Pointer, source as uintptr) as uintptr
 }
 
-//go:linkname unpack_netpoll_source runtime.unpackNetpollSource
+//x:linkname unpack_netpoll_source runtime.unpackNetpollSource
 // unpack_netpoll_source returns the source packed key.
 function unpack_netpoll_source(key: uintptr) -> uint8 {
     if goarch::PTR_SIZE == 4 {
@@ -54,7 +54,7 @@ struct PollOperation {
     mode: int32,
 }
 
-//go:linkname poll_operation_from_overlapped_entry runtime.pollOperationFromOverlappedEntry
+//x:linkname poll_operation_from_overlapped_entry runtime.pollOperationFromOverlappedEntry
 // poll_operation_from_overlapped_entry returns the pollOperation contained in
 // e. It can return nil if the entry is not from internal/poll.
 // See go.dev/issue/58870
@@ -86,7 +86,7 @@ struct OverlappedEntry {
 
 let mutable iocphandle: uintptr = windows::INVALID_HANDLE_VALUE
 
-//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+//x:linkname netpoll_wake_sig runtime.netpollWakeSig
 let mutable netpoll_wake_sig: atomic::Uint32
 
 function netpollinit() {
@@ -97,7 +97,7 @@ function netpollinit() {
     }
 }
 
-//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
+//x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == iocphandle
 }
@@ -118,7 +118,7 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {
         return
@@ -218,7 +218,7 @@ function netpoll(mutable delay: int64) -> (GList, int32) {
     return (to_run, delta)
 }
 
-//go:linkname netpoll_queue_timer runtime.netpollQueueTimer
+//x:linkname netpoll_queue_timer runtime.netpollQueueTimer
 // netpoll_queue_timer queues a timer to wake up the poller after the given delay.
 // It returns true if the timer expired during this call.
 function netpoll_queue_timer(delay: int64) -> boolean {

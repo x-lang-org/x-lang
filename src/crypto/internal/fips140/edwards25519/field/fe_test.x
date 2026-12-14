@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/field/fe_test.go
+// X 0.0.1 — src/crypto/internal/fips140/edwards25519/field/fe_test.x
 module field
 
 import bytes
@@ -21,7 +21,7 @@ export function (mutable v: Element).string() -> string {
     return hex::encode_to_string(v.bytes())
 }
 
-//go:linkname quick_check_config crypto/internal/fips140/edwards25519/field.quickCheckConfig
+//x:linkname quick_check_config crypto/internal/fips140/edwards25519/field.quickCheckConfig
 // quick_check_config returns a quick.Config that scales the max count by the
 // given factor if the -short flag is not set.
 function quick_check_config(slow_scale: integer) -> &quick::Config {
@@ -32,7 +32,7 @@ function quick_check_config(slow_scale: integer) -> &quick::Config {
     return cfg
 }
 
-//go:linkname generate_field_element crypto/internal/fips140/edwards25519/field.generateFieldElement
+//x:linkname generate_field_element crypto/internal/fips140/edwards25519/field.generateFieldElement
 function generate_field_element(mutable rand: &mathrand::Rand) -> Element {
     const MASK_LOW52_BITS = (1 << 52) - 1
     return Element {
@@ -44,20 +44,20 @@ function generate_field_element(mutable rand: &mathrand::Rand) -> Element {
     }
 }
 
-//go:linkname weird_limbs51 crypto/internal/fips140/edwards25519/field.weirdLimbs51
+//x:linkname weird_limbs51 crypto/internal/fips140/edwards25519/field.weirdLimbs51
 let weird_limbs51: [uint64] = [
     0, 0, 0, 0, 1, 19 - 1, 19, 0x2aaaaaaaaaaaa, 0x5555555555555, (1 << 51) - 20,
     (1 << 51) - 19, (1 << 51) - 1, (1 << 51) - 1, (1 << 51) - 1, (1 << 51) - 1
 ]
 
-//go:linkname weird_limbs52 crypto/internal/fips140/edwards25519/field.weirdLimbs52
+//x:linkname weird_limbs52 crypto/internal/fips140/edwards25519/field.weirdLimbs52
 let weird_limbs52: [uint64] = [
     0, 0, 0, 0, 0, 0, 1, 19 - 1, 19, 0x2aaaaaaaaaaaa, 0x5555555555555, (1 << 51) - 20,
     (1 << 51) - 19, (1 << 51) - 1, (1 << 51) - 1, (1 << 51) - 1, (1 << 51) - 1, (1 << 51) - 1,
     (1 << 51) - 1, 1 << 51, (1 << 51) + 1, (1 << 52) - 19, (1 << 52) - 1
 ]
 
-//go:linkname generate_weird_field_element crypto/internal/fips140/edwards25519/field.generateWeirdFieldElement
+//x:linkname generate_weird_field_element crypto/internal/fips140/edwards25519/field.generateWeirdFieldElement
 function generate_weird_field_element(mutable rand: &mathrand::Rand) -> Element {
     return Element {
         l0: weird_limbs52[rand.intn(weird_limbs52.length())],
@@ -75,14 +75,14 @@ export function (Element).generate(mutable rand: &mathrand::Rand, size: integer)
     return reflect::value_of(generate_field_element(rand))
 }
 
-//go:linkname is_in_bounds crypto/internal/fips140/edwards25519/field.isInBounds
+//x:linkname is_in_bounds crypto/internal/fips140/edwards25519/field.isInBounds
 // is_in_bounds returns whether the element is within the expected bit size bounds
 // after a light reduction.
 function is_in_bounds(x: &Element) -> boolean {
     return bits::len64(x.l0) <= 52 and bits::len64(x.l1) <= 52 and bits::len64(x.l2) <= 52 and bits::len64(x.l3) <= 52 and bits::len64(x.l4) <= 52
 }
 
-//go:linkname test_multiply_distributes_over_add crypto/internal/fips140/edwards25519/field.TestMultiplyDistributesOverAdd
+//x:linkname test_multiply_distributes_over_add crypto/internal/fips140/edwards25519/field.TestMultiplyDistributesOverAdd
 export function test_multiply_distributes_over_add(mutable t: &testing::T) {
     let multiply_distributes_over_add = function(mutable x: Element, mutable y: Element, mutable z: Element) -> boolean {
         let mutable t1 = &Element {}
@@ -103,7 +103,7 @@ export function test_multiply_distributes_over_add(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul64to128 crypto/internal/fips140/edwards25519/field.TestMul64to128
+//x:linkname test_mul64to128 crypto/internal/fips140/edwards25519/field.TestMul64to128
 export function test_mul64to128(mutable t: &testing::T) {
     let mutable a = 5 as uint64
     let mutable b = 5 as uint64
@@ -129,7 +129,7 @@ export function test_mul64to128(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_bytes_round_trip crypto/internal/fips140/edwards25519/field.TestSetBytesRoundTrip
+//x:linkname test_set_bytes_round_trip crypto/internal/fips140/edwards25519/field.TestSetBytesRoundTrip
 export function test_set_bytes_round_trip(mutable t: &testing::T) {
     let f1 = function(mutable in: [byte; 32], mutable fe: Element) -> boolean {
         fe.set_bytes(in[..])
@@ -175,7 +175,7 @@ export function test_set_bytes_round_trip(mutable t: &testing::T) {
     }
 }
 
-//go:linkname swap_endianness crypto/internal/fips140/edwards25519/field.swapEndianness
+//x:linkname swap_endianness crypto/internal/fips140/edwards25519/field.swapEndianness
 function swap_endianness(mutable buf: [byte]) -> [byte] {
     {
         let mutable i = 0
@@ -187,7 +187,7 @@ function swap_endianness(mutable buf: [byte]) -> [byte] {
     return buf
 }
 
-//go:linkname test_bytes_big_equivalence crypto/internal/fips140/edwards25519/field.TestBytesBigEquivalence
+//x:linkname test_bytes_big_equivalence crypto/internal/fips140/edwards25519/field.TestBytesBigEquivalence
 export function test_bytes_big_equivalence(mutable t: &testing::T) {
     let f1 = function(mutable in: [byte; 32], mutable fe: Element, mutable fe1: Element) -> boolean {
         fe.set_bytes(in[..])
@@ -260,7 +260,7 @@ function (mutable v: &Element).to_big() -> &big::Int {
     return (&big::Int {}).set_bits(words)
 }
 
-//go:linkname test_decimal_constants crypto/internal/fips140/edwards25519/field.TestDecimalConstants
+//x:linkname test_decimal_constants crypto/internal/fips140/edwards25519/field.TestDecimalConstants
 export function test_decimal_constants(mutable t: &testing::T) {
     let sqrt_m1_string = "19681161376707505956807079304988542015446066515923890162744021073123829784752"
     {
@@ -271,11 +271,11 @@ export function test_decimal_constants(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_bytes_round_trip_edge_cases crypto/internal/fips140/edwards25519/field.TestSetBytesRoundTripEdgeCases
+//x:linkname test_set_bytes_round_trip_edge_cases crypto/internal/fips140/edwards25519/field.TestSetBytesRoundTripEdgeCases
 export function test_set_bytes_round_trip_edge_cases(t: &testing::T) {
 }
 
-//go:linkname test_consistency crypto/internal/fips140/edwards25519/field.TestConsistency
+//x:linkname test_consistency crypto/internal/fips140/edwards25519/field.TestConsistency
 // Tests self-consistency between Multiply and Square.
 export function test_consistency(mutable t: &testing::T) {
     let mutable x = Element {}
@@ -300,7 +300,7 @@ export function test_consistency(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_equal crypto/internal/fips140/edwards25519/field.TestEqual
+//x:linkname test_equal crypto/internal/fips140/edwards25519/field.TestEqual
 export function test_equal(mutable t: &testing::T) {
     let mutable x = Element { l0: 1, l1: 1, l2: 1, l3: 1, l4: 1 }
     let mutable y = Element { l0: 5, l1: 4, l2: 3, l3: 2, l4: 1 }
@@ -314,7 +314,7 @@ export function test_equal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invert crypto/internal/fips140/edwards25519/field.TestInvert
+//x:linkname test_invert crypto/internal/fips140/edwards25519/field.TestInvert
 export function test_invert(mutable t: &testing::T) {
     let mutable x = Element { l0: 1, l1: 1, l2: 1, l3: 1, l4: 1 }
     let one = Element { l0: 1, l1: 0, l2: 0, l3: 0, l4: 0 }
@@ -350,7 +350,7 @@ export function test_invert(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_select_swap crypto/internal/fips140/edwards25519/field.TestSelectSwap
+//x:linkname test_select_swap crypto/internal/fips140/edwards25519/field.TestSelectSwap
 export function test_select_swap(mutable t: &testing::T) {
     let mutable a = Element { l0: 358744748052810, l1: 1691584618240980, l2: 977650209285361, l3: 1429865912637724, l4: 560044844278676 }
     let mutable b = Element { l0: 84926274344903, l1: 473620666599931, l2: 365590438845504, l3: 1028470286882429, l4: 2146499180330972 }
@@ -371,7 +371,7 @@ export function test_select_swap(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mult32 crypto/internal/fips140/edwards25519/field.TestMult32
+//x:linkname test_mult32 crypto/internal/fips140/edwards25519/field.TestMult32
 export function test_mult32(mutable t: &testing::T) {
     let mult32_equivalent_to_mul = function(mutable x: Element, y: uint32) -> boolean {
         let mutable t1 = &Element {}
@@ -402,7 +402,7 @@ export function test_mult32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sqrt_ratio crypto/internal/fips140/edwards25519/field.TestSqrtRatio
+//x:linkname test_sqrt_ratio crypto/internal/fips140/edwards25519/field.TestSqrtRatio
 export function test_sqrt_ratio(mutable t: &testing::T) {
     // From draft-irtf-cfrg-ristretto255-decaf448-00, Appendix A.4.
     struct Test {
@@ -453,7 +453,7 @@ export function test_sqrt_ratio(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_square_n crypto/internal/fips140/edwards25519/field.TestSquareN
+//x:linkname test_square_n crypto/internal/fips140/edwards25519/field.TestSquareN
 export function test_square_n(mutable t: &testing::T) {
     let square_n_matches_repeat_square = function(mutable x: Element) -> boolean {
         for n in [1, 2, 5, 10, 15, 50, 120] {
@@ -481,7 +481,7 @@ export function test_square_n(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fe_mul crypto/internal/fips140/edwards25519/field.TestFeMul
+//x:linkname test_fe_mul crypto/internal/fips140/edwards25519/field.TestFeMul
 export function test_fe_mul(mutable t: &testing::T) {
     let asm_like_generic = function(a: Element, b: Element) -> boolean {
         let mutable a1 = a
@@ -504,7 +504,7 @@ export function test_fe_mul(mutable t: &testing::T) {
     }
 }
 
-//go:linkname decode_hex crypto/internal/fips140/edwards25519/field.decodeHex
+//x:linkname decode_hex crypto/internal/fips140/edwards25519/field.decodeHex
 function decode_hex(s: string) -> [byte] {
     let (b, err) = hex::decode_string(s)
     if err != nil {

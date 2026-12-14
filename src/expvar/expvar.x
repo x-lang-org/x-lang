@@ -20,7 +20,7 @@
 //
 //	import _ "expvar"
 
-// Translated from go1.27.5 src/expvar/expvar.go
+// X 0.0.1 — src/expvar/expvar.x
 module expvar
 
 import encoding.json

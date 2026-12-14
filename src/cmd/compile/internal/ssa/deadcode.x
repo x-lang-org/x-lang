@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/deadcode.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/deadcode.x
 module ssa
 
 import cmd.internal.src
@@ -20,7 +20,7 @@ function findlive(mutable f: &Func) -> ([boolean], [boolean]) {
     return (reachable, live)
 }
 
-//go:linkname reachable_blocks cmd/compile/internal/ssa.ReachableBlocks
+//x:linkname reachable_blocks cmd/compile/internal/ssa.ReachableBlocks
 // reachable_blocks returns the reachable blocks in f.
 export function reachable_blocks(mutable f: &Func) -> [boolean] {
     let mutable reachable = ([boolean])::with_length(f.num_blocks())
@@ -48,7 +48,7 @@ export function reachable_blocks(mutable f: &Func) -> [boolean] {
     return reachable
 }
 
-//go:linkname live_values cmd/compile/internal/ssa.liveValues
+//x:linkname live_values cmd/compile/internal/ssa.liveValues
 // live_values returns the live values in f and a list of values that are eligible
 // to be statements in reversed data flow order.
 // The second result is used to help conserve statement boundaries for debugging.

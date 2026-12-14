@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/os/exec/internal/fdtest/exists_windows.go
+// X 0.0.1 — src/os/exec/internal/fdtest/exists_windows.x
 module fdtest
 
 // exists is not implemented on windows and panics.

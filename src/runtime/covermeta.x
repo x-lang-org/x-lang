@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/covermeta.go
+// X 0.0.1 — src/runtime/covermeta.x
 module runtime
 
 import internal.coverage.rtcov
 import unsafe
 
-//go:linkname add_cov_meta runtime.addCovMeta
+//x:linkname add_cov_meta runtime.addCovMeta
 // The compiler emits calls to runtime.addCovMeta
 // but this code has moved to rtcov.AddMeta.
 function add_cov_meta(p: unsafe::Pointer, dlen: uint32, hash: [byte; 16], pkgpath: string, pkgid: integer, cmode: uint8, cgran: uint8) -> uint32 {

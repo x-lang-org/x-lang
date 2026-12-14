@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/symtab.go
+// X 0.0.1 — src/runtime/symtab.x
 module runtime
 
 import internal.abi
@@ -32,7 +32,7 @@ export struct Frame {
     func_info: FuncInfo,
 }
 
-//go:linkname callers_frames runtime.CallersFrames
+//x:linkname callers_frames runtime.CallersFrames
 // callers_frames takes a slice of PC values returned by `callers` and
 // prepares to return function/file/line information.
 // Do not change the slice until you are done with the `Frames`.
@@ -134,7 +134,7 @@ export function (mutable ci: &Frames).next() -> (Frame, boolean) {
 // - github.com/grafana/pyroscope-go/godeltaprof
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_frame_start_line runtime/pprof.runtime_FrameStartLine
+//x:linkname runtime_frame_start_line runtime/pprof.runtime_FrameStartLine
 function runtime_frame_start_line(f: &Frame) -> integer {
     return f.start_line
 }
@@ -148,7 +148,7 @@ function runtime_frame_start_line(f: &Frame) -> integer {
 // - github.com/grafana/pyroscope-go/godeltaprof
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_frame_symbol_name runtime/pprof.runtime_FrameSymbolName
+//x:linkname runtime_frame_symbol_name runtime/pprof.runtime_FrameSymbolName
 function runtime_frame_symbol_name(f: &Frame) -> string {
     if not f.func_info.valid() {
         return f.function
@@ -167,7 +167,7 @@ function runtime_frame_symbol_name(f: &Frame) -> string {
 // - github.com/pyroscope-io/godeltaprof
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_expand_final_inline_frame runtime/pprof.runtime_expandFinalInlineFrame
+//x:linkname runtime_expand_final_inline_frame runtime/pprof.runtime_expandFinalInlineFrame
 function runtime_expand_final_inline_frame(mutable stk: [uintptr]) -> [uintptr] {
     if stk.length() == 0 {
         return stk
@@ -196,7 +196,7 @@ function runtime_expand_final_inline_frame(mutable stk: [uintptr]) -> [uintptr] 
     return stk
 }
 
-//go:linkname expand_cgo_frames runtime.expandCgoFrames
+//x:linkname expand_cgo_frames runtime.expandCgoFrames
 // expand_cgo_frames expands frame information for pc, known to be
 // a non-Go function, using the cgoSymbolizer hook. expandCgoFrames
 // returns nil if pc could not be expanded.
@@ -349,7 +349,7 @@ struct Modulehash {
     runtimehash: &string,
 }
 
-//go:linkname pinned_typemaps runtime.pinnedTypemaps
+//x:linkname pinned_typemaps runtime.pinnedTypemaps
 // pinned_typemaps are the map`&Type`*_type from the moduledata objects.
 // These typemap objects are allocated at run time on the heap, but the
 // only direct reference to them is in the moduledata, created by the
@@ -357,7 +357,7 @@ struct Modulehash {
 // To make sure the map isn't collected, we keep a second reference here.
 let mutable pinned_typemaps: [{&Type: &Type}]
 
-//go:linkname aix_static_data_base runtime.aixStaticDataBase
+//x:linkname aix_static_data_base runtime.aixStaticDataBase
 // aix_static_data_base (used only on AIX) holds the unrelocated address
 // of the data section, set by the linker.
 // On AIX, an R_ADDR relocation from an RODATA symbol to a DATA symbol
@@ -378,20 +378,20 @@ let mutable firstmoduledata: Moduledata
 // Do not remove or change the type signature.
 // See go.dev/issues/67401.
 // See go.dev/issues/71672.
-//go:linkname lastmoduledatap runtime.lastmoduledatap
+//x:linkname lastmoduledatap runtime.lastmoduledatap
 let mutable lastmoduledatap: &Moduledata
 
-//go:linkname modules_slice runtime.modulesSlice
+//x:linkname modules_slice runtime.modulesSlice
 let mutable modules_slice: &[&Moduledata]
 
-//go:linkname active_modules runtime.activeModules
+//x:linkname active_modules runtime.activeModules
 // active_modules returns a slice of active modules.
 // A module is active once its gcdatamask and gcbssmask have been
 // assembled and it is usable by the GC.
 // This is nosplit/nowritebarrier because it is called by the
 // cgo pointer checking code.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function active_modules() -> [&Moduledata] {
     let p = atomic::loadp((&modules_slice) as unsafe::Pointer) as &[&Moduledata]
     if p == nil {
@@ -487,7 +487,7 @@ const DEBUG_PCLN = false
 // Do not remove or change the type signature.
 // See go.dev/issues/67401.
 // See go.dev/issues/71672.
-//go:linkname moduledataverify1 runtime.moduledataverify1
+//x:linkname moduledataverify1 runtime.moduledataverify1
 function moduledataverify1(mutable datap: &Moduledata) {
     let hdr = datap.pc_header
     if hdr.magic != abi::CURRENT_PC_LN_TAB_MAGIC or hdr.pad1 != 0 or hdr.pad2 != 0 or hdr.min_lc != sys::PC_QUANTUM or hdr.ptr_size != goarch::PTR_SIZE {
@@ -554,7 +554,7 @@ function moduledataverify1(mutable datap: &Moduledata) {
 // Then the section relative offset is added to the section's
 // relocated baseaddr to compute the function address.
 // It is nosplit because it is part of the findfunc implementation.
-//go:nosplit
+//x:nosplit
 function (md: &Moduledata).text_addr(off32: uint32) -> uintptr {
     let off = off32 as uintptr
     let mutable res = md.text + off
@@ -579,7 +579,7 @@ function (md: &Moduledata).text_addr(off32: uint32) -> uintptr {
 // Moduledata.text_off is the opposite of textAddr. It converts a PC to a (virtual) offset
 // to md.text, and returns if the PC is in any Go text section.
 // It is nosplit because it is part of the findfunc implementation.
-//go:nosplit
+//x:nosplit
 function (md: &Moduledata).text_off(pc: uintptr) -> (uint32, boolean) {
     let mutable off = pc - md.text
     if GOARCH == "wasm" {
@@ -695,7 +695,7 @@ function (mutable f: &Func).start_line() -> int32 {
 // findmoduledatap looks up the moduledata for a PC.
 // It is nosplit because it's part of the isgoexception
 // implementation.
-//go:nosplit
+//x:nosplit
 function findmoduledatap(pc: uintptr) -> &Moduledata {
     {
         let mutable datap = &firstmoduledata
@@ -746,7 +746,7 @@ function (mutable f: FuncInfo).entry() -> uintptr {
     return f.datap.text_addr(f.func_field.entry_off)
 }
 
-//go:linkname bad_func_info_entry runtime.funcInfo.entry
+//x:linkname bad_func_info_entry runtime.funcInfo.entry
 extern function bad_func_info_entry(_: FuncInfo) -> uintptr
 
 // findfunc looks up function metadata for a PC.
@@ -758,8 +758,8 @@ extern function bad_func_info_entry(_: FuncInfo) -> uintptr
 // - github.com/phuslu/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:nosplit
-//go:linkname findfunc runtime.findfunc
+//x:nosplit
+//x:linkname findfunc runtime.findfunc
 function findfunc(pc: uintptr) -> FuncInfo {
     let mutable datap = findmoduledatap(pc)
     if datap == nil {
@@ -820,7 +820,7 @@ function (mutable s: SrcFunc).name() -> string {
     return s.datap.func_name(s.name_off)
 }
 
-//go:linkname bad_src_func_name runtime.srcFunc.name
+//x:linkname bad_src_func_name runtime.srcFunc.name
 extern function bad_src_func_name(_: SrcFunc) -> string
 
 struct PcvalueCache {
@@ -835,7 +835,7 @@ struct PcvalueCacheEnt {
     val_pc: uintptr,
 }
 
-//go:linkname pcvalue_cache_key runtime.pcvalueCacheKey
+//x:linkname pcvalue_cache_key runtime.pcvalueCacheKey
 // pcvalue_cache_key returns the outermost index in a pcvalueCache to use for targetpc.
 // It must be very cheap to calculate.
 // For now, align to goarch.PtrSize and reduce mod the number of entries.
@@ -988,7 +988,7 @@ function funcfile(f: FuncInfo, fileno: int32) -> string {
 // - github.com/phuslu/log
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname funcline1 runtime.funcline1
+//x:linkname funcline1 runtime.funcline1
 function funcline1(f: FuncInfo, targetpc: uintptr, strict: boolean) -> (string, int32) {
     let mutable file: string = ""
     let mutable line: int32 = 0
@@ -1018,7 +1018,7 @@ function funcspdelta(f: FuncInfo, targetpc: uintptr) -> int32 {
     return x
 }
 
-//go:linkname func_max_sp_delta runtime.funcMaxSPDelta
+//x:linkname func_max_sp_delta runtime.funcMaxSPDelta
 // func_max_sp_delta returns the maximum spdelta at any point in f.
 function func_max_sp_delta(f: FuncInfo) -> int32 {
     let datap = f.datap
@@ -1127,7 +1127,7 @@ struct Stackmap {
     bytedata: [byte; 1],
 }
 
-//go:nowritebarrier
+//x:nowritebarrier
 function stackmapdata(mutable stkmap: &Stackmap, n: int32) -> Bitvector {
     if STACK_DEBUG > 0 and (n < 0 or n >= stkmap.n) {
         throw("stackmapdata: index out of range")
@@ -1135,4 +1135,4 @@ function stackmapdata(mutable stkmap: &Stackmap, n: int32) -> Bitvector {
     return Bitvector { n: stkmap.nbit, bytedata: addb(&stkmap.bytedata[0], (n * ((stkmap.nbit + 7) >> 3)) as uintptr) }
 }
 
-//go:linkname func_for_pc runtime.FuncForPC
+//x:linkname func_for_pc runtime.FuncForPC

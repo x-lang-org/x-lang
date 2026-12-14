@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/text/internal/language/coverage.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/text/internal/language/coverage.x
 module language
 
 // base_languages returns the list of all supported base languages. It generates

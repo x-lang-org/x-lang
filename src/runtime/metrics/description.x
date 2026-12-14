@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/metrics/description.go
+// X 0.0.1 — src/runtime/metrics/description.x
 module metrics
 
 import internal.godebugs
@@ -16,7 +16,7 @@ export struct Description {
     export cumulative: boolean,
 }
 
-//go:linkname all_desc runtime/metrics.allDesc
+//x:linkname all_desc runtime/metrics.allDesc
 // The English language descriptions below must be kept in sync with the
 // descriptions of each metric in doc.go by running 'go generate'.
 let mutable all_desc: [Description] = [Description {
@@ -216,7 +216,7 @@ function init() {
     all_desc = more.extend(all_desc[i..])
 }
 
-//go:linkname all runtime/metrics.All
+//x:linkname all runtime/metrics.All
 // all returns a slice of containing metric descriptions for all supported metrics.
 export function all() -> [Description] {
     return all_desc

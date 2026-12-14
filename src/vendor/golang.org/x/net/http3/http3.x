@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/http3/http3.go
+// X 0.0.1 — src/vendor/golang.org/x/net/http3/http3.x
 module http3
 
 import net.http
@@ -15,7 +15,7 @@ import "golang.org/x/net/quic"
 // handshake timeout seems to be insufficient, causing rare test flakes.
 const HANDSHAKE_TIMEOUT = 1 * time::MINUTE
 
-//go:linkname register_http3_server net/http_test.registerHTTP3Server
+//x:linkname register_http3_server net/http_test.registerHTTP3Server
 function register_http3_server(s: &http::Server) -> Channel<&quic::Endpoint> {
     let endpoint_ch = Channel<&quic::Endpoint>::new()
     register_server(s, ServerOpts { listen_quic: function(addr: string, config: &quic::Config) -> (&quic::Endpoint, Error) {
@@ -26,7 +26,7 @@ function register_http3_server(s: &http::Server) -> Channel<&quic::Endpoint> {
     return endpoint_ch
 }
 
-//go:linkname register_http3_transport net/http_test.registerHTTP3Transport
+//x:linkname register_http3_transport net/http_test.registerHTTP3Transport
 function register_http3_transport(tr: &http::Transport) -> Channel<&quic::Endpoint> {
     let endpoint_ch = Channel<&quic::Endpoint>::new()
     register_transport(tr, TransportOpts { listen_quic: function(addr: string, config: &quic::Config) -> (&quic::Endpoint, Error) {

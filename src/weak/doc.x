@@ -6,5 +6,5 @@
 // that is, without preventing its reclamation.
 // 
 
-// Translated from go1.27.5 src/weak/doc.go
+// X 0.0.1 — src/weak/doc.x
 module weak

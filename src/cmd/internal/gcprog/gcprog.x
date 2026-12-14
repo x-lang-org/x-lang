@@ -20,7 +20,7 @@
 // The numbers n and c, when they follow a code, are encoded as varints
 // using the same encoding as encoding/binary's Uvarint.
 
-// Translated from go1.27.5 src/cmd/internal/gcprog/gcprog.go
+// X 0.0.1 — src/cmd/internal/gcprog/gcprog.x
 module gcprog
 
 import fmt

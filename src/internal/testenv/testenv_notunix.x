@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows || plan9 || (js && wasm) || wasip1
+//x:build windows || plan9 || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/internal/testenv/testenv_notunix.go
+// X 0.0.1 — src/internal/testenv/testenv_notunix.x
 module testenv
 
 import errors

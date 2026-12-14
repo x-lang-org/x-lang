@@ -13,7 +13,7 @@
 // limitations under the License.
 // Implements methods to remove frames from profiles.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/profile/prune.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/profile/prune.x
 module profile
 
 import fmt

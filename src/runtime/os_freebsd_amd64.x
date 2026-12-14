@@ -2,17 +2,17 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_freebsd_amd64.go
+// X 0.0.1 — src/runtime/os_freebsd_amd64.x
 module runtime
 
 import internal.abi
 import unsafe as _
 
-//go:linkname cgo_sigtramp runtime.cgoSigtramp
+//x:linkname cgo_sigtramp runtime.cgoSigtramp
 extern function cgo_sigtramp()
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Sigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART

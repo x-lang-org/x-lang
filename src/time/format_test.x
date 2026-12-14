@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/format_test.go
+// X 0.0.1 — src/time/format_test.x
 module time_test
 
 import bytes
@@ -15,14 +15,14 @@ import testing.quick
 import time as .
 import unsafe as _
 
-//go:linkname next_std_chunk_tests time.nextStdChunkTests
+//x:linkname next_std_chunk_tests time.nextStdChunkTests
 let next_std_chunk_tests = [
     "(2006)-(01)-(02)T(15):(04):(05)(Z07:00)", "(2006)-(01)-(02) (002) (15):(04):(05)",
     "(2006)-(01) (002) (15):(04):(05)", "(2006)-(002) (15):(04):(05)",
     "(2006)(002)(01) (15):(04):(05)", "(2006)(002)(04) (15):(04):(05)"
 ]
 
-//go:linkname test_next_std_chunk time.TestNextStdChunk
+//x:linkname test_next_std_chunk time.TestNextStdChunk
 export function test_next_std_chunk(mutable t: &testing::T) {
     let mark_chunks = function(format: string) -> string {
         let mutable out = ""
@@ -59,10 +59,10 @@ export struct TimeFormatTest {
     formatted_value: string,
 }
 
-//go:linkname rfc3339_formats time.rfc3339Formats
+//x:linkname rfc3339_formats time.rfc3339Formats
 let rfc3339_formats: [TimeFormatTest] = [TimeFormatTest { time: date(2008, 9, 17, 20, 4, 26, 0, utc), formatted_value: "2008-09-17T20:04:26Z" }, TimeFormatTest { time: date(1994, 9, 17, 20, 4, 26, 0, fixed_zone("EST", -18000)), formatted_value: "1994-09-17T20:04:26-05:00" }, TimeFormatTest { time: date(2000, 12, 26, 1, 15, 6, 0, fixed_zone("OTO", 15600)), formatted_value: "2000-12-26T01:15:06+04:20" }]
 
-//go:linkname test_rfc3339_conversion time.TestRFC3339Conversion
+//x:linkname test_rfc3339_conversion time.TestRFC3339Conversion
 export function test_rfc3339_conversion(mutable t: &testing::T) {
     for f in rfc3339_formats {
         if f.time.format(RFC3339) != f.formatted_value {
@@ -73,7 +73,7 @@ export function test_rfc3339_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_append_int time.TestAppendInt
+//x:linkname test_append_int time.TestAppendInt
 export function test_append_int(mutable t: &testing::T) {
     let tests: [struct { in: integer, width: integer, want: string }] = [
         struct { in: integer, width: integer, want: string } { in: 0, width: 0, want: "0" },
@@ -121,7 +121,7 @@ export struct FormatTest {
     result: string,
 }
 
-//go:linkname format_tests time.formatTests
+//x:linkname format_tests time.formatTests
 let format_tests: [FormatTest] = [
     FormatTest { name: "ANSIC", format: ANSIC, result: "Wed Feb  4 21:00:57 2009" },
     FormatTest { name: "UnixDate", format: UNIX_DATE, result: "Wed Feb  4 21:00:57 PST 2009" },
@@ -154,7 +154,7 @@ let format_tests: [FormatTest] = [
     FormatTest { name: "Second", format: "5 05 _5", result: "57 57 _57" }
 ]
 
-//go:linkname test_format time.TestFormat
+//x:linkname test_format time.TestFormat
 export function test_format(mutable t: &testing::T) {
     let time = unix(0, 1233810057012345600)
     for test in format_tests {
@@ -165,10 +165,10 @@ export function test_format(mutable t: &testing::T) {
     }
 }
 
-//go:linkname go_string_tests time.goStringTests
+//x:linkname go_string_tests time.goStringTests
 let go_string_tests: [struct { in: Time, want: string }] = [struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, utc), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.UTC)" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, local), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Local)" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, fixed_zone("Europe/Berlin", 3 * 60 * 60)), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Location(\"Europe/Berlin\"))" }, struct { in: time::Time, want: string } { in: date(2009, FEBRUARY, 5, 5, 0, 57, 12345600, fixed_zone("Non-ASCII character ⏰", 3 * 60 * 60)), want: "time.Date(2009, time.February, 5, 5, 0, 57, 12345600, time.Location(\"Non-ASCII character \\xe2\\x8f\\xb0\"))" }]
 
-//go:linkname test_go_string time.TestGoString
+//x:linkname test_go_string time.TestGoString
 export function test_go_string(mutable t: &testing::T) {
     for tt in go_string_tests {
         if tt.in.go_string() != tt.want {
@@ -177,7 +177,7 @@ export function test_go_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_format_single_digits time.TestFormatSingleDigits
+//x:linkname test_format_single_digits time.TestFormatSingleDigits
 // issue 12440.
 export function test_format_single_digits(mutable t: &testing::T) {
     let time = date(2001, 2, 3, 4, 5, 6, 700000000, utc)
@@ -188,7 +188,7 @@ export function test_format_single_digits(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_format_short_year time.TestFormatShortYear
+//x:linkname test_format_short_year time.TestFormatShortYear
 export function test_format_short_year(mutable t: &testing::T) {
     let years = [
         -100001, -100000, -99999, -10001, -10000, -9999, -1001, -1000, -999, -101, -100, -99, -11,
@@ -220,7 +220,7 @@ export struct ParseTest {
     frac_digits: integer,
 }
 
-//go:linkname parse_tests time.parseTests
+//x:linkname parse_tests time.parseTests
 let parse_tests: [ParseTest] = [ParseTest {
     name: "ANSIC",
     format: ANSIC,
@@ -767,7 +767,7 @@ let parse_tests: [ParseTest] = [ParseTest {
     frac_digits: 0,
 }]
 
-//go:linkname test_parse time.TestParse
+//x:linkname test_parse time.TestParse
 export function test_parse(mutable t: &testing::T) {
     for test in parse_tests {
         let (time, err) = parse(test.format, test.value)
@@ -779,7 +779,7 @@ export function test_parse(mutable t: &testing::T) {
     }
 }
 
-//go:linkname day_out_of_range_tests time.dayOutOfRangeTests
+//x:linkname day_out_of_range_tests time.dayOutOfRangeTests
 // All parsed with ANSIC.
 let day_out_of_range_tests: [struct { date: string, ok: boolean }] = [
     struct { date: string, ok: boolean } { date: "Thu Jan 99 21:00:57 2010", ok: false },
@@ -811,7 +811,7 @@ let day_out_of_range_tests: [struct { date: string, ok: boolean }] = [
     struct { date: string, ok: boolean } { date: "Thu Dec 00 21:00:57 2010", ok: false }
 ]
 
-//go:linkname test_parse_day_out_of_range time.TestParseDayOutOfRange
+//x:linkname test_parse_day_out_of_range time.TestParseDayOutOfRange
 export function test_parse_day_out_of_range(mutable t: &testing::T) {
     for test in day_out_of_range_tests {
         let (_, err) = parse(ANSIC, test.date)
@@ -833,7 +833,7 @@ export function test_parse_day_out_of_range(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_parse_in_location time.TestParseInLocation
+//x:linkname test_parse_in_location time.TestParseInLocation
 // test_parse_in_location checks that the Parse and ParseInLocation
 // functions do not get confused by the fact that AST (Arabia Standard
 // Time) and AST (Atlantic Standard Time) are different time zones,
@@ -883,7 +883,7 @@ export function test_parse_in_location(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_location_zip_file time.TestLoadLocationZipFile
+//x:linkname test_load_location_zip_file time.TestLoadLocationZipFile
 export function test_load_location_zip_file(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
@@ -893,7 +893,7 @@ export function test_load_location_zip_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname ruby_tests time.rubyTests
+//x:linkname ruby_tests time.rubyTests
 let ruby_tests: [ParseTest] = [ParseTest {
     name: "RubyDate",
     format: RUBY_DATE,
@@ -928,7 +928,7 @@ let ruby_tests: [ParseTest] = [ParseTest {
     frac_digits: 0,
 }]
 
-//go:linkname test_ruby_parse time.TestRubyParse
+//x:linkname test_ruby_parse time.TestRubyParse
 // Problematic time zone format needs special tests.
 export function test_ruby_parse(mutable t: &testing::T) {
     for test in ruby_tests {
@@ -941,7 +941,7 @@ export function test_ruby_parse(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_time time.checkTime
+//x:linkname check_time time.checkTime
 function check_time(time: Time, test: &ParseTest, mutable t: &testing::T) {
     if test.year_sign >= 0 and test.year_sign * time.year() != 2010 {
         t.errorf("%s: bad year: %d not %d", test.name, time.year(), 2010)
@@ -977,7 +977,7 @@ function check_time(time: Time, test: &ParseTest, mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_format_and_parse time.TestFormatAndParse
+//x:linkname test_format_and_parse time.TestFormatAndParse
 export function test_format_and_parse(mutable t: &testing::T) {
     const FMT = "Mon MST " + RFC3339
     let f = function(sec: int64) -> boolean {
@@ -1020,7 +1020,7 @@ export struct ParseTimeZoneTest {
     ok: boolean,
 }
 
-//go:linkname parse_time_zone_tests time.parseTimeZoneTests
+//x:linkname parse_time_zone_tests time.parseTimeZoneTests
 let parse_time_zone_tests: [ParseTimeZoneTest] = [
     ParseTimeZoneTest { value: "gmt hi there", length: 0, ok: false },
     ParseTimeZoneTest { value: "GMT hi there", length: 3, ok: true },
@@ -1053,7 +1053,7 @@ let parse_time_zone_tests: [ParseTimeZoneTest] = [
     ParseTimeZoneTest { value: "+24", length: 0, ok: false }
 ]
 
-//go:linkname test_parse_time_zone time.TestParseTimeZone
+//x:linkname test_parse_time_zone time.TestParseTimeZone
 export function test_parse_time_zone(mutable t: &testing::T) {
     for test in parse_time_zone_tests {
         let (length, ok) = parse_time_zone(test.value)
@@ -1071,7 +1071,7 @@ export struct ParseErrorTest {
     expect: string,
 }
 
-//go:linkname parse_error_tests time.parseErrorTests
+//x:linkname parse_error_tests time.parseErrorTests
 let parse_error_tests: [ParseErrorTest] = [
     ParseErrorTest { format: ANSIC, value: "Feb  4 21:00:60 2010", expect: "cannot parse \"Feb  4 21:00:60 2010\" as \"Mon\"" },
     ParseErrorTest { format: ANSIC, value: "Thu Feb  4 21:00:57 @2010", expect: "cannot parse \"@2010\" as \"2006\"" },
@@ -1111,7 +1111,7 @@ let parse_error_tests: [ParseErrorTest] = [
     ParseErrorTest { format: "Z07:00:00", value: "+23:59:61", expect: "time zone offset second out of range" }
 ]
 
-//go:linkname test_parse_errors time.TestParseErrors
+//x:linkname test_parse_errors time.TestParseErrors
 export function test_parse_errors(mutable t: &testing::T) {
     for test in parse_error_tests {
         let (_, err) = parse(test.format, test.value)
@@ -1123,7 +1123,7 @@ export function test_parse_errors(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_noon_is12_pm time.TestNoonIs12PM
+//x:linkname test_noon_is12_pm time.TestNoonIs12PM
 export function test_noon_is12_pm(mutable t: &testing::T) {
     let noon = date(0, JANUARY, 1, 12, 0, 0, 0, utc)
     const EXPECT = "12:00PM"
@@ -1137,7 +1137,7 @@ export function test_noon_is12_pm(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_midnight_is12_am time.TestMidnightIs12AM
+//x:linkname test_midnight_is12_am time.TestMidnightIs12AM
 export function test_midnight_is12_am(mutable t: &testing::T) {
     let midnight = date(0, JANUARY, 1, 0, 0, 0, 0, utc)
     let expect = "12:00AM"
@@ -1151,7 +1151,7 @@ export function test_midnight_is12_am(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test12_pm_is_noon time.Test12PMIsNoon
+//x:linkname test12_pm_is_noon time.Test12PMIsNoon
 export function test12_pm_is_noon(mutable t: &testing::T) {
     let (mutable noon, mutable err) = parse("3:04PM", "12:00PM")
     if err != nil {
@@ -1169,7 +1169,7 @@ export function test12_pm_is_noon(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test12_am_is_midnight time.Test12AMIsMidnight
+//x:linkname test12_am_is_midnight time.Test12AMIsMidnight
 export function test12_am_is_midnight(mutable t: &testing::T) {
     let (mutable midnight, mutable err) = parse("3:04PM", "12:00AM")
     if err != nil {
@@ -1187,7 +1187,7 @@ export function test12_am_is_midnight(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_missing_zone time.TestMissingZone
+//x:linkname test_missing_zone time.TestMissingZone
 // Check that a time without a Zone still produces a (numeric) time zone
 // when formatted with MST as a requested zone.
 export function test_missing_zone(mutable t: &testing::T) {
@@ -1202,7 +1202,7 @@ export function test_missing_zone(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_minutes_in_time_zone time.TestMinutesInTimeZone
+//x:linkname test_minutes_in_time_zone time.TestMinutesInTimeZone
 export function test_minutes_in_time_zone(mutable t: &testing::T) {
     let (time, err) = parse(RUBY_DATE, "Mon Jan 02 15:04:05 +0123 2006")
     if err != nil {
@@ -1221,7 +1221,7 @@ export struct SecondsTimeZoneOffsetTest {
     expectedoffset: integer,
 }
 
-//go:linkname seconds_time_zone_offset_tests time.secondsTimeZoneOffsetTests
+//x:linkname seconds_time_zone_offset_tests time.secondsTimeZoneOffsetTests
 let seconds_time_zone_offset_tests: [SecondsTimeZoneOffsetTest] = [
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05-070000", value: "1871-01-01T05:33:02-003408", expectedoffset: -(34 * 60 + 8) },
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05-07:00:00", value: "1871-01-01T05:33:02-00:34:08", expectedoffset: -(34 * 60 + 8) },
@@ -1234,7 +1234,7 @@ let seconds_time_zone_offset_tests: [SecondsTimeZoneOffsetTest] = [
     SecondsTimeZoneOffsetTest { format: "2006-01-02T15:04:05Z07", value: "1871-01-01T05:33:02-02", expectedoffset: -2 * 60 * 60 }
 ]
 
-//go:linkname test_parse_seconds_in_time_zone time.TestParseSecondsInTimeZone
+//x:linkname test_parse_seconds_in_time_zone time.TestParseSecondsInTimeZone
 export function test_parse_seconds_in_time_zone(mutable t: &testing::T) {
     for test in seconds_time_zone_offset_tests {
         let (time, err) = parse(test.format, test.value)
@@ -1248,7 +1248,7 @@ export function test_parse_seconds_in_time_zone(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_format_seconds_in_time_zone time.TestFormatSecondsInTimeZone
+//x:linkname test_format_seconds_in_time_zone time.TestFormatSecondsInTimeZone
 export function test_format_seconds_in_time_zone(mutable t: &testing::T) {
     for test in seconds_time_zone_offset_tests {
         let d = date(1871, 1, 1, 5, 33, 2, 0, fixed_zone("LMT", test.expectedoffset))
@@ -1259,7 +1259,7 @@ export function test_format_seconds_in_time_zone(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_underscore_two_thousand time.TestUnderscoreTwoThousand
+//x:linkname test_underscore_two_thousand time.TestUnderscoreTwoThousand
 // Issue 11334.
 export function test_underscore_two_thousand(mutable t: &testing::T) {
     let format = "15:04_20060102"
@@ -1288,7 +1288,7 @@ export function test_underscore_two_thousand(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_std0x_parse_error time.TestStd0xParseError
+//x:linkname test_std0x_parse_error time.TestStd0xParseError
 // Issue 29918, 29916
 export function test_std0x_parse_error(mutable t: &testing::T) {
     let tests: [struct { format: string, value: string, value_elem_prefix: string }] = [struct { format: string, value: string, value_elem_prefix: string } { format: "01 MST", value: "0 MST", value_elem_prefix: "0" }, struct { format: string, value: string, value_elem_prefix: string } { format: "01 MST", value: "1 MST", value_elem_prefix: "1" }, struct { format: string, value: string, value_elem_prefix: string } { format: RFC850, value: "Thursday, 04-Feb-1 21:00:57 PST", value_elem_prefix: "1" }]
@@ -1309,10 +1309,10 @@ export function test_std0x_parse_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname month_out_of_range_tests time.monthOutOfRangeTests
+//x:linkname month_out_of_range_tests time.monthOutOfRangeTests
 let month_out_of_range_tests: [struct { value: string, ok: boolean }] = [struct { value: string, ok: boolean } { value: "00-01", ok: false }, struct { value: string, ok: boolean } { value: "13-01", ok: false }, struct { value: string, ok: boolean } { value: "01-01", ok: true }]
 
-//go:linkname test_parse_month_out_of_range time.TestParseMonthOutOfRange
+//x:linkname test_parse_month_out_of_range time.TestParseMonthOutOfRange
 export function test_parse_month_out_of_range(mutable t: &testing::T) {
     for test in month_out_of_range_tests {
         let (_, err) = parse("01-02", test.value)
@@ -1332,7 +1332,7 @@ export function test_parse_month_out_of_range(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_parse_yday time.TestParseYday
+//x:linkname test_parse_yday time.TestParseYday
 // Issue 37387.
 export function test_parse_yday(mutable t: &testing::T) {
     t.parallel()
@@ -1351,7 +1351,7 @@ export function test_parse_yday(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_quote time.TestQuote
+//x:linkname test_quote time.TestQuote
 // Issue 45391.
 export function test_quote(mutable t: &testing::T) {
     let tests: [struct { s: string, want: string }] = [
@@ -1373,7 +1373,7 @@ export function test_quote(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_format_fractional_second_separators time.TestFormatFractionalSecondSeparators
+//x:linkname test_format_fractional_second_separators time.TestFormatFractionalSecondSeparators
 // Issue 48037
 export function test_format_fractional_second_separators(mutable t: &testing::T) {
     let tests: [struct { s: string, want: string }] = [struct { s: string, want: string } { s: "15:04:05.000", want: "21:00:57.012" }, struct { s: string, want: string } { s: "15:04:05.999", want: "21:00:57.012" }, struct { s: string, want: string } { s: "15:04:05,000", want: "21:00:57,012" }, struct { s: string, want: string } { s: "15:04:05,999", want: "21:00:57,012" }]
@@ -1388,7 +1388,7 @@ export function test_format_fractional_second_separators(mutable t: &testing::T)
     }
 }
 
-//go:linkname long_fractional_digits_tests time.longFractionalDigitsTests
+//x:linkname long_fractional_digits_tests time.longFractionalDigitsTests
 let long_fractional_digits_tests: [struct { value: string, want: integer }] = [
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.000000000Z", want: 0 },
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.000000001Z", want: 1 },
@@ -1408,7 +1408,7 @@ let long_fractional_digits_tests: [struct { value: string, want: integer }] = [
     struct { value: string, want: integer } { value: "2021-09-29T16:04:33.9999999999999999Z", want: 999_999_999 }
 ]
 
-//go:linkname test_parse_fractional_seconds_longer_than_nine_digits time.TestParseFractionalSecondsLongerThanNineDigits
+//x:linkname test_parse_fractional_seconds_longer_than_nine_digits time.TestParseFractionalSecondsLongerThanNineDigits
 // Issue 48685 and 54567.
 export function test_parse_fractional_seconds_longer_than_nine_digits(mutable t: &testing::T) {
     for tt in long_fractional_digits_tests {
@@ -1428,7 +1428,7 @@ export function test_parse_fractional_seconds_longer_than_nine_digits(mutable t:
     }
 }
 
-//go:linkname fuzz_format_rfc3339 time.FuzzFormatRFC3339
+//x:linkname fuzz_format_rfc3339 time.FuzzFormatRFC3339
 export function fuzz_format_rfc3339(mutable f: &testing::F) {
     for ts in [
         ([int64; 2]) { math::MIN_INT64, math::MIN_INT64 }, ([int64; 2]) { -62167219200, 0 },
@@ -1469,7 +1469,7 @@ export function fuzz_format_rfc3339(mutable f: &testing::F) {
     })
 }
 
-//go:linkname fuzz_parse_rfc3339 time.FuzzParseRFC3339
+//x:linkname fuzz_parse_rfc3339 time.FuzzParseRFC3339
 export function fuzz_parse_rfc3339(mutable f: &testing::F) {
     for tt in format_tests {
         f.add(tt.result)

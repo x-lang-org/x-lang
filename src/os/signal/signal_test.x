@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/signal/signal_test.go
+// X 0.0.1 — src/os/signal/signal_test.x
 module signal
 
 import bytes
@@ -24,14 +24,14 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname settle_time os/signal.settleTime
+//x:linkname settle_time os/signal.settleTime
 // settle_time is an upper bound on how long we expect signals to take to be
 // delivered. Lower values make the test faster, but also flakier — especially
 // on heavily loaded systems.
 // The current value is set based on flakes observed in the Go builders.
 let mutable settle_time = 100 * time::MILLISECOND
 
-//go:linkname fatal_waiting_time os/signal.fatalWaitingTime
+//x:linkname fatal_waiting_time os/signal.fatalWaitingTime
 // fatal_waiting_time is an absurdly long time to wait for signals to be
 // delivered but, using it, we (hopefully) eliminate test flakes on the
 // build servers. See #46736 for discussion.
@@ -57,19 +57,19 @@ function init() {
     }
 }
 
-//go:linkname wait_sig os/signal.waitSig
+//x:linkname wait_sig os/signal.waitSig
 function wait_sig(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
     t.helper()
     wait_sig1(t, c, sig, false)
 }
 
-//go:linkname wait_sig_all os/signal.waitSigAll
+//x:linkname wait_sig_all os/signal.waitSigAll
 function wait_sig_all(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
     t.helper()
     wait_sig1(t, c, sig, true)
 }
 
-//go:linkname wait_sig1 os/signal.waitSig1
+//x:linkname wait_sig1 os/signal.waitSig1
 function wait_sig1(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal, all: boolean) {
     t.helper()
     let start = time::now()
@@ -102,7 +102,7 @@ function quiesce() {
     }
 }
 
-//go:linkname test_signal os/signal.TestSignal
+//x:linkname test_signal os/signal.TestSignal
 // Test that basic signal handling works.
 export function test_signal(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
@@ -127,7 +127,7 @@ export function test_signal(mutable t: &testing::T) {
     wait_sig(t, c, syscall::SIGHUP)
 }
 
-//go:linkname test_stress os/signal.TestStress
+//x:linkname test_stress os/signal.TestStress
 export function test_stress(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -157,7 +157,7 @@ export function test_stress(t: &testing::T) {
     }
 }
 
-//go:linkname test_cancel os/signal.testCancel
+//x:linkname test_cancel os/signal.testCancel
 function test_cancel(mutable t: &testing::T, ignore_1: boolean) {
     let c1 = Channel<os::Signal>::new(1)
     notify(c1, syscall::SIGWINCH)
@@ -198,19 +198,19 @@ function test_cancel(mutable t: &testing::T, ignore_1: boolean) {
     quiesce()
 }
 
-//go:linkname test_reset os/signal.TestReset
+//x:linkname test_reset os/signal.TestReset
 // Test that Reset cancels registration for listed signals on all channels.
 export function test_reset(t: &testing::T) {
     test_cancel(t, false)
 }
 
-//go:linkname test_ignore os/signal.TestIgnore
+//x:linkname test_ignore os/signal.TestIgnore
 // Test that Ignore cancels registration for listed signals on all channels.
 export function test_ignore(t: &testing::T) {
     test_cancel(t, true)
 }
 
-//go:linkname test_ignored os/signal.TestIgnored
+//x:linkname test_ignored os/signal.TestIgnored
 // Test that Ignored correctly detects changes to the ignored status of a signal.
 export function test_ignored(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
@@ -226,10 +226,10 @@ export function test_ignored(mutable t: &testing::T) {
     reset()
 }
 
-//go:linkname check_sighup_ignored os/signal.checkSighupIgnored
+//x:linkname check_sighup_ignored os/signal.checkSighupIgnored
 let check_sighup_ignored = flag::bool_val("check_sighup_ignored", false, "if true, TestDetectNohup will fail if SIGHUP is not ignored.")
 
-//go:linkname test_detect_nohup os/signal.TestDetectNohup
+//x:linkname test_detect_nohup os/signal.TestDetectNohup
 // Test that Ignored(SIGHUP) correctly detects whether it is being run under nohup.
 export function test_detect_nohup(mutable t: &testing::T) {
     if *check_sighup_ignored {
@@ -268,13 +268,13 @@ export function test_detect_nohup(mutable t: &testing::T) {
     }
 }
 
-//go:linkname send_uncaught_sighup os/signal.sendUncaughtSighup
+//x:linkname send_uncaught_sighup os/signal.sendUncaughtSighup
 let send_uncaught_sighup = flag::int_val("send_uncaught_sighup", 0, "send uncaught SIGHUP during TestStop")
 
-//go:linkname die_from_sighup os/signal.dieFromSighup
+//x:linkname die_from_sighup os/signal.dieFromSighup
 let die_from_sighup = flag::bool_val("die_from_sighup", false, "wait to die from uncaught SIGHUP")
 
-//go:linkname test_stop os/signal.TestStop
+//x:linkname test_stop os/signal.TestStop
 // Test that Stop cancels the channel's registrations.
 export function test_stop(mutable t: &testing::T) {
     let sigs: [syscall::Signal] = [syscall::SIGWINCH, syscall::SIGHUP, syscall::SIGUSR1]
@@ -319,7 +319,7 @@ export function test_stop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nohup os/signal.TestNohup
+//x:linkname test_nohup os/signal.TestNohup
 // Test that when run under nohup, an uncaught SIGHUP does not kill the program.
 export function test_nohup(mutable t: &testing::T) {
     t.run("uncaught", function(mutable t: &testing::T) {
@@ -398,7 +398,7 @@ export function test_nohup(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_sigcont os/signal.TestSIGCONT
+//x:linkname test_sigcont os/signal.TestSIGCONT
 // Test that SIGCONT works (issue 8953).
 export function test_sigcont(t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
@@ -408,7 +408,7 @@ export function test_sigcont(t: &testing::T) {
     wait_sig(t, c, syscall::SIGCONT)
 }
 
-//go:linkname test_atomic_stop os/signal.TestAtomicStop
+//x:linkname test_atomic_stop os/signal.TestAtomicStop
 // Test race between stopping and receiving a signal (issue 14571).
 export function test_atomic_stop(mutable t: &testing::T) {
     if os::getenv("GO_TEST_ATOMIC_STOP") != "" {
@@ -470,7 +470,7 @@ export function test_atomic_stop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname atomic_stop_test_program os/signal.atomicStopTestProgram
+//x:linkname atomic_stop_test_program os/signal.atomicStopTestProgram
 // atomic_stop_test_program is run in a subprocess by TestAtomicStop.
 // It tries to trigger a signal delivery race. This function should
 // either catch a signal or die from it.
@@ -522,7 +522,7 @@ function atomic_stop_test_program(mutable t: &testing::T) {
     os::exit(0)
 }
 
-//go:linkname test_time os/signal.TestTime
+//x:linkname test_time os/signal.TestTime
 export function test_time(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -565,13 +565,13 @@ export function test_time(t: &testing::T) {
     done.receive()
 }
 
-//go:linkname check_notify_context os/signal.checkNotifyContext
+//x:linkname check_notify_context os/signal.checkNotifyContext
 let check_notify_context = flag::bool_val("check_notify_ctx", false, "if true, TestNotifyContext will fail if SIGINT is not received.")
 
-//go:linkname ctx_notify_times os/signal.ctxNotifyTimes
+//x:linkname ctx_notify_times os/signal.ctxNotifyTimes
 let ctx_notify_times = flag::int_val("ctx_notify_times", 1, "number of times a SIGINT signal should be received")
 
-//go:linkname test_notify_context_notifications os/signal.TestNotifyContextNotifications
+//x:linkname test_notify_context_notifications os/signal.TestNotifyContextNotifications
 export function test_notify_context_notifications(mutable t: &testing::T) {
     if *check_notify_context {
         let (ctx, _) = notify_context(context::background(), syscall::SIGINT)
@@ -635,7 +635,7 @@ export function test_notify_context_notifications(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_notify_context_stop os/signal.TestNotifyContextStop
+//x:linkname test_notify_context_stop os/signal.TestNotifyContextStop
 export function test_notify_context_stop(mutable t: &testing::T) {
     ignore(syscall::SIGHUP)
     if not ignored(syscall::SIGHUP) {
@@ -671,7 +671,7 @@ export function test_notify_context_stop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_notify_context_cancel_parent os/signal.TestNotifyContextCancelParent
+//x:linkname test_notify_context_cancel_parent os/signal.TestNotifyContextCancelParent
 export function test_notify_context_cancel_parent(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel_cause(context::background())
     let parent_cause = errors::new("parent canceled")
@@ -701,7 +701,7 @@ export function test_notify_context_cancel_parent(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_notify_context_premature_cancel_parent os/signal.TestNotifyContextPrematureCancelParent
+//x:linkname test_notify_context_premature_cancel_parent os/signal.TestNotifyContextPrematureCancelParent
 export function test_notify_context_premature_cancel_parent(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel_cause(context::background())
     let parent_cause = errors::new("parent canceled")
@@ -731,7 +731,7 @@ export function test_notify_context_premature_cancel_parent(mutable t: &testing:
     }
 }
 
-//go:linkname test_notify_context_simultaneous_stop os/signal.TestNotifyContextSimultaneousStop
+//x:linkname test_notify_context_simultaneous_stop os/signal.TestNotifyContextSimultaneousStop
 export function test_notify_context_simultaneous_stop(mutable t: &testing::T) {
     let (c, stop) = notify_context(context::background(), syscall::SIGINT)
     defer stop()
@@ -765,7 +765,7 @@ export function test_notify_context_simultaneous_stop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_notify_context_stringer os/signal.TestNotifyContextStringer
+//x:linkname test_notify_context_stringer os/signal.TestNotifyContextStringer
 export function test_notify_context_stringer(mutable t: &testing::T) {
     let (parent, cancel_parent) = context::with_cancel(context::background())
     defer cancel_parent()
@@ -780,7 +780,7 @@ export function test_notify_context_stringer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_signal_trace os/signal.TestSignalTrace
+//x:linkname test_signal_trace os/signal.TestSignalTrace
 // #44193 test signal handling while stopping and starting the world.
 export function test_signal_trace(mutable t: &testing::T) {
     let done = Channel<struct {}>::new()
@@ -825,7 +825,7 @@ export function test_signal_trace(mutable t: &testing::T) {
     done.receive()
 }
 
-//go:linkname test_notify_context_cause os/signal.TestNotifyContextCause
+//x:linkname test_notify_context_cause os/signal.TestNotifyContextCause
 // #77639.
 export function test_notify_context_cause(mutable t: &testing::T) {
     let (ctx, stop) = notify_context(t.context(), syscall::SIGINT)

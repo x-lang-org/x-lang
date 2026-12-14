@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package telemetry manages the telemetry mode file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/internal/telemetry/dir.x
 module telemetry
 
 import fmt

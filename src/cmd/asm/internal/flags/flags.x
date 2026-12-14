@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package flags implements top-level flags and the usage message for the assembler.
 
-// Translated from go1.27.5 src/cmd/asm/internal/flags/flags.go
+// X 0.0.1 — src/cmd/asm/internal/flags/flags.x
 module flags
 
 import cmd.internal.obj

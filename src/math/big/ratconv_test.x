@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/ratconv_test.go
+// X 0.0.1 — src/math/big/ratconv_test.x
 module big
 
 import bytes
@@ -15,7 +15,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname exponent_tests math/big.exponentTests
+//x:linkname exponent_tests math/big.exponentTests
 let exponent_tests: [struct { s: string, base2ok: boolean, sep_ok: boolean, x: int64, b: integer, err: Error, next: character }] = [struct { s: string, base2ok: boolean, sep_ok: boolean, x: int64, b: integer, err: Error, next: int32 } {
     s: "",
     base2ok: false,
@@ -250,7 +250,7 @@ let exponent_tests: [struct { s: string, base2ok: boolean, sep_ok: boolean, x: i
     next: 0,
 }]
 
-//go:linkname test_scan_exponent math/big.TestScanExponent
+//x:linkname test_scan_exponent math/big.TestScanExponent
 export function test_scan_exponent(mutable t: &testing::T) {
     for a in exponent_tests {
         let mutable r = strings::new_reader(a.s)
@@ -282,7 +282,7 @@ export struct StringTest {
     ok: boolean,
 }
 
-//go:linkname set_string_tests math/big.setStringTests
+//x:linkname set_string_tests math/big.setStringTests
 let set_string_tests: [StringTest] = [
     StringTest { in: "1e" }, StringTest { in: "1.e" }, StringTest { in: "1e+14e-5" },
     StringTest { in: "1e4.5" }, StringTest { in: "r" }, StringTest { in: "a/b" },
@@ -311,7 +311,7 @@ let set_string_tests: [StringTest] = [
     StringTest { in: "0e9999999999", out: "0", ok: true }
 ]
 
-//go:linkname set_string_tests2 math/big.setStringTests2
+//x:linkname set_string_tests2 math/big.setStringTests2
 // These are not supported by fmt.Fscanf.
 let set_string_tests2: [StringTest] = [
     StringTest { in: "4/3x" }, StringTest { in: "0/-1" }, StringTest { in: "-1/-1" },
@@ -346,7 +346,7 @@ let set_string_tests2: [StringTest] = [
     StringTest { in: "0O_10p-3", out: "1", ok: true }
 ]
 
-//go:linkname test_rat_set_string math/big.TestRatSetString
+//x:linkname test_rat_set_string math/big.TestRatSetString
 export function test_rat_set_string(mutable t: &testing::T) {
     let mutable tests: [StringTest] = nil
     tests = tests.extend(set_string_tests)
@@ -369,7 +369,7 @@ export function test_rat_set_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_set_string_zero math/big.TestRatSetStringZero
+//x:linkname test_rat_set_string_zero math/big.TestRatSetStringZero
 export function test_rat_set_string_zero(mutable t: &testing::T) {
     let (got, _) = (&Rat {}).set_string("0")
     let want = (&Rat {}).set_int64(0)
@@ -378,7 +378,7 @@ export function test_rat_set_string_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_scan math/big.TestRatScan
+//x:linkname test_rat_scan math/big.TestRatScan
 export function test_rat_scan(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     for (i, test) in set_string_tests {
@@ -400,7 +400,7 @@ export function test_rat_scan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname float_string_tests math/big.floatStringTests
+//x:linkname float_string_tests math/big.floatStringTests
 let float_string_tests: [struct { in: string, prec: integer, out: string }] = [
     struct { in: string, prec: integer, out: string } { in: "0", prec: 0, out: "0" },
     struct { in: string, prec: integer, out: string } { in: "0", prec: 4, out: "0.0000" },
@@ -421,7 +421,7 @@ let float_string_tests: [struct { in: string, prec: integer, out: string }] = [
     struct { in: string, prec: integer, out: string } { in: ".55", prec: -1, out: "1" }
 ]
 
-//go:linkname test_float_string math/big.TestFloatString
+//x:linkname test_float_string math/big.TestFloatString
 export function test_float_string(mutable t: &testing::T) {
     for (i, test) in float_string_tests {
         let (mutable x, _) = (&Rat {}).set_string(test.in)
@@ -471,14 +471,14 @@ let float64inputs = [
     "-1152921504606846975", "1152921504606846977", "-1152921504606846977", "1/3"
 ]
 
-//go:linkname is_finite math/big.isFinite
+//x:linkname is_finite math/big.isFinite
 // is_finite reports whether f represents a finite rational value.
 // It is equivalent to !math.IsNan(f) && !math.IsInf(f, 0).
 function is_finite(f: float) -> boolean {
     return math::abs(f) <= math::MAX_FLOAT64
 }
 
-//go:linkname test_float32_special_cases math/big.TestFloat32SpecialCases
+//x:linkname test_float32_special_cases math/big.TestFloat32SpecialCases
 export function test_float32_special_cases(mutable t: &testing::T) {
     for input in float64inputs {
         if strings::has_prefix(input, "long:") {
@@ -522,7 +522,7 @@ export function test_float32_special_cases(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float64_special_cases math/big.TestFloat64SpecialCases
+//x:linkname test_float64_special_cases math/big.TestFloat64SpecialCases
 export function test_float64_special_cases(mutable t: &testing::T) {
     for input in float64inputs {
         if strings::has_prefix(input, "long:") {
@@ -565,7 +565,7 @@ export function test_float64_special_cases(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue31184 math/big.TestIssue31184
+//x:linkname test_issue31184 math/big.TestIssue31184
 export function test_issue31184(mutable t: &testing::T) {
     let mutable x = Rat {}
     for want in ["-213.090", "8.192", "16.000"] {
@@ -577,7 +577,7 @@ export function test_issue31184(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue45910 math/big.TestIssue45910
+//x:linkname test_issue45910 math/big.TestIssue45910
 export function test_issue45910(mutable t: &testing::T) {
     let mutable x = Rat {}
     for test in [
@@ -599,7 +599,7 @@ export function test_issue45910(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_prec math/big.TestFloatPrec
+//x:linkname test_float_prec math/big.TestFloatPrec
 export function test_float_prec(mutable t: &testing::T) {
     let tests: [struct { f: string, prec: integer, ok: boolean, fdec: string }] = [struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "10/100", prec: 1, ok: true, fdec: "0.1" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "3/100", prec: 2, ok: true, fdec: "0.03" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "10", prec: 0, ok: true, fdec: "10" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "zero", prec: 0, ok: true, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "0", prec: 0, ok: true, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1", prec: 0, ok: true, fdec: "1" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/2", prec: 1, ok: true, fdec: "0.5" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/3", prec: 0, ok: false, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/4", prec: 2, ok: true, fdec: "0.25" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/5", prec: 1, ok: true, fdec: "0.2" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/6", prec: 1, ok: false, fdec: "0.2" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/7", prec: 0, ok: false, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/8", prec: 3, ok: true, fdec: "0.125" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/9", prec: 0, ok: false, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/10", prec: 1, ok: true, fdec: "0.1" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/11", prec: 0, ok: false, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/12", prec: 2, ok: false, fdec: "0.08" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/13", prec: 0, ok: false, fdec: "0" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/14", prec: 1, ok: false, fdec: "0.1" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/15", prec: 1, ok: false, fdec: "0.1" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/16", prec: 4, ok: true, fdec: "0.0625" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "10/2", prec: 0, ok: true, fdec: "5" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "10/3", prec: 0, ok: false, fdec: "3" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "10/6", prec: 0, ok: false, fdec: "2" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/10000000", prec: 7, ok: true, fdec: "0.0000001" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/3125", prec: 5, ok: true, fdec: "0.00032" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/1024", prec: 10, ok: true, fdec: "0.0009765625" }, struct { f: string, prec: integer, ok: boolean, fdec: string } { f: "1/304000", prec: 7, ok: false, fdec: "0.0000033" }, struct { f: string, prec: integer, ok: boolean, fdec: string } {
         f: "1/48828125",
@@ -637,7 +637,7 @@ export function test_float_prec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_float_prec_exact math/big.BenchmarkFloatPrecExact
+//x:linkname benchmark_float_prec_exact math/big.BenchmarkFloatPrecExact
 export function benchmark_float_prec_exact(mutable b: &testing::B) {
     for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
         let mutable d = new_int(5)
@@ -660,7 +660,7 @@ export function benchmark_float_prec_exact(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_float_prec_mixed math/big.BenchmarkFloatPrecMixed
+//x:linkname benchmark_float_prec_mixed math/big.BenchmarkFloatPrecMixed
 export function benchmark_float_prec_mixed(mutable b: &testing::B) {
     for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
         let mutable d = new_int(3 * 5 * 7 * 11)
@@ -683,7 +683,7 @@ export function benchmark_float_prec_mixed(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_float_prec_inexact math/big.BenchmarkFloatPrecInexact
+//x:linkname benchmark_float_prec_inexact math/big.BenchmarkFloatPrecInexact
 export function benchmark_float_prec_inexact(mutable b: &testing::B) {
     for n in [1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6] {
         let mutable d = new_int(5)

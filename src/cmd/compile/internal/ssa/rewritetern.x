@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewritetern.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewritetern.x
 module ssa
 
 import internal.goarch
 import slices
 import unsafe as _
 
-//go:linkname truth_table_values cmd/compile/internal/ssa.truthTableValues
+//x:linkname truth_table_values cmd/compile/internal/ssa.truthTableValues
 let truth_table_values: [uint8; 3] = ([uint8; 3]) { 0b1111_0000, 0b1100_1100, 0b1010_1010 }
 
 export function (slop: SIMDLogicalOP).string() -> string {
@@ -40,7 +40,7 @@ export function (slop: SIMDLogicalOP).string() -> string {
     return "wrong"
 }
 
-//go:linkname rewrite_tern cmd/compile/internal/ssa.rewriteTern
+//x:linkname rewrite_tern cmd/compile/internal/ssa.rewriteTern
 function rewrite_tern(mutable f: &Func) {
     if f.max_cpu_features == CPU_NONE {
         return

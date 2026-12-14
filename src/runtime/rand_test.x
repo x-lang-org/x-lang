@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/rand_test.go
+// X 0.0.1 — src/runtime/rand_test.x
 module runtime_test
 
 import runtime as .
@@ -10,7 +10,7 @@ import strconv
 import testing
 import unsafe as _
 
-//go:linkname test_read_random runtime.TestReadRandom
+//x:linkname test_read_random runtime.TestReadRandom
 export function test_read_random(mutable t: &testing::T) {
     if *read_random_failed {
         when GOOS is {
@@ -23,21 +23,21 @@ export function test_read_random(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_cheaprand runtime.BenchmarkCheaprand
+//x:linkname benchmark_cheaprand runtime.BenchmarkCheaprand
 export function benchmark_cheaprand(mutable b: &testing::B) {
     while b.loop() {
         cheaprand()
     }
 }
 
-//go:linkname benchmark_cheaprand64 runtime.BenchmarkCheaprand64
+//x:linkname benchmark_cheaprand64 runtime.BenchmarkCheaprand64
 export function benchmark_cheaprand64(mutable b: &testing::B) {
     while b.loop() {
         cheaprand64()
     }
 }
 
-//go:linkname benchmark_fastrand runtime.BenchmarkFastrand
+//x:linkname benchmark_fastrand runtime.BenchmarkFastrand
 export function benchmark_fastrand(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -46,7 +46,7 @@ export function benchmark_fastrand(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_fastrand64 runtime.BenchmarkFastrand64
+//x:linkname benchmark_fastrand64 runtime.BenchmarkFastrand64
 export function benchmark_fastrand64(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -55,7 +55,7 @@ export function benchmark_fastrand64(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_fastrand_hashiter runtime.BenchmarkFastrandHashiter
+//x:linkname benchmark_fastrand_hashiter runtime.BenchmarkFastrandHashiter
 export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
     let mutable m = ({integer: integer})::with_capacity(10)
     {
@@ -76,7 +76,7 @@ export function benchmark_fastrand_hashiter(mutable b: &testing::B) {
 
 let mutable sink32: uint32
 
-//go:linkname benchmark_fastrandn runtime.BenchmarkFastrandn
+//x:linkname benchmark_fastrandn runtime.BenchmarkFastrandn
 export function benchmark_fastrandn(mutable b: &testing::B) {
     {
         let mutable n = 2 as uint32
@@ -95,16 +95,16 @@ export function benchmark_fastrandn(mutable b: &testing::B) {
     }
 }
 
-//go:linkname fastrand runtime.fastrand
+//x:linkname fastrand runtime.fastrand
 extern function fastrand() -> uint32
 
-//go:linkname fastrandn runtime.fastrandn
+//x:linkname fastrandn runtime.fastrandn
 extern function fastrandn(_: uint32) -> uint32
 
-//go:linkname fastrand64 runtime.fastrand64
+//x:linkname fastrand64 runtime.fastrand64
 extern function fastrand64() -> uint64
 
-//go:linkname test_legacy_fastrand runtime.TestLegacyFastrand
+//x:linkname test_legacy_fastrand runtime.TestLegacyFastrand
 export function test_legacy_fastrand(mutable t: &testing::T) {
     {
         let x = fastrand()

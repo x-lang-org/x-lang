@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/string.go
+// X 0.0.1 — src/runtime/string.x
 module runtime
 
 import internal.abi
@@ -159,7 +159,7 @@ function slicebytetostring(buf: &TmpBuf, ptr: &byte, n: integer) -> string {
     return unsafe::string(p as &byte, n)
 }
 
-//go:linkname string_data_on_stack runtime.stringDataOnStack
+//x:linkname string_data_on_stack runtime.stringDataOnStack
 // string_data_on_stack reports whether the string's data is
 // stored on the current task's stack.
 function string_data_on_stack(s: string) -> boolean {
@@ -273,7 +273,7 @@ struct StringStructDWARF {
     len: integer,
 }
 
-//go:linkname string_struct_of runtime.stringStructOf
+//x:linkname string_struct_of runtime.stringStructOf
 function string_struct_of(sp: &string) -> &StringStruct {
     return sp as unsafe::Pointer as &StringStruct
 }
@@ -346,7 +346,7 @@ function gobytes(p: &byte, n: integer) -> [byte] {
 }
 
 // This is exported via linkname to assembly in syscall (for Plan9) and cgo.
-//go:linkname gostring runtime.gostring
+//x:linkname gostring runtime.gostring
 function gostring(p: &byte) -> string {
     let l = findnull(p)
     if l == 0 {
@@ -358,7 +358,7 @@ function gostring(p: &byte) -> string {
 }
 
 // internal_syscall_gostring is a version of gostring for internal/syscall/unix.
-//go:linkname internal_syscall_gostring internal/syscall/unix.gostring
+//x:linkname internal_syscall_gostring internal/syscall/unix.gostring
 function internal_syscall_gostring(p: &byte) -> string {
     return gostring(p)
 }
@@ -372,7 +372,7 @@ function gostringn(p: &byte, l: integer) -> string {
     return s
 }
 
-//go:linkname parse_byte_count runtime.parseByteCount
+//x:linkname parse_byte_count runtime.parseByteCount
 // parse_byte_count parses a string that represents a count of bytes.
 // s must match the following regular expression:
 // ^[0-9]+(([KMGT]i)?B)?$
@@ -453,7 +453,7 @@ function parse_byte_count(s: string) -> (int64, boolean) {
     return (un as int64, true)
 }
 
-//go:nosplit
+//x:nosplit
 function findnull(s: &byte) -> integer {
     if s == nil {
         return 0
@@ -502,7 +502,7 @@ function findnullw(s: &uint16) -> integer {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function gostringnocopy(str: &byte) -> string {
     let mutable ss = StringStruct { str: str as unsafe::Pointer, len: findnull(str) }
     let s = *((&ss) as unsafe::Pointer as &string)

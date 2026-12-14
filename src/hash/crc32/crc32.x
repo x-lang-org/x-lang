@@ -10,7 +10,7 @@
 // See https://en.wikipedia.org/wiki/Mathematics_of_cyclic_redundancy_checks#Reversed_representations_and_reciprocal_polynomials
 // for information.
 
-// Translated from go1.27.5 src/hash/crc32/crc32.go
+// X 0.0.1 — src/hash/crc32/crc32.x
 module crc32
 
 import errors
@@ -40,23 +40,23 @@ export const KOOPMAN = 0xeb31d82e
 // Table is a 256-word table representing the polynomial for efficient processing.
 export type Table = [uint32; 256]
 
-//go:linkname castagnoli_table hash/crc32.castagnoliTable
+//x:linkname castagnoli_table hash/crc32.castagnoliTable
 // castagnoli_table points to a lazily initialized Table for the Castagnoli
 // polynomial. MakeTable will always return this value when asked to make a
 // Castagnoli table so we can compare against it to find when the caller is
 // using this polynomial.
 let mutable castagnoli_table: &Table
 
-//go:linkname castagnoli_table8 hash/crc32.castagnoliTable8
+//x:linkname castagnoli_table8 hash/crc32.castagnoliTable8
 let mutable castagnoli_table8: &Slicing8Table
 
-//go:linkname update_castagnoli hash/crc32.updateCastagnoli
+//x:linkname update_castagnoli hash/crc32.updateCastagnoli
 let mutable update_castagnoli: (uint32, [byte]) -> uint32
 
-//go:linkname have_castagnoli hash/crc32.haveCastagnoli
+//x:linkname have_castagnoli hash/crc32.haveCastagnoli
 let mutable have_castagnoli: atomic::Bool
 
-//go:linkname castagnoli_init_once hash/crc32.castagnoliInitOnce
+//x:linkname castagnoli_init_once hash/crc32.castagnoliInitOnce
 let castagnoli_init_once = sync::once_func(function() {
     castagnoli_table = simple_make_table(CASTAGNOLI)
     if arch_available_castagnoli() {
@@ -71,18 +71,18 @@ let castagnoli_init_once = sync::once_func(function() {
     have_castagnoli.store(true)
 })
 
-//go:linkname ieee_table hash/crc32.IEEETable
+//x:linkname ieee_table hash/crc32.IEEETable
 // ieee_table is the table for the `IEEE` polynomial.
 export let ieee_table = simple_make_table(IEEE)
 
-//go:linkname ieee_table8 hash/crc32.ieeeTable8
+//x:linkname ieee_table8 hash/crc32.ieeeTable8
 // ieee_table8 is the slicing8Table for IEEE
 let mutable ieee_table8: &Slicing8Table
 
-//go:linkname update_ieee hash/crc32.updateIEEE
+//x:linkname update_ieee hash/crc32.updateIEEE
 let mutable update_ieee: (uint32, [byte]) -> uint32
 
-//go:linkname ieee_init_once hash/crc32.ieeeInitOnce
+//x:linkname ieee_init_once hash/crc32.ieeeInitOnce
 let ieee_init_once = sync::once_func(function() {
     if arch_available_ieee() {
         arch_init_ieee()
@@ -95,7 +95,7 @@ let ieee_init_once = sync::once_func(function() {
     }
 })
 
-//go:linkname make_table hash/crc32.MakeTable
+//x:linkname make_table hash/crc32.MakeTable
 // make_table returns a `Table` constructed from the specified polynomial.
 // The contents of this `Table` must not be modified.
 export function make_table(poly: uint32) -> &Table {
@@ -120,7 +120,7 @@ struct Digest {
     tab: &Table,
 }
 
-//go:linkname new hash/crc32.New
+//x:linkname new hash/crc32.New
 // new creates a new `hash::Hash32` computing the CRC-32 checksum using the
 // polynomial represented by the `Table`. Its Sum method will lay the
 // value out in big-endian byte order. The returned Hash32 also
@@ -133,7 +133,7 @@ export function new(tab: &Table) -> hash::Hash32 {
     return &Digest { crc: 0, tab: tab }
 }
 
-//go:linkname new_ieee hash/crc32.NewIEEE
+//x:linkname new_ieee hash/crc32.NewIEEE
 // new_ieee creates a new `hash::Hash32` computing the CRC-32 checksum using
 // the `IEEE` polynomial. Its Sum method will lay the value out in
 // big-endian byte order. The returned Hash32 also implements
@@ -189,7 +189,7 @@ export function (d: &Digest).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
-//go:linkname update_inner hash/crc32.update
+//x:linkname update_inner hash/crc32.update
 function update_inner(crc: uint32, tab: &Table, p: [byte], check_init_ieee: boolean) -> uint32 {
     when {
         have_castagnoli.load() and tab == castagnoli_table => {
@@ -207,7 +207,7 @@ function update_inner(crc: uint32, tab: &Table, p: [byte], check_init_ieee: bool
     }
 }
 
-//go:linkname update hash/crc32.Update
+//x:linkname update hash/crc32.Update
 // update returns the result of adding the bytes in p to the crc.
 export function update(crc: uint32, tab: &Table, p: [byte]) -> uint32 {
     return update_inner(crc, tab, p, true)
@@ -227,14 +227,14 @@ export function (mutable d: &Digest).sum(in: [byte]) -> [byte] {
     return in.appending_all([(s >> 24) as byte, (s >> 16) as byte, (s >> 8) as byte, s as byte])
 }
 
-//go:linkname checksum hash/crc32.Checksum
+//x:linkname checksum hash/crc32.Checksum
 // checksum returns the CRC-32 checksum of data
 // using the polynomial represented by the `Table`.
 export function checksum(data: [byte], tab: &Table) -> uint32 {
     return update(0, tab, data)
 }
 
-//go:linkname checksum_ieee hash/crc32.ChecksumIEEE
+//x:linkname checksum_ieee hash/crc32.ChecksumIEEE
 // checksum_ieee returns the CRC-32 checksum of data
 // using the `IEEE` polynomial.
 export function checksum_ieee(data: [byte]) -> uint32 {
@@ -242,7 +242,7 @@ export function checksum_ieee(data: [byte]) -> uint32 {
     return update_ieee(0, data)
 }
 
-//go:linkname table_sum hash/crc32.tableSum
+//x:linkname table_sum hash/crc32.tableSum
 // table_sum returns the IEEE checksum of table t.
 function table_sum(t: &Table) -> uint32 {
     let a: [byte; 1024] = ([byte; 1024])::zero()

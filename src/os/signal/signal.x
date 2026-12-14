@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/signal/signal.go
+// X 0.0.1 — src/os/signal/signal.x
 module signal
 
 import context
@@ -72,7 +72,7 @@ function cancel(sigs: [os::Signal], action: (integer) -> unit) {
     }
 }
 
-//go:linkname ignore os/signal.Ignore
+//x:linkname ignore os/signal.Ignore
 // ignore causes the provided signals to be ignored. If they are received by
 // the program, nothing will happen. Ignore undoes the effect of any prior
 // calls to `notify` for the provided signals.
@@ -81,24 +81,24 @@ export function ignore(sig: [os::Signal]...) {
     cancel(sig, ignore_signal)
 }
 
-//go:linkname ignored os/signal.Ignored
+//x:linkname ignored os/signal.Ignored
 // ignored reports whether sig is currently ignored.
 export function ignored(sig: os::Signal) -> boolean {
     let sn = signum(sig)
     return sn >= 0 and signal_ignored(sn)
 }
 
-//go:linkname watch_signal_loop_once os/signal.watchSignalLoopOnce
+//x:linkname watch_signal_loop_once os/signal.watchSignalLoopOnce
 // watch_signal_loop_once guards calling the conditionally
 // initialized watchSignalLoop. If watchSignalLoop is non-nil,
 // it will be run in a task lazily once Notify is invoked.
 // See Issue 21576.
 let mutable watch_signal_loop_once: sync::Once
 
-//go:linkname watch_signal_loop os/signal.watchSignalLoop
+//x:linkname watch_signal_loop os/signal.watchSignalLoop
 let mutable watch_signal_loop: () -> unit
 
-//go:linkname notify os/signal.Notify
+//x:linkname notify os/signal.Notify
 // notify causes package signal to relay incoming signals to c.
 // If no signals are provided, all incoming signals will be relayed to c.
 // Otherwise, just the provided signals will.
@@ -162,7 +162,7 @@ export function notify(c: Channel<os::Signal>, sig: [os::Signal]...) {
     }
 }
 
-//go:linkname reset os/signal.Reset
+//x:linkname reset os/signal.Reset
 // reset undoes the effect of any prior calls to `notify` for the provided
 // signals.
 // If no signals are provided, all signal handlers will be reset.
@@ -170,7 +170,7 @@ export function reset(sig: [os::Signal]...) {
     cancel(sig, disable_signal)
 }
 
-//go:linkname stop os/signal.Stop
+//x:linkname stop os/signal.Stop
 // stop causes package signal to stop relaying incoming signals to c.
 // It undoes the effect of all prior calls to `notify` using c.
 // When Stop returns, it is guaranteed that c will receive no more signals.
@@ -207,7 +207,7 @@ export function stop(c: Channel<os::Signal>) {
     handlers.mutex.unlock()
 }
 
-//go:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
+//x:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 // Wait until there are no more signals waiting to be delivered.
 // Defined by the runtime package.
 extern function signal_wait_until_idle()
@@ -241,7 +241,7 @@ function process(sig: os::Signal) {
     }
 }
 
-//go:linkname notify_context os/signal.NotifyContext
+//x:linkname notify_context os/signal.NotifyContext
 // notify_context returns a copy of the parent context that is marked done
 // (its Done channel is closed) when one of the listed signals arrives,
 // when the returned stop function is called, or when the parent context's

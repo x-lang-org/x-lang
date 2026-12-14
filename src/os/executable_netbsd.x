@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/executable_netbsd.go
+// X 0.0.1 — src/os/executable_netbsd.x
 module os
 
 import unsafe as _
@@ -13,5 +13,5 @@ const KERN_PROC_ARGS = 48
 
 const KERN_PROC_PATHNAME = 5
 
-//go:linkname executable_mib os.executableMIB
+//x:linkname executable_mib os.executableMIB
 let mutable executable_mib = ([int32; 4]) { CTL_KERN, KERN_PROC_ARGS, -1, KERN_PROC_PATHNAME }

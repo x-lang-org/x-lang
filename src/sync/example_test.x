@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/example_test.go
+// X 0.0.1 — src/sync/example_test.x
 module sync_test
 
 import fmt
@@ -17,7 +17,7 @@ export function (HttpPkg).get(url: string) {
 
 let mutable http: HttpPkg
 
-//go:linkname example_wait_group sync.ExampleWaitGroup
+//x:linkname example_wait_group sync.ExampleWaitGroup
 // This example fetches several URLs concurrently,
 // using a WaitGroup to block until all the fetches are complete.
 export function example_wait_group() {
@@ -31,7 +31,7 @@ export function example_wait_group() {
     wg.wait()
 }
 
-//go:linkname example_wait_group_add_and_done sync.ExampleWaitGroup_addAndDone
+//x:linkname example_wait_group_add_and_done sync.ExampleWaitGroup_addAndDone
 // This example is equivalent to the main example, but uses Add/Done
 // instead of Go.
 export function example_wait_group_add_and_done() {
@@ -47,7 +47,7 @@ export function example_wait_group_add_and_done() {
     wg.wait()
 }
 
-//go:linkname example_once sync.ExampleOnce
+//x:linkname example_once sync.ExampleOnce
 export function example_once() {
     let mutable once = sync::Once {}
     let once_body = function() {
@@ -65,7 +65,7 @@ export function example_once() {
     }
 }
 
-//go:linkname example_once_value sync.ExampleOnceValue
+//x:linkname example_once_value sync.ExampleOnceValue
 // This example uses OnceValue to perform an "expensive" computation just once,
 // even when used concurrently.
 export function example_once_value() {
@@ -93,7 +93,7 @@ export function example_once_value() {
     }
 }
 
-//go:linkname example_once_values sync.ExampleOnceValues
+//x:linkname example_once_values sync.ExampleOnceValues
 // This example uses OnceValues to read a file just once.
 export function example_once_values() {
     let once = sync::once_values(function() -> ([byte], Error) {

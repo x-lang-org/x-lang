@@ -18,7 +18,7 @@
 //
 // There is no support for groups, message sets, or "has" bits.
 
-// Translated from go1.27.5 src/internal/profile/proto.go
+// X 0.0.1 — src/internal/profile/proto.x
 module profile
 
 import errors

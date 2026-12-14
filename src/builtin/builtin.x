@@ -8,7 +8,7 @@
 // for the language's special identifiers.
 // 
 
-// Translated from go1.27.5 src/builtin/builtin.go
+// X 0.0.1 — src/builtin/builtin.x
 module builtin
 
 import cmp

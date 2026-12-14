@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/boring/bcache/cache_test.go
+// X 0.0.1 — src/crypto/internal/boring/bcache/cache_test.x
 module bcache
 
 import fmt
@@ -12,7 +12,7 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//go:linkname registered_cache crypto/internal/boring/bcache.registeredCache
+//x:linkname registered_cache crypto/internal/boring/bcache.registeredCache
 let mutable registered_cache: Cache<integer, int32>
 
 function init() {
@@ -34,7 +34,7 @@ function str<T: integer | int32>(x: &T) -> string {
     return fmt::sprint(*x)
 }
 
-//go:linkname test_cache crypto/internal/boring/bcache.TestCache
+//x:linkname test_cache crypto/internal/boring/bcache.TestCache
 export function test_cache(mutable t: &testing::T) {
     let mutable c = &Cache<integer, int32> {}
     let mutable m = ({&integer: &int32})::new()

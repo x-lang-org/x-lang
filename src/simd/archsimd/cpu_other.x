@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd
+//x:build goexperiment.simd
 
-// Translated from go1.27.5 src/simd/archsimd/cpu_other.go
+// X 0.0.1 — src/simd/archsimd/cpu_other.x
 module archsimd
 
 import internal.cpu
@@ -11,7 +11,7 @@ import unsafe as _
 
 export struct ARM64Features {}
 
-//go:linkname arm64 simd/archsimd.ARM64
+//x:linkname arm64 simd/archsimd.ARM64
 export let mutable arm64: ARM64Features
 
 // ARM64Features.pmull returns whether the CPU supports the PMULL feature.

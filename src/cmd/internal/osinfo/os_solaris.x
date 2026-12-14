@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Supporting definitions for os_uname.go on Solaris.
 
-// Translated from go1.27.5 src/cmd/internal/osinfo/os_solaris.go
+// X 0.0.1 — src/cmd/internal/osinfo/os_solaris.x
 module osinfo
 
 import syscall
@@ -19,7 +19,7 @@ struct Utsname {
 
 let mutable proc_uname: uintptr
 
-//go:linkname rawsysvicall6 runtime.syscall_rawsysvicall6
+//x:linkname rawsysvicall6 runtime.syscall_rawsysvicall6
 extern function rawsysvicall6(fn: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (syscall::Errno, syscall::Errno, syscall::Errno)
 
 function uname(buf: &Utsname) -> Error {
@@ -30,5 +30,5 @@ function uname(buf: &Utsname) -> Error {
     return nil
 }
 
-//go:cgo_import_dynamic libc_uname uname "libc.so"
-//go:linkname proc_uname libc_uname
+//x:cgo_import_dynamic libc_uname uname "libc.so"
+//x:linkname proc_uname libc_uname

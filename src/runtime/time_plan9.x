@@ -1,16 +1,16 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !faketime
+//x:build !faketime
 
-// Translated from go1.27.5 src/runtime/time_plan9.go
+// X 0.0.1 — src/runtime/time_plan9.x
 module runtime
 
 import unsafe as _
 
 // Do not remove or change the type signature.
 // See comment in timestub.go.
-//go:linkname time_now time.now
+//x:linkname time_now time.now
 function time_now() -> (int64, int32, int64) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0

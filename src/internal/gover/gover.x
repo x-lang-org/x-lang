@@ -8,7 +8,7 @@
 // The go/version package should be imported instead of this one when possible.
 // Note that this package works on "1.21" while go/version works on "go1.21".
 
-// Translated from go1.27.5 src/internal/gover/gover.go
+// X 0.0.1 — src/internal/gover/gover.x
 module gover
 
 import cmp

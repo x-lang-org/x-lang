@@ -2,19 +2,19 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/filter_test.go
+// X 0.0.1 — src/internal/runtime/gc/scan/filter_test.x
 module scan_test
 
 import internal.runtime.gc.scan
 import testing
 import unsafe as _
 
-//go:linkname test_filter_nil internal/runtime/gc/scan.TestFilterNil
+//x:linkname test_filter_nil internal/runtime/gc/scan.TestFilterNil
 export function test_filter_nil(t: &testing::T) {
     run_test_filter_nil(t, scan::filter_nil)
 }
 
-//go:linkname run_test_filter_nil internal/runtime/gc/scan.runTestFilterNil
+//x:linkname run_test_filter_nil internal/runtime/gc/scan.runTestFilterNil
 function run_test_filter_nil(mutable t: &testing::T, filter_nil: (&uintptr, int32) -> int32) {
     t.run("empty", function(t: &testing::T) {
         test_filter_nil_inner(t, [], [], filter_nil)
@@ -60,7 +60,7 @@ function run_test_filter_nil(mutable t: &testing::T, filter_nil: (&uintptr, int3
     })
 }
 
-//go:linkname test_filter_nil_inner internal/runtime/gc/scan.testFilterNil
+//x:linkname test_filter_nil_inner internal/runtime/gc/scan.testFilterNil
 function test_filter_nil_inner(mutable t: &testing::T, mutable buf: [uintptr], want: [uintptr], filter_nil: (&uintptr, int32) -> int32) {
     let mutable bufp: &uintptr = nil
     if buf.length() != 0 {

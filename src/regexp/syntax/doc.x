@@ -139,5 +139,5 @@
 // [unicode.CategoryAliases], and [unicode.Scripts].
 // 
 
-// Translated from go1.27.5 src/regexp/syntax/doc.go
+// X 0.0.1 — src/regexp/syntax/doc.x
 module syntax

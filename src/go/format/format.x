@@ -12,7 +12,7 @@
 // differently depending on what Go version each developer uses, causing the
 // check to be inherently fragile.
 
-// Translated from go1.27.5 src/go/format/format.go
+// X 0.0.1 — src/go/format/format.x
 module format
 
 import bytes

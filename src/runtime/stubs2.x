@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !aix && !darwin && !js && !openbsd && !plan9 && !solaris && !wasip1 && !windows
+//x:build !aix && !darwin && !js && !openbsd && !plan9 && !solaris && !wasip1 && !windows
 
-// Translated from go1.27.5 src/runtime/stubs2.go
+// X 0.0.1 — src/runtime/stubs2.x
 module runtime
 
 import internal.runtime.atomic
@@ -19,24 +19,24 @@ extern function exit(code: int32)
 
 extern function usleep(usec: uint32)
 
-//go:nosplit
+//x:nosplit
 function usleep_no_g(usec: uint32) {
     usleep(usec)
 }
 
 // write1 calls the write system call.
 // It returns a non-negative number of bytes written or a negative errno value.
-//go:noescape
+//x:noescape
 extern function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function open(name: &byte, mode: int32, perm: int32) -> int32
 
 // return value is only set on linux to be used in osinit().
 extern function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) -> int32
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 // exit_thread terminates the current thread, writing *wait = freeMStack when
 // the stack is safe to reclaim.
-//go:noescape
+//x:noescape
 extern function exit_thread(wait: &atomic::Uint32)

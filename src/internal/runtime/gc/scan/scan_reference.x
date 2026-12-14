@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/scan_reference.go
+// X 0.0.1 — src/internal/runtime/gc/scan/scan_reference.x
 module scan
 
 import internal.goarch
 import internal.runtime.gc
 import unsafe
 
-//go:linkname scan_span_packed_reference internal/runtime/gc/scan.ScanSpanPackedReference
+//x:linkname scan_span_packed_reference internal/runtime/gc/scan.ScanSpanPackedReference
 // scan_span_packed_reference is the reference implementation of ScanScanPacked. It prioritizes clarity over performance.
 // Concretely, ScanScanPacked functions read pointers from mem, assumed to be gc.PageSize-aligned and gc.PageSize in size,
 // and writes them to bufp, which is large enough to guarantee that even if pointer-word of mem is a pointer, it will fit.

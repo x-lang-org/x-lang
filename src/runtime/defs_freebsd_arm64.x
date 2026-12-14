@@ -2,7 +2,7 @@
 // for the Go runtime.
 // go tool cgo -godefs defs_freebsd.go
 
-// Translated from go1.27.5 src/runtime/defs_freebsd_arm64.go
+// X 0.0.1 — src/runtime/defs_freebsd_arm64.x
 module runtime
 
 import unsafe
@@ -274,7 +274,7 @@ struct Timespec {
     tv_nsec: int64,
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable ts: &Timespec).set_nsec(ns: int64) {
     ts.tv_sec = ns / 1e9
     ts.tv_nsec = ns % 1e9

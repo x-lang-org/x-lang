@@ -4,7 +4,7 @@
 // Package ssh implements the SSH KDF as specified in RFC 4253,
 // Section 7.2 and allowed by SP 800-135 Revision 1.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/ssh/kdf.go
+// X 0.0.1 — src/crypto/internal/fips140/ssh/kdf.x
 module ssh
 
 import crypto.internal.fips140.check as _

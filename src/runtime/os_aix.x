@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix
+//x:build aix
 
-// Translated from go1.27.5 src/runtime/os_aix.go
+// X 0.0.1 — src/runtime/os_aix.x
 module runtime
 
 import internal.abi
@@ -26,7 +26,7 @@ struct MOS {
     libcall: Libcall,
 }
 
-//go:nosplit
+//x:nosplit
 function semacreate(mutable mp: &M) {
     if mp.m_os.waitsema != 0 {
         return
@@ -39,7 +39,7 @@ function semacreate(mutable mp: &M) {
     mp.m_os.waitsema = sem as unsafe::Pointer as uintptr
 }
 
-//go:nosplit
+//x:nosplit
 function semasleep(ns: int64) -> int32 {
     let mp = getg().m
     if ns >= 0 {
@@ -78,7 +78,7 @@ function semasleep(ns: int64) -> int32 {
     return 0
 }
 
-//go:nosplit
+//x:nosplit
 function semawakeup(mp: &M) {
     if sem_post(mp.m_os.waitsema as unsafe::Pointer as &Semt) != 0 {
         throw("sem_post")
@@ -91,7 +91,7 @@ function osinit() {
     phys_page_size = sysconf(SC_PAGE_SIZE)
 }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     return sysconf(SC_NPROCESSORS_ONLN) as int32
 }
@@ -99,7 +99,7 @@ function get_cpu_count() -> int32 {
 // newosproc0 is a version of newosproc that can be called before the runtime
 // is initialized.
 // This function is not safe to use after initialization as it does not pass an M as fnarg.
-//go:nosplit
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     let mutable attr: Pthread_attr = nil
     let mutable oset: Sigset = Sigset::zero()
@@ -139,8 +139,8 @@ function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
 // Called to do synchronous initialization of Go code built with
 // -buildmode=c-archive or -buildmode=c-shared.
 // None of the Go runtime is initialized.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function libpreinit() {
     rt0_lib_go_fn = (&rt0_lib_go_desc) as unsafe::Pointer as uintptr
     initsig(true)
@@ -174,14 +174,14 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function mdestroy(mp: &M) {
 }
 
 // tstart is a function descriptor to _tstart defined in assembly.
 let mutable tstart: FuncDescriptor
 
-//go:linkname rt0_lib_go_desc runtime.rt0LibGoDesc
+//x:linkname rt0_lib_go_desc runtime.rt0LibGoDesc
 // rt0_lib_go_desc is a function descriptor to rt0_lib_go defined in assembly.
 let mutable rt0_lib_go_desc: FuncDescriptor
 
@@ -212,15 +212,15 @@ function newosproc(mp: &M) {
     }
 }
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
-//go:linkname read_random runtime.readRandom
-//go:nosplit
+//x:linkname read_random runtime.readRandom
+//x:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
     let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
@@ -237,8 +237,8 @@ const NSIG = 256
 // sigtramp is a function descriptor to _sigtramp defined in assembly
 let mutable sigtramp: FuncDescriptor
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Sigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART
@@ -250,8 +250,8 @@ function setsig(i: uint32, mutable fn: uintptr) {
     sigaction(i as uintptr, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsigstack(i: uint32) {
     let mutable sa = Sigactiont {}
     sigaction(i as uintptr, nil, &sa)
@@ -262,22 +262,22 @@ function setsigstack(i: uint32) {
     sigaction(i as uintptr, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function getsig(i: uint32) -> uintptr {
     let mutable sa = Sigactiont {}
     sigaction(i as uintptr, nil, &sa)
     return sa.sa_handler
 }
 
-//go:linkname set_signalstack_sp runtime.setSignalstackSP
+//x:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
-//go:nosplit
+//x:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
     *((&s.ss_sp) as unsafe::Pointer as &uintptr) = sp
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable c: &Sigctxt).fixsigcode(sig: uint32) {
     when sig is {
         SIGPIPE => {
@@ -286,8 +286,8 @@ function (mutable c: &Sigctxt).fixsigcode(sig: uint32) {
     }
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaddset(mutable mask: &Sigset, i: integer) {
     (*mask)[(i - 1) / 64] |= 1 << (((i as uint32) - 1) & 63)
 }
@@ -296,18 +296,18 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     (*mask)[(i - 1) / 64] &= ~(1 << (((i as uint32) - 1) & 63))
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
-//go:linkname valid_sigprof runtime.validSIGPROF
-//go:nosplit
+//x:linkname valid_sigprof runtime.validSIGPROF
+//x:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
 }
@@ -316,7 +316,7 @@ const CLOCK_REALTIME = 9
 
 const CLOCK_MONOTONIC = 10
 
-//go:nosplit
+//x:nosplit
 function nanotime1() -> int64 {
     let tp = &Timespec {}
     if clock_gettime(CLOCK_REALTIME, tp) != 0 {
@@ -333,14 +333,14 @@ function walltime() -> (int64, int32) {
     return (ts.tv_sec, ts.tv_nsec as int32)
 }
 
-//go:nosplit
+//x:nosplit
 function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let (r, errno) = syscall3(&libc_fcntl, fd as uintptr, cmd as uintptr, arg as uintptr)
     return (r as int32, errno as int32)
 }
 
-//go:linkname set_nonblock runtime.setNonblock
-//go:nosplit
+//x:linkname set_nonblock runtime.setNonblock
+//x:nosplit
 function set_nonblock(fd: int32) {
     let (flags, _) = fcntl(fd, F_GETFL, 0)
     if flags != -1 {
@@ -352,13 +352,13 @@ function set_nonblock(fd: int32) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
-//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
-//go:nosplit
+//x:linkname run_per_thread_syscall runtime.runPerThreadSyscall
+//x:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")
 }
 
-//go:nosplit
+//x:nosplit
 function getuid() -> int32 {
     let (r, errno) = syscall0(&libc_getuid)
     if errno != 0 {
@@ -368,7 +368,7 @@ function getuid() -> int32 {
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function geteuid() -> int32 {
     let (r, errno) = syscall0(&libc_geteuid)
     if errno != 0 {
@@ -378,7 +378,7 @@ function geteuid() -> int32 {
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function getgid() -> int32 {
     let (r, errno) = syscall0(&libc_getgid)
     if errno != 0 {
@@ -388,7 +388,7 @@ function getgid() -> int32 {
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function getegid() -> int32 {
     let (r, errno) = syscall0(&libc_getegid)
     if errno != 0 {

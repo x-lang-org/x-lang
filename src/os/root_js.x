@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/os/root_js.go
+// X 0.0.1 — src/os/root_js.x
 module os
 
 import errors
@@ -11,7 +11,7 @@ import slices
 import syscall
 import unsafe as _
 
-//go:linkname check_path_escapes os.checkPathEscapes
+//x:linkname check_path_escapes os.checkPathEscapes
 // check_path_escapes reports whether name escapes the root.
 // Due to the lack of openat, checkPathEscapes is subject to TOCTOU races
 // when symlinks change during the resolution process.
@@ -19,7 +19,7 @@ function check_path_escapes(r: &Root, name: string) -> Error {
     return check_path_escapes_internal(r, name, false)
 }
 
-//go:linkname check_path_escapes_lstat os.checkPathEscapesLstat
+//x:linkname check_path_escapes_lstat os.checkPathEscapesLstat
 // check_path_escapes_lstat reports whether name escapes the root.
 // It does not resolve symlinks in the final path component.
 // Due to the lack of openat, checkPathEscapes is subject to TOCTOU races
@@ -28,7 +28,7 @@ function check_path_escapes_lstat(r: &Root, name: string) -> Error {
     return check_path_escapes_internal(r, name, true)
 }
 
-//go:linkname check_path_escapes_internal os.checkPathEscapesInternal
+//x:linkname check_path_escapes_internal os.checkPathEscapesInternal
 function check_path_escapes_internal(mutable r: &Root, name: string, lstat_1: boolean) -> Error {
     if r.root.closed.load() {
         return err_closed

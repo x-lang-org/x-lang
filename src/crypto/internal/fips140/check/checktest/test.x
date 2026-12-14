@@ -4,34 +4,34 @@
 // Package checktest defines some code and data for use in
 // the crypto/internal/fips140/check test.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/check/checktest/test.go
+// X 0.0.1 — src/crypto/internal/fips140/check/checktest/test.x
 module checktest
 
 import crypto.internal.fips140.check as _
 import runtime
 import unsafe as _
 
-//go:linkname noptrdata crypto/internal/fips140/check/checktest.NOPTRDATA
+//x:linkname noptrdata crypto/internal/fips140/check/checktest.NOPTRDATA
 export let mutable noptrdata: integer = 1
 
 // The linkname here disables asan registration of this global,
 // because asan gets mad about rodata globals.
-//go:linkname rodata crypto/internal/fips140/check/checktest.RODATA
+//x:linkname rodata crypto/internal/fips140/check/checktest.RODATA
 export let mutable rodata: int32
 
-//go:linkname data crypto/internal/fips140/check/checktest.DATA
+//x:linkname data crypto/internal/fips140/check/checktest.DATA
 // data needs to have both a pointer and an int so that _some_ of it gets
 // initialized at link time, so it is treated as DATA and not BSS.
 // The pointer is deferred to init time.
 export let data = struct { export p: &integer, export x: integer } { p: &noptrdata, x: 3 }
 
-//go:linkname noptrbss crypto/internal/fips140/check/checktest.NOPTRBSS
+//x:linkname noptrbss crypto/internal/fips140/check/checktest.NOPTRBSS
 export let mutable noptrbss: integer
 
-//go:linkname bss crypto/internal/fips140/check/checktest.BSS
+//x:linkname bss crypto/internal/fips140/check/checktest.BSS
 export let mutable bss: &integer
 
-//go:linkname text crypto/internal/fips140/check/checktest.TEXT
+//x:linkname text crypto/internal/fips140/check/checktest.TEXT
 export function text() {
 }
 

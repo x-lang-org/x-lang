@@ -1,11 +1,11 @@
 // Code generated from _gen/386splitload.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewrite386splitload.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewrite386splitload.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_value386splitload cmd/compile/internal/ssa.rewriteValue386splitload
+//x:linkname rewrite_value386splitload cmd/compile/internal/ssa.rewriteValue386splitload
 function rewrite_value386splitload(v: &Value) -> boolean {
     when v.op is {
         OP386_CMP_BCONSTLOAD => {
@@ -30,7 +30,7 @@ function rewrite_value386splitload(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_bconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPBconstload
+//x:linkname rewrite_value386splitload_op386_cmp_bconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPBconstload
 function rewrite_value386splitload_op386_cmp_bconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -52,7 +52,7 @@ function rewrite_value386splitload_op386_cmp_bconstload(mutable v: &Value) -> bo
     }
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_bload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPBload
+//x:linkname rewrite_value386splitload_op386_cmp_bload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPBload
 function rewrite_value386splitload_op386_cmp_bload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -74,7 +74,7 @@ function rewrite_value386splitload_op386_cmp_bload(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_lconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPLconstload
+//x:linkname rewrite_value386splitload_op386_cmp_lconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPLconstload
 function rewrite_value386splitload_op386_cmp_lconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -96,7 +96,7 @@ function rewrite_value386splitload_op386_cmp_lconstload(mutable v: &Value) -> bo
     }
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_lload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPLload
+//x:linkname rewrite_value386splitload_op386_cmp_lload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPLload
 function rewrite_value386splitload_op386_cmp_lload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -118,7 +118,7 @@ function rewrite_value386splitload_op386_cmp_lload(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_wconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPWconstload
+//x:linkname rewrite_value386splitload_op386_cmp_wconstload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPWconstload
 function rewrite_value386splitload_op386_cmp_wconstload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -140,7 +140,7 @@ function rewrite_value386splitload_op386_cmp_wconstload(mutable v: &Value) -> bo
     }
 }
 
-//go:linkname rewrite_value386splitload_op386_cmp_wload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPWload
+//x:linkname rewrite_value386splitload_op386_cmp_wload cmd/compile/internal/ssa.rewriteValue386splitload_Op386CMPWload
 function rewrite_value386splitload_op386_cmp_wload(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -162,7 +162,7 @@ function rewrite_value386splitload_op386_cmp_wload(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_block386splitload cmd/compile/internal/ssa.rewriteBlock386splitload
+//x:linkname rewrite_block386splitload cmd/compile/internal/ssa.rewriteBlock386splitload
 function rewrite_block386splitload(b: &Block) -> boolean {
     return false
 }

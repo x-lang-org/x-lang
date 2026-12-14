@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm)
+//x:build unix || (js && wasm)
 
-// Translated from go1.27.5 src/internal/poll/fd_unixjs.go
+// X 0.0.1 — src/internal/poll/fd_unixjs.x
 module poll
 
 import syscall
@@ -20,7 +20,7 @@ function (s: &SysFile).destroy(fd: integer) -> Error {
     return close_func(fd)
 }
 
-//go:linkname dup_close_on_exec_old internal/poll.dupCloseOnExecOld
+//x:linkname dup_close_on_exec_old internal/poll.dupCloseOnExecOld
 // dup_close_on_exec_old is the traditional way to dup an fd and
 // set its O_CLOEXEC bit, using two system calls.
 function dup_close_on_exec_old(fd: integer) -> (integer, string, Error) {

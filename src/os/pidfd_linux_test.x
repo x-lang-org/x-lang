@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/pidfd_linux_test.go
+// X 0.0.1 — src/os/pidfd_linux_test.x
 module os_test
 
 import errors
@@ -15,7 +15,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_find_process_via_pidfd os.TestFindProcessViaPidfd
+//x:linkname test_find_process_via_pidfd os.TestFindProcessViaPidfd
 export function test_find_process_via_pidfd(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -67,7 +67,7 @@ export function test_find_process_via_pidfd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_start_process_with_pidfd os.TestStartProcessWithPidfd
+//x:linkname test_start_process_with_pidfd os.TestStartProcessWithPidfd
 export function test_start_process_with_pidfd(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -95,7 +95,7 @@ export function test_start_process_with_pidfd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pidfd_leak os.TestPidfdLeak
+//x:linkname test_pidfd_leak os.TestPidfdLeak
 // Issue #69284
 export function test_pidfd_leak(mutable t: &testing::T) {
     let exe = testenv::executable(t)
@@ -136,7 +136,7 @@ export function test_pidfd_leak(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_process_with_handle_linux os.TestProcessWithHandleLinux
+//x:linkname test_process_with_handle_linux os.TestProcessWithHandleLinux
 export function test_process_with_handle_linux(mutable t: &testing::T) {
     t.parallel()
     let have_pidfd = os::check_pidfd_once() == nil

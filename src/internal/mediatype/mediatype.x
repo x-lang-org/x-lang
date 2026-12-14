@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package mediatype parses MIME media types.
 
-// Translated from go1.27.5 src/internal/mediatype/mediatype.go
+// X 0.0.1 — src/internal/mediatype/mediatype.x
 module mediatype
 
 import errors

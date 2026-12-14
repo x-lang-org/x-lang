@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Writes dwarf information to object files.
 
-// Translated from go1.27.5 src/cmd/internal/obj/dwarf.go
+// X 0.0.1 — src/cmd/internal/obj/dwarf.x
 module obj
 
 import cmd.internal.dwarf

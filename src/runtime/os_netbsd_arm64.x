@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_netbsd_arm64.go
+// X 0.0.1 — src/runtime/os_netbsd_arm64.x
 module runtime
 
 import internal.abi
@@ -16,7 +16,7 @@ function lwp_mcontext_init(mutable mc: &Mcontextt, stk: unsafe::Pointer, mp: &M,
     mc.gregs[REG_X2] = fn as uint64
 }
 
-//go:nosplit
+//x:nosplit
 function cputicks() -> int64 {
     return nanotime()
 }

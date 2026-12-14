@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/inst_test.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/inst_test.x
 module arm64
 
 import math.bits
@@ -10,7 +10,7 @@ import testing
 import cmd.internal.obj
 import unsafe as _
 
-//go:linkname decode_logical_imm_arr_encoding cmd/internal/obj/arm64.decodeLogicalImmArrEncoding
+//x:linkname decode_logical_imm_arr_encoding cmd/internal/obj/arm64.decodeLogicalImmArrEncoding
 // decode_logical_imm_arr_encoding is translated from DecodeBitMasks in ARM64
 // ASL. It implements the decoding logic of imm13 defined by ARM64 specification.
 function decode_logical_imm_arr_encoding(imm13: uint32, arr: uint32) -> (uint64, boolean) {
@@ -67,7 +67,7 @@ function decode_logical_imm_arr_encoding(imm13: uint32, arr: uint32) -> (uint64,
     return (wmask & mask, true)
 }
 
-//go:linkname fuzz_logical_imm_arr_encoding cmd/internal/obj/arm64.FuzzLogicalImmArrEncoding
+//x:linkname fuzz_logical_imm_arr_encoding cmd/internal/obj/arm64.FuzzLogicalImmArrEncoding
 export function fuzz_logical_imm_arr_encoding(mutable f: &testing::F) {
     f.add(0x55 as uint64, ARNG_B as uint32)
     f.add(0xAA as uint64, ARNG_B as uint32)

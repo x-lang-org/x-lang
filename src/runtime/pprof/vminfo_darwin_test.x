@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !ios
+//x:build !ios
 
-// Translated from go1.27.5 src/runtime/pprof/vminfo_darwin_test.go
+// X 0.0.1 — src/runtime/pprof/vminfo_darwin_test.x
 module pprof
 
 import bufio
@@ -19,7 +19,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_vm_info runtime/pprof.TestVMInfo
+//x:linkname test_vm_info runtime/pprof.TestVMInfo
 export function test_vm_info(mutable t: &testing::T) {
     let mutable begin: uint64 = 0
     let mutable end: uint64 = 0
@@ -75,7 +75,7 @@ struct Mapping {
     err: Error,
 }
 
-//go:linkname use_vm_map_with_retry runtime/pprof.useVMMapWithRetry
+//x:linkname use_vm_map_with_retry runtime/pprof.useVMMapWithRetry
 function use_vm_map_with_retry(mutable t: &testing::T) -> (uint64, uint64, Error) {
     let mutable hi: uint64 = 0
     let mutable lo: uint64 = 0
@@ -107,7 +107,7 @@ function use_vm_map_with_retry(mutable t: &testing::T) -> (uint64, uint64, Error
     return (0, 0, fmt::errorf("unreachable"))
 }
 
-//go:linkname use_vm_map runtime/pprof.useVMMap
+//x:linkname use_vm_map runtime/pprof.useVMMap
 function use_vm_map(mutable t: &testing::T) -> (uint64, uint64, boolean, Error) {
     let mutable hi: uint64 = 0
     let mutable lo: uint64 = 0
@@ -145,7 +145,7 @@ function use_vm_map(mutable t: &testing::T) -> (uint64, uint64, boolean, Error) 
     return (hi, lo, false, nil)
 }
 
-//go:linkname parse_vmmap runtime/pprof.parseVmmap
+//x:linkname parse_vmmap runtime/pprof.parseVmmap
 // parse_vmmap parses the output of vmmap and calls addMapping for the first r-x TEXT segment in the output.
 function parse_vmmap(data: [byte]) -> (uint64, uint64, Error) {
     let banner = "==== Non-writable regions for process"

@@ -4,7 +4,7 @@
 // Package sha512 implements the SHA-384, SHA-512, SHA-512/224, and SHA-512/256
 // hash algorithms as defined in FIPS 180-4.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha512/sha512.go
+// X 0.0.1 — src/crypto/internal/fips140/sha512/sha512.x
 module sha512
 
 import crypto.internal.fips140
@@ -236,7 +236,7 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
-//go:linkname consume_uint64 crypto/internal/fips140/sha512.consumeUint64
+//x:linkname consume_uint64 crypto/internal/fips140/sha512.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
@@ -246,7 +246,7 @@ export function (d: &Digest).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
-//go:linkname new crypto/internal/fips140/sha512.New
+//x:linkname new crypto/internal/fips140/sha512.New
 // new returns a new Digest computing the SHA-512 hash.
 export function new() -> &Digest {
     let mutable d = &Digest { size_field: SIZE512 }
@@ -254,7 +254,7 @@ export function new() -> &Digest {
     return d
 }
 
-//go:linkname new512_224 crypto/internal/fips140/sha512.New512_224
+//x:linkname new512_224 crypto/internal/fips140/sha512.New512_224
 // new512_224 returns a new Digest computing the SHA-512/224 hash.
 export function new512_224() -> &Digest {
     let mutable d = &Digest { size_field: SIZE224 }
@@ -262,7 +262,7 @@ export function new512_224() -> &Digest {
     return d
 }
 
-//go:linkname new512_256 crypto/internal/fips140/sha512.New512_256
+//x:linkname new512_256 crypto/internal/fips140/sha512.New512_256
 // new512_256 returns a new Digest computing the SHA-512/256 hash.
 export function new512_256() -> &Digest {
     let mutable d = &Digest { size_field: SIZE256 }
@@ -270,7 +270,7 @@ export function new512_256() -> &Digest {
     return d
 }
 
-//go:linkname new384 crypto/internal/fips140/sha512.New384
+//x:linkname new384 crypto/internal/fips140/sha512.New384
 // new384 returns a new Digest computing the SHA-384 hash.
 export function new384() -> &Digest {
     let mutable d = &Digest { size_field: SIZE384 }

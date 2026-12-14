@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/check.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/check.x
 module ssa
 
 import cmd.compile.internal.ir
@@ -11,7 +11,7 @@ import math
 import math.bits
 import unsafe as _
 
-//go:linkname check_func cmd/compile/internal/ssa.checkFunc
+//x:linkname check_func cmd/compile/internal/ssa.checkFunc
 // check_func checks invariants of f.
 function check_func(mutable f: &Func) {
     let mutable block_mark = ([boolean])::with_length(f.num_blocks())
@@ -536,7 +536,7 @@ function check_func(mutable f: &Func) {
     mem_check(f)
 }
 
-//go:linkname mem_check cmd/compile/internal/ssa.memCheck
+//x:linkname mem_check cmd/compile/internal/ssa.memCheck
 function mem_check(mutable f: &Func) {
     for b in f.blocks {
         for v in b.values {
@@ -671,7 +671,7 @@ function mem_check(mutable f: &Func) {
     }
 }
 
-//go:linkname dom_check cmd/compile/internal/ssa.domCheck
+//x:linkname dom_check cmd/compile/internal/ssa.domCheck
 // dom_check reports whether x dominates y (including x==y).
 function dom_check(f: &Func, sdom: SparseTree, x: &Block, y: &Block) -> boolean {
     if not sdom.is_ancestor_eq(f.entry, y) {
@@ -680,7 +680,7 @@ function dom_check(f: &Func, sdom: SparseTree, x: &Block, y: &Block) -> boolean 
     return sdom.is_ancestor_eq(x, y)
 }
 
-//go:linkname is_exact_float32 cmd/compile/internal/ssa.isExactFloat32
+//x:linkname is_exact_float32 cmd/compile/internal/ssa.isExactFloat32
 // is_exact_float32 reports whether x can be exactly represented as a float32.
 function is_exact_float32(x: float) -> boolean {
     if bits::trailing_zeros64(math::float64bits(x)) < 52 - 23 {

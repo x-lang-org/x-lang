@@ -287,5 +287,5 @@
 // addi  r3, r3, ...
 // 
 
-// Translated from go1.27.5 src/cmd/internal/obj/ppc64/doc.go
+// X 0.0.1 — src/cmd/internal/obj/ppc64/doc.x
 module ppc64

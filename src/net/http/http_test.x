@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests of internal functions and things with no better homes.
 
-// Translated from go1.27.5 src/net/http/http_test.go
+// X 0.0.1 — src/net/http/http_test.x
 module http
 
 import bytes

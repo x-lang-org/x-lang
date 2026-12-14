@@ -1,11 +1,11 @@
 // Code generated from _gen/RISCV64latelower.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteRISCV64latelower.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteRISCV64latelower.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_value_riscv64latelower cmd/compile/internal/ssa.rewriteValueRISCV64latelower
+//x:linkname rewrite_value_riscv64latelower cmd/compile/internal/ssa.rewriteValueRISCV64latelower
 function rewrite_value_riscv64latelower(v: &Value) -> boolean {
     when v.op is {
         OP_RISCV64_AND => {
@@ -33,7 +33,7 @@ function rewrite_value_riscv64latelower(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_and cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64AND
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_and cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64AND
 function rewrite_value_riscv64latelower_op_riscv64_and(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -58,7 +58,7 @@ function rewrite_value_riscv64latelower_op_riscv64_and(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_not cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64NOT
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_not cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64NOT
 function rewrite_value_riscv64latelower_op_riscv64_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -74,7 +74,7 @@ function rewrite_value_riscv64latelower_op_riscv64_not(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_or cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64OR
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_or cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64OR
 function rewrite_value_riscv64latelower_op_riscv64_or(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -99,7 +99,7 @@ function rewrite_value_riscv64latelower_op_riscv64_or(mutable v: &Value) -> bool
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_slli cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SLLI
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_slli cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SLLI
 function rewrite_value_riscv64latelower_op_riscv64_slli(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -166,7 +166,7 @@ function rewrite_value_riscv64latelower_op_riscv64_slli(mutable v: &Value) -> bo
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_srai cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SRAI
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_srai cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SRAI
 function rewrite_value_riscv64latelower_op_riscv64_srai(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -233,7 +233,7 @@ function rewrite_value_riscv64latelower_op_riscv64_srai(mutable v: &Value) -> bo
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_srli cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SRLI
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_srli cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64SRLI
 function rewrite_value_riscv64latelower_op_riscv64_srli(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -300,7 +300,7 @@ function rewrite_value_riscv64latelower_op_riscv64_srli(mutable v: &Value) -> bo
     return false
 }
 
-//go:linkname rewrite_value_riscv64latelower_op_riscv64_xor cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64XOR
+//x:linkname rewrite_value_riscv64latelower_op_riscv64_xor cmd/compile/internal/ssa.rewriteValueRISCV64latelower_OpRISCV64XOR
 function rewrite_value_riscv64latelower_op_riscv64_xor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -325,7 +325,7 @@ function rewrite_value_riscv64latelower_op_riscv64_xor(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_block_riscv64latelower cmd/compile/internal/ssa.rewriteBlockRISCV64latelower
+//x:linkname rewrite_block_riscv64latelower cmd/compile/internal/ssa.rewriteBlockRISCV64latelower
 function rewrite_block_riscv64latelower(b: &Block) -> boolean {
     return false
 }

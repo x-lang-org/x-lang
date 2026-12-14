@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/atan.go
+// X 0.0.1 — src/math/atan.x
 module math
 
 import unsafe as _
@@ -39,7 +39,7 @@ function satan(x: float) -> float {
     return PI / 4 + xatan((x - 1) / (x + 1)) + 0.5 * MOREBITS
 }
 
-//go:linkname atan math.Atan
+//x:linkname atan math.Atan
 // atan returns the arctangent, in radians, of x.
 // Special cases are:
 // Atan(±0) = ±0
@@ -51,7 +51,7 @@ export function atan(x: float) -> float {
     return atan_inner(x)
 }
 
-//go:linkname atan_inner math.atan
+//x:linkname atan_inner math.atan
 function atan_inner(x: float) -> float {
     if x == 0 {
         return x

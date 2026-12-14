@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package gate contains an alternative condition variable.
 
-// Translated from go1.27.5 src/internal/gate/gate.go
+// X 0.0.1 — src/internal/gate/gate.x
 module gate
 
 import context

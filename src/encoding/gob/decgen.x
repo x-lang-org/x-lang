@@ -1,12 +1,12 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // decgen writes the helper functions for decoding. Intended to be
 // used with go generate; see the invocation in decode.go.
 // TODO: We could do more by being unsafe. Add a -unsafe flag?
 
-// Translated from go1.27.5 src/encoding/gob/decgen.go
+// X 0.0.1 — src/encoding/gob/decgen.x
 module main
 
 import bytes

@@ -5,7 +5,7 @@
 // complex numbers. Special case handling conforms to the C99 standard
 // Annex G IEC 60559-compatible complex arithmetic.
 
-// Translated from go1.27.5 src/math/cmplx/abs.go
+// X 0.0.1 — src/math/cmplx/abs.x
 module cmplx
 
 import math

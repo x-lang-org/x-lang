@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.runtimesecret && linux
+//x:build goexperiment.runtimesecret && linux
 
-// Translated from go1.27.5 src/runtime/secret/crash_test.go
+// X 0.0.1 — src/runtime/secret/crash_test.x
 module secret
 
 import bytes
@@ -23,7 +23,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname can_generate_core runtime/secret.canGenerateCore
+//x:linkname can_generate_core runtime/secret.canGenerateCore
 // Copied from runtime/runtime-gdb_unix_test.go
 function can_generate_core(mutable t: &testing::T) -> boolean {
     let mutable lim = syscall::Rlimit {}
@@ -62,7 +62,7 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
     return core_uses_pid
 }
 
-//go:linkname test_core runtime/secret.TestCore
+//x:linkname test_core runtime/secret.TestCore
 export function test_core(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "amd64" | "arm64" => {
@@ -143,7 +143,7 @@ export function test_core(mutable t: &testing::T) {
     rummage(t, tmp_dir, e_err.process_state.pid(), core_uses_pid)
 }
 
-//go:linkname copy_to_dir runtime/secret.copyToDir
+//x:linkname copy_to_dir runtime/secret.copyToDir
 function copy_to_dir(name: string, dir: string, replace: (string) -> string) -> Error {
     let (mutable f, err) = os::read_file(name)
     if err != nil {
@@ -160,7 +160,7 @@ struct Violation {
     off: uint64,
 }
 
-//go:linkname secret_store runtime/secret.secretStore
+//x:linkname secret_store runtime/secret.secretStore
 // A secret value that should never appear in a core dump,
 // except for this global variable itself.
 // The first byte of the secret is variable, to track
@@ -223,7 +223,7 @@ struct ElfRegion {
     addr_max: uint64,
 }
 
-//go:linkname elf_regions runtime/secret.elfRegions
+//x:linkname elf_regions runtime/secret.elfRegions
 function elf_regions(mutable t: &testing::T, core: &os::File, core_elf: &elf::File) -> [ElfRegion] {
     let mutable regions: [ElfRegion] = nil
     for p in core_elf.progs {
@@ -252,7 +252,7 @@ function elf_regions(mutable t: &testing::T, core: &os::File, core_elf: &elf::Fi
     return regions
 }
 
-//go:linkname thread_regions runtime/secret.threadRegions
+//x:linkname thread_regions runtime/secret.threadRegions
 function thread_regions(mutable t: &testing::T, mutable core: &os::File, core_elf: &elf::File) -> [ElfRegion] {
     let mutable regions: [ElfRegion] = nil
     for prog in core_elf.progs {

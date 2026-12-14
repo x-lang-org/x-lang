@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/bench_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/bench_test.x
 module test
 
 import fmt
@@ -253,7 +253,7 @@ export function benchmark_simplify_neg_div(mutable b: &testing::B) {
 let mutable globbool: boolean
 
 // contains_right compares strs[i] == str (slice element on left).
-//go:noinline
+//x:noinline
 function contains_right(strs: [string], str: string) -> boolean {
     for i in 0..<strs.length() {
         if strs[i] == str {
@@ -264,7 +264,7 @@ function contains_right(strs: [string], str: string) -> boolean {
 }
 
 // contains_left compares str == strs[i] (parameter on left).
-//go:noinline
+//x:noinline
 function contains_left(strs: [string], str: string) -> boolean {
     for i in 0..<strs.length() {
         if str == strs[i] {

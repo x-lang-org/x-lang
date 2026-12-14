@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/minmax_test.go
+// X 0.0.1 — src/runtime/minmax_test.x
 module runtime_test
 
 import math
@@ -12,12 +12,12 @@ import unsafe
 
 let zero = math::copysign(0, +1)
 
-//go:linkname neg_zero runtime.negZero
+//x:linkname neg_zero runtime.negZero
 let neg_zero = math::copysign(0, -1)
 
 let inf = math::inf(+1)
 
-//go:linkname neg_inf runtime.negInf
+//x:linkname neg_inf runtime.negInf
 let neg_inf = math::inf(-1)
 
 let nan = math::nan()
@@ -39,7 +39,7 @@ function eq(x: float, y: float) -> boolean {
     return x == y and math::signbit(x) == math::signbit(y)
 }
 
-//go:linkname test_min_float runtime.TestMinFloat
+//x:linkname test_min_float runtime.TestMinFloat
 export function test_min_float(mutable t: &testing::T) {
     for tt in tests {
         {
@@ -71,7 +71,7 @@ export function test_min_float(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_max_float runtime.TestMaxFloat
+//x:linkname test_max_float runtime.TestMaxFloat
 export function test_max_float(mutable t: &testing::T) {
     for tt in tests {
         {
@@ -140,22 +140,22 @@ function test_min_max<T: integer | uint8 | string>(mutable t: &testing::T, vals:
     }
 }
 
-//go:linkname test_min_max_int runtime.TestMinMaxInt
+//x:linkname test_min_max_int runtime.TestMinMaxInt
 export function test_min_max_int(t: &testing::T) {
     test_min_max<integer>(t, -7, 0, 9)
 }
 
-//go:linkname test_min_max_uint8 runtime.TestMinMaxUint8
+//x:linkname test_min_max_uint8 runtime.TestMinMaxUint8
 export function test_min_max_uint8(t: &testing::T) {
     test_min_max<uint8>(t, 0, 1, 2, 4, 7)
 }
 
-//go:linkname test_min_max_string runtime.TestMinMaxString
+//x:linkname test_min_max_string runtime.TestMinMaxString
 export function test_min_max_string(t: &testing::T) {
     test_min_max<string>(t, "a", "b", "c")
 }
 
-//go:linkname test_min_max_string_ties runtime.TestMinMaxStringTies
+//x:linkname test_min_max_string_ties runtime.TestMinMaxStringTies
 // test_min_max_string_ties ensures that min(a, b) returns a when a == b.
 export function test_min_max_string_ties(mutable t: &testing::T) {
     let s = "xxx"
@@ -182,7 +182,7 @@ export function test_min_max_string_ties(mutable t: &testing::T) {
     test(2, 1, 0)
 }
 
-//go:linkname benchmark_min_float runtime.BenchmarkMinFloat
+//x:linkname benchmark_min_float runtime.BenchmarkMinFloat
 export function benchmark_min_float(b: &testing::B) {
     let mutable m: float = 0
     {
@@ -196,7 +196,7 @@ export function benchmark_min_float(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_max_float runtime.BenchmarkMaxFloat
+//x:linkname benchmark_max_float runtime.BenchmarkMaxFloat
 export function benchmark_max_float(b: &testing::B) {
     let mutable m: float = 0
     {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/debug/garbage_test.go
+// X 0.0.1 — src/runtime/debug/garbage_test.x
 module debug_test
 
 import internal.testenv
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_read_gc_stats runtime/debug.TestReadGCStats
+//x:linkname test_read_gc_stats runtime/debug.TestReadGCStats
 export function test_read_gc_stats(mutable t: &testing::T) {
     defer set_gc_percent(set_gc_percent(-1))
     let mutable stats: GCStats = debug::GCStats {}
@@ -93,7 +93,7 @@ export function test_read_gc_stats(mutable t: &testing::T) {
 
 let mutable big: [byte]
 
-//go:linkname test_free_os_memory runtime/debug.TestFreeOSMemory
+//x:linkname test_free_os_memory runtime/debug.TestFreeOSMemory
 export function test_free_os_memory(mutable t: &testing::T) {
     const BIG_BYTES = 32 << 20
     big = ([byte])::with_length(BIG_BYTES)
@@ -120,13 +120,13 @@ export function test_free_os_memory(mutable t: &testing::T) {
     }
 }
 
-//go:linkname set_gc_percent_ballast runtime/debug.setGCPercentBallast
+//x:linkname set_gc_percent_ballast runtime/debug.setGCPercentBallast
 let mutable set_gc_percent_ballast: any
 
-//go:linkname set_gc_percent_sink runtime/debug.setGCPercentSink
+//x:linkname set_gc_percent_sink runtime/debug.setGCPercentSink
 let mutable set_gc_percent_sink: any
 
-//go:linkname test_set_gc_percent runtime/debug.TestSetGCPercent
+//x:linkname test_set_gc_percent runtime/debug.TestSetGCPercent
 export function test_set_gc_percent(mutable t: &testing::T) {
     testenv::skip_flaky(t, 20076)
     let old = set_gc_percent(123)
@@ -195,7 +195,7 @@ function abs64(a: int64) -> int64 {
     return a
 }
 
-//go:linkname test_set_max_threads_ovf runtime/debug.TestSetMaxThreadsOvf
+//x:linkname test_set_max_threads_ovf runtime/debug.TestSetMaxThreadsOvf
 export function test_set_max_threads_ovf(t: &testing::T) {
     let nt = set_max_threads(1 << (30 + (~(0 as uint) >> 63)))
     set_max_threads(nt)

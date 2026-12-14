@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/kernel_version_linux.go
+// X 0.0.1 — src/internal/syscall/unix/kernel_version_linux.x
 module unix
 
 import syscall
 import unsafe as _
 
-//go:linkname kernel_version internal/syscall/unix.KernelVersion
+//x:linkname kernel_version internal/syscall/unix.KernelVersion
 // kernel_version returns major and minor kernel version numbers
 // parsed from the syscall.Uname's Release field, or (0, 0) if
 // the version can't be obtained or parsed.

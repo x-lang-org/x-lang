@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/print.go
+// X 0.0.1 — src/runtime/print.x
 module runtime
 
 import internal.strconv
@@ -26,15 +26,15 @@ function bytes(mutable s: string) -> [byte] {
     return ret
 }
 
-//go:linkname print_backlog runtime.printBacklog
+//x:linkname print_backlog runtime.printBacklog
 // print_backlog is a circular buffer of messages written with the builtin
 // print* functions, for use in postmortem analysis of core dumps.
 let mutable print_backlog: [byte; 512]
 
-//go:linkname print_backlog_index runtime.printBacklogIndex
+//x:linkname print_backlog_index runtime.printBacklogIndex
 let mutable print_backlog_index: integer
 
-//go:linkname record_for_panic runtime.recordForPanic
+//x:linkname record_for_panic runtime.recordForPanic
 // record_for_panic maintains a circular buffer of messages written by the
 // runtime leading up to a process crash, allowing the messages to be
 // extracted from a core dump.

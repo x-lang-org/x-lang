@@ -5,7 +5,7 @@
 //
 // [RFC 6265]: https://www.rfc-editor.org/info/rfc6265
 
-// Translated from go1.27.5 src/net/http/cookiejar/jar.go
+// X 0.0.1 — src/net/http/cookiejar/jar.x
 module cookiejar
 
 import cmp

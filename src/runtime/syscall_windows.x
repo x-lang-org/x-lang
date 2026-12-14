@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/syscall_windows.go
+// X 0.0.1 — src/runtime/syscall_windows.x
 module runtime
 
 import internal.abi
@@ -12,7 +12,7 @@ import unsafe
 // cbs stores all registered Go callbacks.
 let mutable cbs: struct { lock: Mutex, ctxt: [WinCallback; CB_MAX], index: {WinCallbackKey: integer}, n: integer }
 
-//go:linkname cbs_lock runtime.cbsLock
+//x:linkname cbs_lock runtime.cbsLock
 function cbs_lock() {
     lock(&cbs.lock)
     if RACEENABLED and main_started {
@@ -20,7 +20,7 @@ function cbs_lock() {
     }
 }
 
-//go:linkname cbs_unlock runtime.cbsUnlock
+//x:linkname cbs_unlock runtime.cbsUnlock
 function cbs_unlock() {
     if RACEENABLED and main_started {
         racerelease((&cbs.lock) as unsafe::Pointer)
@@ -166,7 +166,7 @@ struct WinCallbackKey {
 
 extern function callbackasm()
 
-//go:linkname callbackasm_addr runtime.callbackasmAddr
+//x:linkname callbackasm_addr runtime.callbackasmAddr
 // callbackasm_addr returns address of runtime.callbackasm
 // function adjusted by i.
 // On x86 and amd64, runtime.callbackasm is a series of CALL instructions,
@@ -199,7 +199,7 @@ const CALLBACK_MAX_FRAME = 64 * goarch::PTR_SIZE
 // On 386, if cdecl is true, the returned C function will use the
 // cdecl calling convention; otherwise, it will use stdcall. On amd64,
 // it always uses fastcall.
-//go:linkname compile_callback syscall.compileCallback
+//x:linkname compile_callback syscall.compileCallback
 function compile_callback(mutable fn: Eface, mutable cdecl: boolean) -> uintptr {
     if GOARCH != "386" {
         cdecl = false
@@ -270,7 +270,7 @@ struct CallbackArgs {
     ret_pop: uintptr,
 }
 
-//go:linkname callback_wrap runtime.callbackWrap
+//x:linkname callback_wrap runtime.callbackWrap
 // callback_wrap is called by callbackasm to invoke a registered C callback.
 function callback_wrap(mutable a: &CallbackArgs) {
     let c = cbs.ctxt[a.index]
@@ -307,9 +307,9 @@ function callback_wrap(mutable a: &CallbackArgs) {
 // It is used to implement [syscall.SyscallN].
 // It shouldn't be used in the runtime package,
 // use `stdcall` instead.
-//go:linkname syscall_syscalln syscall.syscalln
-//go:nosplit
-//go:uintptrkeepalive
+//x:linkname syscall_syscalln syscall.syscalln
+//x:nosplit
+//x:uintptrkeepalive
 function syscall_syscalln(fn: uintptr, n: uintptr, mutable args: [uintptr]...) -> (uintptr, uintptr, uintptr) {
     if n > args.length() as uintptr {
         panic("syscall: n > len(args)")

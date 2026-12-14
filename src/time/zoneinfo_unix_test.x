@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix && !ios && !android
+//x:build unix && !ios && !android
 
-// Translated from go1.27.5 src/time/zoneinfo_unix_test.go
+// X 0.0.1 — src/time/zoneinfo_unix_test.x
 module time_test
 
 import os
@@ -11,7 +11,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_env_tz_usage time.TestEnvTZUsage
+//x:linkname test_env_tz_usage time.TestEnvTZUsage
 export function test_env_tz_usage(mutable t: &testing::T) {
     const ENV = "TZ"
     let (tz, ok) = os::lookup_env(ENV)

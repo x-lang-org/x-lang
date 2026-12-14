@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA512 hash algorithm. See FIPS 180-4.
 
-// Translated from go1.27.5 src/crypto/sha512/sha512_test.go
+// X 0.0.1 — src/crypto/sha512/sha512_test.x
 module sha512
 
 import bytes

@@ -3,28 +3,28 @@
 // license that can be found in the LICENSE file.
 // Tests of generated equality functions.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/eq_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/eq_test.x
 module test
 
 import reflect
 import testing
 import unsafe
 
-//go:noinline
+//x:noinline
 function check_eq(mutable t: &testing::T, x: any, y: any) {
     if x != y {
         t.errorf("%#v != %#v, wanted equal", x, y)
     }
 }
 
-//go:noinline
+//x:noinline
 function check_ne(mutable t: &testing::T, x: any, y: any) {
     if x == y {
         t.errorf("%#v == %#v, wanted not equal", x, y)
     }
 }
 
-//go:noinline
+//x:noinline
 function check_panic(mutable t: &testing::T, x: any, y: any) {
     defer function() {
         if recover() == nil {

@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !purego
+//x:build !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/ecdsa/ecdsa_s390x.go
+// X 0.0.1 — src/crypto/internal/fips140/ecdsa/ecdsa_s390x.x
 module ecdsa
 
 import crypto.internal.fips140.bigmod
@@ -18,17 +18,17 @@ import unsafe as _
 // The return value corresponds to the condition code set by the
 // instruction. Interrupted invocations are handled by the
 // function.
-//go:noescape
+//x:noescape
 extern function kdsa(fc: uint64, params: &[byte; 4096]) -> uint64
 
-//go:linkname supports_kdsa crypto/internal/fips140/ecdsa.supportsKDSA
+//x:linkname supports_kdsa crypto/internal/fips140/ecdsa.supportsKDSA
 let mutable supports_kdsa = cpu::s390_x_has_ecdsa
 
 function init() {
     impl::register("ecdsa", "CPACF", &supports_kdsa)
 }
 
-//go:linkname can_use_kdsa crypto/internal/fips140/ecdsa.canUseKDSA
+//x:linkname can_use_kdsa crypto/internal/fips140/ecdsa.canUseKDSA
 // can_use_kdsa checks if KDSA instruction is available, and if it is, it checks
 // the name of the curve to see if it matches the curves supported(P-256, P-384, P-521).
 // Then, based on the curve name, a function code and a block size will be assigned.
@@ -86,7 +86,7 @@ function random_scalar<P: Point<P>>(mutable c: &Curve<P>, generate: ([byte]) -> 
     }
 }
 
-//go:linkname append_block crypto/internal/fips140/ecdsa.appendBlock
+//x:linkname append_block crypto/internal/fips140/ecdsa.appendBlock
 function append_block(mutable p: [byte], blocksize: integer, b: [byte]) -> [byte] {
     if b.length() > blocksize {
         panic("ecdsa: internal error: appendBlock input larger than block")
@@ -96,7 +96,7 @@ function append_block(mutable p: [byte], blocksize: integer, b: [byte]) -> [byte
     return p.extend(b)
 }
 
-//go:linkname trim_block crypto/internal/fips140/ecdsa.trimBlock
+//x:linkname trim_block crypto/internal/fips140/ecdsa.trimBlock
 function trim_block(p: [byte], size: integer) -> ([byte], Error) {
     for b in p[..<p.length() - size] {
         if b != 0 {

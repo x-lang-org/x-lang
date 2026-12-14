@@ -8,7 +8,7 @@
 // Go 1 compatibility guidelines.
 // 
 
-// Translated from go1.27.5 src/unsafe/unsafe.go
+// X 0.0.1 — src/unsafe/unsafe.x
 module unsafe
 
 // ArbitraryType is here for the purposes of documentation only and is not actually

@@ -1,22 +1,22 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm || arm64 || loong64 || mips64le || mips64 || ppc64le || ppc64 || riscv64 || s390x
+//x:build amd64 || arm || arm64 || loong64 || mips64le || mips64 || ppc64le || ppc64 || riscv64 || s390x
 
-// Translated from go1.27.5 src/internal/bytealg/count_native.go
+// X 0.0.1 — src/internal/bytealg/count_native.x
 module bytealg
 
 import unsafe as _
 
-//go:linkname count internal/bytealg.Count
-//go:noescape
+//x:linkname count internal/bytealg.Count
+//x:noescape
 export extern function count(b: [byte], c: byte) -> integer
 
-//go:linkname count_string internal/bytealg.CountString
-//go:noescape
+//x:linkname count_string internal/bytealg.CountString
+//x:noescape
 export extern function count_string(s: string, c: byte) -> integer
 
-//go:linkname count_generic internal/bytealg.countGeneric
+//x:linkname count_generic internal/bytealg.countGeneric
 // A backup implementation to use by assembly.
 function count_generic(b: [byte], c: byte) -> integer {
     let mutable n = 0
@@ -28,7 +28,7 @@ function count_generic(b: [byte], c: byte) -> integer {
     return n
 }
 
-//go:linkname count_generic_string internal/bytealg.countGenericString
+//x:linkname count_generic_string internal/bytealg.countGenericString
 function count_generic_string(s: string, c: byte) -> integer {
     let mutable n = 0
     {

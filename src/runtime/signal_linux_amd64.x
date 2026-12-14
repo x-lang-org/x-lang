@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_linux_amd64.go
+// X 0.0.1 — src/runtime/signal_linux_amd64.x
 module runtime
 
 import internal.goarch
@@ -13,8 +13,8 @@ struct Sigctxt {
     ctxt: unsafe::Pointer,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (c: &Sigctxt).regs() -> &Sigcontext {
     return (&(c.ctxt as &Ucontext).uc_mcontext) as unsafe::Pointer as &Sigcontext
 }
@@ -83,8 +83,8 @@ function (mutable c: &Sigctxt).r15() -> uint64 {
     return c.regs().r15
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).rip() -> uint64 {
     return c.regs().rip
 }
@@ -129,7 +129,7 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
     *(add(c.info as unsafe::Pointer, 2 * goarch::PTR_SIZE) as &uintptr) = x as uintptr
 }
 
-//go:linkname dump_sig_stack runtime.dumpSigStack
+//x:linkname dump_sig_stack runtime.dumpSigStack
 // dump_sig_stack prints a signal stack with the context, fpstate pointer field within that context and
 // the beginning of the fpstate annotated by C/F/S respectively
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {

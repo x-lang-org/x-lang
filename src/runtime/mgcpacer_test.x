@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mgcpacer_test.go
+// X 0.0.1 — src/runtime/mgcpacer_test.x
 module runtime_test
 
 import fmt
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_gc_pacer runtime.TestGcPacer
+//x:linkname test_gc_pacer runtime.TestGcPacer
 export function test_gc_pacer(mutable t: &testing::T) {
     t.parallel()
     const INITIAL_HEAP_BYTES = 256 << 10
@@ -652,13 +652,13 @@ export function (r: &GcCycleResult).string() -> string {
     return fmt::sprintf("%d %2.1f%% %d->%d->%d (goal: %d)", r.cycle, r.gc_utilization * 100, r.heap_live, r.heap_trigger, r.heap_peak, r.heap_goal)
 }
 
-//go:linkname assert_in_epsilon runtime.assertInEpsilon
+//x:linkname assert_in_epsilon runtime.assertInEpsilon
 function assert_in_epsilon(mutable t: &testing::T, name: string, a: float, b: float, epsilon: float) {
     t.helper()
     assert_in_range(t, name, a, b - epsilon, b + epsilon)
 }
 
-//go:linkname assert_in_range runtime.assertInRange
+//x:linkname assert_in_range runtime.assertInRange
 function assert_in_range(mutable t: &testing::T, name: string, a: float, min: float, max: float) {
     t.helper()
     if a < min or a > max {
@@ -677,7 +677,7 @@ function constant(c: float) -> Float64Stream {
     }
 }
 
-//go:linkname unit_val runtime.unit
+//x:linkname unit_val runtime.unit
 // unit_val returns a stream that generates a single peak with
 // amplitude amp, followed by zeroes.
 // In another manner of speaking, this is the Kronecker delta.
@@ -812,7 +812,7 @@ function (f: Float64Stream).limit(min: float, max: float) -> Float64Stream {
     }
 }
 
-//go:linkname apply_memory_limit_heap_goal_headroom runtime.applyMemoryLimitHeapGoalHeadroom
+//x:linkname apply_memory_limit_heap_goal_headroom runtime.applyMemoryLimitHeapGoalHeadroom
 function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
     let mutable headroom = goal / 100 * memory_limit_heap_goal_headroom_percent
     if headroom < memory_limit_min_heap_goal_headroom {
@@ -826,7 +826,7 @@ function apply_memory_limit_heap_goal_headroom(mutable goal: uint64) -> uint64 {
     return goal
 }
 
-//go:linkname test_idle_mark_worker_count runtime.TestIdleMarkWorkerCount
+//x:linkname test_idle_mark_worker_count runtime.TestIdleMarkWorkerCount
 export function test_idle_mark_worker_count(mutable t: &testing::T) {
     const WORKERS = 10
     let c = new_gc_controller(100, math::MAX_INT64)

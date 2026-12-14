@@ -2,33 +2,33 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/lgamma.go
+// X 0.0.1 — src/math/lgamma.x
 module math
 
 import unsafe as _
 
-//go:linkname lgam_a math._lgamA
+//x:linkname lgam_a math._lgamA
 let lgam_a = ([float; 12]) { 7.72156649015328655494e-02, 3.22467033424113591611e-01, 6.73523010531292681824e-02, 2.05808084325167332806e-02, 7.38555086081402883957e-03, 2.89051383673415629091e-03, 1.19270763183362067845e-03, 5.10069792153511336608e-04, 2.20862790713908385557e-04, 1.08011567247583939954e-04, 2.52144565451257326939e-05, 4.48640949618915160150e-05 }
 
-//go:linkname lgam_r math._lgamR
+//x:linkname lgam_r math._lgamR
 let lgam_r = ([float; 7]) { 1.0, 1.39200533467621045958e+00, 7.21935547567138069525e-01, 1.71933865632803078993e-01, 1.86459191715652901344e-02, 7.77942496381893596434e-04, 7.32668430744625636189e-06 }
 
-//go:linkname lgam_s math._lgamS
+//x:linkname lgam_s math._lgamS
 let lgam_s = ([float; 7]) { -7.72156649015328655494e-02, 2.14982415960608852501e-01, 3.25778796408930981787e-01, 1.46350472652464452805e-01, 2.66422703033638609560e-02, 1.84028451407337715652e-03, 3.19475326584100867617e-05 }
 
-//go:linkname lgam_t math._lgamT
+//x:linkname lgam_t math._lgamT
 let lgam_t = ([float; 15]) { 4.83836122723810047042e-01, -1.47587722994593911752e-01, 6.46249402391333854778e-02, -3.27885410759859649565e-02, 1.79706750811820387126e-02, -1.03142241298341437450e-02, 6.10053870246291332635e-03, -3.68452016781138256760e-03, 2.25964780900612472250e-03, -1.40346469989232843813e-03, 8.81081882437654011382e-04, -5.38595305356740546715e-04, 3.15632070903625950361e-04, -3.12754168375120860518e-04, 3.35529192635519073543e-04 }
 
-//go:linkname lgam_u math._lgamU
+//x:linkname lgam_u math._lgamU
 let lgam_u = ([float; 6]) { -7.72156649015328655494e-02, 6.32827064025093366517e-01, 1.45492250137234768737e+00, 9.77717527963372745603e-01, 2.28963728064692451092e-01, 1.33810918536787660377e-02 }
 
-//go:linkname lgam_v math._lgamV
+//x:linkname lgam_v math._lgamV
 let lgam_v = ([float; 6]) { 1.0, 2.45597793713041134822e+00, 2.12848976379893395361e+00, 7.69285150456672783825e-01, 1.04222645593369134254e-01, 3.21709242282423911810e-03 }
 
-//go:linkname lgam_w math._lgamW
+//x:linkname lgam_w math._lgamW
 let lgam_w = ([float; 7]) { 4.18938533204672725052e-01, 8.33333333333329678849e-02, -2.77777777728775536470e-03, 7.93650558643019558500e-04, -5.95187557450339963135e-04, 8.36339918996282139126e-04, -1.63092934096575273989e-03 }
 
-//go:linkname lgamma math.Lgamma
+//x:linkname lgamma math.Lgamma
 // lgamma returns the natural logarithm and sign (-1 or +1) of [Gamma](x).
 // Special cases are:
 // Lgamma(+Inf) = +Inf
@@ -233,7 +233,7 @@ export function lgamma(mutable x: float) -> (float, integer) {
     return (lgamma, sign)
 }
 
-//go:linkname sin_pi math.sinPi
+//x:linkname sin_pi math.sinPi
 // sinPi(x) is a helper function for negative x
 function sin_pi(mutable x: float) -> float {
     const TWO52 = 1 << 52

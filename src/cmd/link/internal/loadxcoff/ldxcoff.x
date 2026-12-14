@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadxcoff implements a XCOFF file reader.
 
-// Translated from go1.27.5 src/cmd/link/internal/loadxcoff/ldxcoff.go
+// X 0.0.1 — src/cmd/link/internal/loadxcoff/ldxcoff.x
 module loadxcoff
 
 import cmd.internal.bio

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/dll_windows.go
+// X 0.0.1 — src/syscall/dll_windows.x
 module syscall
 
 import internal.syscall.windows.sysdll
@@ -10,10 +10,10 @@ import sync
 import sync.atomic
 import unsafe
 
-//go:linkname load_library_ex_w syscall.__LoadLibraryExW
+//x:linkname load_library_ex_w syscall.__LoadLibraryExW
 let mutable load_library_ex_w: unsafe::Pointer
 
-//go:linkname get_proc_address_inner_2 syscall.__GetProcAddress
+//x:linkname get_proc_address_inner_2 syscall.__GetProcAddress
 let mutable get_proc_address_inner_2: unsafe::Pointer
 
 // DLLError describes reasons for DLL load failures.
@@ -31,68 +31,68 @@ export function (e: &DLLError).unwrap() -> Error {
     return e.err
 }
 
-//go:linkname syscall syscall.Syscall
+//x:linkname syscall syscall.Syscall
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3)
 }
 
-//go:linkname syscall6 syscall.Syscall6
+//x:linkname syscall6 syscall.Syscall6
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3, a4, a5, a6)
 }
 
-//go:linkname syscall9 syscall.Syscall9
+//x:linkname syscall9 syscall.Syscall9
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall9(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3, a4, a5, a6, a7, a8, a9)
 }
 
-//go:linkname syscall12 syscall.Syscall12
+//x:linkname syscall12 syscall.Syscall12
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall12(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr, a11: uintptr, a12: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12)
 }
 
-//go:linkname syscall15 syscall.Syscall15
+//x:linkname syscall15 syscall.Syscall15
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall15(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr, a11: uintptr, a12: uintptr, a13: uintptr, a14: uintptr, a15: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15)
 }
 
-//go:linkname syscall18 syscall.Syscall18
+//x:linkname syscall18 syscall.Syscall18
 // Deprecated: Use `syscall_n` instead.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall18(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr, a7: uintptr, a8: uintptr, a9: uintptr, a10: uintptr, a11: uintptr, a12: uintptr, a13: uintptr, a14: uintptr, a15: uintptr, a16: uintptr, a17: uintptr, a18: uintptr) -> (uintptr, uintptr, Errno) {
     return syscalln(trap, nargs, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16, a17, a18)
 }
 
-//go:linkname syscall_n syscall.SyscallN
+//x:linkname syscall_n syscall.SyscallN
 // syscall_n executes procedure p with arguments args.
 // See `Proc.call` for more information.
-//go:nosplit
-//go:uintptrkeepalive
+//x:nosplit
+//x:uintptrkeepalive
 export function syscall_n(p: uintptr, args: [uintptr]...) -> (uintptr, uintptr, Errno) {
     return syscalln(p, args.length() as uintptr, args...)
 }
 
 // syscalln is implemented in runtime/syscall_windows.go.
-//go:noescape
+//x:noescape
 extern function syscalln(fn: uintptr, n: uintptr, args: [uintptr]...) -> (uintptr, uintptr, Errno)
 
-//go:linkname loadlibrary syscall.loadlibrary
+//x:linkname loadlibrary syscall.loadlibrary
 function loadlibrary(filename: &uint16) -> (uintptr, Errno) {
     let (handle, _, mutable err) = syscall_n(load_library_ex_w as uintptr, filename as unsafe::Pointer as uintptr, 0, 0)
     if handle != 0 {
@@ -101,7 +101,7 @@ function loadlibrary(filename: &uint16) -> (uintptr, Errno) {
     return (handle, err)
 }
 
-//go:linkname loadsystemlibrary syscall.loadsystemlibrary
+//x:linkname loadsystemlibrary syscall.loadsystemlibrary
 function loadsystemlibrary(filename: &uint16) -> (uintptr, Errno) {
     const LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x00000800
     let (handle, _, mutable err) = syscall_n(load_library_ex_w as uintptr, filename as unsafe::Pointer as uintptr, 0, LOAD_LIBRARY_SEARCH_SYSTEM32)
@@ -111,7 +111,7 @@ function loadsystemlibrary(filename: &uint16) -> (uintptr, Errno) {
     return (handle, err)
 }
 
-//go:linkname getprocaddress syscall.getprocaddress
+//x:linkname getprocaddress syscall.getprocaddress
 function getprocaddress(handle: uintptr, procname: &uint8) -> (uintptr, Errno) {
     let (proc, _, mutable err) = syscall_n(get_proc_address_inner_2 as uintptr, handle, procname as unsafe::Pointer as uintptr)
     if proc != 0 {
@@ -126,7 +126,7 @@ export struct DLL {
     export handle: Handle,
 }
 
-//go:linkname load_dll syscall.LoadDLL
+//x:linkname load_dll syscall.LoadDLL
 // load_dll loads the named DLL file into memory.
 // If name is not an absolute path and is not a known system DLL used by
 // Go, Windows will search for the named DLL in many locations, causing
@@ -152,7 +152,7 @@ export function load_dll(name: string) -> (&DLL, Error) {
     return (d, nil)
 }
 
-//go:linkname must_load_dll syscall.MustLoadDLL
+//x:linkname must_load_dll syscall.MustLoadDLL
 // must_load_dll is like `load_dll` but panics if load operation fails.
 export function must_load_dll(name: string) -> &DLL {
     let (d, e) = load_dll(name)
@@ -218,7 +218,7 @@ export function (p: &Proc).addr() -> uintptr {
 // values are returned in r2. The return value for C type "float" is
 // [math.Float32frombits](uint32(r2)). For C type "double", it is
 // [math.Float64frombits](uint64(r2)).
-//go:uintptrescapes
+//x:uintptrescapes
 export function (mutable p: &Proc).call(a: [uintptr]...) -> (uintptr, uintptr, Error) {
     return syscall_n(p.addr(), a...)
 }
@@ -273,7 +273,7 @@ export function (d: &LazyDLL).new_proc(name: string) -> &LazyProc {
     return &LazyProc { l: d, name: name }
 }
 
-//go:linkname new_lazy_dll syscall.NewLazyDLL
+//x:linkname new_lazy_dll syscall.NewLazyDLL
 // new_lazy_dll creates new `LazyDLL` associated with `DLL` file.
 export function new_lazy_dll(name: string) -> &LazyDLL {
     return &LazyDLL { name: name }
@@ -328,11 +328,11 @@ export function (mutable p: &LazyProc).addr() -> uintptr {
 
 // LazyProc.call executes procedure p with arguments a. See the documentation of
 // Proc.Call for more information.
-//go:uintptrescapes
+//x:uintptrescapes
 export function (mutable p: &LazyProc).call(a: [uintptr]...) -> (uintptr, uintptr, Error) {
     p.must_find()
     return p.proc.call(a...)
 }
 
-//go:cgo_import_dynamic syscall.__LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
-//go:cgo_import_dynamic syscall.__GetProcAddress GetProcAddress%2 "kernel32.dll"
+//x:cgo_import_dynamic syscall.__LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
+//x:cgo_import_dynamic syscall.__GetProcAddress GetProcAddress%2 "kernel32.dll"

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // TCP socket options for plan9
 
-// Translated from go1.27.5 src/net/tcpsockopt_plan9.go
+// X 0.0.1 — src/net/tcpsockopt_plan9.x
 module net
 
 import internal.strconv

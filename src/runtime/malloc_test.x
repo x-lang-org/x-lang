@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/malloc_test.go
+// X 0.0.1 — src/runtime/malloc_test.x
 module runtime_test
 
 import flag
@@ -23,10 +23,10 @@ import testing
 import time
 import unsafe
 
-//go:linkname test_mem_stats_count runtime.testMemStatsCount
+//x:linkname test_mem_stats_count runtime.testMemStatsCount
 let mutable test_mem_stats_count: integer
 
-//go:linkname test_mem_stats runtime.TestMemStats
+//x:linkname test_mem_stats runtime.TestMemStats
 export function test_mem_stats(mutable t: &testing::T) {
     test_mem_stats_count += 1
     gc()
@@ -156,7 +156,7 @@ export function test_mem_stats(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_string_concatenation_allocs runtime.TestStringConcatenationAllocs
+//x:linkname test_string_concatenation_allocs runtime.TestStringConcatenationAllocs
 export function test_string_concatenation_allocs(mutable t: &testing::T) {
     let n = testing::allocs_per_run(1e3, function() {
         let mutable b = ([byte])::with_length(10)
@@ -180,7 +180,7 @@ export function test_string_concatenation_allocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tiny_alloc runtime.TestTinyAlloc
+//x:linkname test_tiny_alloc runtime.TestTinyAlloc
 export function test_tiny_alloc(mutable t: &testing::T) {
     if runtime::raceenabled {
         t.skip("tinyalloc suppressed when running in race mode")
@@ -207,7 +207,7 @@ struct Obj12 {
     b: uint32,
 }
 
-//go:linkname test_tiny_alloc_issue37262 runtime.TestTinyAllocIssue37262
+//x:linkname test_tiny_alloc_issue37262 runtime.TestTinyAllocIssue37262
 export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     if runtime::raceenabled {
         t.skip("tinyalloc suppressed when running in race mode")
@@ -240,7 +240,7 @@ export function test_tiny_alloc_issue37262(mutable t: &testing::T) {
     runtime::releasem()
 }
 
-//go:linkname test_freegc runtime.TestFreegc
+//x:linkname test_freegc runtime.TestFreegc
 // test_freegc does basic testing of explicit frees.
 export function test_freegc(mutable t: &testing::T) {
     let tests: [struct { size: string, f: (boolean) -> (&testing::T) -> unit, noscan: boolean }] = [
@@ -497,7 +497,7 @@ function test_freegc_inner<T: Comparable>(noscan: boolean) -> (&testing::T) -> u
     }
 }
 
-//go:linkname test_page_cache_leak runtime.TestPageCacheLeak
+//x:linkname test_page_cache_leak runtime.TestPageCacheLeak
 export function test_page_cache_leak(mutable t: &testing::T) {
     defer gomaxprocs(gomaxprocs(1))
     let leaked = page_cache_pages_leaked()
@@ -506,7 +506,7 @@ export function test_page_cache_leak(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_physical_memory_utilization runtime.TestPhysicalMemoryUtilization
+//x:linkname test_physical_memory_utilization runtime.TestPhysicalMemoryUtilization
 export function test_physical_memory_utilization(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "GCPhys")
     let want = "OK\n"
@@ -515,7 +515,7 @@ export function test_physical_memory_utilization(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_scavenged_bits_cleared runtime.TestScavengedBitsCleared
+//x:linkname test_scavenged_bits_cleared runtime.TestScavengedBitsCleared
 export function test_scavenged_bits_cleared(mutable t: &testing::T) {
     let mismatches: [BitsMismatch; 128] = ([any; 128])::zero()
     {
@@ -536,10 +536,10 @@ struct AcLink {
     x: [byte; 1 << 20],
 }
 
-//go:linkname arena_collision_sink runtime.arenaCollisionSink
+//x:linkname arena_collision_sink runtime.arenaCollisionSink
 let mutable arena_collision_sink: [&AcLink]
 
-//go:linkname test_arena_collision runtime.TestArenaCollision
+//x:linkname test_arena_collision runtime.TestArenaCollision
 export function test_arena_collision(mutable t: &testing::T) {
     if os::getenv("TEST_ARENA_COLLISION") != "1" {
         let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestArenaCollision$", "-test.v"))
@@ -596,7 +596,7 @@ export function test_arena_collision(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_malloc8 runtime.BenchmarkMalloc8
+//x:linkname benchmark_malloc8 runtime.BenchmarkMalloc8
 export function benchmark_malloc8(b: &testing::B) {
     {
         let mutable i = 0
@@ -608,7 +608,7 @@ export function benchmark_malloc8(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_malloc16 runtime.BenchmarkMalloc16
+//x:linkname benchmark_malloc16 runtime.BenchmarkMalloc16
 export function benchmark_malloc16(b: &testing::B) {
     {
         let mutable i = 0
@@ -620,7 +620,7 @@ export function benchmark_malloc16(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_malloc32 runtime.BenchmarkMalloc32
+//x:linkname benchmark_malloc32 runtime.BenchmarkMalloc32
 export function benchmark_malloc32(b: &testing::B) {
     {
         let mutable i = 0
@@ -632,7 +632,7 @@ export function benchmark_malloc32(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_malloc_type_info8 runtime.BenchmarkMallocTypeInfo8
+//x:linkname benchmark_malloc_type_info8 runtime.BenchmarkMallocTypeInfo8
 export function benchmark_malloc_type_info8(b: &testing::B) {
     {
         let mutable i = 0
@@ -644,7 +644,7 @@ export function benchmark_malloc_type_info8(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_malloc_type_info16 runtime.BenchmarkMallocTypeInfo16
+//x:linkname benchmark_malloc_type_info16 runtime.BenchmarkMallocTypeInfo16
 export function benchmark_malloc_type_info16(b: &testing::B) {
     {
         let mutable i = 0
@@ -656,7 +656,7 @@ export function benchmark_malloc_type_info16(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_malloc_type_info32 runtime.BenchmarkMallocTypeInfo32
+//x:linkname benchmark_malloc_type_info32 runtime.BenchmarkMallocTypeInfo32
 export function benchmark_malloc_type_info32(b: &testing::B) {
     {
         let mutable i = 0
@@ -672,7 +672,7 @@ export struct LargeStruct {
     x: [[byte]; 16],
 }
 
-//go:linkname benchmark_malloc_large_struct runtime.BenchmarkMallocLargeStruct
+//x:linkname benchmark_malloc_large_struct runtime.BenchmarkMallocLargeStruct
 export function benchmark_malloc_large_struct(b: &testing::B) {
     {
         let mutable i = 0
@@ -686,7 +686,7 @@ export function benchmark_malloc_large_struct(b: &testing::B) {
 
 let n = flag::int_val("n", 1000, "number of goroutines")
 
-//go:linkname benchmark_goroutine_select runtime.BenchmarkGoroutineSelect
+//x:linkname benchmark_goroutine_select runtime.BenchmarkGoroutineSelect
 export function benchmark_goroutine_select(b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let read = function(ch: Channel<struct {}>) {
@@ -706,7 +706,7 @@ export function benchmark_goroutine_select(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//go:linkname benchmark_goroutine_blocking runtime.BenchmarkGoroutineBlocking
+//x:linkname benchmark_goroutine_blocking runtime.BenchmarkGoroutineBlocking
 export function benchmark_goroutine_blocking(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         loop {
@@ -721,7 +721,7 @@ export function benchmark_goroutine_blocking(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//go:linkname benchmark_goroutine_for_range runtime.BenchmarkGoroutineForRange
+//x:linkname benchmark_goroutine_for_range runtime.BenchmarkGoroutineForRange
 export function benchmark_goroutine_for_range(b: &testing::B) {
     let read = function(ch: Channel<struct {}>) {
         for _ in ch {
@@ -730,7 +730,7 @@ export function benchmark_goroutine_for_range(b: &testing::B) {
     bench_helper(b, *n, read)
 }
 
-//go:linkname bench_helper runtime.benchHelper
+//x:linkname bench_helper runtime.benchHelper
 function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct {}>) -> unit) {
     let mutable m = ([Channel<struct {}>])::with_length(n)
     for i in 0..<m.length() {
@@ -761,7 +761,7 @@ function bench_helper(mutable b: &testing::B, n: integer, read: (Channel<struct 
     time::sleep(10 * time::MILLISECOND)
 }
 
-//go:linkname benchmark_goroutine_idle runtime.BenchmarkGoroutineIdle
+//x:linkname benchmark_goroutine_idle runtime.BenchmarkGoroutineIdle
 export function benchmark_goroutine_idle(mutable b: &testing::B) {
     let quit = Channel<struct {}>::new()
     let fn = function() {
@@ -788,7 +788,7 @@ export function benchmark_goroutine_idle(mutable b: &testing::B) {
     time::sleep(10 * time::MILLISECOND)
 }
 
-//go:linkname test_mkmalloc runtime.TestMkmalloc
+//x:linkname test_mkmalloc runtime.TestMkmalloc
 export function test_mkmalloc(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     testenv::must_have_external_network(t)
@@ -799,7 +799,7 @@ export function test_mkmalloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_scan_alloc_issue77573 runtime.TestScanAllocIssue77573
+//x:linkname test_scan_alloc_issue77573 runtime.TestScanAllocIssue77573
 export function test_scan_alloc_issue77573(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations with -asan causes this to fail")

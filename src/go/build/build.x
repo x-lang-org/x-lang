@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/go/build/build.go
+// X 0.0.1 — src/go/build/build.x
 module build
 
 import bytes
@@ -134,7 +134,7 @@ function (ctxt: &Context).has_subdir_inner(root: string, dir: string) -> (string
     return has_subdir(root_sym, dir_sym)
 }
 
-//go:linkname has_subdir go/build.hasSubdir
+//x:linkname has_subdir go/build.hasSubdir
 // has_subdir reports if dir is within root by performing lexical analysis only.
 function has_subdir(mutable root: string, mutable dir: string) -> (string, boolean) {
     const SEP = filepath::SEPARATOR as string
@@ -231,13 +231,13 @@ export function (mutable ctxt: &Context).src_dirs() -> [string] {
     return all
 }
 
-//go:linkname default go/build.Default
+//x:linkname default go/build.Default
 // default is the default Context for builds.
 // It uses the GOARCH, GOOS, GOROOT, and GOPATH environment variables
 // if set, or else the compiled code's GOARCH, GOOS, and GOROOT.
 export let mutable default: Context = default_context()
 
-//go:linkname default_gopath go/build.defaultGOPATH
+//x:linkname default_gopath go/build.defaultGOPATH
 // Keep consistent with cmd/go/internal/cfg.defaultGOPATH.
 function default_gopath() -> string {
     let mutable env = "HOME"
@@ -265,7 +265,7 @@ function default_gopath() -> string {
 // - github.com/gopherjs/gopherjs
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname default_tool_tags go/build.defaultToolTags
+//x:linkname default_tool_tags go/build.defaultToolTags
 let mutable default_tool_tags: [string]
 
 // default_release_tags should be an internal detail,
@@ -274,10 +274,10 @@ let mutable default_tool_tags: [string]
 // - github.com/gopherjs/gopherjs
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname default_release_tags go/build.defaultReleaseTags
+//x:linkname default_release_tags go/build.defaultReleaseTags
 let mutable default_release_tags: [string]
 
-//go:linkname default_context go/build.defaultContext
+//x:linkname default_context go/build.defaultContext
 function default_context() -> Context {
     let mutable c = Context {}
     c.goarch = buildcfg::goarch
@@ -322,7 +322,7 @@ function default_context() -> Context {
     return c
 }
 
-//go:linkname env_or go/build.envOr
+//x:linkname env_or go/build.envOr
 function env_or(name: string, def: string) -> string {
     let s = os::getenv(name)
     if s == "" {
@@ -471,7 +471,7 @@ export function (e: &MultiplePackageError).error() -> string {
     return fmt::sprintf("found packages %s (%s) and %s (%s) in %s", e.packages[0], e.files[0], e.packages[1], e.files[1], e.dir)
 }
 
-//go:linkname name_ext go/build.nameExt
+//x:linkname name_ext go/build.nameExt
 function name_ext(name: string) -> string {
     let i = strings::last_index(name, ".")
     if i < 0 {
@@ -942,7 +942,7 @@ export function (mutable ctxt: &Context).import(path: string, src_dir: string, m
     return (p, pkgerr)
 }
 
-//go:linkname file_list_for_ext go/build.fileListForExt
+//x:linkname file_list_for_ext go/build.fileListForExt
 function file_list_for_ext(mutable p: &Package, ext: string) -> &[string] {
     when ext is {
         ".c" => {
@@ -992,7 +992,7 @@ function uniq(list: [string]) -> [string] {
     return uniq
 }
 
-//go:linkname err_no_modules go/build.errNoModules
+//x:linkname err_no_modules go/build.errNoModules
 let err_no_modules = errors::new("not using modules")
 
 // Context.import_go checks whether it can use the go command to find the directory for path.
@@ -1118,7 +1118,7 @@ function (mutable ctxt: &Context).import_go(mutable p: &Package, path: string, s
     return nil
 }
 
-//go:linkname has_go_files go/build.hasGoFiles
+//x:linkname has_go_files go/build.hasGoFiles
 // has_go_files reports whether dir contains any files with names ending in .go.
 // For a vendor check we must exclude directories that contain no .go files.
 // Otherwise it is not possible to vendor just a/b/c and still import the
@@ -1133,7 +1133,7 @@ function has_go_files(mutable ctxt: &Context, dir: string) -> boolean {
     return false
 }
 
-//go:linkname find_import_comment go/build.findImportComment
+//x:linkname find_import_comment go/build.findImportComment
 function find_import_comment(mutable data: [byte]) -> (string, integer) {
     let mutable line: integer = 0
     let mutable word: [byte] = nil
@@ -1171,18 +1171,18 @@ function find_import_comment(mutable data: [byte]) -> (string, integer) {
     return (strings::trim_space(arg as string), line)
 }
 
-//go:linkname slash_slash go/build.slashSlash
+//x:linkname slash_slash go/build.slashSlash
 let slash_slash = "//" as [byte]
 
-//go:linkname slash_star go/build.slashStar
+//x:linkname slash_star go/build.slashStar
 let slash_star = "/*" as [byte]
 
-//go:linkname star_slash go/build.starSlash
+//x:linkname star_slash go/build.starSlash
 let star_slash = "*/" as [byte]
 
 let newline = "\n" as [byte]
 
-//go:linkname skip_space_or_comment go/build.skipSpaceOrComment
+//x:linkname skip_space_or_comment go/build.skipSpaceOrComment
 // skip_space_or_comment returns data with any leading spaces or comments removed.
 function skip_space_or_comment(mutable data: [byte]) -> [byte] {
     while data.length() > 0 {
@@ -1216,7 +1216,7 @@ function skip_space_or_comment(mutable data: [byte]) -> [byte] {
     return data
 }
 
-//go:linkname parse_word go/build.parseWord
+//x:linkname parse_word go/build.parseWord
 // parse_word skips any leading spaces or comments in data
 // and then parses the beginning of data as an identifier or keyword,
 // returning that word and what remains after the word.
@@ -1252,7 +1252,7 @@ export function (mutable ctxt: &Context).match_file(dir: string, name: string) -
     return (info != nil, err)
 }
 
-//go:linkname dummy_pkg go/build.dummyPkg
+//x:linkname dummy_pkg go/build.dummyPkg
 let mutable dummy_pkg: Package
 
 // FileInfo records information learned about a file included in a build.
@@ -1339,7 +1339,7 @@ function (mutable ctxt: &Context).match_file_inner(dir: string, name: string, al
     return (info, nil)
 }
 
-//go:linkname clean_decls go/build.cleanDecls
+//x:linkname clean_decls go/build.cleanDecls
 function clean_decls(m: {string: [token::Position]}) -> ([string], {string: [token::Position]}) {
     let mutable all = ([string])::with_capacity(m.length())
     for path in m.keys() {
@@ -1349,42 +1349,54 @@ function clean_decls(m: {string: [token::Position]}) -> ([string], {string: [tok
     return (all, m)
 }
 
-//go:linkname import_item go/build.Import
+//x:linkname import_item go/build.Import
 // import_item is shorthand for Default.Import.
 export function import_item(path: string, src_dir: string, mode: ImportMode) -> (&Package, Error) {
     return default.import(path, src_dir, mode)
 }
 
-//go:linkname import_dir go/build.ImportDir
+//x:linkname import_dir go/build.ImportDir
 // import_dir is shorthand for Default.ImportDir.
 export function import_dir(dir: string, mode: ImportMode) -> (&Package, Error) {
     return default.import_dir(dir, mode)
 }
 
-//go:linkname plus_build go/build.plusBuild
+//x:linkname plus_build go/build.plusBuild
 let plus_build = "+build" as [byte]
 
-//go:linkname go_build_comment go/build.goBuildComment
+//x:linkname go_build_comment go/build.goBuildComment
 let go_build_comment = "//go:build" as [byte]
 
-//go:linkname err_multiple_go_build go/build.errMultipleGoBuild
+//x:linkname x_build_comment go/build.xBuildComment
+let x_build_comment = "//x:build" as [byte]
+
+//x:linkname err_multiple_go_build go/build.errMultipleGoBuild
 let err_multiple_go_build = errors::new("multiple //go:build comments")
 
-//go:linkname is_go_build_comment go/build.isGoBuildComment
+//x:linkname is_go_build_comment go/build.isGoBuildComment
 function is_go_build_comment(mutable line: [byte]) -> boolean {
-    if not bytes::has_prefix(line, go_build_comment) {
-        return false
+    let mutable prefix: [byte] = nil
+    when {
+        bytes::has_prefix(line, go_build_comment) => {
+            prefix = go_build_comment
+        }
+        bytes::has_prefix(line, x_build_comment) => {
+            prefix = x_build_comment
+        }
+        _ => {
+            return false
+        }
     }
     line = bytes::trim_space(line)
-    let rest = line[go_build_comment.length()..]
+    let rest = line[prefix.length()..]
     return rest.length() == 0 or bytes::trim_space(rest).length() < rest.length()
 }
 
-//go:linkname binary_only_comment go/build.binaryOnlyComment
-// Special comment denoting a binary-only package.
-// See https://golang.org/design/2775-binary-only-packages
-// for more about the design of binary-only packages.
+//x:linkname binary_only_comment go/build.binaryOnlyComment
 let binary_only_comment = "//go:binary-only-package" as [byte]
+
+//x:linkname x_binary_only_comment go/build.xBinaryOnlyComment
+let x_binary_only_comment = "//x:binary-only-package" as [byte]
 
 // Context.should_build reports whether it is okay to use this file,
 // The rule is that in the file's leading run of // comments
@@ -1456,7 +1468,7 @@ function (mutable ctxt: &Context).should_build(mutable content: [byte], all_tags
 // - github.com/bazelbuild/bazel-gazelle
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname parse_file_header go/build.parseFileHeader
+//x:linkname parse_file_header go/build.parseFileHeader
 function parse_file_header(content: [byte]) -> ([byte], [byte], boolean, Error) {
     let mutable go_build: [byte] = nil
     let mutable saw_binary_only: boolean = false
@@ -1489,7 +1501,7 @@ function parse_file_header(content: [byte]) -> ([byte], [byte], boolean, Error) 
             }
             go_build = line
         }
-        if not in_slash_star and bytes::equal(line, binary_only_comment) {
+        if not in_slash_star and (bytes::equal(line, binary_only_comment) or bytes::equal(line, x_binary_only_comment)) {
             saw_binary_only = true
         }
         label 'comments:
@@ -1603,7 +1615,7 @@ function (mutable ctxt: &Context).save_cgo(filename: string, mutable di: &Packag
     return nil
 }
 
-//go:linkname expand_src_dir go/build.expandSrcDir
+//x:linkname expand_src_dir go/build.expandSrcDir
 // expand_src_dir expands any occurrence of ${SRCDIR}, making sure
 // the result is safe for the shell.
 function expand_src_dir(str: string, mutable srcdir: string) -> (string, boolean) {
@@ -1660,7 +1672,7 @@ function (ctxt: &Context).make_paths_absolute(mutable args: [string], src_dir: s
 // The ~ and ^ are for sr.ht. See golang.org/issue/32260.
 const SAFE_STRING = "+-.,/0123456789=ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz:$@%! ~^"
 
-//go:linkname safe_cgo_name go/build.safeCgoName
+//x:linkname safe_cgo_name go/build.safeCgoName
 function safe_cgo_name(s: string) -> boolean {
     if s == "" {
         return false
@@ -1680,7 +1692,7 @@ function safe_cgo_name(s: string) -> boolean {
     return true
 }
 
-//go:linkname split_quoted go/build.splitQuoted
+//x:linkname split_quoted go/build.splitQuoted
 // split_quoted splits the string s around each instance of one or more consecutive
 // white space characters while taking into account quotes and escaping, and
 // returns an array of substrings of s or an empty list if s contains only white space.
@@ -1846,18 +1858,18 @@ function (mutable ctxt: &Context).good_os_arch_file(mutable name: string, mutabl
     return true
 }
 
-//go:linkname tool_dir go/build.ToolDir
+//x:linkname tool_dir go/build.ToolDir
 // tool_dir is the directory containing build tools.
 export let tool_dir = get_tool_dir()
 
-//go:linkname is_local_import go/build.IsLocalImport
+//x:linkname is_local_import go/build.IsLocalImport
 // is_local_import reports whether the import path is
 // a local import path, like ".", "..", "./foo", or "../foo".
 export function is_local_import(path: string) -> boolean {
     return path == "." or path == ".." or strings::has_prefix(path, "./") or strings::has_prefix(path, "../")
 }
 
-//go:linkname arch_char go/build.ArchChar
+//x:linkname arch_char go/build.ArchChar
 // arch_char returns "?" and an error.
 // In earlier versions of Go, the returned string was used to derive
 // the compiler and linker tool names, the default object file suffix,

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/looprotate_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/looprotate_test.x
 module ssa
 
 import cmd.compile.internal.types
 import testing
 import unsafe as _
 
-//go:linkname test_loop_rotate_nested cmd/compile/internal/ssa.TestLoopRotateNested
+//x:linkname test_loop_rotate_nested cmd/compile/internal/ssa.TestLoopRotateNested
 export function test_loop_rotate_nested(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("constTrue", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("outerHeader")), bloc("outerHeader", if_cond("constTrue", "outerBody", "outerExit")), bloc("outerBody", goto("innerHeader")), bloc("innerHeader", if_cond("constTrue", "innerBody", "innerExit")), bloc("innerBody", goto("innerTop")), bloc("innerTop", goto("innerHeader")), bloc("innerExit", goto("outerTop")), bloc("outerTop", goto("outerHeader")), bloc("outerExit", exit("mem")))

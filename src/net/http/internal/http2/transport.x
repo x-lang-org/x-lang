@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Transport code.
 
-// Translated from go1.27.5 src/net/http/internal/http2/transport.go
+// X 0.0.1 — src/net/http/internal/http2/transport.x
 module http2
 
 import bufio

@@ -9,7 +9,7 @@
 // that always use forward slashes regardless of the operating
 // system, see the [path] package.
 
-// Translated from go1.27.5 src/path/filepath/path.go
+// X 0.0.1 — src/path/filepath/path.x
 module filepath
 
 import errors

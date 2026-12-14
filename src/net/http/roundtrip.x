@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !js
+//x:build !js
 
-// Translated from go1.27.5 src/net/http/roundtrip.go
+// X 0.0.1 — src/net/http/roundtrip.x
 module http
 
 import unsafe as _
@@ -14,7 +14,7 @@ import unsafe as _
 // - github.com/erda-project/erda-infra
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname bad_round_trip net/http.(*Transport).RoundTrip
+//x:linkname bad_round_trip net/http.(*Transport).RoundTrip
 extern function bad_round_trip(_: &Transport, _: &Request) -> (&Response, Error)
 
 // Transport.round_trip implements the `RoundTripper` interface.

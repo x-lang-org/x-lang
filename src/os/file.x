@@ -41,7 +41,7 @@
 // number should be high, but exceeding it may degrade performance or
 // cause other issues.
 
-// Translated from go1.27.5 src/os/file.go
+// X 0.0.1 — src/os/file.x
 module os
 
 import errors
@@ -62,13 +62,13 @@ export function (f: &File).name() -> string {
     return f.file.name
 }
 
-//go:linkname stdin os.Stdin
+//x:linkname stdin os.Stdin
 export let mutable stdin = new_file(syscall::stdin as uintptr, "/dev/stdin")
 
-//go:linkname stdout os.Stdout
+//x:linkname stdout os.Stdout
 export let mutable stdout = new_file(syscall::stdout as uintptr, "/dev/stdout")
 
-//go:linkname stderr os.Stderr
+//x:linkname stderr os.Stderr
 export let mutable stderr = new_file(syscall::stderr as uintptr, "/dev/stderr")
 
 // Exactly one of O_RDONLY, O_WRONLY, or O_RDWR must be specified.
@@ -112,7 +112,7 @@ export function (e: &LinkError).unwrap() -> Error {
     return e.err
 }
 
-//go:linkname new_file os.NewFile
+//x:linkname new_file os.NewFile
 // new_file returns a new `File` with the given file descriptor and name.
 // The returned value will be nil if fd is not a valid file descriptor.
 // NewFile's behavior differs on some platforms:
@@ -305,7 +305,7 @@ function (self_recv: FileWithoutReadFrom).wrap_err(op: string, err: Error) -> Er
     return self_recv.file.wrap_err(op, err)
 }
 
-//go:linkname generic_read_from os.genericReadFrom
+//x:linkname generic_read_from os.genericReadFrom
 function generic_read_from(f: &File, r: io::Reader) -> (int64, Error) {
     return io::copy(FileWithoutReadFrom { file: f }, r)
 }
@@ -337,7 +337,7 @@ export function (mutable f: &File).write(b: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname err_write_at_in_append_mode os.errWriteAtInAppendMode
+//x:linkname err_write_at_in_append_mode os.errWriteAtInAppendMode
 let err_write_at_in_append_mode = errors::new("os: invalid use of WriteAt on file opened with O_APPEND")
 
 // File.write_at writes b.length() bytes to the File starting at byte offset off.
@@ -504,7 +504,7 @@ function (self_recv: FileWithoutWriteTo).wrap_err(op: string, err: Error) -> Err
     return self_recv.file.wrap_err(op, err)
 }
 
-//go:linkname generic_write_to os.genericWriteTo
+//x:linkname generic_write_to os.genericWriteTo
 function generic_write_to(f: &File, w: io::Writer) -> (int64, Error) {
     return io::copy(w, FileWithoutWriteTo { file: f })
 }
@@ -538,7 +538,7 @@ export function (mutable f: &File).write_string(s: string) -> (integer, Error) {
     return f.write(b)
 }
 
-//go:linkname mkdir os.Mkdir
+//x:linkname mkdir os.Mkdir
 // mkdir creates a new directory with the specified name and permission
 // bits (before umask).
 // If there is an error, it will be of type `&PathError`.
@@ -560,7 +560,7 @@ export function mkdir(name: string, perm: FileMode) -> Error {
     return nil
 }
 
-//go:linkname set_sticky_bit os.setStickyBit
+//x:linkname set_sticky_bit os.setStickyBit
 // set_sticky_bit adds ModeSticky to the permission bits of path, non atomic.
 function set_sticky_bit(name: string) -> Error {
     let (fi, err) = stat(name)
@@ -570,7 +570,7 @@ function set_sticky_bit(name: string) -> Error {
     return chmod(name, fi.mode() | MODE_STICKY)
 }
 
-//go:linkname chdir os.Chdir
+//x:linkname chdir os.Chdir
 // chdir changes the current working directory to the named directory.
 // If there is an error, it will be of type `&PathError`.
 export function chdir(dir: string) -> Error {
@@ -603,7 +603,7 @@ export function chdir(dir: string) -> Error {
     return nil
 }
 
-//go:linkname open os.Open
+//x:linkname open os.Open
 // open opens the named file for reading. If successful, methods on
 // the returned file can be used for reading; the associated file
 // descriptor has mode `O_RDONLY`.
@@ -612,7 +612,7 @@ export function open(name: string) -> (&File, Error) {
     return open_file(name, O_RDONLY, 0)
 }
 
-//go:linkname create os.Create
+//x:linkname create os.Create
 // create creates or truncates the named file. If the file already exists,
 // it is truncated. If the file does not exist, it is created with mode 0o666
 // (before umask). If successful, methods on the returned File can
@@ -623,7 +623,7 @@ export function create(name: string) -> (&File, Error) {
     return open_file(name, O_RDWR | O_CREATE | O_TRUNC, 0o666)
 }
 
-//go:linkname open_file os.OpenFile
+//x:linkname open_file os.OpenFile
 // open_file is the generalized open call; most users will use Open
 // or Create instead. It opens the named file with specified flag
 // (`O_RDONLY` etc.). If the file does not exist, and the `O_CREATE` flag
@@ -641,10 +641,10 @@ export function open_file(name: string, flag: integer, perm: FileMode) -> (&File
     return (f, nil)
 }
 
-//go:linkname err_path_escapes os.errPathEscapes
+//x:linkname err_path_escapes os.errPathEscapes
 let err_path_escapes = errors::new("path escapes from parent")
 
-//go:linkname open_dir os.openDir
+//x:linkname open_dir os.openDir
 // open_dir opens a file which is assumed to be a directory. As such, it skips
 // the syscalls that make the file descriptor non-blocking as these take time
 // and will fail on file descriptors for directories.
@@ -653,7 +653,7 @@ function open_dir(name: string) -> (&File, Error) {
     return open_dir_nolog(name)
 }
 
-//go:linkname rename os.Rename
+//x:linkname rename os.Rename
 // rename renames (moves) oldpath to newpath.
 // If newpath already exists and is not a directory, Rename replaces it.
 // If newpath already exists and is a directory, Rename returns an error.
@@ -664,7 +664,7 @@ export function rename(oldpath: string, newpath: string) -> Error {
     return rename_inner(oldpath, newpath)
 }
 
-//go:linkname readlink os.Readlink
+//x:linkname readlink os.Readlink
 // readlink returns the destination of the named symbolic link.
 // If there is an error, it will be of type `&PathError`.
 // If the link destination is relative, Readlink returns the relative path
@@ -673,7 +673,7 @@ export function readlink(name: string) -> (string, Error) {
     return readlink_inner(name)
 }
 
-//go:linkname fix_count os.fixCount
+//x:linkname fix_count os.fixCount
 // Many functions in package syscall return a count of -1 instead of 0.
 // Using fixCount(call()) instead of call() corrects the count.
 function fix_count(mutable n: integer, err: Error) -> (integer, Error) {
@@ -683,7 +683,7 @@ function fix_count(mutable n: integer, err: Error) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname check_wrap_err os.checkWrapErr
+//x:linkname check_wrap_err os.checkWrapErr
 // check_wrap_err is the test hook to enable checking unexpected wrapped errors of poll.ErrFileClosing.
 // It is set to true in the export_test.go for tests (including fuzz tests).
 let check_wrap_err = false
@@ -703,7 +703,7 @@ function (f: &File).wrap_err(op: string, mutable err: Error) -> Error {
     return &PathError { op: op, path: f.file.name, err: err }
 }
 
-//go:linkname temp_dir os.TempDir
+//x:linkname temp_dir os.TempDir
 // temp_dir returns the default directory to use for temporary files.
 // On Unix systems, it returns $TMPDIR if non-empty, else /tmp.
 // On Windows, it uses GetTempPath, returning the first non-empty
@@ -715,7 +715,7 @@ export function temp_dir() -> string {
     return temp_dir_inner()
 }
 
-//go:linkname user_cache_dir os.UserCacheDir
+//x:linkname user_cache_dir os.UserCacheDir
 // user_cache_dir returns the default root directory to use for user-specific
 // cached data. Users should create their own application-specific subdirectory
 // within this one and use that.
@@ -766,7 +766,7 @@ export function user_cache_dir() -> (string, Error) {
     return (dir, nil)
 }
 
-//go:linkname user_config_dir os.UserConfigDir
+//x:linkname user_config_dir os.UserConfigDir
 // user_config_dir returns the default root directory to use for user-specific
 // configuration data. Users should create their own application-specific
 // subdirectory within this one and use that.
@@ -817,7 +817,7 @@ export function user_config_dir() -> (string, Error) {
     return (dir, nil)
 }
 
-//go:linkname user_home_dir os.UserHomeDir
+//x:linkname user_home_dir os.UserHomeDir
 // user_home_dir returns the current user's home directory.
 // On Unix, including macOS, it returns the $HOME environment variable.
 // On Windows, it returns %USERPROFILE%.
@@ -852,7 +852,7 @@ export function user_home_dir() -> (string, Error) {
     return ("", errors::new(enverr + " is not defined"))
 }
 
-//go:linkname chmod os.Chmod
+//x:linkname chmod os.Chmod
 // chmod changes the mode of the named file to mode.
 // If the file is a symbolic link, it changes the mode of the link's target.
 // If there is an error, it will be of type `&PathError`.
@@ -947,7 +947,7 @@ export function (mutable f: &File).fd() -> uintptr {
     return f.fd_inner()
 }
 
-//go:linkname dir_fs os.DirFS
+//x:linkname dir_fs os.DirFS
 // dir_fs returns a file system (an fs.FS) for the tree of files rooted at the directory dir.
 // Note that DirFS("/prefix") only guarantees that the Open calls it makes to the
 // operating system will begin with "/prefix": DirFS("/prefix").Open("file") is the
@@ -1083,7 +1083,7 @@ function (dir: DirFS).join(mutable name: string) -> (string, Error) {
     return ((dir as string) + (PATH_SEPARATOR as string) + name, nil)
 }
 
-//go:linkname read_file os.ReadFile
+//x:linkname read_file os.ReadFile
 // read_file reads the named file and returns the contents.
 // A successful call returns err == nil, not err == EOF.
 // Because ReadFile reads the whole file, it does not treat an EOF from Read
@@ -1098,7 +1098,7 @@ export function read_file(name: string) -> ([byte], Error) {
     return read_file_contents(stat_or_zero(f), f.read)
 }
 
-//go:linkname stat_or_zero os.statOrZero
+//x:linkname stat_or_zero os.statOrZero
 function stat_or_zero(mutable f: &File) -> int64 {
     {
         let (fi, err) = f.stat()
@@ -1109,7 +1109,7 @@ function stat_or_zero(mutable f: &File) -> int64 {
     return 0
 }
 
-//go:linkname read_file_contents os.readFileContents
+//x:linkname read_file_contents os.readFileContents
 // read_file_contents reads the contents of a file using the provided read function
 // (*os.File.Read, except in tests) one or more times, until an error is seen.
 // The provided size is the stat size of the file, which might be 0 for a
@@ -1142,7 +1142,7 @@ function read_file_contents(stat_size: int64, read: ([byte]) -> (integer, Error)
     }
 }
 
-//go:linkname write_file os.WriteFile
+//x:linkname write_file os.WriteFile
 // write_file writes data to the named file, creating it if necessary.
 // If the file does not exist, WriteFile creates it with permissions perm (before umask);
 // otherwise WriteFile truncates it before writing, without changing permissions.

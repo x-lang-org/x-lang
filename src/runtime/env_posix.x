@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/env_posix.go
+// X 0.0.1 — src/runtime/env_posix.x
 module runtime
 
 import unsafe
@@ -20,7 +20,7 @@ function gogetenv(key: string) -> string {
     return ""
 }
 
-//go:linkname env_key_equal runtime.envKeyEqual
+//x:linkname env_key_equal runtime.envKeyEqual
 // env_key_equal reports whether a == b, with ASCII-only case insensitivity
 // on Windows. The two strings must have the same length.
 function env_key_equal(a: string, b: string) -> boolean {
@@ -43,7 +43,7 @@ function env_key_equal(a: string, b: string) -> boolean {
     return a == b
 }
 
-//go:linkname lower_ascii runtime.lowerASCII
+//x:linkname lower_ascii runtime.lowerASCII
 function lower_ascii(c: byte) -> byte {
     if 'A' <= c and c <= 'Z' {
         return c + 'a' - 'A'
@@ -57,7 +57,7 @@ function lower_ascii(c: byte) -> byte {
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cgo_setenv runtime._cgo_setenv
+//x:linkname cgo_setenv runtime._cgo_setenv
 let mutable cgo_setenv: unsafe::Pointer
 
 // cgo_unsetenv should be an internal detail,
@@ -66,7 +66,7 @@ let mutable cgo_setenv: unsafe::Pointer
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cgo_unsetenv runtime._cgo_unsetenv
+//x:linkname cgo_unsetenv runtime._cgo_unsetenv
 let mutable cgo_unsetenv: unsafe::Pointer
 
 // Update the C environment if cgo is loaded.

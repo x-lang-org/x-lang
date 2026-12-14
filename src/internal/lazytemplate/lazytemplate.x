@@ -4,7 +4,7 @@
 // Package lazytemplate is a thin wrapper over text/template, allowing the use
 // of global template variables without forcing them to be parsed at init.
 
-// Translated from go1.27.5 src/internal/lazytemplate/lazytemplate.go
+// X 0.0.1 — src/internal/lazytemplate/lazytemplate.x
 module lazytemplate
 
 import io

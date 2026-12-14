@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime-gdb_test.go
+// X 0.0.1 — src/runtime/runtime-gdb_test.x
 module runtime_test
 
 import bytes
@@ -20,7 +20,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname check_gdb_environment runtime.checkGdbEnvironment
+//x:linkname check_gdb_environment runtime.checkGdbEnvironment
 function check_gdb_environment(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     when runtime::GOOS is {
@@ -55,7 +55,7 @@ function check_gdb_environment(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_gdb_version runtime.checkGdbVersion
+//x:linkname check_gdb_version runtime.checkGdbVersion
 function check_gdb_version(mutable t: &testing::T) {
     let (out, err) = exec::command("gdb", "--version").combined_output()
     if err != nil {
@@ -80,7 +80,7 @@ function check_gdb_version(mutable t: &testing::T) {
     t.logf("gdb version %d.%d", major, minor)
 }
 
-//go:linkname check_gdb_python runtime.checkGdbPython
+//x:linkname check_gdb_python runtime.checkGdbPython
 function check_gdb_python(mutable t: &testing::T) {
     if runtime::GOOS == "solaris" or runtime::GOOS == "illumos" {
         t.skip("skipping gdb python tests on illumos and solaris; see golang.org/issue/20821")
@@ -97,7 +97,7 @@ function check_gdb_python(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_clean_backtrace runtime.checkCleanBacktrace
+//x:linkname check_clean_backtrace runtime.checkCleanBacktrace
 // check_clean_backtrace checks that the given backtrace is well formed and does
 // not contain any error messages from GDB.
 function check_clean_backtrace(mutable t: &testing::T, mutable backtrace: string) {
@@ -113,7 +113,7 @@ function check_clean_backtrace(mutable t: &testing::T, mutable backtrace: string
     }
 }
 
-//go:linkname check_ptrace_scope runtime.checkPtraceScope
+//x:linkname check_ptrace_scope runtime.checkPtraceScope
 // check_ptrace_scope checks the value of the kernel parameter ptrace_scope,
 // skips the test when gdb cannot attach to the target process via ptrace.
 // See issue 69932
@@ -153,10 +153,10 @@ function check_ptrace_scope(mutable t: &testing::T) {
     }
 }
 
-//go:linkname hello_source runtime.helloSource
+//x:linkname hello_source runtime.helloSource
 let hello_source = "\nimport \"fmt\"\nimport \"runtime\"\nvar gslice []string\n// TODO(prattmic): Stack allocated maps initialized inline appear \"optimized out\" in GDB.\nvar smallmapvar map[string]string\nfunc main() {\n\tsmallmapvar = make(map[string]string)\n\t// NOTE: the maps below are allocated large to ensure that they are not\n\t// \"optimized out\".\n\tmapvar := make(map[string]string, 10)\n\tslicemap := make(map[string][]string, 10)\n\tchanint := make(chan int, 10)\n\tchanstr := make(chan string, 10)\n\tchanint <- 99\n\tchanint <- 11\n\tchanstr <- \"spongepants\"\n\tchanstr <- \"squarebob\"\n\tsmallmapvar[\"abc\"] = \"def\"\n\tmapvar[\"abc\"] = \"def\"\n\tmapvar[\"ghi\"] = \"jkl\"\n\tslicemap[\"a\"] = []string{\"b\",\"c\",\"d\"}\n\tslicemap[\"e\"] = []string{\"f\",\"g\",\"h\"}\n\tstrvar := \"abc\"\n\tptrvar := &strvar\n\tslicevar := make([]string, 0, 16)\n\tslicevar = append(slicevar, mapvar[\"abc\"])\n\tfmt.Println(\"hi\")\n\truntime.KeepAlive(ptrvar)\n\t_ = ptrvar // set breakpoint here\n\tgslice = slicevar\n\tfmt.Printf(\"%v, %v, %v\\n\", slicemap, <-chanint, <-chanstr)\n\truntime.KeepAlive(smallmapvar)\n\truntime.KeepAlive(mapvar)\n}  // END_OF_PROGRAM\n"
 
-//go:linkname last_line runtime.lastLine
+//x:linkname last_line runtime.lastLine
 function last_line(src: [byte]) -> integer {
     let eop = "END_OF_PROGRAM" as [byte]
     for (i, l) in bytes::split(src, "\n" as [byte]) {
@@ -167,7 +167,7 @@ function last_line(src: [byte]) -> integer {
     return 0
 }
 
-//go:linkname gdb_args_fixup runtime.gdbArgsFixup
+//x:linkname gdb_args_fixup runtime.gdbArgsFixup
 function gdb_args_fixup(mutable args: [string]) {
     if runtime::GOOS != "windows" {
         return
@@ -185,12 +185,12 @@ function gdb_args_fixup(mutable args: [string]) {
     }
 }
 
-//go:linkname test_gdb_python runtime.TestGdbPython
+//x:linkname test_gdb_python runtime.TestGdbPython
 export function test_gdb_python(t: &testing::T) {
     test_gdb_python_inner(t, false)
 }
 
-//go:linkname test_gdb_python_cgo runtime.TestGdbPythonCgo
+//x:linkname test_gdb_python_cgo runtime.TestGdbPythonCgo
 export function test_gdb_python_cgo(t: &testing::T) {
     if strings::has_prefix(runtime::GOARCH, "mips") {
         testenv::skip_flaky(t, 37794)
@@ -198,7 +198,7 @@ export function test_gdb_python_cgo(t: &testing::T) {
     test_gdb_python_inner(t, true)
 }
 
-//go:linkname test_gdb_python_inner runtime.testGdbPython
+//x:linkname test_gdb_python_inner runtime.testGdbPython
 function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
     if cgo {
         testenv::must_have_cgo(t)
@@ -358,7 +358,7 @@ function test_gdb_python_inner(mutable t: &testing::T, cgo: boolean) {
 
 const BACKTRACE_SOURCE = "\npackage main\n\n//go:noinline\nfunc aaa() bool { return bbb() }\n\n//go:noinline\nfunc bbb() bool { return ccc() }\n\n//go:noinline\nfunc ccc() bool { return ddd() }\n\n//go:noinline\nfunc ddd() bool { return f() }\n\n//go:noinline\nfunc eee() bool { return true }\n\nvar f = eee\n\nfunc main() {\n\t_ = aaa()\n}\n"
 
-//go:linkname test_gdb_backtrace runtime.TestGdbBacktrace
+//x:linkname test_gdb_backtrace runtime.TestGdbBacktrace
 // test_gdb_backtrace tests that gdb can unwind the stack correctly
 // using only the DWARF debug info.
 export function test_gdb_backtrace(mutable t: &testing::T) {
@@ -434,7 +434,7 @@ export function test_gdb_backtrace(mutable t: &testing::T) {
 
 const AUTOTMP_TYPE_SOURCE = "\npackage main\n\ntype astruct struct {\n\ta, b int\n}\n\nfunc main() {\n\tvar iface interface{} = map[string]astruct{}\n\tvar iface2 interface{} = []astruct{}\n\tprintln(iface, iface2)\n}\n"
 
-//go:linkname test_gdb_autotmp_types runtime.TestGdbAutotmpTypes
+//x:linkname test_gdb_autotmp_types runtime.TestGdbAutotmpTypes
 // test_gdb_autotmp_types ensures that types of autotmp variables appear in .debug_info
 // See bug #17830.
 export function test_gdb_autotmp_types(mutable t: &testing::T) {
@@ -486,7 +486,7 @@ export function test_gdb_autotmp_types(mutable t: &testing::T) {
 
 const CONSTS_SOURCE = "\npackage main\n\nconst aConstant int = 42\nconst largeConstant uint64 = ^uint64(0)\nconst minusOne int64 = -1\n\nfunc main() {\n\tprintln(\"hello world\")\n}\n"
 
-//go:linkname test_gdb_const runtime.TestGdbConst
+//x:linkname test_gdb_const runtime.TestGdbConst
 export function test_gdb_const(mutable t: &testing::T) {
     check_gdb_environment(t)
     t.parallel()
@@ -528,7 +528,7 @@ export function test_gdb_const(mutable t: &testing::T) {
 
 const PANIC_SOURCE = "\npackage main\n\nimport \"runtime/debug\"\n\nfunc main() {\n\tdebug.SetTraceback(\"crash\")\n\tcrash()\n}\n\nfunc crash() {\n\tpanic(\"panic!\")\n}\n"
 
-//go:linkname test_gdb_panic runtime.TestGdbPanic
+//x:linkname test_gdb_panic runtime.TestGdbPanic
 // test_gdb_panic tests that gdb can unwind the stack correctly
 // from SIGABRTs from Go panics.
 export function test_gdb_panic(mutable t: &testing::T) {
@@ -579,7 +579,7 @@ export function test_gdb_panic(mutable t: &testing::T) {
 
 export const INF_CALLSTACK_SOURCE = "\npackage main\nimport \"C\"\nimport \"time\"\n\nfunc loop() {\n        for i := 0; i < 1000; i++ {\n                time.Sleep(time.Millisecond*5)\n        }\n}\n\nfunc main() {\n        go loop()\n        time.Sleep(time.Second * 1)\n}\n"
 
-//go:linkname test_gdb_inf_callstack runtime.TestGdbInfCallstack
+//x:linkname test_gdb_inf_callstack runtime.TestGdbInfCallstack
 // test_gdb_inf_callstack tests that gdb can unwind the callstack of cgo programs
 // on arm64 platforms without endless frames of function 'crossfunc1'.
 // https://golang.org/issue/37238

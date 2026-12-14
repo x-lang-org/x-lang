@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements runtime support for signal handling.
 
-// Translated from go1.27.5 src/runtime/sigqueue_plan9.go
+// X 0.0.1 — src/runtime/sigqueue_plan9.x
 module runtime
 
 import unsafe as _
@@ -63,7 +63,7 @@ function (mutable q: &NoteQueue).pop() -> string {
     return item
 }
 
-//go:linkname send_note runtime.sendNote
+//x:linkname send_note runtime.sendNote
 // Called from sighandler to send a signal back out of the signal handling thread.
 // Reports whether the signal was sent. If not, the caller typically crashes the program.
 function send_note(s: &byte) -> boolean {
@@ -84,7 +84,7 @@ function send_note(s: &byte) -> boolean {
 
 // Called to receive the next queued signal.
 // Must only be called from a single task at a time.
-//go:linkname signal_recv os/signal.signal_recv
+//x:linkname signal_recv os/signal.signal_recv
 function signal_recv() -> string {
     loop {
         let note = sig.q.pop()
@@ -106,7 +106,7 @@ function signal_recv() -> string {
 // the signal(s) in question, and here we are just waiting to make sure
 // that all the signals have been delivered to the user channels
 // by the os/signal package.
-//go:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
+//x:linkname signal_wait_until_idle os/signal.signalWaitUntilIdle
 function signal_wait_until_idle() {
     loop {
         lock(&sig.lock)
@@ -120,7 +120,7 @@ function signal_wait_until_idle() {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_enable os/signal.signal_enable
+//x:linkname signal_enable os/signal.signal_enable
 function signal_enable(s: uint32) {
     if not sig.inuse {
         sig.inuse = true
@@ -129,16 +129,16 @@ function signal_enable(s: uint32) {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_disable os/signal.signal_disable
+//x:linkname signal_disable os/signal.signal_disable
 function signal_disable(s: uint32) {
 }
 
 // Must only be called from a single task at a time.
-//go:linkname signal_ignore os/signal.signal_ignore
+//x:linkname signal_ignore os/signal.signal_ignore
 function signal_ignore(s: uint32) {
 }
 
-//go:linkname signal_ignored os/signal.signal_ignored
+//x:linkname signal_ignored os/signal.signal_ignored
 function signal_ignored(s: uint32) -> boolean {
     return false
 }

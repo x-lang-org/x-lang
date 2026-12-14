@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/unsafe.go
+// X 0.0.1 — src/runtime/unsafe.x
 module runtime
 
 import internal.runtime.math
@@ -84,7 +84,7 @@ function panicunsafeslicelen() {
     panicunsafeslicelen1(sys::get_caller_pc())
 }
 
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function panicunsafeslicelen1(pc: uintptr) {
     panic_check1(pc, "unsafe.Slice: len out of range")
     panic("unsafe.Slice: len out of range" as ErrorString)
@@ -94,13 +94,13 @@ function panicunsafeslicenilptr() {
     panicunsafeslicenilptr1(sys::get_caller_pc())
 }
 
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function panicunsafeslicenilptr1(pc: uintptr) {
     panic_check1(pc, "unsafe.Slice: ptr is nil and len is not zero")
     panic("unsafe.Slice: ptr is nil and len is not zero" as ErrorString)
 }
 
-//go:linkname reflect_unsafeslice reflect.unsafeslice
+//x:linkname reflect_unsafeslice reflect.unsafeslice
 function reflect_unsafeslice(et: &Type, ptr: unsafe::Pointer, len: integer) {
     unsafeslice(et, ptr, len)
 }

@@ -5,7 +5,7 @@
 // successfully linked even when there are very large text
 // sections present.
 
-// Translated from go1.27.5 src/cmd/link/linkbig_test.go
+// X 0.0.1 — src/cmd/link/linkbig_test.x
 module main
 
 import bytes

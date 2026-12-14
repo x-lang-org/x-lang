@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/pprof_windows.go
+// X 0.0.1 — src/runtime/pprof/pprof_windows.x
 module pprof
 
 import fmt
@@ -11,7 +11,7 @@ import io
 import syscall
 import unsafe
 
-//go:linkname add_max_rss runtime/pprof.addMaxRSS
+//x:linkname add_max_rss runtime/pprof.addMaxRSS
 function add_max_rss(w: io::Writer) {
     let mutable m = windows::PROCESS_MEMORY_COUNTERS {}
     let (p, _) = syscall::get_current_process()

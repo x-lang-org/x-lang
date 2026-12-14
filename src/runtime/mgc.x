@@ -122,7 +122,7 @@
 // object, it scans only the first oblet and enqueues the remaining
 // oblets as new scan jobs.
 
-// Translated from go1.27.5 src/runtime/mgc.go
+// X 0.0.1 — src/runtime/mgc.x
 module runtime
 
 import internal.cpu
@@ -162,7 +162,7 @@ const SWEEP_MIN_HEAP_DISTANCE = 1024 * 1024
 // breaking the ecosystem on every new release.
 // If the Go garbage collector ever does move heap objects, we can set
 // this to true to break all the programs using assume-no-moving-gc.
-//go:linkname heap_objects_can_move runtime.heapObjectsCanMove
+//x:linkname heap_objects_can_move runtime.heapObjectsCanMove
 function heap_objects_can_move() -> boolean {
     return false
 }
@@ -214,10 +214,10 @@ let mutable gcphase: uint32
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname write_barrier runtime.writeBarrier
+//x:linkname write_barrier runtime.writeBarrier
 let mutable write_barrier: struct { enabled: boolean, pad: [byte; 3], alignme: uint64 }
 
-//go:linkname gc_blacken_enabled runtime.gcBlackenEnabled
+//x:linkname gc_blacken_enabled runtime.gcBlackenEnabled
 // gc_blacken_enabled is 1 if mutator assists and background mark
 // workers are allowed to blacken objects. This must only be set when
 // gcphase == _GCmark.
@@ -229,8 +229,8 @@ const G_CMARK = 1
 
 const G_CMARKTERMINATION = 2
 
-//go:linkname set_gc_phase runtime.setGCPhase
-//go:nosplit
+//x:linkname set_gc_phase runtime.setGCPhase
+//x:nosplit
 function set_gc_phase(x: uint32) {
     atomic::store(&gcphase, x)
     write_barrier.enabled = gcphase == G_CMARK or gcphase == G_CMARKTERMINATION
@@ -269,12 +269,12 @@ const GC_MARK_WORKER_FRACTIONAL_MODE: GcMarkWorkerMode = 2
 // against gcController.idleMarkTime.
 const GC_MARK_WORKER_IDLE_MODE: GcMarkWorkerMode = 3
 
-//go:linkname gc_mark_worker_mode_strings runtime.gcMarkWorkerModeStrings
+//x:linkname gc_mark_worker_mode_strings runtime.gcMarkWorkerModeStrings
 // gc_mark_worker_mode_strings are the strings labels of gcMarkWorkerModes
 // to use in execution traces.
 let gc_mark_worker_mode_strings = ([string; 4]) { "Not worker", "GC (dedicated)", "GC (fractional)", "GC (idle)" }
 
-//go:linkname poll_fractional_worker_exit runtime.pollFractionalWorkerExit
+//x:linkname poll_fractional_worker_exit runtime.pollFractionalWorkerExit
 // poll_fractional_worker_exit reports whether a fractional mark worker
 // should self-preempt. It assumes it is called from the fractional
 // worker.
@@ -350,7 +350,7 @@ function (self_recv: &WorkType).accumulate_gc_pause_time(dt: int64, max_procs: i
     self_recv.cpu_stats.accumulate_gc_pause_time(dt, max_procs)
 }
 
-//go:linkname gc runtime.GC
+//x:linkname gc runtime.GC
 // gc runs a garbage collection and blocks the caller until the
 // garbage collection is complete. It may also block the entire
 // program.
@@ -374,7 +374,7 @@ export function gc() {
 }
 
 // goroutine_leak_gc runs a GC cycle that performs task leak detection.
-//go:linkname goroutine_leak_gc runtime/pprof.runtime_goroutineLeakGC
+//x:linkname goroutine_leak_gc runtime/pprof.runtime_goroutineLeakGC
 function goroutine_leak_gc() {
     work.goroutine_leak.pending.store(true)
     while work.goroutine_leak.pending.load() {
@@ -382,7 +382,7 @@ function goroutine_leak_gc() {
     }
 }
 
-//go:linkname gc_wait_on_mark runtime.gcWaitOnMark
+//x:linkname gc_wait_on_mark runtime.gcWaitOnMark
 // gc_wait_on_mark blocks until GC finishes the Nth mark phase. If GC has
 // already completed this mark phase, it returns immediately.
 function gc_wait_on_mark(n: uint32) {
@@ -461,7 +461,7 @@ function (t: GcTrigger).test() -> boolean {
     return true
 }
 
-//go:linkname gc_start runtime.gcStart
+//x:linkname gc_start runtime.gcStart
 // gc_start starts the GC. It transitions from _GCoff to _GCmark (if
 // debug.gcstoptheworld == 0) or performs all of GC (if
 // debug.gcstoptheworld != 0).
@@ -576,18 +576,18 @@ function gc_start(trigger: GcTrigger) {
     semrelease(&work.start_sema)
 }
 
-//go:linkname gc_mark_done_flushed runtime.gcMarkDoneFlushed
+//x:linkname gc_mark_done_flushed runtime.gcMarkDoneFlushed
 // gc_mark_done_flushed counts the number of P's with flushed work.
 // Ideally this would be a captured local in gcMarkDone, but forEachP
 // escapes its callback closure, so it can't capture anything.
 // This is protected by markDoneSema.
 let mutable gc_mark_done_flushed: uint32
 
-//go:linkname gc_debug_mark_done runtime.gcDebugMarkDone
+//x:linkname gc_debug_mark_done runtime.gcDebugMarkDone
 // gc_debug_mark_done contains fields used to debug/test mark termination.
 let mutable gc_debug_mark_done: struct { spin_after_ragged_barrier: atomic::Bool, restarted_due_to27993: boolean }
 
-//go:linkname gc_mark_done runtime.gcMarkDone
+//x:linkname gc_mark_done runtime.gcMarkDone
 // gc_mark_done transitions the GC from mark to mark termination if all
 // reachable objects have been marked (that is, there are no grey
 // objects and can be no more in the future). Otherwise, it flushes
@@ -708,7 +708,7 @@ function (mutable gp: &G).is_maybe_runnable() -> boolean {
     return true
 }
 
-//go:linkname find_maybe_runnable_goroutines runtime.findMaybeRunnableGoroutines
+//x:linkname find_maybe_runnable_goroutines runtime.findMaybeRunnableGoroutines
 // find_maybe_runnable_goroutines checks to see if more blocked but maybe-runnable tasks exist.
 // If so, it adds them into root set and increments work.markrootJobs accordingly.
 // Returns true if we need to run another phase of markroots; returns false otherwise.
@@ -745,7 +745,7 @@ function find_maybe_runnable_goroutines() -> boolean {
     return new_root_jobs > old_root_jobs
 }
 
-//go:linkname set_sync_objects_untraceable runtime.setSyncObjectsUntraceable
+//x:linkname set_sync_objects_untraceable runtime.setSyncObjectsUntraceable
 // set_sync_objects_untraceable scans allgs and sets the elem and c fields of all sudogs to
 // an untrackable pointer. This prevents the GC from marking these objects as live in memory
 // by following these pointers when runnning deadlock detection.
@@ -775,7 +775,7 @@ function set_sync_objects_untraceable() {
     })
 }
 
-//go:linkname gc_restore_sync_objects runtime.gcRestoreSyncObjects
+//x:linkname gc_restore_sync_objects runtime.gcRestoreSyncObjects
 // gc_restore_sync_objects restores the elem and c fields of all sudogs to their original values.
 // Should be invoked after the task leak detection phase.
 function gc_restore_sync_objects() {
@@ -792,7 +792,7 @@ function gc_restore_sync_objects() {
     })
 }
 
-//go:linkname find_goroutine_leaks runtime.findGoroutineLeaks
+//x:linkname find_goroutine_leaks runtime.findGoroutineLeaks
 // find_goroutine_leaks scans the remaining stackRoots and marks any which are
 // blocked over exclusively unreachable concurrency primitives as leaked (deadlocked).
 // Returns true if the task leak check was performed (or unnecessary).
@@ -845,7 +845,7 @@ function find_goroutine_leaks() -> boolean {
     return true
 }
 
-//go:linkname gc_mark_termination runtime.gcMarkTermination
+//x:linkname gc_mark_termination runtime.gcMarkTermination
 // World must be stopped and mark assists and background workers must be
 // disabled.
 function gc_mark_termination(stw: WorldStop) {
@@ -1022,7 +1022,7 @@ function gc_mark_termination(stw: WorldStop) {
     }
 }
 
-//go:linkname gc_bg_mark_start_workers runtime.gcBgMarkStartWorkers
+//x:linkname gc_bg_mark_start_workers runtime.gcBgMarkStartWorkers
 // gc_bg_mark_start_workers prepares background mark worker tasks. These
 // tasks will not run until the mark phase, but they must be started while
 // the work is not stopped and from a regular G stack. The caller must hold
@@ -1043,7 +1043,7 @@ function gc_bg_mark_start_workers() {
     }
 }
 
-//go:linkname gc_bg_mark_prepare runtime.gcBgMarkPrepare
+//x:linkname gc_bg_mark_prepare runtime.gcBgMarkPrepare
 // gc_bg_mark_prepare sets up state for background marking.
 // Mutator assists must not yet be enabled.
 function gc_bg_mark_prepare() {
@@ -1066,7 +1066,7 @@ struct GcBgMarkWorkerNodePadded {
 
 const GC_BG_MARK_WORKER_NODE_RED_ZONE_SIZE = (16 << 2) * ASANENABLED_BIT
 
-//go:linkname gc_bg_mark_worker runtime.gcBgMarkWorker
+//x:linkname gc_bg_mark_worker runtime.gcBgMarkWorker
 function gc_bg_mark_worker(ready: Channel<struct {}>) {
     let mutable gp = getg()
     gp.m.preemptoff = "GC worker init"
@@ -1150,7 +1150,7 @@ function gc_bg_mark_worker(ready: Channel<struct {}>) {
     }
 }
 
-//go:linkname gc_should_schedule_worker runtime.gcShouldScheduleWorker
+//x:linkname gc_should_schedule_worker runtime.gcShouldScheduleWorker
 // gc_should_schedule_worker reports whether executing a mark worker
 // on p is potentially useful. p may be nil.
 function gc_should_schedule_worker(mutable p: &P) -> boolean {
@@ -1160,13 +1160,13 @@ function gc_should_schedule_worker(mutable p: &P) -> boolean {
     return gc_mark_work_available()
 }
 
-//go:linkname gc_is_mark_done runtime.gcIsMarkDone
+//x:linkname gc_is_mark_done runtime.gcIsMarkDone
 // gc_is_mark_done reports whether the mark phase is (probably) done.
 function gc_is_mark_done() -> boolean {
     return work.nwait == work.nproc and not gc_mark_work_available()
 }
 
-//go:linkname gc_begin_work runtime.gcBeginWork
+//x:linkname gc_begin_work runtime.gcBeginWork
 // gc_begin_work signals to the garbage collector that a new worker is
 // about to process GC work.
 function gc_begin_work() {
@@ -1177,7 +1177,7 @@ function gc_begin_work() {
     }
 }
 
-//go:linkname gc_end_work runtime.gcEndWork
+//x:linkname gc_end_work runtime.gcEndWork
 // gc_end_work signals to the garbage collector that a new worker has just finished
 // its work. It reports whether it was the last worker and there's no more work
 // to do. If it returns true, the caller must call gcMarkDone.
@@ -1190,7 +1190,7 @@ function gc_end_work() -> boolean {
     return incnwait == work.nproc and not gc_mark_work_available()
 }
 
-//go:linkname gc_mark runtime.gcMark
+//x:linkname gc_mark runtime.gcMark
 // gc_mark runs the mark (or, for concurrent GC, mark termination)
 // All gcWork caches must be empty.
 // STW is in effect at this point.
@@ -1246,12 +1246,12 @@ function gc_mark(start_time: int64) {
     gc_controller.reset_live(work.bytes_marked)
 }
 
-//go:linkname gc_sweep runtime.gcSweep
+//x:linkname gc_sweep runtime.gcSweep
 // gc_sweep must be called on the system stack because it acquires the heap
 // lock. See mheap for details.
 // Returns true if the heap was fully swept by this function.
 // The world must be stopped.
-//go:systemstack
+//x:systemstack
 function gc_sweep(mode: GcMode) -> boolean {
     assert_world_stopped()
     if gcphase != G_COFF {
@@ -1292,14 +1292,14 @@ function gc_sweep(mode: GcMode) -> boolean {
     return false
 }
 
-//go:linkname gc_reset_mark_state runtime.gcResetMarkState
+//x:linkname gc_reset_mark_state runtime.gcResetMarkState
 // gc_reset_mark_state resets global state prior to marking (concurrent
 // or STW) and resets the stack scan state of all Gs.
 // This is safe to do without the world stopped because any Gs created
 // during or after this will start out in the reset state.
 // gcResetMarkState must be called on the system stack because it acquires
 // the heap lock. See mheap for details.
-//go:systemstack
+//x:systemstack
 function gc_reset_mark_state() {
     for_each_g(function(mutable gp: &G) {
         gp.gcscandone = false
@@ -1318,7 +1318,7 @@ function gc_reset_mark_state() {
 
 let mutable poolcleanup: () -> unit
 
-//go:linkname boring_caches runtime.boringCaches
+//x:linkname boring_caches runtime.boringCaches
 let mutable boring_caches: [unsafe::Pointer]
 
 // sync_runtime_register_pool_cleanup should be an internal detail,
@@ -1328,12 +1328,12 @@ let mutable boring_caches: [unsafe::Pointer]
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sync_runtime_register_pool_cleanup sync.runtime_registerPoolCleanup
+//x:linkname sync_runtime_register_pool_cleanup sync.runtime_registerPoolCleanup
 function sync_runtime_register_pool_cleanup(f: () -> unit) {
     poolcleanup = f
 }
 
-//go:linkname boring_register_cache crypto/internal/boring/bcache.registerCache
+//x:linkname boring_register_cache crypto/internal/boring/bcache.registerCache
 function boring_register_cache(p: unsafe::Pointer) {
     boring_caches = boring_caches.appending(p)
 }
@@ -1373,7 +1373,7 @@ function clearpools() {
     unlock(&sched.deferlock)
 }
 
-//go:linkname itoa_div runtime.itoaDiv
+//x:linkname itoa_div runtime.itoaDiv
 // itoa_div formats val/(10**dec) into buf.
 function itoa_div(mutable buf: [byte], mutable val: uint64, dec: integer) -> [byte] {
     let mutable i = buf.length() - 1
@@ -1391,7 +1391,7 @@ function itoa_div(mutable buf: [byte], mutable val: uint64, dec: integer) -> [by
     return buf[i..]
 }
 
-//go:linkname fmt_ns_as_ms runtime.fmtNSAsMS
+//x:linkname fmt_ns_as_ms runtime.fmtNSAsMS
 // fmt_ns_as_ms nicely formats ns nanoseconds as milliseconds.
 function fmt_ns_as_ms(mutable buf: [byte], ns: uint64) -> [byte] {
     if ns >= 10e6 {
@@ -1410,7 +1410,7 @@ function fmt_ns_as_ms(mutable buf: [byte], ns: uint64) -> [byte] {
     return itoa_div(buf, x, dec)
 }
 
-//go:linkname gc_test_move_stack_on_next_call runtime.gcTestMoveStackOnNextCall
+//x:linkname gc_test_move_stack_on_next_call runtime.gcTestMoveStackOnNextCall
 // gc_test_move_stack_on_next_call causes the stack to be moved on a call
 // immediately following the call to this. It may not work correctly
 // if any other work appears after this call (such as returning).
@@ -1423,7 +1423,7 @@ function gc_test_move_stack_on_next_call() {
     gp.stackguard0 = STACK_FORCE_MOVE
 }
 
-//go:linkname gc_test_is_reachable runtime.gcTestIsReachable
+//x:linkname gc_test_is_reachable runtime.gcTestIsReachable
 // gc_test_is_reachable performs a GC and returns a bit set where bit i
 // is set if ptrs[i] is reachable.
 function gc_test_is_reachable(mutable ptrs: [unsafe::Pointer]...) -> uint64 {
@@ -1462,13 +1462,13 @@ function gc_test_is_reachable(mutable ptrs: [unsafe::Pointer]...) -> uint64 {
     return mask
 }
 
-//go:linkname gc_test_pointer_class runtime.gcTestPointerClass
+//x:linkname gc_test_pointer_class runtime.gcTestPointerClass
 // gc_test_pointer_class returns the category of what p points to, one of:
 // "heap", "stack", "data", "bss", "other". This is useful for checking
 // that a test is doing what it's intended to do.
 // This is nosplit simply to avoid extra pointer shuffling that may
 // complicate a test.
-//go:nosplit
+//x:nosplit
 function gc_test_pointer_class(p: unsafe::Pointer) -> string {
     let p2 = noescape(p) as uintptr
     let gp = getg()

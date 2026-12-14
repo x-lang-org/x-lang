@@ -4,7 +4,7 @@
 // Package randutil contains internal randomness utilities for various
 // crypto packages.
 
-// Translated from go1.27.5 src/crypto/internal/randutil/randutil.go
+// X 0.0.1 — src/crypto/internal/randutil/randutil.x
 module randutil
 
 import io

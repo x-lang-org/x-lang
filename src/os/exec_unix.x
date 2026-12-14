@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/os/exec_unix.go
+// X 0.0.1 — src/os/exec_unix.x
 module os
 
 import errors
@@ -84,7 +84,7 @@ function (mutable p: &Process).pid_signal(s: syscall::Signal) -> Error {
     return convert_esrch(syscall::kill(p.pid, s))
 }
 
-//go:linkname convert_esrch os.convertESRCH
+//x:linkname convert_esrch os.convertESRCH
 function convert_esrch(err: Error) -> Error {
     if err == syscall::ESRCH {
         return err_process_done
@@ -92,7 +92,7 @@ function convert_esrch(err: Error) -> Error {
     return err
 }
 
-//go:linkname find_process_inner os.findProcess
+//x:linkname find_process_inner os.findProcess
 function find_process_inner(pid: integer) -> (&Process, Error) {
     let mutable err: Error = nil
     let mutable h: uintptr = 0

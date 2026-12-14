@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/dirent_test.go
+// X 0.0.1 — src/syscall/dirent_test.x
 module syscall_test
 
 import bytes
@@ -18,7 +18,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_dirent syscall.TestDirent
+//x:linkname test_dirent syscall.TestDirent
 export function test_dirent(mutable t: &testing::T) {
     const DIRENT_BUF_SIZE = 2048
     const FILENAME_MIN_SIZE = 11
@@ -79,7 +79,7 @@ export function test_dirent(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dirent_repeat syscall.TestDirentRepeat
+//x:linkname test_dirent_repeat syscall.TestDirentRepeat
 export function test_dirent_repeat(mutable t: &testing::T) {
     const N = 100
     let mutable size = N * unsafe::offsetof(syscall::Dirent {}.name) / 4

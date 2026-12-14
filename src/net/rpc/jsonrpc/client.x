@@ -5,7 +5,7 @@
 // for the rpc package.
 // For JSON-RPC 2.0 support, see https://godoc.org/?q=json-rpc+2.0
 
-// Translated from go1.27.5 src/net/rpc/jsonrpc/client.go
+// X 0.0.1 — src/net/rpc/jsonrpc/client.x
 module jsonrpc
 
 import encoding.json

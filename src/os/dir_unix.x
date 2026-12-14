@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || dragonfly || freebsd || (js && wasm) || wasip1 || linux || netbsd || openbsd || solaris
+//x:build aix || dragonfly || freebsd || (js && wasm) || wasip1 || linux || netbsd || openbsd || solaris
 
-// Translated from go1.27.5 src/os/dir_unix.go
+// X 0.0.1 — src/os/dir_unix.x
 module os
 
 import internal.byteorder
@@ -25,7 +25,7 @@ struct DirInfo {
 // More than 5760 to work around https://golang.org/issue/24015.
 const BLOCK_SIZE = 8192
 
-//go:linkname dir_buf_pool os.dirBufPool
+//x:linkname dir_buf_pool os.dirBufPool
 let mutable dir_buf_pool = sync::Pool { new: function() -> any {
     let mutable buf = ([byte])::with_length(BLOCK_SIZE)
     return &buf
@@ -139,7 +139,7 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
     return (names, dirents, infos, nil)
 }
 
-//go:linkname read_int os.readInt
+//x:linkname read_int os.readInt
 // read_int returns the size-bytes unsigned integer in native byte order at offset off.
 function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     if b.length() < (off + size) as integer {
@@ -151,7 +151,7 @@ function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     return (read_int_le(b[off..], size), true)
 }
 
-//go:linkname read_int_be os.readIntBE
+//x:linkname read_int_be os.readIntBE
 function read_int_be(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -172,7 +172,7 @@ function read_int_be(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
-//go:linkname read_int_le os.readIntLE
+//x:linkname read_int_le os.readIntLE
 function read_int_le(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {

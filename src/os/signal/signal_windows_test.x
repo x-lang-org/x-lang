@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/signal/signal_windows_test.go
+// X 0.0.1 — src/os/signal/signal_windows_test.x
 module signal
 
 import bufio
@@ -16,7 +16,7 @@ import testing
 import io
 import unsafe as _
 
-//go:linkname send_ctrl_break os/signal.sendCtrlBreak
+//x:linkname send_ctrl_break os/signal.sendCtrlBreak
 function send_ctrl_break(pid: integer) -> Error {
     let (mutable d, mutable e) = syscall::load_dll("kernel32.dll")
     if e != nil {
@@ -35,7 +35,7 @@ function send_ctrl_break(pid: integer) -> Error {
     return nil
 }
 
-//go:linkname test_ctrl_break os/signal.TestCtrlBreak
+//x:linkname test_ctrl_break os/signal.TestCtrlBreak
 export function test_ctrl_break(mutable t: &testing::T) {
     // create source file
     const SOURCE = "\npackage main\n\nimport (\n\t\"fmt\"\n\t\"log\"\n\t\"os\"\n\t\"os/signal\"\n\t\"time\"\n)\n\n\nfunc main() {\n\tc := make(chan os.Signal, 10)\n\tsignal.Notify(c)\n\tfmt.Println(\"ready\")\n\tselect {\n\tcase s := <-c:\n\t\tif s != os.Interrupt {\n\t\t\tlog.Fatalf(\"Wrong signal received: got %q, want %q\\n\", s, os.Interrupt)\n\t\t}\n\tcase <-time.After(3 * time.Second):\n\t\tlog.Fatalf(\"Timeout waiting for Ctrl+Break\\n\")\n\t}\n}\n"

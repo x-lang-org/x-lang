@@ -20,5 +20,5 @@
 //
 //	slog.Info("message", "k1", v1, "k2") // call to slog.Info missing a final value
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/slog/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/slog/doc.x
 module slog

@@ -1,16 +1,16 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || js || wasip1 || windows
+//x:build unix || js || wasip1 || windows
 
-// Translated from go1.27.5 src/os/zero_copy_posix.go
+// X 0.0.1 — src/os/zero_copy_posix.x
 module os
 
 import io
 import syscall
 import unsafe as _
 
-//go:linkname wrap_syscall_error os.wrapSyscallError
+//x:linkname wrap_syscall_error os.wrapSyscallError
 // wrap_syscall_error takes an error and a syscall name. If the error is
 // a syscall.Errno, it wraps it in an os.SyscallError using the syscall name.
 function wrap_syscall_error(name: string, mutable err: Error) -> Error {
@@ -23,7 +23,7 @@ function wrap_syscall_error(name: string, mutable err: Error) -> Error {
     return err
 }
 
-//go:linkname try_limited_reader os.tryLimitedReader
+//x:linkname try_limited_reader os.tryLimitedReader
 // try_limited_reader tries to assert the io.Reader to io.LimitedReader, it returns the io.LimitedReader,
 // the underlying io.Reader and the remaining amount of bytes if the assertion succeeds,
 // otherwise it just returns the original io.Reader and the theoretical unlimited remaining amount of bytes.

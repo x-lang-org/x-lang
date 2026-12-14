@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mcache.go
+// X 0.0.1 — src/runtime/mcache.x
 module runtime
 
 import internal.runtime.atomic
@@ -88,7 +88,7 @@ function freemcache(mutable c: &Mcache) {
     })
 }
 
-//go:linkname get_m_cache runtime.getMCache
+//x:linkname get_m_cache runtime.getMCache
 // get_m_cache is a convenience function which tries to obtain an mcache.
 // Returns nil if we're not bootstrapping or we don't have a P. The caller's
 // P must not change, so we must be in a non-preemptible state.

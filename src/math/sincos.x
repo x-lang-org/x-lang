@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/sincos.go
+// X 0.0.1 — src/math/sincos.x
 module math
 
 import unsafe as _
 
-//go:linkname sincos math.Sincos
+//x:linkname sincos math.Sincos
 // sincos returns Sin(x), Cos(x).
 // Special cases are:
 // Sincos(±0) = ±0, 1

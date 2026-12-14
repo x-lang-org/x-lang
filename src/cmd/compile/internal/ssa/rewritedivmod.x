@@ -1,11 +1,11 @@
 // Code generated from _gen/divmod.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewritedivmod.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewritedivmod.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_valuedivmod cmd/compile/internal/ssa.rewriteValuedivmod
+//x:linkname rewrite_valuedivmod cmd/compile/internal/ssa.rewriteValuedivmod
 function rewrite_valuedivmod(v: &Value) -> boolean {
     when v.op is {
         OP_DIV16 => {
@@ -36,7 +36,7 @@ function rewrite_valuedivmod(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div16 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv16
+//x:linkname rewrite_valuedivmod_op_div16 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv16
 function rewrite_valuedivmod_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -100,7 +100,7 @@ function rewrite_valuedivmod_op_div16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div16u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv16u
+//x:linkname rewrite_valuedivmod_op_div16u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv16u
 function rewrite_valuedivmod_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -243,7 +243,7 @@ function rewrite_valuedivmod_op_div16u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div32 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv32
+//x:linkname rewrite_valuedivmod_op_div32 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv32
 function rewrite_valuedivmod_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -364,7 +364,7 @@ function rewrite_valuedivmod_op_div32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div32u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv32u
+//x:linkname rewrite_valuedivmod_op_div32u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv32u
 function rewrite_valuedivmod_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -572,7 +572,7 @@ function rewrite_valuedivmod_op_div32u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div64 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv64
+//x:linkname rewrite_valuedivmod_op_div64 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv64
 function rewrite_valuedivmod_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -663,7 +663,7 @@ function rewrite_valuedivmod_op_div64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div64u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv64u
+//x:linkname rewrite_valuedivmod_op_div64u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv64u
 function rewrite_valuedivmod_op_div64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -762,7 +762,7 @@ function rewrite_valuedivmod_op_div64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div8 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv8
+//x:linkname rewrite_valuedivmod_op_div8 cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv8
 function rewrite_valuedivmod_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -826,7 +826,7 @@ function rewrite_valuedivmod_op_div8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivmod_op_div8u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv8u
+//x:linkname rewrite_valuedivmod_op_div8u cmd/compile/internal/ssa.rewriteValuedivmod_OpDiv8u
 function rewrite_valuedivmod_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -860,7 +860,7 @@ function rewrite_valuedivmod_op_div8u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_blockdivmod cmd/compile/internal/ssa.rewriteBlockdivmod
+//x:linkname rewrite_blockdivmod cmd/compile/internal/ssa.rewriteBlockdivmod
 function rewrite_blockdivmod(b: &Block) -> boolean {
     return false
 }

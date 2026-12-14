@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Fake networking for js/wasm and wasip1/wasm.
 // It is intended to allow tests of other package to pass.
-//go:build js || wasip1
+//x:build js || wasip1
 
-// Translated from go1.27.5 src/net/net_fake.go
+// X 0.0.1 — src/net/net_fake.x
 module net
 
 import context

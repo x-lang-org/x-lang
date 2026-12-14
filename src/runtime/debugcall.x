@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64 || loong64 || ppc64le || ppc64
+//x:build amd64 || arm64 || loong64 || ppc64le || ppc64
 
-// Translated from go1.27.5 src/runtime/debugcall.go
+// X 0.0.1 — src/runtime/debugcall.x
 module runtime
 
 import internal.abi
@@ -18,17 +18,17 @@ const DEBUG_CALL_RUNTIME = "call from within the Go runtime"
 
 const DEBUG_CALL_UNSAFE_POINT = "call not at safe point"
 
-//go:linkname debug_call_v2 runtime.debugCallV2
+//x:linkname debug_call_v2 runtime.debugCallV2
 extern function debug_call_v2()
 
-//go:linkname debug_call_panicked runtime.debugCallPanicked
+//x:linkname debug_call_panicked runtime.debugCallPanicked
 extern function debug_call_panicked(val: any)
 
-//go:linkname debug_call_check runtime.debugCallCheck
+//x:linkname debug_call_check runtime.debugCallCheck
 // debug_call_check checks whether it is safe to inject a debugger
 // function call with return PC pc. If not, it returns a string
 // explaining why.
-//go:nosplit
+//x:nosplit
 function debug_call_check(mutable pc: uintptr) -> string {
     if getg() != getg().m.curg {
         return DEBUG_CALL_SYSTEM_STACK
@@ -70,14 +70,14 @@ function debug_call_check(mutable pc: uintptr) -> string {
     return ret
 }
 
-//go:linkname debug_call_wrap runtime.debugCallWrap
+//x:linkname debug_call_wrap runtime.debugCallWrap
 // debug_call_wrap starts a new task to run a debug call and blocks
 // the calling task. On the task, it prepares to recover
 // panics from the debug call, and then calls the call dispatching
 // function at PC dispatch.
 // This must be deeply nosplit because there are untyped values on the
 // stack from debugCallV2.
-//go:nosplit
+//x:nosplit
 function debug_call_wrap(dispatch: uintptr) {
     let mutable locked_ext: uint32 = 0
     let callerpc = sys::get_caller_pc()
@@ -127,7 +127,7 @@ struct DebugCallWrapArgs {
     calling_g: &G,
 }
 
-//go:linkname debug_call_wrap1 runtime.debugCallWrap1
+//x:linkname debug_call_wrap1 runtime.debugCallWrap1
 // debug_call_wrap1 is the continuation of debugCallWrap on the callee
 // task.
 function debug_call_wrap1() {
@@ -167,7 +167,7 @@ function debug_call_wrap1() {
     })
 }
 
-//go:linkname debug_call_wrap2 runtime.debugCallWrap2
+//x:linkname debug_call_wrap2 runtime.debugCallWrap2
 function debug_call_wrap2(dispatch: uintptr) {
     let mutable dispatch_f: () -> unit = nil
     let mutable dispatch_fv = Funcval { fn: dispatch }

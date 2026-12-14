@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !windows && !plan9
+//x:build !windows && !plan9
 
-// Translated from go1.27.5 src/log/syslog/syslog_unix.go
+// X 0.0.1 — src/log/syslog/syslog_unix.x
 module syslog
 
 import errors

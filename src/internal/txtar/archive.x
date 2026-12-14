@@ -29,7 +29,7 @@
 //
 // There are no possible syntax errors in a txtar archive.
 
-// Translated from go1.27.5 src/internal/txtar/archive.go
+// X 0.0.1 — src/internal/txtar/archive.x
 module txtar
 
 import bytes

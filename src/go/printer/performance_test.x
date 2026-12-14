@@ -4,7 +4,7 @@
 // This file implements a simple printer performance benchmark:
 // go test -bench=BenchmarkPrint
 
-// Translated from go1.27.5 src/go/printer/performance_test.go
+// X 0.0.1 — src/go/printer/performance_test.x
 module printer
 
 import bytes

@@ -10,7 +10,7 @@
 //   - file:line info for variables
 //   - make strings a typedef so prettyprinters can see the underlying string type
 
-// Translated from go1.27.5 src/cmd/link/internal/ld/dwarf.go
+// X 0.0.1 — src/cmd/link/internal/ld/dwarf.x
 module ld
 
 import cmd.internal.dwarf

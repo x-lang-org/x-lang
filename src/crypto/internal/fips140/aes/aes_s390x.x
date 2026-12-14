@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !purego
+//x:build !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/aes_s390x.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/aes_s390x.x
 module aes
 
 import crypto.internal.fips140deps.cpu
@@ -25,28 +25,28 @@ struct Block_inner {
     fallback: &BlockExpanded,
 }
 
-//go:linkname crypt_blocks crypto/internal/fips140/aes.cryptBlocks
+//x:linkname crypt_blocks crypto/internal/fips140/aes.cryptBlocks
 // crypt_blocks invokes the cipher message (KM) instruction with
 // the given function code. This is equivalent to AES in ECB
 // mode. The length must be a multiple of BlockSize (16).
-//go:noescape
+//x:noescape
 extern function crypt_blocks(c: Code, key: &byte, dst: &byte, src: &byte, length: integer)
 
-//go:linkname supports_aes crypto/internal/fips140/aes.supportsAES
+//x:linkname supports_aes crypto/internal/fips140/aes.supportsAES
 let mutable supports_aes = cpu::s390_x_has_aes and cpu::s390_x_has_aescbc
 
 function init() {
     impl::register("aes", "CPACF", &supports_aes)
 }
 
-//go:linkname check_generic_is_expected crypto/internal/fips140/aes.checkGenericIsExpected
+//x:linkname check_generic_is_expected crypto/internal/fips140/aes.checkGenericIsExpected
 function check_generic_is_expected() {
     if supports_aes {
         panic("crypto/aes: internal error: using generic implementation despite hardware support")
     }
 }
 
-//go:linkname new_block crypto/internal/fips140/aes.newBlock
+//x:linkname new_block crypto/internal/fips140/aes.newBlock
 function new_block(mutable c: &Block, key: [byte]) -> &Block {
     if not supports_aes {
         c.block.fallback = &BlockExpanded {}
@@ -69,21 +69,21 @@ function new_block(mutable c: &Block, key: [byte]) -> &Block {
     return c
 }
 
-//go:linkname block_function crypto/internal/fips140/aes.BlockFunction
+//x:linkname block_function crypto/internal/fips140/aes.BlockFunction
 // block_function returns the function code for the block cipher.
 // It is used by the GCM implementation to invoke the KMA instruction.
 export function block_function(c: &Block) -> integer {
     return c.block.function as integer
 }
 
-//go:linkname block_key crypto/internal/fips140/aes.BlockKey
+//x:linkname block_key crypto/internal/fips140/aes.BlockKey
 // block_key returns the key for the block cipher.
 // It is used by the GCM implementation to invoke the KMA instruction.
 export function block_key(c: &Block) -> [byte] {
     return c.block.key
 }
 
-//go:linkname encrypt_block crypto/internal/fips140/aes.encryptBlock
+//x:linkname encrypt_block crypto/internal/fips140/aes.encryptBlock
 function encrypt_block(mutable c: &Block, mutable dst: [byte], mutable src: [byte]) {
     if c.block.fallback != nil {
         encrypt_block_generic(c.block.fallback, dst, src)
@@ -92,7 +92,7 @@ function encrypt_block(mutable c: &Block, mutable dst: [byte], mutable src: [byt
     }
 }
 
-//go:linkname decrypt_block crypto/internal/fips140/aes.decryptBlock
+//x:linkname decrypt_block crypto/internal/fips140/aes.decryptBlock
 function decrypt_block(mutable c: &Block, mutable dst: [byte], mutable src: [byte]) {
     if c.block.fallback != nil {
         decrypt_block_generic(c.block.fallback, dst, src)

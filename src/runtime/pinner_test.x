@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pinner_test.go
+// X 0.0.1 — src/runtime/pinner_test.x
 module runtime_test
 
 import runtime
@@ -23,33 +23,33 @@ struct ObjWith<T> {
     o: T,
 }
 
-//go:linkname global_uintptr runtime.globalUintptr
+//x:linkname global_uintptr runtime.globalUintptr
 let mutable global_uintptr: uintptr
 
-//go:linkname global_ptr_to_obj runtime.globalPtrToObj
+//x:linkname global_ptr_to_obj runtime.globalPtrToObj
 let global_ptr_to_obj = &Obj {}
 
-//go:linkname global_ptr_to_obj_with_ptr runtime.globalPtrToObjWithPtr
+//x:linkname global_ptr_to_obj_with_ptr runtime.globalPtrToObjWithPtr
 let global_ptr_to_obj_with_ptr = &ObjWith<&uintptr> {}
 
-//go:linkname global_ptr_to_runtime_obj runtime.globalPtrToRuntimeObj
+//x:linkname global_ptr_to_runtime_obj runtime.globalPtrToRuntimeObj
 let global_ptr_to_runtime_obj = function() -> &Obj {
     return &Obj {}
 }()
 
-//go:linkname global_ptr_to_runtime_obj_with_ptr runtime.globalPtrToRuntimeObjWithPtr
+//x:linkname global_ptr_to_runtime_obj_with_ptr runtime.globalPtrToRuntimeObjWithPtr
 let global_ptr_to_runtime_obj_with_ptr = function() -> &ObjWith<&uintptr> {
     return &ObjWith<&uintptr> {}
 }()
 
-//go:linkname assert_did_panic runtime.assertDidPanic
+//x:linkname assert_did_panic runtime.assertDidPanic
 function assert_did_panic(mutable t: &testing::T) {
     if recover() == nil {
         t.fatal("did not panic")
     }
 }
 
-//go:linkname assert_cgo_check_panics runtime.assertCgoCheckPanics
+//x:linkname assert_cgo_check_panics runtime.assertCgoCheckPanics
 function assert_cgo_check_panics(mutable t: &testing::T, p: any) {
     defer function() {
         if recover() == nil {
@@ -59,7 +59,7 @@ function assert_cgo_check_panics(mutable t: &testing::T, p: any) {
     runtime::cgo_check_pointer(p, true)
 }
 
-//go:linkname test_pinner_simple runtime.TestPinnerSimple
+//x:linkname test_pinner_simple runtime.TestPinnerSimple
 export function test_pinner_simple(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     let p = &Obj {}
@@ -80,7 +80,7 @@ export function test_pinner_simple(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pinner_pin_keeps_alive_and_releases runtime.TestPinnerPinKeepsAliveAndReleases
+//x:linkname test_pinner_pin_keeps_alive_and_releases runtime.TestPinnerPinKeepsAliveAndReleases
 export function test_pinner_pin_keeps_alive_and_releases(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     let mutable p = &Obj {}
@@ -113,7 +113,7 @@ export function test_pinner_pin_keeps_alive_and_releases(mutable t: &testing::T)
     }
 }
 
-//go:linkname test_pinner_multiple_pins_same runtime.TestPinnerMultiplePinsSame
+//x:linkname test_pinner_multiple_pins_same runtime.TestPinnerMultiplePinsSame
 export function test_pinner_multiple_pins_same(mutable t: &testing::T) {
     const N = 100
     let mutable pinner = runtime::Pinner {}
@@ -147,7 +147,7 @@ export function test_pinner_multiple_pins_same(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pinner_two_pinner runtime.TestPinnerTwoPinner
+//x:linkname test_pinner_two_pinner runtime.TestPinnerTwoPinner
 export function test_pinner_two_pinner(mutable t: &testing::T) {
     let mutable pinner1 = runtime::Pinner {}
     let mutable pinner2 = runtime::Pinner {}
@@ -189,7 +189,7 @@ export function test_pinner_two_pinner(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pinner_pin_zerosize_obj runtime.TestPinnerPinZerosizeObj
+//x:linkname test_pinner_pin_zerosize_obj runtime.TestPinnerPinZerosizeObj
 export function test_pinner_pin_zerosize_obj(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -200,7 +200,7 @@ export function test_pinner_pin_zerosize_obj(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pinner_pin_global_ptr runtime.TestPinnerPinGlobalPtr
+//x:linkname test_pinner_pin_global_ptr runtime.TestPinnerPinGlobalPtr
 export function test_pinner_pin_global_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -210,7 +210,7 @@ export function test_pinner_pin_global_ptr(t: &testing::T) {
     pinner.pin(global_ptr_to_runtime_obj_with_ptr)
 }
 
-//go:linkname test_pinner_pin_tiny_obj runtime.TestPinnerPinTinyObj
+//x:linkname test_pinner_pin_tiny_obj runtime.TestPinnerPinTinyObj
 export function test_pinner_pin_tiny_obj(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     const N = 64
@@ -249,7 +249,7 @@ export function test_pinner_pin_tiny_obj(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pinner_interface runtime.TestPinnerInterface
+//x:linkname test_pinner_interface runtime.TestPinnerInterface
 export function test_pinner_interface(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     let o = &Obj {}
@@ -272,7 +272,7 @@ export function test_pinner_interface(mutable t: &testing::T) {
     pinner.unpin()
 }
 
-//go:linkname test_pinner_pin_non_ptr_panics runtime.TestPinnerPinNonPtrPanics
+//x:linkname test_pinner_pin_non_ptr_panics runtime.TestPinnerPinNonPtrPanics
 export function test_pinner_pin_non_ptr_panics(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -281,7 +281,7 @@ export function test_pinner_pin_non_ptr_panics(t: &testing::T) {
     pinner.pin(i)
 }
 
-//go:linkname test_pinner_reuse runtime.TestPinnerReuse
+//x:linkname test_pinner_reuse runtime.TestPinnerReuse
 export function test_pinner_reuse(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     let mutable p = &Obj {}
@@ -296,14 +296,14 @@ export function test_pinner_reuse(t: &testing::T) {
     pinner.unpin()
 }
 
-//go:linkname test_pinner_empty_unpin runtime.TestPinnerEmptyUnpin
+//x:linkname test_pinner_empty_unpin runtime.TestPinnerEmptyUnpin
 export function test_pinner_empty_unpin(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     pinner.unpin()
     pinner.unpin()
 }
 
-//go:linkname test_pinner_leak_panics runtime.TestPinnerLeakPanics
+//x:linkname test_pinner_leak_panics runtime.TestPinnerLeakPanics
 export function test_pinner_leak_panics(mutable t: &testing::T) {
     let old = runtime::get_pinner_leak_panic()
     function() {
@@ -332,7 +332,7 @@ export function test_pinner_leak_panics(mutable t: &testing::T) {
     runtime::set_pinner_leak_panic(old)
 }
 
-//go:linkname test_pinner_cgo_check_ptr2_ptr runtime.TestPinnerCgoCheckPtr2Ptr
+//x:linkname test_pinner_cgo_check_ptr2_ptr runtime.TestPinnerCgoCheckPtr2Ptr
 export function test_pinner_cgo_check_ptr2_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -343,7 +343,7 @@ export function test_pinner_cgo_check_ptr2_ptr(t: &testing::T) {
     runtime::cgo_check_pointer(p2, true)
 }
 
-//go:linkname test_pinner_cgo_check_ptr2_unsafe_ptr runtime.TestPinnerCgoCheckPtr2UnsafePtr
+//x:linkname test_pinner_cgo_check_ptr2_unsafe_ptr runtime.TestPinnerCgoCheckPtr2UnsafePtr
 export function test_pinner_cgo_check_ptr2_unsafe_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -354,7 +354,7 @@ export function test_pinner_cgo_check_ptr2_unsafe_ptr(t: &testing::T) {
     runtime::cgo_check_pointer(p2, true)
 }
 
-//go:linkname test_pinner_cgo_check_ptr2_unknown_ptr runtime.TestPinnerCgoCheckPtr2UnknownPtr
+//x:linkname test_pinner_cgo_check_ptr2_unknown_ptr runtime.TestPinnerCgoCheckPtr2UnknownPtr
 export function test_pinner_cgo_check_ptr2_unknown_ptr(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -368,7 +368,7 @@ export function test_pinner_cgo_check_ptr2_unknown_ptr(t: &testing::T) {
     runtime::cgo_check_pointer(p2, nil)
 }
 
-//go:linkname test_pinner_cgo_check_interface runtime.TestPinnerCgoCheckInterface
+//x:linkname test_pinner_cgo_check_interface runtime.TestPinnerCgoCheckInterface
 export function test_pinner_cgo_check_interface(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -381,7 +381,7 @@ export function test_pinner_cgo_check_interface(t: &testing::T) {
     runtime::cgo_check_pointer(p, true)
 }
 
-//go:linkname test_pinner_cgo_check_slice runtime.TestPinnerCgoCheckSlice
+//x:linkname test_pinner_cgo_check_slice runtime.TestPinnerCgoCheckSlice
 export function test_pinner_cgo_check_slice(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -391,7 +391,7 @@ export function test_pinner_cgo_check_slice(t: &testing::T) {
     runtime::cgo_check_pointer(&sl, true)
 }
 
-//go:linkname test_pinner_cgo_check_string runtime.TestPinnerCgoCheckString
+//x:linkname test_pinner_cgo_check_string runtime.TestPinnerCgoCheckString
 export function test_pinner_cgo_check_string(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -402,7 +402,7 @@ export function test_pinner_cgo_check_string(t: &testing::T) {
     runtime::cgo_check_pointer(&str, true)
 }
 
-//go:linkname test_pinner_cgo_check_pinned2_unpinned_panics runtime.TestPinnerCgoCheckPinned2UnpinnedPanics
+//x:linkname test_pinner_cgo_check_pinned2_unpinned_panics runtime.TestPinnerCgoCheckPinned2UnpinnedPanics
 export function test_pinner_cgo_check_pinned2_unpinned_panics(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -413,7 +413,7 @@ export function test_pinner_cgo_check_pinned2_unpinned_panics(t: &testing::T) {
     assert_cgo_check_panics(t, p2)
 }
 
-//go:linkname test_pinner_cgo_check_ptr2_pinned2_unpinned runtime.TestPinnerCgoCheckPtr2Pinned2Unpinned
+//x:linkname test_pinner_cgo_check_ptr2_pinned2_unpinned runtime.TestPinnerCgoCheckPtr2Pinned2Unpinned
 export function test_pinner_cgo_check_ptr2_pinned2_unpinned(t: &testing::T) {
     let mutable pinner = runtime::Pinner {}
     defer pinner.unpin()
@@ -430,7 +430,7 @@ export function test_pinner_cgo_check_ptr2_pinned2_unpinned(t: &testing::T) {
     runtime::cgo_check_pointer(p3, true)
 }
 
-//go:linkname benchmark_pinner_pin_unpin_batch runtime.BenchmarkPinnerPinUnpinBatch
+//x:linkname benchmark_pinner_pin_unpin_batch runtime.BenchmarkPinnerPinUnpinBatch
 export function benchmark_pinner_pin_unpin_batch(mutable b: &testing::B) {
     const BATCH = 1000
     let mutable data: [&Obj; BATCH] = ([&Obj; 1000])::zero()
@@ -459,7 +459,7 @@ export function benchmark_pinner_pin_unpin_batch(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin_batch_double runtime.BenchmarkPinnerPinUnpinBatchDouble
+//x:linkname benchmark_pinner_pin_unpin_batch_double runtime.BenchmarkPinnerPinUnpinBatchDouble
 export function benchmark_pinner_pin_unpin_batch_double(mutable b: &testing::B) {
     const BATCH = 1000
     let mutable data: [&Obj; BATCH] = ([&Obj; 1000])::zero()
@@ -489,7 +489,7 @@ export function benchmark_pinner_pin_unpin_batch_double(mutable b: &testing::B) 
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin_batch_tiny runtime.BenchmarkPinnerPinUnpinBatchTiny
+//x:linkname benchmark_pinner_pin_unpin_batch_tiny runtime.BenchmarkPinnerPinUnpinBatchTiny
 export function benchmark_pinner_pin_unpin_batch_tiny(mutable b: &testing::B) {
     const BATCH = 1000
     let mutable data: [&boolean; BATCH] = ([&boolean; 1000])::zero()
@@ -518,7 +518,7 @@ export function benchmark_pinner_pin_unpin_batch_tiny(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin runtime.BenchmarkPinnerPinUnpin
+//x:linkname benchmark_pinner_pin_unpin runtime.BenchmarkPinnerPinUnpin
 export function benchmark_pinner_pin_unpin(b: &testing::B) {
     let p = &Obj {}
     {
@@ -532,7 +532,7 @@ export function benchmark_pinner_pin_unpin(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin_tiny runtime.BenchmarkPinnerPinUnpinTiny
+//x:linkname benchmark_pinner_pin_unpin_tiny runtime.BenchmarkPinnerPinUnpinTiny
 export function benchmark_pinner_pin_unpin_tiny(b: &testing::B) {
     let p = &boolean::zero()
     {
@@ -546,7 +546,7 @@ export function benchmark_pinner_pin_unpin_tiny(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin_double runtime.BenchmarkPinnerPinUnpinDouble
+//x:linkname benchmark_pinner_pin_unpin_double runtime.BenchmarkPinnerPinUnpinDouble
 export function benchmark_pinner_pin_unpin_double(b: &testing::B) {
     let p = &Obj {}
     {
@@ -561,7 +561,7 @@ export function benchmark_pinner_pin_unpin_double(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_pin_unpin_parallel runtime.BenchmarkPinnerPinUnpinParallel
+//x:linkname benchmark_pinner_pin_unpin_parallel runtime.BenchmarkPinnerPinUnpinParallel
 export function benchmark_pinner_pin_unpin_parallel(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let p = &Obj {}
@@ -573,7 +573,7 @@ export function benchmark_pinner_pin_unpin_parallel(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_pinner_pin_unpin_parallel_tiny runtime.BenchmarkPinnerPinUnpinParallelTiny
+//x:linkname benchmark_pinner_pin_unpin_parallel_tiny runtime.BenchmarkPinnerPinUnpinParallelTiny
 export function benchmark_pinner_pin_unpin_parallel_tiny(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let p = &boolean::zero()
@@ -585,7 +585,7 @@ export function benchmark_pinner_pin_unpin_parallel_tiny(mutable b: &testing::B)
     })
 }
 
-//go:linkname benchmark_pinner_pin_unpin_parallel_double runtime.BenchmarkPinnerPinUnpinParallelDouble
+//x:linkname benchmark_pinner_pin_unpin_parallel_double runtime.BenchmarkPinnerPinUnpinParallelDouble
 export function benchmark_pinner_pin_unpin_parallel_double(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         let p = &Obj {}
@@ -598,7 +598,7 @@ export function benchmark_pinner_pin_unpin_parallel_double(mutable b: &testing::
     })
 }
 
-//go:linkname benchmark_pinner_is_pinned_on_pinned runtime.BenchmarkPinnerIsPinnedOnPinned
+//x:linkname benchmark_pinner_is_pinned_on_pinned runtime.BenchmarkPinnerIsPinnedOnPinned
 export function benchmark_pinner_is_pinned_on_pinned(mutable b: &testing::B) {
     let mutable pinner = runtime::Pinner {}
     let ptr = &Obj {}
@@ -614,7 +614,7 @@ export function benchmark_pinner_is_pinned_on_pinned(mutable b: &testing::B) {
     pinner.unpin()
 }
 
-//go:linkname benchmark_pinner_is_pinned_on_unpinned runtime.BenchmarkPinnerIsPinnedOnUnpinned
+//x:linkname benchmark_pinner_is_pinned_on_unpinned runtime.BenchmarkPinnerIsPinnedOnUnpinned
 export function benchmark_pinner_is_pinned_on_unpinned(mutable b: &testing::B) {
     let ptr = &Obj {}
     b.reset_timer()
@@ -627,7 +627,7 @@ export function benchmark_pinner_is_pinned_on_unpinned(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_pinner_is_pinned_on_pinned_parallel runtime.BenchmarkPinnerIsPinnedOnPinnedParallel
+//x:linkname benchmark_pinner_is_pinned_on_pinned_parallel runtime.BenchmarkPinnerIsPinnedOnPinnedParallel
 export function benchmark_pinner_is_pinned_on_pinned_parallel(mutable b: &testing::B) {
     let mutable pinner = runtime::Pinner {}
     let ptr = &Obj {}
@@ -641,7 +641,7 @@ export function benchmark_pinner_is_pinned_on_pinned_parallel(mutable b: &testin
     pinner.unpin()
 }
 
-//go:linkname benchmark_pinner_is_pinned_on_unpinned_parallel runtime.BenchmarkPinnerIsPinnedOnUnpinnedParallel
+//x:linkname benchmark_pinner_is_pinned_on_unpinned_parallel runtime.BenchmarkPinnerIsPinnedOnUnpinnedParallel
 export function benchmark_pinner_is_pinned_on_unpinned_parallel(mutable b: &testing::B) {
     let ptr = &Obj {}
     b.reset_timer()
@@ -652,7 +652,7 @@ export function benchmark_pinner_is_pinned_on_unpinned_parallel(mutable b: &test
     })
 }
 
-//go:linkname test_pinner_const_string_data runtime.TestPinnerConstStringData
+//x:linkname test_pinner_const_string_data runtime.TestPinnerConstStringData
 // const string data is not in span.
 export function test_pinner_const_string_data(mutable t: &testing::T) {
     let mutable pinner = runtime::Pinner {}

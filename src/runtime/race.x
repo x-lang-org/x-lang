@@ -1,64 +1,64 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build race
+//x:build race
 
-// Translated from go1.27.5 src/runtime/race.go
+// X 0.0.1 — src/runtime/race.x
 module runtime
 
 import internal.abi
 import unsafe
 
-//go:linkname race_read runtime.RaceRead
+//x:linkname race_read runtime.RaceRead
 export extern function race_read(addr: unsafe::Pointer)
 
-//go:linkname race_read_inner internal/race.Read
-//go:nosplit
+//x:linkname race_read_inner internal/race.Read
+//x:nosplit
 function race_read_inner(addr: unsafe::Pointer) {
     race_read(addr)
 }
 
-//go:linkname race_write runtime.RaceWrite
+//x:linkname race_write runtime.RaceWrite
 export extern function race_write(addr: unsafe::Pointer)
 
-//go:linkname race_write_inner internal/race.Write
-//go:nosplit
+//x:linkname race_write_inner internal/race.Write
+//x:nosplit
 function race_write_inner(addr: unsafe::Pointer) {
     race_write(addr)
 }
 
-//go:linkname race_read_range runtime.RaceReadRange
+//x:linkname race_read_range runtime.RaceReadRange
 export extern function race_read_range(addr: unsafe::Pointer, len: integer)
 
-//go:linkname race_read_range_inner internal/race.ReadRange
-//go:nosplit
+//x:linkname race_read_range_inner internal/race.ReadRange
+//x:nosplit
 function race_read_range_inner(addr: unsafe::Pointer, len: integer) {
     race_read_range(addr, len)
 }
 
-//go:linkname race_write_range runtime.RaceWriteRange
+//x:linkname race_write_range runtime.RaceWriteRange
 export extern function race_write_range(addr: unsafe::Pointer, len: integer)
 
-//go:linkname race_write_range_inner internal/race.WriteRange
-//go:nosplit
+//x:linkname race_write_range_inner internal/race.WriteRange
+//x:nosplit
 function race_write_range_inner(addr: unsafe::Pointer, len: integer) {
     race_write_range(addr, len)
 }
 
-//go:linkname race_errors runtime.RaceErrors
+//x:linkname race_errors runtime.RaceErrors
 export function race_errors() -> integer {
     let mutable n: uint64 = 0
     racecall(&tsan_report_count, (&n) as unsafe::Pointer as uintptr, 0, 0, 0)
     return n as integer
 }
 
-//go:linkname race_errors_inner internal/race.Errors
-//go:nosplit
+//x:linkname race_errors_inner internal/race.Errors
+//x:nosplit
 function race_errors_inner() -> integer {
     return race_errors()
 }
 
-//go:linkname race_acquire runtime.RaceAcquire
+//x:linkname race_acquire runtime.RaceAcquire
 // RaceAcquire/RaceRelease/RaceReleaseMerge establish happens-before relations
 // between tasks. These inform the race detector about actual synchronization
 // that it can't see for some reason (e.g. synchronization within RaceDisable/RaceEnable
@@ -67,55 +67,55 @@ function race_errors_inner() -> integer {
 // RaceReleaseMerge on addr up to and including the last RaceRelease on addr.
 // In terms of the C memory model (C11 §5.1.2.4, §7.17.3),
 // RaceAcquire is equivalent to atomic_load(memory_order_acquire).
-//go:nosplit
+//x:nosplit
 export function race_acquire(addr: unsafe::Pointer) {
     raceacquire(addr)
 }
 
-//go:linkname race_acquire_inner internal/race.Acquire
-//go:nosplit
+//x:linkname race_acquire_inner internal/race.Acquire
+//x:nosplit
 function race_acquire_inner(addr: unsafe::Pointer) {
     race_acquire(addr)
 }
 
-//go:linkname race_release runtime.RaceRelease
+//x:linkname race_release runtime.RaceRelease
 // race_release performs a release operation on addr that
 // can synchronize with a later RaceAcquire on addr.
 // In terms of the C memory model, RaceRelease is equivalent to
 // atomic_store(memory_order_release).
-//go:nosplit
+//x:nosplit
 export function race_release(addr: unsafe::Pointer) {
     racerelease(addr)
 }
 
-//go:linkname race_release_inner internal/race.Release
-//go:nosplit
+//x:linkname race_release_inner internal/race.Release
+//x:nosplit
 function race_release_inner(addr: unsafe::Pointer) {
     race_release(addr)
 }
 
-//go:linkname race_release_merge runtime.RaceReleaseMerge
+//x:linkname race_release_merge runtime.RaceReleaseMerge
 // race_release_merge is like RaceRelease, but also establishes a happens-before
 // relation with the preceding RaceRelease or RaceReleaseMerge on addr.
 // In terms of the C memory model, RaceReleaseMerge is equivalent to
 // atomic_exchange(memory_order_release).
-//go:nosplit
+//x:nosplit
 export function race_release_merge(addr: unsafe::Pointer) {
     racereleasemerge(addr)
 }
 
-//go:linkname race_release_merge_inner internal/race.ReleaseMerge
-//go:nosplit
+//x:linkname race_release_merge_inner internal/race.ReleaseMerge
+//x:nosplit
 function race_release_merge_inner(addr: unsafe::Pointer) {
     race_release_merge(addr)
 }
 
-//go:linkname race_disable runtime.RaceDisable
+//x:linkname race_disable runtime.RaceDisable
 // race_disable disables handling of race synchronization events in the current task.
 // Handling is re-enabled with RaceEnable. RaceDisable/RaceEnable can be nested.
 // Non-synchronization events (memory accesses, function entry/exit) still affect
 // the race detector.
-//go:nosplit
+//x:nosplit
 export function race_disable() {
     let mutable gp = getg()
     if gp.raceignore == 0 {
@@ -124,15 +124,15 @@ export function race_disable() {
     gp.raceignore += 1
 }
 
-//go:linkname race_disable_inner internal/race.Disable
-//go:nosplit
+//x:linkname race_disable_inner internal/race.Disable
+//x:nosplit
 function race_disable_inner() {
     race_disable()
 }
 
-//go:linkname race_enable runtime.RaceEnable
+//x:linkname race_enable runtime.RaceEnable
 // race_enable re-enables handling of race events in the current task.
-//go:nosplit
+//x:nosplit
 export function race_enable() {
     let mutable gp = getg()
     gp.raceignore -= 1
@@ -141,15 +141,15 @@ export function race_enable() {
     }
 }
 
-//go:linkname race_enable_inner internal/race.Enable
-//go:nosplit
+//x:linkname race_enable_inner internal/race.Enable
+//x:nosplit
 function race_enable_inner() {
     race_enable()
 }
 
 const RACEENABLED = true
 
-//go:linkname race_read_object_pc runtime.raceReadObjectPC
+//x:linkname race_read_object_pc runtime.raceReadObjectPC
 // For all functions accepting callerpc and pc,
 // callerpc is a return PC of the function that calls this function,
 // pc is start PC of the function that calls this function.
@@ -162,12 +162,12 @@ function race_read_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr,
     }
 }
 
-//go:linkname race_read_object_pc_inner internal/race.ReadObjectPC
+//x:linkname race_read_object_pc_inner internal/race.ReadObjectPC
 function race_read_object_pc_inner(t: &abi::Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     race_read_object_pc(t, addr, callerpc, pc)
 }
 
-//go:linkname race_write_object_pc runtime.raceWriteObjectPC
+//x:linkname race_write_object_pc runtime.raceWriteObjectPC
 function race_write_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     let kind = t.kind()
     if kind == abi::ARRAY or kind == abi::STRUCT {
@@ -177,23 +177,23 @@ function race_write_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr
     }
 }
 
-//go:linkname race_write_object_pc_inner internal/race.WriteObjectPC
+//x:linkname race_write_object_pc_inner internal/race.WriteObjectPC
 function race_write_object_pc_inner(t: &abi::Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     race_write_object_pc(t, addr, callerpc, pc)
 }
 
-//go:noescape
+//x:noescape
 extern function racereadpc(addr: unsafe::Pointer, callpc: uintptr, pc: uintptr)
 
-//go:noescape
+//x:noescape
 extern function racewritepc(addr: unsafe::Pointer, callpc: uintptr, pc: uintptr)
 
-//go:linkname race_read_pc internal/race.ReadPC
+//x:linkname race_read_pc internal/race.ReadPC
 function race_read_pc(addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     racereadpc(addr, callerpc, pc)
 }
 
-//go:linkname race_write_pc internal/race.WritePC
+//x:linkname race_write_pc internal/race.WritePC
 function race_write_pc(addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     racewritepc(addr, callerpc, pc)
 }
@@ -235,7 +235,7 @@ function racecallback(cmd: uintptr, ctx: unsafe::Pointer) {
     }
 }
 
-//go:linkname race_symbolize_code runtime.raceSymbolizeCode
+//x:linkname race_symbolize_code runtime.raceSymbolizeCode
 // race_symbolize_code reads ctx.pc and populates the rest of *ctx with
 // information about the code at that pc.
 // The race detector has already subtracted 1 from pcs, so they point to the last
@@ -293,7 +293,7 @@ struct SymbolizeDataContext {
     res: uintptr,
 }
 
-//go:linkname race_symbolize_data runtime.raceSymbolizeData
+//x:linkname race_symbolize_data runtime.raceSymbolizeData
 function race_symbolize_data(mutable ctx: &SymbolizeDataContext) {
     {
         let (base, span, _) = find_object(ctx.addr, 0, 0)
@@ -307,55 +307,55 @@ function race_symbolize_data(mutable ctx: &SymbolizeDataContext) {
 }
 
 // Race runtime functions called via runtime·racecall.
-//go:linkname tsan_init __tsan_init
+//x:linkname tsan_init __tsan_init
 let mutable tsan_init: byte
 
-//go:linkname tsan_fini __tsan_fini
+//x:linkname tsan_fini __tsan_fini
 let mutable tsan_fini: byte
 
-//go:linkname tsan_proc_create __tsan_proc_create
+//x:linkname tsan_proc_create __tsan_proc_create
 let mutable tsan_proc_create: byte
 
-//go:linkname tsan_proc_destroy __tsan_proc_destroy
+//x:linkname tsan_proc_destroy __tsan_proc_destroy
 let mutable tsan_proc_destroy: byte
 
-//go:linkname tsan_map_shadow __tsan_map_shadow
+//x:linkname tsan_map_shadow __tsan_map_shadow
 let mutable tsan_map_shadow: byte
 
-//go:linkname tsan_finalizer_goroutine __tsan_finalizer_goroutine
+//x:linkname tsan_finalizer_goroutine __tsan_finalizer_goroutine
 let mutable tsan_finalizer_goroutine: byte
 
-//go:linkname tsan_go_start __tsan_go_start
+//x:linkname tsan_go_start __tsan_go_start
 let mutable tsan_go_start: byte
 
-//go:linkname tsan_go_end __tsan_go_end
+//x:linkname tsan_go_end __tsan_go_end
 let mutable tsan_go_end: byte
 
-//go:linkname tsan_malloc __tsan_malloc
+//x:linkname tsan_malloc __tsan_malloc
 let mutable tsan_malloc: byte
 
-//go:linkname tsan_free __tsan_free
+//x:linkname tsan_free __tsan_free
 let mutable tsan_free: byte
 
-//go:linkname tsan_acquire __tsan_acquire
+//x:linkname tsan_acquire __tsan_acquire
 let mutable tsan_acquire: byte
 
-//go:linkname tsan_release __tsan_release
+//x:linkname tsan_release __tsan_release
 let mutable tsan_release: byte
 
-//go:linkname tsan_release_acquire __tsan_release_acquire
+//x:linkname tsan_release_acquire __tsan_release_acquire
 let mutable tsan_release_acquire: byte
 
-//go:linkname tsan_release_merge __tsan_release_merge
+//x:linkname tsan_release_merge __tsan_release_merge
 let mutable tsan_release_merge: byte
 
-//go:linkname tsan_go_ignore_sync_begin __tsan_go_ignore_sync_begin
+//x:linkname tsan_go_ignore_sync_begin __tsan_go_ignore_sync_begin
 let mutable tsan_go_ignore_sync_begin: byte
 
-//go:linkname tsan_go_ignore_sync_end __tsan_go_ignore_sync_end
+//x:linkname tsan_go_ignore_sync_end __tsan_go_ignore_sync_end
 let mutable tsan_go_ignore_sync_end: byte
 
-//go:linkname tsan_report_count __tsan_report_count
+//x:linkname tsan_report_count __tsan_report_count
 let mutable tsan_report_count: byte
 
 // start/end of global data (data+bss).
@@ -393,12 +393,12 @@ extern function racecallbackthunk(_: uintptr)
 extern function racecall(fn: &byte, arg0: uintptr, arg1: uintptr, arg2: uintptr, arg3: uintptr)
 
 // checks if the address has shadow (i.e. heap or data/bss).
-//go:nosplit
+//x:nosplit
 function isvalidaddr(addr: unsafe::Pointer) -> boolean {
     return (racearenastart <= addr as uintptr and addr as uintptr < racearenaend) or (racedatastart <= addr as uintptr and addr as uintptr < racedataend)
 }
 
-//go:nosplit
+//x:nosplit
 function raceinit() -> (uintptr, uintptr) {
     let mutable gctx: uintptr = 0
     let mutable pctx: uintptr = 0
@@ -441,7 +441,7 @@ function raceinit() -> (uintptr, uintptr) {
     return (gctx, pctx)
 }
 
-//go:nosplit
+//x:nosplit
 function racefini() {
     lock(&race_fini_lock)
     entersyscall()
@@ -449,19 +449,19 @@ function racefini() {
     racecall(&tsan_fini, 0, 0, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function raceproccreate() -> uintptr {
     let mutable ctx: uintptr = 0
     racecall(&tsan_proc_create, (&ctx) as unsafe::Pointer as uintptr, 0, 0, 0)
     return ctx
 }
 
-//go:nosplit
+//x:nosplit
 function raceprocdestroy(ctx: uintptr) {
     racecall(&tsan_proc_destroy, ctx, 0, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racemapshadow(addr: unsafe::Pointer, size: uintptr) {
     if racearenastart == 0 {
         racearenastart = addr as uintptr
@@ -472,17 +472,17 @@ function racemapshadow(addr: unsafe::Pointer, size: uintptr) {
     racecall(&tsan_map_shadow, addr as uintptr, size, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racemalloc(p: unsafe::Pointer, sz: uintptr) {
     racecall(&tsan_malloc, 0, 0, p as uintptr, sz)
 }
 
-//go:nosplit
+//x:nosplit
 function racefree(p: unsafe::Pointer, sz: uintptr) {
     racecall(&tsan_free, p as uintptr, sz, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racegostart(pc: uintptr) -> uintptr {
     let gp = getg()
     let mutable spawng: &G = any::zero()
@@ -496,24 +496,24 @@ function racegostart(pc: uintptr) -> uintptr {
     return racectx
 }
 
-//go:nosplit
+//x:nosplit
 function racegoend() {
     racecall(&tsan_go_end, getg().racectx, 0, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racectxstart(pc: uintptr, spawnctx: uintptr) -> uintptr {
     let mutable racectx: uintptr = 0
     racecall(&tsan_go_start, spawnctx, (&racectx) as unsafe::Pointer as uintptr, pc, 0)
     return racectx
 }
 
-//go:nosplit
+//x:nosplit
 function racectxend(racectx: uintptr) {
     racecall(&tsan_go_end, racectx, 0, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racewriterangepc(addr: unsafe::Pointer, sz: uintptr, callpc: uintptr, pc: uintptr) {
     let gp = getg()
     if gp != gp.m.curg {
@@ -528,7 +528,7 @@ function racewriterangepc(addr: unsafe::Pointer, sz: uintptr, callpc: uintptr, p
     }
 }
 
-//go:nosplit
+//x:nosplit
 function racereadrangepc(addr: unsafe::Pointer, sz: uintptr, callpc: uintptr, pc: uintptr) {
     let gp = getg()
     if gp != gp.m.curg {
@@ -543,12 +543,12 @@ function racereadrangepc(addr: unsafe::Pointer, sz: uintptr, callpc: uintptr, pc
     }
 }
 
-//go:nosplit
+//x:nosplit
 function raceacquire(addr: unsafe::Pointer) {
     raceacquireg(getg(), addr)
 }
 
-//go:nosplit
+//x:nosplit
 function raceacquireg(gp: &G, addr: unsafe::Pointer) {
     if getg().raceignore != 0 or not isvalidaddr(addr) {
         return
@@ -556,7 +556,7 @@ function raceacquireg(gp: &G, addr: unsafe::Pointer) {
     racecall(&tsan_acquire, gp.racectx, addr as uintptr, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function raceacquirectx(racectx: uintptr, addr: unsafe::Pointer) {
     if not isvalidaddr(addr) {
         return
@@ -564,12 +564,12 @@ function raceacquirectx(racectx: uintptr, addr: unsafe::Pointer) {
     racecall(&tsan_acquire, racectx, addr as uintptr, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racerelease(addr: unsafe::Pointer) {
     racereleaseg(getg(), addr)
 }
 
-//go:nosplit
+//x:nosplit
 function racereleaseg(gp: &G, addr: unsafe::Pointer) {
     if getg().raceignore != 0 or not isvalidaddr(addr) {
         return
@@ -577,12 +577,12 @@ function racereleaseg(gp: &G, addr: unsafe::Pointer) {
     racecall(&tsan_release, gp.racectx, addr as uintptr, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racereleaseacquire(addr: unsafe::Pointer) {
     racereleaseacquireg(getg(), addr)
 }
 
-//go:nosplit
+//x:nosplit
 function racereleaseacquireg(gp: &G, addr: unsafe::Pointer) {
     if getg().raceignore != 0 or not isvalidaddr(addr) {
         return
@@ -590,12 +590,12 @@ function racereleaseacquireg(gp: &G, addr: unsafe::Pointer) {
     racecall(&tsan_release_acquire, gp.racectx, addr as uintptr, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racereleasemerge(addr: unsafe::Pointer) {
     racereleasemergeg(getg(), addr)
 }
 
-//go:nosplit
+//x:nosplit
 function racereleasemergeg(gp: &G, addr: unsafe::Pointer) {
     if getg().raceignore != 0 or not isvalidaddr(addr) {
         return
@@ -603,146 +603,146 @@ function racereleasemergeg(gp: &G, addr: unsafe::Pointer) {
     racecall(&tsan_release_merge, gp.racectx, addr as uintptr, 0, 0)
 }
 
-//go:nosplit
+//x:nosplit
 function racefingo() {
     racecall(&tsan_finalizer_goroutine, getg().racectx, 0, 0, 0)
 }
 
-//go:linkname abigen_sync_atomic_load_int32 sync/atomic.LoadInt32
+//x:linkname abigen_sync_atomic_load_int32 sync/atomic.LoadInt32
 extern function abigen_sync_atomic_load_int32(addr: &int32) -> int32
 
-//go:linkname abigen_sync_atomic_load_int64 sync/atomic.LoadInt64
+//x:linkname abigen_sync_atomic_load_int64 sync/atomic.LoadInt64
 extern function abigen_sync_atomic_load_int64(addr: &int64) -> int64
 
-//go:linkname abigen_sync_atomic_load_uint32 sync/atomic.LoadUint32
+//x:linkname abigen_sync_atomic_load_uint32 sync/atomic.LoadUint32
 extern function abigen_sync_atomic_load_uint32(addr: &uint32) -> uint32
 
-//go:linkname abigen_sync_atomic_load_uint64 sync/atomic.LoadUint64
+//x:linkname abigen_sync_atomic_load_uint64 sync/atomic.LoadUint64
 extern function abigen_sync_atomic_load_uint64(addr: &uint64) -> uint64
 
-//go:linkname abigen_sync_atomic_load_uintptr sync/atomic.LoadUintptr
+//x:linkname abigen_sync_atomic_load_uintptr sync/atomic.LoadUintptr
 extern function abigen_sync_atomic_load_uintptr(addr: &uintptr) -> uintptr
 
-//go:linkname abigen_sync_atomic_load_pointer sync/atomic.LoadPointer
+//x:linkname abigen_sync_atomic_load_pointer sync/atomic.LoadPointer
 extern function abigen_sync_atomic_load_pointer(addr: &unsafe::Pointer) -> unsafe::Pointer
 
-//go:linkname abigen_sync_atomic_store_int32 sync/atomic.StoreInt32
+//x:linkname abigen_sync_atomic_store_int32 sync/atomic.StoreInt32
 extern function abigen_sync_atomic_store_int32(addr: &int32, val: int32)
 
-//go:linkname abigen_sync_atomic_store_int64 sync/atomic.StoreInt64
+//x:linkname abigen_sync_atomic_store_int64 sync/atomic.StoreInt64
 extern function abigen_sync_atomic_store_int64(addr: &int64, val: int64)
 
-//go:linkname abigen_sync_atomic_store_uint32 sync/atomic.StoreUint32
+//x:linkname abigen_sync_atomic_store_uint32 sync/atomic.StoreUint32
 extern function abigen_sync_atomic_store_uint32(addr: &uint32, val: uint32)
 
-//go:linkname abigen_sync_atomic_store_uint64 sync/atomic.StoreUint64
+//x:linkname abigen_sync_atomic_store_uint64 sync/atomic.StoreUint64
 extern function abigen_sync_atomic_store_uint64(addr: &uint64, val: uint64)
 
-//go:linkname abigen_sync_atomic_swap_int32 sync/atomic.SwapInt32
+//x:linkname abigen_sync_atomic_swap_int32 sync/atomic.SwapInt32
 extern function abigen_sync_atomic_swap_int32(addr: &int32, new: int32) -> int32
 
-//go:linkname abigen_sync_atomic_swap_int64 sync/atomic.SwapInt64
+//x:linkname abigen_sync_atomic_swap_int64 sync/atomic.SwapInt64
 extern function abigen_sync_atomic_swap_int64(addr: &int64, new: int64) -> int64
 
-//go:linkname abigen_sync_atomic_swap_uint32 sync/atomic.SwapUint32
+//x:linkname abigen_sync_atomic_swap_uint32 sync/atomic.SwapUint32
 extern function abigen_sync_atomic_swap_uint32(addr: &uint32, new: uint32) -> uint32
 
-//go:linkname abigen_sync_atomic_swap_uint64 sync/atomic.SwapUint64
+//x:linkname abigen_sync_atomic_swap_uint64 sync/atomic.SwapUint64
 extern function abigen_sync_atomic_swap_uint64(addr: &uint64, new: uint64) -> uint64
 
-//go:linkname abigen_sync_atomic_add_int32 sync/atomic.AddInt32
+//x:linkname abigen_sync_atomic_add_int32 sync/atomic.AddInt32
 extern function abigen_sync_atomic_add_int32(addr: &int32, delta: int32) -> int32
 
-//go:linkname abigen_sync_atomic_add_uint32 sync/atomic.AddUint32
+//x:linkname abigen_sync_atomic_add_uint32 sync/atomic.AddUint32
 extern function abigen_sync_atomic_add_uint32(addr: &uint32, delta: uint32) -> uint32
 
-//go:linkname abigen_sync_atomic_add_int64 sync/atomic.AddInt64
+//x:linkname abigen_sync_atomic_add_int64 sync/atomic.AddInt64
 extern function abigen_sync_atomic_add_int64(addr: &int64, delta: int64) -> int64
 
-//go:linkname abigen_sync_atomic_add_uint64 sync/atomic.AddUint64
+//x:linkname abigen_sync_atomic_add_uint64 sync/atomic.AddUint64
 extern function abigen_sync_atomic_add_uint64(addr: &uint64, delta: uint64) -> uint64
 
-//go:linkname abigen_sync_atomic_add_uintptr sync/atomic.AddUintptr
+//x:linkname abigen_sync_atomic_add_uintptr sync/atomic.AddUintptr
 extern function abigen_sync_atomic_add_uintptr(addr: &uintptr, delta: uintptr) -> uintptr
 
-//go:linkname abigen_sync_atomic_and_int32 sync/atomic.AndInt32
+//x:linkname abigen_sync_atomic_and_int32 sync/atomic.AndInt32
 extern function abigen_sync_atomic_and_int32(addr: &int32, mask: int32) -> int32
 
-//go:linkname abigen_sync_atomic_and_uint32 sync/atomic.AndUint32
+//x:linkname abigen_sync_atomic_and_uint32 sync/atomic.AndUint32
 extern function abigen_sync_atomic_and_uint32(addr: &uint32, mask: uint32) -> uint32
 
-//go:linkname abigen_sync_atomic_and_int64 sync/atomic.AndInt64
+//x:linkname abigen_sync_atomic_and_int64 sync/atomic.AndInt64
 extern function abigen_sync_atomic_and_int64(addr: &int64, mask: int64) -> int64
 
-//go:linkname abigen_sync_atomic_and_uint64 sync/atomic.AndUint64
+//x:linkname abigen_sync_atomic_and_uint64 sync/atomic.AndUint64
 extern function abigen_sync_atomic_and_uint64(addr: &uint64, mask: uint64) -> uint64
 
-//go:linkname abigen_sync_atomic_and_uintptr sync/atomic.AndUintptr
+//x:linkname abigen_sync_atomic_and_uintptr sync/atomic.AndUintptr
 extern function abigen_sync_atomic_and_uintptr(addr: &uintptr, mask: uintptr) -> uintptr
 
-//go:linkname abigen_sync_atomic_or_int32 sync/atomic.OrInt32
+//x:linkname abigen_sync_atomic_or_int32 sync/atomic.OrInt32
 extern function abigen_sync_atomic_or_int32(addr: &int32, mask: int32) -> int32
 
-//go:linkname abigen_sync_atomic_or_uint32 sync/atomic.OrUint32
+//x:linkname abigen_sync_atomic_or_uint32 sync/atomic.OrUint32
 extern function abigen_sync_atomic_or_uint32(addr: &uint32, mask: uint32) -> uint32
 
-//go:linkname abigen_sync_atomic_or_int64 sync/atomic.OrInt64
+//x:linkname abigen_sync_atomic_or_int64 sync/atomic.OrInt64
 extern function abigen_sync_atomic_or_int64(addr: &int64, mask: int64) -> int64
 
-//go:linkname abigen_sync_atomic_or_uint64 sync/atomic.OrUint64
+//x:linkname abigen_sync_atomic_or_uint64 sync/atomic.OrUint64
 extern function abigen_sync_atomic_or_uint64(addr: &uint64, mask: uint64) -> uint64
 
-//go:linkname abigen_sync_atomic_or_uintptr sync/atomic.OrUintptr
+//x:linkname abigen_sync_atomic_or_uintptr sync/atomic.OrUintptr
 extern function abigen_sync_atomic_or_uintptr(addr: &uintptr, mask: uintptr) -> uintptr
 
-//go:linkname abigen_sync_atomic_compare_and_swap_int32 sync/atomic.CompareAndSwapInt32
+//x:linkname abigen_sync_atomic_compare_and_swap_int32 sync/atomic.CompareAndSwapInt32
 extern function abigen_sync_atomic_compare_and_swap_int32(addr: &int32, old: int32, new: int32) -> boolean
 
-//go:linkname abigen_sync_atomic_compare_and_swap_int64 sync/atomic.CompareAndSwapInt64
+//x:linkname abigen_sync_atomic_compare_and_swap_int64 sync/atomic.CompareAndSwapInt64
 extern function abigen_sync_atomic_compare_and_swap_int64(addr: &int64, old: int64, new: int64) -> boolean
 
-//go:linkname abigen_sync_atomic_compare_and_swap_uint32 sync/atomic.CompareAndSwapUint32
+//x:linkname abigen_sync_atomic_compare_and_swap_uint32 sync/atomic.CompareAndSwapUint32
 extern function abigen_sync_atomic_compare_and_swap_uint32(addr: &uint32, old: uint32, new: uint32) -> boolean
 
-//go:linkname abigen_sync_atomic_compare_and_swap_uint64 sync/atomic.CompareAndSwapUint64
+//x:linkname abigen_sync_atomic_compare_and_swap_uint64 sync/atomic.CompareAndSwapUint64
 extern function abigen_sync_atomic_compare_and_swap_uint64(addr: &uint64, old: uint64, new: uint64) -> boolean
 
-//go:cgo_import_static __tsan_init
-//go:cgo_import_static __tsan_fini
-//go:cgo_import_static __tsan_proc_create
-//go:cgo_import_static __tsan_proc_destroy
-//go:cgo_import_static __tsan_map_shadow
-//go:cgo_import_static __tsan_finalizer_goroutine
-//go:cgo_import_static __tsan_go_start
-//go:cgo_import_static __tsan_go_end
-//go:cgo_import_static __tsan_malloc
-//go:cgo_import_static __tsan_free
-//go:cgo_import_static __tsan_acquire
-//go:cgo_import_static __tsan_release
-//go:cgo_import_static __tsan_release_acquire
-//go:cgo_import_static __tsan_release_merge
-//go:cgo_import_static __tsan_go_ignore_sync_begin
-//go:cgo_import_static __tsan_go_ignore_sync_end
-//go:cgo_import_static __tsan_report_count
-//go:cgo_import_static __tsan_read
-//go:cgo_import_static __tsan_read_pc
-//go:cgo_import_static __tsan_read_range
-//go:cgo_import_static __tsan_write
-//go:cgo_import_static __tsan_write_pc
-//go:cgo_import_static __tsan_write_range
-//go:cgo_import_static __tsan_func_enter
-//go:cgo_import_static __tsan_func_exit
-//go:cgo_import_static __tsan_go_atomic32_load
-//go:cgo_import_static __tsan_go_atomic64_load
-//go:cgo_import_static __tsan_go_atomic32_store
-//go:cgo_import_static __tsan_go_atomic64_store
-//go:cgo_import_static __tsan_go_atomic32_exchange
-//go:cgo_import_static __tsan_go_atomic64_exchange
-//go:cgo_import_static __tsan_go_atomic32_fetch_add
-//go:cgo_import_static __tsan_go_atomic64_fetch_add
-//go:cgo_import_static __tsan_go_atomic32_fetch_and
-//go:cgo_import_static __tsan_go_atomic64_fetch_and
-//go:cgo_import_static __tsan_go_atomic32_fetch_or
-//go:cgo_import_static __tsan_go_atomic64_fetch_or
-//go:cgo_import_static __tsan_go_atomic32_compare_exchange
-//go:cgo_import_static __tsan_go_atomic64_compare_exchange
+//x:cgo_import_static __tsan_init
+//x:cgo_import_static __tsan_fini
+//x:cgo_import_static __tsan_proc_create
+//x:cgo_import_static __tsan_proc_destroy
+//x:cgo_import_static __tsan_map_shadow
+//x:cgo_import_static __tsan_finalizer_goroutine
+//x:cgo_import_static __tsan_go_start
+//x:cgo_import_static __tsan_go_end
+//x:cgo_import_static __tsan_malloc
+//x:cgo_import_static __tsan_free
+//x:cgo_import_static __tsan_acquire
+//x:cgo_import_static __tsan_release
+//x:cgo_import_static __tsan_release_acquire
+//x:cgo_import_static __tsan_release_merge
+//x:cgo_import_static __tsan_go_ignore_sync_begin
+//x:cgo_import_static __tsan_go_ignore_sync_end
+//x:cgo_import_static __tsan_report_count
+//x:cgo_import_static __tsan_read
+//x:cgo_import_static __tsan_read_pc
+//x:cgo_import_static __tsan_read_range
+//x:cgo_import_static __tsan_write
+//x:cgo_import_static __tsan_write_pc
+//x:cgo_import_static __tsan_write_range
+//x:cgo_import_static __tsan_func_enter
+//x:cgo_import_static __tsan_func_exit
+//x:cgo_import_static __tsan_go_atomic32_load
+//x:cgo_import_static __tsan_go_atomic64_load
+//x:cgo_import_static __tsan_go_atomic32_store
+//x:cgo_import_static __tsan_go_atomic64_store
+//x:cgo_import_static __tsan_go_atomic32_exchange
+//x:cgo_import_static __tsan_go_atomic64_exchange
+//x:cgo_import_static __tsan_go_atomic32_fetch_add
+//x:cgo_import_static __tsan_go_atomic64_fetch_add
+//x:cgo_import_static __tsan_go_atomic32_fetch_and
+//x:cgo_import_static __tsan_go_atomic64_fetch_and
+//x:cgo_import_static __tsan_go_atomic32_fetch_or
+//x:cgo_import_static __tsan_go_atomic64_fetch_or
+//x:cgo_import_static __tsan_go_atomic32_compare_exchange
+//x:cgo_import_static __tsan_go_atomic64_compare_exchange

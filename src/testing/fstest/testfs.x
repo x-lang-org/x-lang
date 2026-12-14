@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package fstest implements support for testing implementations and users of file systems.
 
-// Translated from go1.27.5 src/testing/fstest/testfs.go
+// X 0.0.1 — src/testing/fstest/testfs.x
 module fstest
 
 import errors

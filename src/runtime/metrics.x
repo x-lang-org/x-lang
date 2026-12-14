@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/metrics.go
+// X 0.0.1 — src/runtime/metrics.x
 module runtime
 
 import internal.godebugs
@@ -10,7 +10,7 @@ import internal.runtime.atomic
 import internal.runtime.gc as gc_pkg
 import unsafe
 
-//go:linkname metrics_sema runtime.metricsSema
+//x:linkname metrics_sema runtime.metricsSema
 // metrics is a map of runtime/metrics keys to data used by the runtime
 // to sample each metric's value. metricsInit indicates it has been
 // initialized.
@@ -18,15 +18,15 @@ import unsafe
 // locked/unlocked with metricsLock() / metricsUnlock().
 let mutable metrics_sema: uint32 = 1
 
-//go:linkname metrics_init runtime.metricsInit
+//x:linkname metrics_init runtime.metricsInit
 let mutable metrics_init: boolean
 
 let mutable metrics: {string: MetricData}
 
-//go:linkname size_class_buckets runtime.sizeClassBuckets
+//x:linkname size_class_buckets runtime.sizeClassBuckets
 let mutable size_class_buckets: [float]
 
-//go:linkname time_hist_buckets runtime.timeHistBuckets
+//x:linkname time_hist_buckets runtime.timeHistBuckets
 let mutable time_hist_buckets: [float]
 
 struct MetricData {
@@ -34,7 +34,7 @@ struct MetricData {
     compute: (&StatAggregate, &MetricValue) -> unit,
 }
 
-//go:linkname metrics_lock runtime.metricsLock
+//x:linkname metrics_lock runtime.metricsLock
 function metrics_lock() {
     semacquire1(&metrics_sema, true, 0, 0, WAIT_REASON_SEMACQUIRE)
     if RACEENABLED {
@@ -42,7 +42,7 @@ function metrics_lock() {
     }
 }
 
-//go:linkname metrics_unlock runtime.metricsUnlock
+//x:linkname metrics_unlock runtime.metricsUnlock
 function metrics_unlock() {
     if RACEENABLED {
         racerelease((&metrics_sema) as unsafe::Pointer)
@@ -50,7 +50,7 @@ function metrics_unlock() {
     semrelease(&metrics_sema)
 }
 
-//go:linkname init_metrics runtime.initMetrics
+//x:linkname init_metrics runtime.initMetrics
 // init_metrics initializes the metrics map if it hasn't been yet.
 // metricsSema must be held.
 function init_metrics() {
@@ -354,7 +354,7 @@ function (f: MetricReader).compute(_: &StatAggregate, mutable out: &MetricValue)
     out.scalar = f()
 }
 
-//go:linkname godebug_register_metric internal/godebug.registerMetric
+//x:linkname godebug_register_metric internal/godebug.registerMetric
 function godebug_register_metric(name: string, read: () -> uint64) {
     metrics_lock()
     init_metrics()
@@ -389,7 +389,7 @@ const NUM_STATS_DEPS: StatDep = 6
 // Under the hood, it's a bitmap.
 type StatDepSet = [uint64; 1]
 
-//go:linkname make_stat_dep_set runtime.makeStatDepSet
+//x:linkname make_stat_dep_set runtime.makeStatDepSet
 // make_stat_dep_set creates a new statDepSet from a list of statDeps.
 function make_stat_dep_set(deps: [StatDep]...) -> StatDepSet {
     let mutable s: StatDepSet = StatDepSet::zero()
@@ -627,7 +627,7 @@ function (mutable a: &SchedStatsAggregate).compute() {
     unlock(&sched.lock)
 }
 
-//go:linkname ns_to_sec runtime.nsToSec
+//x:linkname ns_to_sec runtime.nsToSec
 // ns_to_sec takes a duration in nanoseconds and converts it to seconds as
 // a float64.
 function ns_to_sec(ns: int64) -> float {
@@ -756,7 +756,7 @@ struct MetricName {
 
 // read_metric_names is the implementation of runtime/metrics.readMetricNames,
 // used by the runtime/metrics test and otherwise unreferenced.
-//go:linkname read_metric_names runtime/metrics_test.runtime_readMetricNames
+//x:linkname read_metric_names runtime/metrics_test.runtime_readMetricNames
 function read_metric_names() -> [string] {
     metrics_lock()
     init_metrics()
@@ -772,7 +772,7 @@ function read_metric_names() -> [string] {
 }
 
 // read_metrics is the implementation of runtime/metrics.Read.
-//go:linkname read_metrics runtime/metrics.runtime_readMetrics
+//x:linkname read_metrics runtime/metrics.runtime_readMetrics
 function read_metrics(samplesp: unsafe::Pointer, len: integer, cap: integer) {
     metrics_lock()
     init_metrics()
@@ -780,7 +780,7 @@ function read_metrics(samplesp: unsafe::Pointer, len: integer, cap: integer) {
     metrics_unlock()
 }
 
-//go:linkname read_metrics_locked runtime.readMetricsLocked
+//x:linkname read_metrics_locked runtime.readMetricsLocked
 // read_metrics_locked is the internal, locked portion of readMetrics.
 // Broken out for more robust testing. metricsLock must be held and
 // initMetrics must have been called already.

@@ -18,7 +18,7 @@
 // the package aims to apply consistent validation rules across operating
 // systems.
 
-// Translated from go1.27.5 src/crypto/x509/x509.go
+// X 0.0.1 — src/crypto/x509/x509.x
 module x509
 
 import bytes

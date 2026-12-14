@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/runtime-gdb_unix_test.go
+// X 0.0.1 — src/runtime/runtime-gdb_unix_test.x
 module runtime_test
 
 import bytes
@@ -19,7 +19,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname can_generate_core runtime.canGenerateCore
+//x:linkname can_generate_core runtime.canGenerateCore
 function can_generate_core(mutable t: &testing::T) -> boolean {
     let mutable lim = syscall::Rlimit {}
     let mutable err = syscall::getrlimit(syscall::RLIMIT_CORE, &lim)
@@ -59,7 +59,7 @@ function can_generate_core(mutable t: &testing::T) -> boolean {
 
 const CORE_SIGNAL_SOURCE = "\npackage main\n\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nvar pipeFD = flag.Int(\"pipe-fd\", -1, \"FD of write end of control pipe\")\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\t// Ready to go. Notify parent.\n\tif err := syscall.Close(*pipeFD); err != nil {\n\t\tpanic(fmt.Sprintf(\"error closing control pipe fd %d: %v\", *pipeFD, err))\n\t}\n\n\tfor {}\n}\n"
 
-//go:linkname test_gdb_core_signal_backtrace runtime.TestGdbCoreSignalBacktrace
+//x:linkname test_gdb_core_signal_backtrace runtime.TestGdbCoreSignalBacktrace
 // test_gdb_core_signal_backtrace tests that gdb can unwind the stack correctly
 // through a signal handler in a core file
 export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
@@ -180,7 +180,7 @@ export function test_gdb_core_signal_backtrace(mutable t: &testing::T) {
 
 const CORE_CRASH_THREAD_SOURCE = "\npackage main\n\n/*\n#cgo CFLAGS: -g -O0\n#include <stdio.h>\n#include <stddef.h>\nvoid trigger_crash()\n{\n\tint* ptr = NULL;\n\t*ptr = 1024;\n}\n*/\nimport \"C\"\nimport (\n\t\"flag\"\n\t\"fmt\"\n\t\"os\"\n\t\"runtime/debug\"\n\t\"syscall\"\n)\n\nfunc enableCore() {\n\tdebug.SetTraceback(\"crash\")\n\n\tvar lim syscall.Rlimit\n\terr := syscall.Getrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error getting rlimit: %v\", err))\n\t}\n\tlim.Cur = lim.Max\n\tfmt.Fprintf(os.Stderr, \"Setting RLIMIT_CORE = %+#v\\n\", lim)\n\terr = syscall.Setrlimit(syscall.RLIMIT_CORE, &lim)\n\tif err != nil {\n\t\tpanic(fmt.Sprintf(\"error setting rlimit: %v\", err))\n\t}\n}\n\nfunc main() {\n\tflag.Parse()\n\n\tenableCore()\n\n\tC.trigger_crash()\n}\n"
 
-//go:linkname test_gdb_core_crash_thread_backtrace runtime.TestGdbCoreCrashThreadBacktrace
+//x:linkname test_gdb_core_crash_thread_backtrace runtime.TestGdbCoreCrashThreadBacktrace
 // test_gdb_core_crash_thread_backtrace tests that runtime could let the fault thread to crash process
 // and make fault thread as number one thread while gdb in a core file
 export function test_gdb_core_crash_thread_backtrace(mutable t: &testing::T) {

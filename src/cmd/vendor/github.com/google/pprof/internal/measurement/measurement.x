@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package measurement export utility functions to manipulate/format performance profile sample values.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/measurement/measurement.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/measurement/measurement.x
 module measurement
 
 import fmt

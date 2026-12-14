@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_linux_arm64.go
+// X 0.0.1 — src/runtime/signal_linux_arm64.x
 module runtime
 
 import internal.goarch
@@ -13,8 +13,8 @@ struct Sigctxt {
     ctxt: unsafe::Pointer,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (c: &Sigctxt).regs() -> &Sigcontext {
     return &(c.ctxt as &Ucontext).uc_mcontext
 }
@@ -147,8 +147,8 @@ function (mutable c: &Sigctxt).sp() -> uint64 {
     return c.regs().sp
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).pc() -> uint64 {
     return c.regs().pc
 }
@@ -189,7 +189,7 @@ function (c: &Sigctxt).set_sigaddr(x: uint64) {
     *(add(c.info as unsafe::Pointer, 2 * goarch::PTR_SIZE) as &uintptr) = x as uintptr
 }
 
-//go:linkname dump_sig_stack runtime.dumpSigStack
+//x:linkname dump_sig_stack runtime.dumpSigStack
 function dump_sig_stack(s: string, sp: uintptr, stackhi: uintptr, ctx: uintptr) {
     println(s)
     println("SP:\t", sp as Hex)

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo_android_test.go
+// X 0.0.1 — src/time/zoneinfo_android_test.x
 module time_test
 
 import testing
 import time as .
 import unsafe as _
 
-//go:linkname test_android_tzdata time.TestAndroidTzdata
+//x:linkname test_android_tzdata time.TestAndroidTzdata
 export function test_android_tzdata(mutable t: &testing::T) {
     let undo = force_android_tzdata_for_test()
     defer undo()

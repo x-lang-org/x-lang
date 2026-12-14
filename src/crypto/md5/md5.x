@@ -1,13 +1,13 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go run gen.go -output md5block.go
+//x:generate go run gen.go -output md5block.go
 // Package md5 implements the MD5 hash algorithm as defined in RFC 1321.
 //
 // MD5 is cryptographically broken and should not be used for secure
 // applications.
 
-// Translated from go1.27.5 src/crypto/md5/md5.go
+// X 0.0.1 — src/crypto/md5/md5.x
 module md5
 
 import crypto
@@ -96,12 +96,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
-//go:linkname consume_uint64 crypto/md5.consumeUint64
+//x:linkname consume_uint64 crypto/md5.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b[0..<8]))
 }
 
-//go:linkname consume_uint32 crypto/md5.consumeUint32
+//x:linkname consume_uint32 crypto/md5.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b[0..<4]))
 }
@@ -111,7 +111,7 @@ export function (d: &Digest).clone() -> (hash::Cloner, Error) {
     return (&r, nil)
 }
 
-//go:linkname new crypto/md5.New
+//x:linkname new crypto/md5.New
 // new returns a new `hash::Hash` computing the MD5 checksum. The Hash
 // also implements [encoding.BinaryMarshaler], [encoding.BinaryAppender] and
 // [encoding.BinaryUnmarshaler] to marshal and unmarshal the internal
@@ -196,7 +196,7 @@ function (mutable d: &Digest).check_sum() -> [byte; SIZE] {
     return digest
 }
 
-//go:linkname sum crypto/md5.Sum
+//x:linkname sum crypto/md5.Sum
 // sum returns the MD5 checksum of the data.
 export function sum(data: [byte]) -> [byte; SIZE] {
     let mutable d = Digest {}

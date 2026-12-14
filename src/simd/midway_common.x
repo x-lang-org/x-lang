@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && (amd64 || arm64 || wasm)
+//x:build goexperiment.simd && (amd64 || arm64 || wasm)
 
-// Translated from go1.27.5 src/simd/midway_common.go
+// X 0.0.1 — src/simd/midway_common.x
 module simd
 
 import fmt
@@ -13,13 +13,13 @@ import unsafe as _
 
 let mutable simd = godebug::new("#simd")
 
-//go:linkname max_vector_size simd.maxVectorSize
+//x:linkname max_vector_size simd.maxVectorSize
 let mutable max_vector_size: integer
 
-//go:linkname emulated_inner simd.emulated
+//x:linkname emulated_inner simd.emulated
 let mutable emulated_inner = false
 
-//go:linkname hw_clmul simd.hwClmul
+//x:linkname hw_clmul simd.hwClmul
 let mutable hw_clmul = true
 
 function init() {
@@ -76,7 +76,7 @@ function init() {
     return
 }
 
-//go:linkname vector_bit_size simd.VectorBitSize
+//x:linkname vector_bit_size simd.VectorBitSize
 // vector_bit_size returns the bit length of the longest vector available
 // on the current hardware.  It can be artificially reduced by setting
 // GODEBUG=simd=<smaller size> environment variable before running a program.
@@ -84,14 +84,14 @@ export function vector_bit_size() -> integer {
     return max_vector_size
 }
 
-//go:linkname emulated simd.Emulated
+//x:linkname emulated simd.Emulated
 // emulated returns whether simd operations are emulated or
 // running on actual vector hardware.
 export function emulated() -> boolean {
     return emulated_inner
 }
 
-//go:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
+//x:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
 // has_hardware_carryless_multiply returns whether this platform
 // as a hardware-implemented version of carryless multiply.
 // With default GODEBUG=simd settings, if this is false,

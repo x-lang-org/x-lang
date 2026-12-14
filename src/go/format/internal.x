@@ -6,7 +6,7 @@
 // one without the other. Determine if we can factor out functionality
 // in a public API. See also #11844 for context.
 
-// Translated from go1.27.5 src/go/format/internal.go
+// X 0.0.1 — src/go/format/internal.x
 module format
 
 import bytes

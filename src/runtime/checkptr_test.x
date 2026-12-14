@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/checkptr_test.go
+// X 0.0.1 — src/runtime/checkptr_test.x
 module runtime_test
 
 import internal.testenv
@@ -11,7 +11,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_check_ptr runtime.TestCheckPtr
+//x:linkname test_check_ptr runtime.TestCheckPtr
 export function test_check_ptr(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test in -short mode")
@@ -56,7 +56,7 @@ export function test_check_ptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_check_ptr2 runtime.TestCheckPtr2
+//x:linkname test_check_ptr2 runtime.TestCheckPtr2
 export function test_check_ptr2(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test in -short mode")

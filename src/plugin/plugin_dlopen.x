@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (linux && cgo) || (darwin && cgo) || (freebsd && cgo)
+//x:build (linux && cgo) || (darwin && cgo) || (freebsd && cgo)
 
-// Translated from go1.27.5 src/plugin/plugin_dlopen.go
+// X 0.0.1 — src/plugin/plugin_dlopen.x
 module plugin
 
 import "C" as c
@@ -90,7 +90,7 @@ function lookup(p: &Plugin, sym_name: string) -> (Symbol, Error) {
     return (nil, errors::new("plugin: symbol " + sym_name + " not found in plugin " + p.pluginpath))
 }
 
-//go:linkname plugins_mu plugin.pluginsMu
+//x:linkname plugins_mu plugin.pluginsMu
 let mutable plugins_mu: sync::Mutex
 
 let mutable plugins: {string: &Plugin}
@@ -99,7 +99,7 @@ let mutable plugins: {string: &Plugin}
 extern function lastmoduleinit() -> (string, {string: any}, [&InitTask], string)
 
 // do_init is defined in package runtime.
-//go:linkname do_init runtime.doInit
+//x:linkname do_init runtime.doInit
 extern function do_init(t: [&InitTask])
 
 struct InitTask {}

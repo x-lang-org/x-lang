@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests for sizes.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/sizes_test.go
+// X 0.0.1 — src/cmd/compile/internal/types2/sizes_test.x
 module types2_test
 
 import cmd.compile.internal.syntax

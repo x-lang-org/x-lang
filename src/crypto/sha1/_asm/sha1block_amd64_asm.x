@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/sha1/_asm/sha1block_amd64_asm.go
+// X 0.0.1 — src/crypto/sha1/_asm/sha1block_amd64_asm.x
 module main
 
 import "github.com/mmcloughlin/avo/build" as .

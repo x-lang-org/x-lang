@@ -1,14 +1,14 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/lif/sys.go
+// X 0.0.1 — src/vendor/golang.org/x/net/lif/sys.x
 module lif
 
 import unsafe
 
-//go:linkname native_endian golang.org/x/net/lif.nativeEndian
+//x:linkname native_endian golang.org/x/net/lif.nativeEndian
 let mutable native_endian: BinaryByteOrder
 
 function init() {

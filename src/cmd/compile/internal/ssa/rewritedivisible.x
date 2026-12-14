@@ -1,11 +1,11 @@
 // Code generated from _gen/divisible.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewritedivisible.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewritedivisible.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_valuedivisible cmd/compile/internal/ssa.rewriteValuedivisible
+//x:linkname rewrite_valuedivisible cmd/compile/internal/ssa.rewriteValuedivisible
 function rewrite_valuedivisible(v: &Value) -> boolean {
     when v.op is {
         OP_EQ16 => {
@@ -36,7 +36,7 @@ function rewrite_valuedivisible(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_eq16 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq16
+//x:linkname rewrite_valuedivisible_op_eq16 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq16
 function rewrite_valuedivisible_op_eq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -266,7 +266,7 @@ function rewrite_valuedivisible_op_eq16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_eq32 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq32
+//x:linkname rewrite_valuedivisible_op_eq32 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq32
 function rewrite_valuedivisible_op_eq32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -496,7 +496,7 @@ function rewrite_valuedivisible_op_eq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_eq64 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq64
+//x:linkname rewrite_valuedivisible_op_eq64 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq64
 function rewrite_valuedivisible_op_eq64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -726,7 +726,7 @@ function rewrite_valuedivisible_op_eq64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_eq8 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq8
+//x:linkname rewrite_valuedivisible_op_eq8 cmd/compile/internal/ssa.rewriteValuedivisible_OpEq8
 function rewrite_valuedivisible_op_eq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -956,7 +956,7 @@ function rewrite_valuedivisible_op_eq8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_neq16 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq16
+//x:linkname rewrite_valuedivisible_op_neq16 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq16
 function rewrite_valuedivisible_op_neq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1186,7 +1186,7 @@ function rewrite_valuedivisible_op_neq16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_neq32 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq32
+//x:linkname rewrite_valuedivisible_op_neq32 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq32
 function rewrite_valuedivisible_op_neq32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1416,7 +1416,7 @@ function rewrite_valuedivisible_op_neq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_neq64 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq64
+//x:linkname rewrite_valuedivisible_op_neq64 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq64
 function rewrite_valuedivisible_op_neq64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1646,7 +1646,7 @@ function rewrite_valuedivisible_op_neq64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuedivisible_op_neq8 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq8
+//x:linkname rewrite_valuedivisible_op_neq8 cmd/compile/internal/ssa.rewriteValuedivisible_OpNeq8
 function rewrite_valuedivisible_op_neq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1876,7 +1876,7 @@ function rewrite_valuedivisible_op_neq8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_blockdivisible cmd/compile/internal/ssa.rewriteBlockdivisible
+//x:linkname rewrite_blockdivisible cmd/compile/internal/ssa.rewriteBlockdivisible
 function rewrite_blockdivisible(b: &Block) -> boolean {
     return false
 }

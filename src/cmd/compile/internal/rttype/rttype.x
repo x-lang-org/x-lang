@@ -9,7 +9,7 @@
 // layout differences between e.g. a 64 bit compiler and 32 bit
 // target.
 
-// Translated from go1.27.5 src/cmd/compile/internal/rttype/rttype.go
+// X 0.0.1 — src/cmd/compile/internal/rttype/rttype.x
 module rttype
 
 import cmd.compile.internal.base

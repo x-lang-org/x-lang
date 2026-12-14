@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && amd64
+//x:build goexperiment.simd && amd64
 
-// Translated from go1.27.5 src/simd/archsimd/internal/simd_test/simd_amd64_test.go
+// X 0.0.1 — src/simd/archsimd/internal/simd_test/simd_amd64_test.x
 module simd_test
 
 import fmt
@@ -173,7 +173,7 @@ export function test_merge_locals(mutable t: &testing::T) {
     test_merge_localswrapper(t, archsimd::Int64x4::add)
 }
 
-//go:noinline
+//x:noinline
 function force_spill() {
 }
 
@@ -492,7 +492,7 @@ export function test_mask_opt512(mutable t: &testing::T) {
 
 // flattened_transpose tranposes x and y, regarded as a pair of 2x2
 // matrices, but then flattens the rows in order, i.e
-// x: ABCD ==> a: A1B2
+//x: ABCD ==> a: A1B2
 // y: 1234     b: C3D4
 function flattened_transpose(x: archsimd::Int32x4, y: archsimd::Int32x4) -> (archsimd::Int32x4, archsimd::Int32x4) {
     return (x.interleave_lo(y), x.interleave_hi(y))
@@ -607,7 +607,7 @@ export function test_select4_from_pair_const(t: &testing::T) {
     foo(hllh, 4, 0, 1, 5)
 }
 
-//go:noinline
+//x:noinline
 function select_from_pair_int32x4(x: archsimd::Int32x4, a: uint8, b: uint8, c: uint8, d: uint8, y: archsimd::Int32x4) -> archsimd::Int32x4 {
     return x.concat_permute_scalars(a, b, c, d, y)
 }
@@ -783,7 +783,7 @@ export function test_concat_permute128_scalars_error(mutable t: &testing::T) {
     t.errorf("Should have panicked")
 }
 
-//go:noinline
+//x:noinline
 function select128_from_pair(x: archsimd::Uint64x4, lo: uint8, hi: uint8, y: archsimd::Uint64x4) -> archsimd::Uint64x4 {
     return x.concat_permute128_scalars(lo, hi, y)
 }

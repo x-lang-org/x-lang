@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/cmac.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/cmac.x
 module gcm
 
 import crypto.internal.fips140
@@ -20,7 +20,7 @@ export struct CMAC {
     k2: [byte; aes::BLOCK_SIZE],
 }
 
-//go:linkname new_cmac crypto/internal/fips140/aes/gcm.NewCMAC
+//x:linkname new_cmac crypto/internal/fips140/aes/gcm.NewCMAC
 export function new_cmac(b: &aes::Block) -> &CMAC {
     let mutable c = &CMAC { b: *b }
     c.derive_subkeys()
@@ -63,7 +63,7 @@ export function (mutable c: &CMAC).mac(mutable m: [byte]) -> [byte; aes::BLOCK_S
     return x
 }
 
-//go:linkname shift_left crypto/internal/fips140/aes/gcm.shiftLeft
+//x:linkname shift_left crypto/internal/fips140/aes/gcm.shiftLeft
 // shift_left sets x to x << 1, and returns MSB₁(x).
 function shift_left(mutable x: &[byte; aes::BLOCK_SIZE]) -> byte {
     let mutable msb: byte = 0

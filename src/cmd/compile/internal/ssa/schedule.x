@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/schedule.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/schedule.x
 module ssa
 
 import cmd.compile.internal.base
@@ -319,7 +319,7 @@ function schedule(mutable f: &Func) {
     f.scheduled = true
 }
 
-//go:linkname store_order cmd/compile/internal/ssa.storeOrder
+//x:linkname store_order cmd/compile/internal/ssa.storeOrder
 // store_order orders values with respect to stores. That is,
 // if v transitively depends on store s, v is ordered after s,
 // otherwise v is ordered before s.
@@ -501,7 +501,7 @@ function (v: &Value).has_flag_input() -> boolean {
     return false
 }
 
-//go:linkname value_pos_cmp cmd/compile/internal/ssa.valuePosCmp
+//x:linkname value_pos_cmp cmd/compile/internal/ssa.valuePosCmp
 function value_pos_cmp(a: &Value, b: &Value) -> integer {
     if a.pos.before(b.pos) {
         return -1

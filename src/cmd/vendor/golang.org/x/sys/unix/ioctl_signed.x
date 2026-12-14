@@ -1,21 +1,21 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || solaris
+//x:build aix || solaris
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/ioctl_signed.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/ioctl_signed.x
 module unix
 
 import unsafe
 
-//go:linkname ioctl_set_int golang.org/x/sys/unix.IoctlSetInt
+//x:linkname ioctl_set_int golang.org/x/sys/unix.IoctlSetInt
 // ioctl_set_int performs an ioctl operation which sets an integer value
 // on fd, using the specified request number.
 export function ioctl_set_int(fd: integer, req: integer, value: integer) -> Error {
     return ioctl(fd, req, value as uintptr)
 }
 
-//go:linkname ioctl_set_pointer_int golang.org/x/sys/unix.IoctlSetPointerInt
+//x:linkname ioctl_set_pointer_int golang.org/x/sys/unix.IoctlSetPointerInt
 // ioctl_set_pointer_int performs an ioctl operation which sets an
 // integer value on fd, using the specified request number. The ioctl
 // argument is called with a pointer to the integer value, rather than
@@ -25,7 +25,7 @@ export function ioctl_set_pointer_int(fd: integer, req: integer, value: integer)
     return ioctl_ptr(fd, req, (&v) as unsafe::Pointer)
 }
 
-//go:linkname ioctl_set_string golang.org/x/sys/unix.IoctlSetString
+//x:linkname ioctl_set_string golang.org/x/sys/unix.IoctlSetString
 // ioctl_set_string performs an ioctl operation which sets a string value
 // on fd, using the specified request number.
 export function ioctl_set_string(fd: integer, req: integer, value: string) -> Error {
@@ -33,21 +33,21 @@ export function ioctl_set_string(fd: integer, req: integer, value: string) -> Er
     return ioctl_ptr(fd, req, (&bs[0]) as unsafe::Pointer)
 }
 
-//go:linkname ioctl_set_winsize golang.org/x/sys/unix.IoctlSetWinsize
+//x:linkname ioctl_set_winsize golang.org/x/sys/unix.IoctlSetWinsize
 // ioctl_set_winsize performs an ioctl on fd with a *Winsize argument.
 // To change fd's window size, the req argument should be TIOCSWINSZ.
 export function ioctl_set_winsize(fd: integer, req: integer, value: &Winsize) -> Error {
     return ioctl_ptr(fd, req, value as unsafe::Pointer)
 }
 
-//go:linkname ioctl_set_termios golang.org/x/sys/unix.IoctlSetTermios
+//x:linkname ioctl_set_termios golang.org/x/sys/unix.IoctlSetTermios
 // ioctl_set_termios performs an ioctl on fd with a *Termios.
 // The req value will usually be TCSETA or TIOCSETA.
 export function ioctl_set_termios(fd: integer, req: integer, value: &Termios) -> Error {
     return ioctl_ptr(fd, req, value as unsafe::Pointer)
 }
 
-//go:linkname ioctl_get_int golang.org/x/sys/unix.IoctlGetInt
+//x:linkname ioctl_get_int golang.org/x/sys/unix.IoctlGetInt
 // ioctl_get_int performs an ioctl operation which gets an integer value
 // from fd, using the specified request number.
 // A few ioctl requests use the return value as an output parameter;
@@ -58,14 +58,14 @@ export function ioctl_get_int(fd: integer, req: integer) -> (integer, Error) {
     return (value, err)
 }
 
-//go:linkname ioctl_get_winsize golang.org/x/sys/unix.IoctlGetWinsize
+//x:linkname ioctl_get_winsize golang.org/x/sys/unix.IoctlGetWinsize
 export function ioctl_get_winsize(fd: integer, req: integer) -> (&Winsize, Error) {
     let mutable value = Winsize {}
     let err = ioctl_ptr(fd, req, (&value) as unsafe::Pointer)
     return (&value, err)
 }
 
-//go:linkname ioctl_get_termios golang.org/x/sys/unix.IoctlGetTermios
+//x:linkname ioctl_get_termios golang.org/x/sys/unix.IoctlGetTermios
 export function ioctl_get_termios(fd: integer, req: integer) -> (&Termios, Error) {
     let mutable value = Termios {}
     let err = ioctl_ptr(fd, req, (&value) as unsafe::Pointer)

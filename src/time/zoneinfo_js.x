@@ -1,19 +1,19 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/time/zoneinfo_js.go
+// X 0.0.1 — src/time/zoneinfo_js.x
 module time
 
 import internal.strconv
 import syscall.js
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 let platform_zone_sources = ["/usr/share/zoneinfo/", "/usr/share/lib/zoneinfo/", "/usr/lib/locale/TZ/"]
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     local_loc.name = "Local"
     let mutable z = Zone {}

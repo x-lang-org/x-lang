@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/align_test.go
+// X 0.0.1 — src/runtime/align_test.x
 module runtime_test
 
 import go.ast
@@ -20,7 +20,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_atomic_alignment runtime.TestAtomicAlignment
+//x:linkname test_atomic_alignment runtime.TestAtomicAlignment
 // Check that 64-bit fields on which we apply atomic operations
 // are aligned to 8 bytes. This can be a problem on 32-bit systems.
 export function test_atomic_alignment(mutable t: &testing::T) {
@@ -172,7 +172,7 @@ function (v: &Visitor).print(n: ast::Node) -> string {
     return b.string()
 }
 
-//go:linkname buildable_files runtime.buildableFiles
+//x:linkname buildable_files runtime.buildableFiles
 // buildable_files returns the list of files in the given directory
 // that are actually used for the build, given GOOS/GOARCH restrictions.
 function buildable_files(mutable t: &testing::T, dir: string) -> [string] {

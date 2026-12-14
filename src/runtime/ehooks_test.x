@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/ehooks_test.go
+// X 0.0.1 — src/runtime/ehooks_test.x
 module runtime_test
 
 import os.exec
@@ -10,7 +10,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_exit_hooks runtime.TestExitHooks
+//x:linkname test_exit_hooks runtime.TestExitHooks
 export function test_exit_hooks(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping due to -short")

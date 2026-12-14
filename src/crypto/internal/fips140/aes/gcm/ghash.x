@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/ghash.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/ghash.x
 module gcm
 
 import crypto.internal.fips140
 import crypto.internal.fips140deps.byteorder
 import unsafe as _
 
-//go:linkname ghash crypto/internal/fips140/aes/gcm.GHASH
+//x:linkname ghash crypto/internal/fips140/aes/gcm.GHASH
 // ghash is exposed to allow crypto/cipher to implement non-AES GCM modes.
 // It is not allowed as a stand-alone operation in FIPS mode because it
 // is not ACVP tested.
@@ -20,7 +20,7 @@ export function ghash(key: &[byte; 16], inputs: [[byte]]...) -> [byte] {
     return out[..]
 }
 
-//go:linkname ghash_mul crypto/internal/fips140/aes/gcm.ghashMul
+//x:linkname ghash_mul crypto/internal/fips140/aes/gcm.ghashMul
 // ghash_mul does constant-time carry-less multiplication of two 32-bit integers,
 // returning the 64-bit product.
 function ghash_mul(x: uint32, y: uint32) -> uint64 {
@@ -38,7 +38,7 @@ function ghash_mul(x: uint32, y: uint32) -> uint64 {
     return z[0] | z[1] | z[2] | z[3]
 }
 
-//go:linkname ghash_inner crypto/internal/fips140/aes/gcm.ghash
+//x:linkname ghash_inner crypto/internal/fips140/aes/gcm.ghash
 function ghash_inner(out: &[byte; GCM_BLOCK_SIZE], h_1: &[byte; GCM_BLOCK_SIZE], inputs: [[byte]]...) {
     out[..].clear()
     let mutable y: [uint32; 4] = ([uint32; 4])::zero()

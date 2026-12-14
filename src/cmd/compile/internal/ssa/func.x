@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/func.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/func.x
 module ssa
 
 import cmd.compile.internal.abi
@@ -103,7 +103,7 @@ export function (mutable f: &Func).name_abi() -> string {
     return func_name_abi(f.name, f.abi_self.which())
 }
 
-//go:linkname func_name_abi cmd/compile/internal/ssa.FuncNameABI
+//x:linkname func_name_abi cmd/compile/internal/ssa.FuncNameABI
 // func_name_abi returns n followed by a comma and the value of a.
 // This is a separate function to allow a single point encoding
 // of the format, which is used in places where there's not a Func yet.
@@ -858,7 +858,7 @@ export function (f: &Func).new_local(pos: src::XPos, typ: &types::Type) -> &ir::
     return nn
 }
 
-//go:linkname is_merge_candidate cmd/compile/internal/ssa.IsMergeCandidate
+//x:linkname is_merge_candidate cmd/compile/internal/ssa.IsMergeCandidate
 // is_merge_candidate returns true if variable n could participate in
 // stack slot merging. For now we're restricting the set to things to
 // items larger than what CanSSA would allow (approximateky, we disallow things

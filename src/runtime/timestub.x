@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Declarations for operating systems implementing time.now
 // indirectly, in terms of walltime and nanotime assembly.
-//go:build !faketime && !windows && !(linux && amd64) && !plan9
+//x:build !faketime && !windows && !(linux && amd64) && !plan9
 
-// Translated from go1.27.5 src/runtime/timestub.go
+// X 0.0.1 — src/runtime/timestub.x
 module runtime
 
 import unsafe as _
@@ -19,7 +19,7 @@ import unsafe as _
 // - github.com/ulule/limiter/v3
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname time_now time.now
+//x:linkname time_now time.now
 function time_now() -> (int64, int32, int64) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0

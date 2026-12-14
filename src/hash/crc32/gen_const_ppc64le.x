@@ -1,7 +1,7 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Generate the constant table associated with the poly used by the
 // vpmsumd crc32 algorithm.
 //
@@ -17,7 +17,7 @@
 // the vpmsum algorithm.  It is included to generate new constant tables if
 // new polynomial values are included in the future.
 
-// Translated from go1.27.5 src/hash/crc32/gen_const_ppc64le.go
+// X 0.0.1 — src/hash/crc32/gen_const_ppc64le.x
 module main
 
 import bytes
@@ -98,7 +98,7 @@ function main() {
     }
 }
 
-//go:linkname gen_crc32_const_table hash/crc32.genCrc32ConstTable
+//x:linkname gen_crc32_const_table hash/crc32.genCrc32ConstTable
 function gen_crc32_const_table(w: &bytes::Buffer, poly: uint32, polyid: string) {
     let ref_poly = reflect_bits(poly as uint64, 32)
     fmt::fprintf(w, "\n\t/* Reduce %d kbits to 1024 bits */\n", blocking * 8)

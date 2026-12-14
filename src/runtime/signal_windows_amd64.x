@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_windows_amd64.go
+// X 0.0.1 — src/runtime/signal_windows_amd64.x
 module runtime
 
 import internal.runtime.syscall.windows
 import unsafe as _
 
-//go:linkname prepare_context_for_sig_resume runtime.prepareContextForSigResume
+//x:linkname prepare_context_for_sig_resume runtime.prepareContextForSigResume
 function prepare_context_for_sig_resume(mutable c: &windows::Context) {
     c.r8 = c.rsp
     c.r9 = c.rip

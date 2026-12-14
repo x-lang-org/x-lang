@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/defs_plan9_amd64.go
+// X 0.0.1 — src/runtime/defs_plan9_amd64.x
 module runtime
 
 const PAGESIZE = 0x1000
@@ -40,8 +40,8 @@ struct Sigctxt {
     u: &Ureg,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (c: &Sigctxt).pc() -> uintptr {
     return c.u.ip as uintptr
 }

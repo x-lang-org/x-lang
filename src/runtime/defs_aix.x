@@ -1,7 +1,7 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // 
 // Input to cgo -godefs
 // GOARCH=ppc64 go tool cgo -godefs defs_aix.go > defs_aix_ppc64_tmp.go
@@ -28,7 +28,7 @@
 // 
 // 
 
-// Translated from go1.27.5 src/runtime/defs_aix.go
+// X 0.0.1 — src/runtime/defs_aix.x
 module runtime
 
 import "C" as c

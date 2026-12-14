@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mspanset.go
+// X 0.0.1 — src/runtime/mspanset.x
 module runtime
 
 import internal.cpu
@@ -184,7 +184,7 @@ function (s: SpanSetSpinePointer).lookup(idx: uintptr) -> &atomic::Pointer<SpanS
     return add(s.p, goarch::PTR_SIZE * idx) as &atomic::Pointer<SpanSetBlock>
 }
 
-//go:linkname span_set_block_pool runtime.spanSetBlockPool
+//x:linkname span_set_block_pool runtime.spanSetBlockPool
 // span_set_block_pool is a global pool of spanSetBlocks.
 let mutable span_set_block_pool: SpanSetBlockAlloc
 
@@ -215,7 +215,7 @@ function (mutable p: &SpanSetBlockAlloc).free(mutable block: &SpanSetBlock) {
 // of a queue into a single 64-bit value.
 type HeadTailIndex = uint64
 
-//go:linkname make_head_tail_index runtime.makeHeadTailIndex
+//x:linkname make_head_tail_index runtime.makeHeadTailIndex
 // make_head_tail_index creates a headTailIndex value from a separate
 // head and tail.
 function make_head_tail_index(head: uint32, tail: uint32) -> HeadTailIndex {

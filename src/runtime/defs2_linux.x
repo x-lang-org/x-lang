@@ -1,7 +1,7 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // 
 // * Input to cgo -cdefs
 // 
@@ -12,7 +12,7 @@
 // file.  Sigh.
 // 
 
-// Translated from go1.27.5 src/runtime/defs2_linux.go
+// X 0.0.1 — src/runtime/defs2_linux.x
 module runtime
 
 import "C" as c

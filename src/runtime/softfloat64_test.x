@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/softfloat64_test.go
+// X 0.0.1 — src/runtime/softfloat64_test.x
 module runtime_test
 
 import math
@@ -36,7 +36,7 @@ function div(x: float, y: float) -> float {
     return x / y
 }
 
-//go:linkname test_float64 runtime.TestFloat64
+//x:linkname test_float64 runtime.TestFloat64
 export function test_float64(t: &testing::T) {
     let base = [
         0, math::copysign(0, -1), -1, 1, math::nan(), math::inf(+1), math::inf(-1), 0.1, 1.5,

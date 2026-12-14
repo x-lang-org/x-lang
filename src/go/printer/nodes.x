@@ -5,7 +5,7 @@
 // expressions, statements, declarations, and files. It uses
 // the print functionality implemented in printer.go.
 
-// Translated from go1.27.5 src/go/printer/nodes.go
+// X 0.0.1 — src/go/printer/nodes.x
 module printer
 
 import go.ast

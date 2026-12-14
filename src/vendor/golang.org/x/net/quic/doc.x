@@ -47,5 +47,5 @@
 // This package is a work in progress,
 // and not yet covered by the Go security policy.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/quic/doc.go
+// X 0.0.1 — src/vendor/golang.org/x/net/quic/doc.x
 module quic

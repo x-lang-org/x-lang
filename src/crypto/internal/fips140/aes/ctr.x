@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/ctr.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/ctr.x
 module aes
 
 import crypto.internal.fips140
@@ -19,13 +19,13 @@ export struct CTR {
     offset: uint64,
 }
 
-//go:linkname new_ctr crypto/internal/fips140/aes.NewCTR
+//x:linkname new_ctr crypto/internal/fips140/aes.NewCTR
 export function new_ctr(b: &Block, iv: [byte]) -> &CTR {
     let mutable c = new_ctr_inner(b, iv)
     return &c
 }
 
-//go:linkname new_ctr_inner crypto/internal/fips140/aes.newCTR
+//x:linkname new_ctr_inner crypto/internal/fips140/aes.newCTR
 function new_ctr_inner(b: &Block, iv: [byte]) -> CTR {
     if iv.length() != BLOCK_SIZE {
         panic("bad IV length")
@@ -42,7 +42,7 @@ export function (mutable c: &CTR).xor_key_stream(dst: [byte], src: [byte]) {
     }
 }
 
-//go:linkname round_to_block crypto/internal/fips140/aes.RoundToBlock
+//x:linkname round_to_block crypto/internal/fips140/aes.RoundToBlock
 // round_to_block is used by CTR_DRBG, which discards the rightmost unused bits at
 // each request. It rounds the offset up to the next block boundary.
 export function round_to_block(mutable c: &CTR) {
@@ -118,7 +118,7 @@ export function (mutable c: &CTR).xor_key_stream_at(mutable dst: [byte], mutable
     }
 }
 
-//go:linkname ctr_blocks crypto/internal/fips140/aes.ctrBlocks
+//x:linkname ctr_blocks crypto/internal/fips140/aes.ctrBlocks
 function ctr_blocks(b: &Block, dst: [byte], src: [byte], mutable ivlo: uint64, mutable ivhi: uint64) {
     let buf = ([byte])::with_length_and_capacity(src.length(), 8 * BLOCK_SIZE)
     {

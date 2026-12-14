@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // go-specific code shared across loaders (5l, 6l, 8l).
 
-// Translated from go1.27.5 src/cmd/link/internal/ld/go.go
+// X 0.0.1 — src/cmd/link/internal/ld/go.x
 module ld
 
 import cmd.internal.bio

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/lockrank_test.go
+// X 0.0.1 — src/runtime/lockrank_test.x
 module runtime_test
 
 import bytes
@@ -12,7 +12,7 @@ import os.exec
 import testing
 import unsafe as _
 
-//go:linkname test_lock_rank_generated runtime.TestLockRankGenerated
+//x:linkname test_lock_rank_generated runtime.TestLockRankGenerated
 // Test that the generated code for the lock rank graph is up-to-date.
 export function test_lock_rank_generated(mutable t: &testing::T) {
     testenv::must_have_go_run(t)

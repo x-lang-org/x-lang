@@ -4,7 +4,7 @@
 // Package internal contains internal symbols shared between
 // database/sql and database/sql/driver.
 
-// Translated from go1.27.5 src/database/sql/internal/sql.go
+// X 0.0.1 — src/database/sql/internal/sql.x
 module internal
 
 // ScanContext is database/sql/driver.ScanContext.

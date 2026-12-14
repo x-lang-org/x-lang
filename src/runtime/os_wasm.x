@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_wasm.go
+// X 0.0.1 — src/runtime/os_wasm.x
 module runtime
 
 import internal.runtime.atomic
@@ -16,7 +16,7 @@ function osinit() {
     getg().m.procid = 2
 }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     return 1
 }
@@ -32,7 +32,7 @@ function sigpanic() {
     panicmem()
 }
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 // func exitThread(wait *uint32)
 // FIXME: wasm doesn't have atomic yet
 extern function exit_thread(wait: &atomic::Uint32)
@@ -41,7 +41,7 @@ struct MOS {}
 
 extern function osyield()
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     osyield()
 }
@@ -55,26 +55,26 @@ function mpreinit(mutable mp: &M) {
     mp.gsignal.m = mp
 }
 
-//go:nosplit
+//x:nosplit
 function usleep_no_g(usec: uint32) {
     usleep(usec)
 }
 
-//go:nosplit
+//x:nosplit
 function sigsave(p: &Sigset) {
 }
 
-//go:nosplit
+//x:nosplit
 function msigrestore(sigmask: Sigset) {
 }
 
-//go:linkname clear_signal_handlers runtime.clearSignalHandlers
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname clear_signal_handlers runtime.clearSignalHandlers
+//x:nosplit
+//x:nowritebarrierrec
 function clear_signal_handlers() {
 }
 
-//go:nosplit
+//x:nosplit
 function sigblock(exiting: boolean) {
 }
 
@@ -107,17 +107,17 @@ function initsig(preinit: boolean) {
 }
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrier
+//x:nowritebarrier
 function newosproc(mp: &M) {
     throw("newosproc: not implemented")
 }
 
 // Do nothing on WASM platform, always return EPIPE to caller.
-//go:linkname os_sigpipe os.sigpipe
+//x:linkname os_sigpipe os.sigpipe
 function os_sigpipe() {
 }
 
-//go:linkname syscall_now syscall.now
+//x:linkname syscall_now syscall.now
 function syscall_now() -> (int64, int32) {
     let mutable sec: int64 = 0
     let mutable nsec: int32 = 0
@@ -125,7 +125,7 @@ function syscall_now() -> (int64, int32) {
     return (sec, nsec)
 }
 
-//go:nosplit
+//x:nosplit
 function cputicks() -> int64 {
     return nanotime()
 }
@@ -135,22 +135,22 @@ struct GsignalStack {}
 
 const PREEMPT_M_SUPPORTED = false
 
-//go:linkname preempt_m runtime.preemptM
+//x:linkname preempt_m runtime.preemptM
 function preempt_m(mp: &M) {
 }
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.
 // TODO: Make this a compiler intrinsic
-//go:nosplit
+//x:nosplit
 function getfp() -> uintptr {
     return 0
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
 }
 

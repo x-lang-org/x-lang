@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/loopbce.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/loopbce.x
 module ssa
 
 import cmd.compile.internal.base
@@ -26,7 +26,7 @@ struct IndVar {
     flags: IndVarFlags,
 }
 
-//go:linkname parse_ind_var cmd/compile/internal/ssa.parseIndVar
+//x:linkname parse_ind_var cmd/compile/internal/ssa.parseIndVar
 // parse_ind_var checks whether the SSA value passed as argument is a valid induction
 // variable, and, if so, extracts:
 // - the minimum bound
@@ -69,7 +69,7 @@ function parse_ind_var(ind: &Value) -> (&Value, &Value, &Value, Edge) {
     return (min, inc, nxt, loop_return)
 }
 
-//go:linkname find_ind_var cmd/compile/internal/ssa.findIndVar
+//x:linkname find_ind_var cmd/compile/internal/ssa.findIndVar
 // find_ind_var finds induction variables in a function.
 // Look for variables and blocks that satisfy the following
 // loop:
@@ -269,7 +269,7 @@ function find_ind_var(mutable f: &Func) -> [IndVar] {
     return iv
 }
 
-//go:linkname sub_will_underflow cmd/compile/internal/ssa.subWillUnderflow
+//x:linkname sub_will_underflow cmd/compile/internal/ssa.subWillUnderflow
 // sub_will_underflow checks if x - y underflows the min value.
 // y must be positive.
 function sub_will_underflow(x: int64, y: int64, min: int64) -> boolean {
@@ -279,7 +279,7 @@ function sub_will_underflow(x: int64, y: int64, min: int64) -> boolean {
     return x < min + y
 }
 
-//go:linkname add_will_overflow cmd/compile/internal/ssa.addWillOverflow
+//x:linkname add_will_overflow cmd/compile/internal/ssa.addWillOverflow
 // add_will_overflow checks if x + y overflows the max value.
 // y must be positive.
 function add_will_overflow(x: int64, y: int64, max: int64) -> boolean {
@@ -297,7 +297,7 @@ function diff(x: int64, y: int64) -> uint64 {
     return (x - y) as uint64
 }
 
-//go:linkname add_u cmd/compile/internal/ssa.addU
+//x:linkname add_u cmd/compile/internal/ssa.addU
 // add_u returns x+y. Requires that x+y does not overflow an int64.
 function add_u(mutable x: int64, mutable y: uint64) -> int64 {
     if y >= 1 << 63 {
@@ -314,7 +314,7 @@ function add_u(mutable x: int64, mutable y: uint64) -> int64 {
     return x + (y as int64)
 }
 
-//go:linkname sub_u cmd/compile/internal/ssa.subU
+//x:linkname sub_u cmd/compile/internal/ssa.subU
 // sub_u returns x-y. Requires that x-y does not underflow an int64.
 function sub_u(mutable x: int64, mutable y: uint64) -> int64 {
     if y >= 1 << 63 {
@@ -331,7 +331,7 @@ function sub_u(mutable x: int64, mutable y: uint64) -> int64 {
     return x - (y as int64)
 }
 
-//go:linkname find_knn cmd/compile/internal/ssa.findKNN
+//x:linkname find_knn cmd/compile/internal/ssa.findKNN
 // if v is known to be x - c, where x is known to be nonnegative and c is a
 // constant, return x, c. Otherwise return nil, 0.
 function find_knn(v: &Value) -> (&Value, int64) {
@@ -370,7 +370,7 @@ function find_knn(v: &Value) -> (&Value, int64) {
     return (x, y.aux_int)
 }
 
-//go:linkname print_ind_var cmd/compile/internal/ssa.printIndVar
+//x:linkname print_ind_var cmd/compile/internal/ssa.printIndVar
 function print_ind_var(mutable b: &Block, i: &Value, mutable min: &Value, mutable max: &Value, inc: int64, flags: IndVarFlags) {
     let mutable mb1 = "["
     let mutable mb2 = "]"
@@ -403,12 +403,12 @@ function print_ind_var(mutable b: &Block, i: &Value, mutable min: &Value, mutabl
     b.func.warnl(b.pos, "Induction variable: limits %v%v,%v%v, increment %d%s", mb1, mlim1, mlim2, mb2, inc, extra)
 }
 
-//go:linkname min_signed_value cmd/compile/internal/ssa.minSignedValue
+//x:linkname min_signed_value cmd/compile/internal/ssa.minSignedValue
 function min_signed_value(mutable t: &types::Type) -> int64 {
     return -1 << (t.size() * 8 - 1)
 }
 
-//go:linkname max_signed_value cmd/compile/internal/ssa.maxSignedValue
+//x:linkname max_signed_value cmd/compile/internal/ssa.maxSignedValue
 function max_signed_value(mutable t: &types::Type) -> int64 {
     return (1 << (t.size() * 8 - 1)) - 1
 }

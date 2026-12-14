@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/link/internal/sym/segment.go
+// X 0.0.1 — src/cmd/link/internal/sym/segment.x
 module sym
 
 export struct Segment {

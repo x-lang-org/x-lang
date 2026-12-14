@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/intconv_test.go
+// X 0.0.1 — src/math/big/intconv_test.x
 module big
 
 import bytes
@@ -11,7 +11,7 @@ import math.rand.v2 as rand
 import testing
 import unsafe as _
 
-//go:linkname string_tests math/big.stringTests
+//x:linkname string_tests math/big.stringTests
 let string_tests: [struct { in: string, out: string, base: integer, val: int64, ok: boolean }] = [struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "a" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "z" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "+" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "-" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0b" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0o" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0x" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0y" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "2", base: 2 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0b2", base: 0 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "08" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "8", base: 8 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0xg", base: 0 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "g", base: 16 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "_" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0_" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "_0" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "-1__0" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "0x10_" }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "1_000", base: 10 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } { in: "d_e_a_d", base: 16 }, struct { in: string, out: string, base: integer, val: int64, ok: boolean } {
     in: "0",
     out: "0",
@@ -224,7 +224,7 @@ let string_tests: [struct { in: string, out: string, base: integer, val: int64, 
     ok: true,
 }]
 
-//go:linkname test_int_text math/big.TestIntText
+//x:linkname test_int_text math/big.TestIntText
 export function test_int_text(mutable t: &testing::T) {
     let mutable z = &Int {}
     for test in string_tests {
@@ -249,7 +249,7 @@ export function test_int_text(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_append_text math/big.TestAppendText
+//x:linkname test_append_text math/big.TestAppendText
 export function test_append_text(mutable t: &testing::T) {
     let mutable z = &Int {}
     let mutable buf: [byte] = nil
@@ -292,7 +292,7 @@ function format(base: integer) -> string {
     return "%d"
 }
 
-//go:linkname test_get_string math/big.TestGetString
+//x:linkname test_get_string math/big.TestGetString
 export function test_get_string(mutable t: &testing::T) {
     let mutable z = &Int {}
     for (i, test) in string_tests {
@@ -322,7 +322,7 @@ export function test_get_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_string math/big.TestSetString
+//x:linkname test_set_string math/big.TestSetString
 export function test_set_string(mutable t: &testing::T) {
     let mutable tmp = &Int {}
     for (i, test) in string_tests {
@@ -361,7 +361,7 @@ export function test_set_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname format_tests math/big.formatTests
+//x:linkname format_tests math/big.formatTests
 let format_tests: [struct { input: string, format: string, output: string }] = [
     struct { input: string, format: string, output: string } { input: "<nil>", format: "%x", output: "<nil>" },
     struct { input: string, format: string, output: string } { input: "<nil>", format: "%#x", output: "<nil>" },
@@ -497,12 +497,12 @@ let format_tests: [struct { input: string, format: string, output: string }] = [
     struct { input: string, format: string, output: string } { input: "0", format: "%3.d", output: "" }
 ]
 
-//go:linkname test_format math/big.TestFormat
+//x:linkname test_format math/big.TestFormat
 export function test_format(t: &testing::T) {
     test_format_inner(t)
 }
 
-//go:linkname test_format_inner math/big.testFormat
+//x:linkname test_format_inner math/big.testFormat
 function test_format_inner(t: testing::TB) {
     for (i, test) in format_tests {
         let mutable x: &Int = nil
@@ -520,7 +520,7 @@ function test_format_inner(t: testing::TB) {
     }
 }
 
-//go:linkname benchmark_format math/big.BenchmarkFormat
+//x:linkname benchmark_format math/big.BenchmarkFormat
 export function benchmark_format(b: &testing::B) {
     for _ in 0..<b.n {
         test_format_inner(b)
@@ -534,7 +534,7 @@ struct ScanTest {
     remaining: integer,
 }
 
-//go:linkname scan_tests math/big.scanTests
+//x:linkname scan_tests math/big.scanTests
 let mutable scan_tests: [ScanTest] = [ScanTest { input: "1010", format: "%b", output: "10", remaining: 0 }, ScanTest { input: "0b1010", format: "%v", output: "10", remaining: 0 }, ScanTest { input: "12", format: "%o", output: "10", remaining: 0 }, ScanTest { input: "012", format: "%v", output: "10", remaining: 0 }, ScanTest { input: "10", format: "%d", output: "10", remaining: 0 }, ScanTest { input: "10", format: "%v", output: "10", remaining: 0 }, ScanTest { input: "a", format: "%x", output: "10", remaining: 0 }, ScanTest { input: "0xa", format: "%v", output: "10", remaining: 0 }, ScanTest { input: "A", format: "%X", output: "10", remaining: 0 }, ScanTest { input: "-A", format: "%X", output: "-10", remaining: 0 }, ScanTest { input: "+0b1011001", format: "%v", output: "89", remaining: 0 }, ScanTest { input: "0xA", format: "%v", output: "10", remaining: 0 }, ScanTest { input: "0 ", format: "%v", output: "0", remaining: 1 }, ScanTest { input: "2+3", format: "%v", output: "2", remaining: 2 }, ScanTest { input: "0XABC 12", format: "%v", output: "2748", remaining: 3 }, ScanTest {
     input: "10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000ffffffffffffffffffffffffffffffff00000000000022222223333333333444444444",
     format: "%x",
@@ -575,7 +575,7 @@ function init() {
     }
 }
 
-//go:linkname test_scan math/big.TestScan
+//x:linkname test_scan math/big.TestScan
 export function test_scan(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     for (i, test) in scan_tests {

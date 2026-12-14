@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/rlimit_test.go
+// X 0.0.1 — src/syscall/rlimit_test.x
 module syscall_test
 
 import os
@@ -11,7 +11,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_open_file_limit syscall.TestOpenFileLimit
+//x:linkname test_open_file_limit syscall.TestOpenFileLimit
 export function test_open_file_limit(mutable t: &testing::T) {
     let mutable file_count = 1200
     if runtime::GOOS == "openbsd" {

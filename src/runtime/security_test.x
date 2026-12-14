@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/security_test.go
+// X 0.0.1 — src/runtime/security_test.x
 module runtime_test
 
 import bytes
@@ -37,7 +37,7 @@ function privesc(command: string, args: [string]...) -> Error {
 
 const HIGH_PRIV_USER = "root"
 
-//go:linkname set_setuid runtime.setSetuid
+//x:linkname set_setuid runtime.setSetuid
 function set_setuid(mutable t: &testing::T, user: string, bin: string) {
     t.helper()
     {
@@ -60,7 +60,7 @@ function set_setuid(mutable t: &testing::T, user: string, bin: string) {
     }
 }
 
-//go:linkname test_suid runtime.TestSUID
+//x:linkname test_suid runtime.TestSUID
 export function test_suid(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")

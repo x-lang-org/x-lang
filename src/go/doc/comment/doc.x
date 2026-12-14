@@ -33,5 +33,5 @@
 // and links to additional types.
 // 
 
-// Translated from go1.27.5 src/go/doc/comment/doc.go
+// X 0.0.1 — src/go/doc/comment/doc.x
 module comment

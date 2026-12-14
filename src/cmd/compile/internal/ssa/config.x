@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/config.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/config.x
 module ssa
 
 import cmd.compile.internal.abi
@@ -92,7 +92,7 @@ export struct Types {
     export mask: &types::Type,
 }
 
-//go:linkname new_types cmd/compile/internal/ssa.NewTypes
+//x:linkname new_types cmd/compile/internal/ssa.NewTypes
 // new_types creates and populates a Types.
 export function new_types() -> &Types {
     let mutable t = &Types {}
@@ -147,7 +147,7 @@ export interface Frontend extends Logger {
     function func() -> &ir::Func
 }
 
-//go:linkname new_config cmd/compile/internal/ssa.NewConfig
+//x:linkname new_config cmd/compile/internal/ssa.NewConfig
 // new_config returns a new configuration object for the given architecture.
 export function new_config(arch: string, types: Types, mutable ctxt: &obj::Link, optimize: boolean, softfloat: boolean) -> &Config {
     let mutable c = &Config { arch: arch, types: types }

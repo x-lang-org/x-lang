@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package quoted provides string manipulation utilities.
 
-// Translated from go1.27.5 src/cmd/internal/quoted/quoted.go
+// X 0.0.1 — src/cmd/internal/quoted/quoted.x
 module quoted
 
 import fmt

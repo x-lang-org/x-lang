@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/start_line_test.go
+// X 0.0.1 — src/runtime/start_line_test.x
 module runtime_test
 
 import fmt
@@ -11,41 +11,41 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname normal_func runtime.normalFunc
+//x:linkname normal_func runtime.normalFunc
 function normal_func() -> integer {
     return caller_start_line(false)
 }
 
-//go:linkname multiline_declaration_func runtime.multilineDeclarationFunc
+//x:linkname multiline_declaration_func runtime.multilineDeclarationFunc
 function multiline_declaration_func() -> integer {
     return multiline_declaration_func1(0, 0, 0)
 }
 
-//go:linkname multiline_declaration_func1 runtime.multilineDeclarationFunc1
-//go:noinline
+//x:linkname multiline_declaration_func1 runtime.multilineDeclarationFunc1
+//x:noinline
 function multiline_declaration_func1(a: integer, b: integer, c: integer) -> integer {
     return caller_start_line(false)
 }
 
-//go:linkname blank_lines_func runtime.blankLinesFunc
+//x:linkname blank_lines_func runtime.blankLinesFunc
 function blank_lines_func() -> integer {
     return caller_start_line(false)
 }
 
-//go:linkname inline_func runtime.inlineFunc
+//x:linkname inline_func runtime.inlineFunc
 function inline_func() -> integer {
     return inline_func1()
 }
 
-//go:linkname inline_func1 runtime.inlineFunc1
+//x:linkname inline_func1 runtime.inlineFunc1
 function inline_func1() -> integer {
     return caller_start_line(true)
 }
 
-//go:linkname closure_fn runtime.closureFn
+//x:linkname closure_fn runtime.closureFn
 let mutable closure_fn: () -> integer
 
-//go:linkname normal_closure runtime.normalClosure
+//x:linkname normal_closure runtime.normalClosure
 function normal_closure() -> integer {
     closure_fn = function() -> integer {
         return caller_start_line(false)
@@ -53,14 +53,14 @@ function normal_closure() -> integer {
     return closure_fn()
 }
 
-//go:linkname inline_closure runtime.inlineClosure
+//x:linkname inline_closure runtime.inlineClosure
 function inline_closure() -> integer {
     return function() -> integer {
         return caller_start_line(true)
     }()
 }
 
-//go:linkname test_start_line runtime.TestStartLine
+//x:linkname test_start_line runtime.TestStartLine
 export function test_start_line(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let test_cases: [struct { name: string, fn: () -> integer, want: integer }] = [
@@ -81,8 +81,8 @@ export function test_start_line(mutable t: &testing::T) {
     }
 }
 
-//go:linkname caller_start_line runtime.callerStartLine
-//go:noinline
+//x:linkname caller_start_line runtime.callerStartLine
+//x:noinline
 function caller_start_line(want_inlined: boolean) -> integer {
     let pcs: [uintptr; 1] = ([uintptr; 1])::zero()
     let n = runtime::callers(2, pcs[..])

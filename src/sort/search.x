@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements binary search.
 
-// Translated from go1.27.5 src/sort/search.go
+// X 0.0.1 — src/sort/search.x
 module sort
 
 // search uses binary search to find and return the smallest index i

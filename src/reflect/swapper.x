@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/swapper.go
+// X 0.0.1 — src/reflect/swapper.x
 module reflect
 
 import internal.abi
@@ -10,7 +10,7 @@ import internal.goarch
 import internal.unsafeheader
 import unsafe
 
-//go:linkname swapper reflect.Swapper
+//x:linkname swapper reflect.Swapper
 // swapper returns a function that swaps the elements in the provided
 // slice.
 // Swapper panics if the provided interface is not a slice.

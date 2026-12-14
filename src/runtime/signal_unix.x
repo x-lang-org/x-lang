@@ -1,9 +1,9 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/signal_unix.go
+// X 0.0.1 — src/runtime/signal_unix.x
 module runtime
 
 import internal.abi
@@ -22,7 +22,7 @@ struct SigTabT {
     name: string,
 }
 
-//go:linkname os_sigpipe os.sigpipe
+//x:linkname os_sigpipe os.sigpipe
 function os_sigpipe() {
     systemstack(sigpipe)
 }
@@ -64,7 +64,7 @@ const SIG_IGN: uintptr = 1
 // likely to be used for real.
 const SIG_PREEMPT = SIGURG
 
-//go:linkname fwd_sig runtime.fwdSig
+//x:linkname fwd_sig runtime.fwdSig
 // Stores the signal handlers registered before Go installed its own.
 // These signal handlers will be invoked in cases where Go doesn't want to
 // handle a particular signal (e.g., signal occurred on a non-Go thread).
@@ -73,20 +73,20 @@ const SIG_PREEMPT = SIGURG
 // atomic.Loaduintptr and atomic.Storeuintptr.
 let mutable fwd_sig: [uintptr; NSIG]
 
-//go:linkname handling_sig runtime.handlingSig
+//x:linkname handling_sig runtime.handlingSig
 // handling_sig is indexed by signal number and is non-zero if we are
 // currently handling the signal. Or, to put it another way, whether
 // the signal handler is currently set to the Go signal handler or not.
 // This is uint32 rather than bool so that we can use atomic instructions.
 let mutable handling_sig: [uint32; NSIG]
 
-//go:linkname disable_sig_chan runtime.disableSigChan
+//x:linkname disable_sig_chan runtime.disableSigChan
 let mutable disable_sig_chan: Channel<uint32>
 
-//go:linkname enable_sig_chan runtime.enableSigChan
+//x:linkname enable_sig_chan runtime.enableSigChan
 let mutable enable_sig_chan: Channel<uint32>
 
-//go:linkname mask_updated_chan runtime.maskUpdatedChan
+//x:linkname mask_updated_chan runtime.maskUpdatedChan
 let mutable mask_updated_chan: Channel<struct {}>
 
 function init() {
@@ -96,13 +96,13 @@ function init() {
     }
 }
 
-//go:linkname signals_ok runtime.signalsOK
+//x:linkname signals_ok runtime.signalsOK
 let mutable signals_ok: boolean
 
 // Initialize signals.
 // Called by libpreinit so runtime may not be initialized.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function initsig(preinit: boolean) {
     if not preinit {
         signals_ok = true
@@ -135,9 +135,9 @@ function initsig(preinit: boolean) {
     }
 }
 
-//go:linkname sig_install_go_handler runtime.sigInstallGoHandler
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname sig_install_go_handler runtime.sigInstallGoHandler
+//x:nosplit
+//x:nowritebarrierrec
 function sig_install_go_handler(sig: uint32) -> boolean {
     when sig is {
         SIGHUP | SIGINT => {
@@ -220,13 +220,13 @@ function sigignore(sig: uint32) {
     }
 }
 
-//go:linkname clear_signal_handlers runtime.clearSignalHandlers
+//x:linkname clear_signal_handlers runtime.clearSignalHandlers
 // clear_signal_handlers clears all signal handlers that are not ignored
 // back to the default. This is called by the child after a fork, so that
 // we can enable the signal mask for the exec without worrying about
 // running a signal handler in the child.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function clear_signal_handlers() {
     {
         let mutable i = 0 as uint32
@@ -239,7 +239,7 @@ function clear_signal_handlers() {
     }
 }
 
-//go:linkname set_process_cpu_profiler_timer runtime.setProcessCPUProfilerTimer
+//x:linkname set_process_cpu_profiler_timer runtime.setProcessCPUProfilerTimer
 // set_process_cpu_profiler_timer is called when the profiling timer changes.
 // It is called with prof.signalLock held. hz is the new timer, and is 0 if
 // profiling is being disabled. Enable or disable the signal as
@@ -270,7 +270,7 @@ function set_process_cpu_profiler_timer(hz: int32) {
     }
 }
 
-//go:linkname set_thread_cpu_profiler_hz runtime.setThreadCPUProfilerHz
+//x:linkname set_thread_cpu_profiler_hz runtime.setThreadCPUProfilerHz
 // set_thread_cpu_profiler_hz makes any thread-specific changes required to
 // implement profiling at a rate of hz.
 // No changes required on Unix systems when using setitimer.
@@ -285,7 +285,7 @@ function sigpipe() {
     die_from_signal(SIGPIPE)
 }
 
-//go:linkname do_sig_preempt runtime.doSigPreempt
+//x:linkname do_sig_preempt runtime.doSigPreempt
 // do_sig_preempt handles a preemption signal on gp.
 function do_sig_preempt(mutable gp: &G, mutable ctxt: &Sigctxt) {
     if want_async_preempt(gp) {
@@ -305,7 +305,7 @@ function do_sig_preempt(mutable gp: &G, mutable ctxt: &Sigctxt) {
 
 const PREEMPT_M_SUPPORTED = true
 
-//go:linkname preempt_m runtime.preemptM
+//x:linkname preempt_m runtime.preemptM
 // preempt_m sends a preemption request to mp. This request may be
 // handled asynchronously and may be coalesced with other requests to
 // the M. When the request is received, if the running G or P are
@@ -327,11 +327,11 @@ function preempt_m(mutable mp: &M) {
     }
 }
 
-//go:linkname sig_fetch_g runtime.sigFetchG
+//x:linkname sig_fetch_g runtime.sigFetchG
 // sig_fetch_g fetches the value of G safely when running in a signal handler.
 // On some architectures, the g value may be clobbered when running in a VDSO.
 // See issue #32912.
-//go:nosplit
+//x:nosplit
 function sig_fetch_g(mutable c: &Sigctxt) -> &G {
     when GOARCH is {
         "arm" | "arm64" | "loong64" | "ppc64" | "ppc64le" | "riscv64" | "s390x" => {
@@ -356,8 +356,8 @@ function sig_fetch_g(mutable c: &Sigctxt) -> &G {
 // (if any) when the signal was delivered, but it's (usually) called
 // on the gsignal stack. Until this switches the G to gsignal, the
 // stack bounds check won't work.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigtrampgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
     if sigfwdgo(sig, info, ctx) {
         return
@@ -408,16 +408,16 @@ function sigtrampgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
     }
 }
 
-//go:linkname sigprof_callers runtime.sigprofCallers
+//x:linkname sigprof_callers runtime.sigprofCallers
 // If the signal handler receives a SIGPROF signal on a non-Go thread,
 // it tries to collect a traceback into sigprofCallers.
 // sigprofCallersUse is set to non-zero while sigprofCallers holds a traceback.
 let mutable sigprof_callers: CgoCallers
 
-//go:linkname sigprof_callers_use runtime.sigprofCallersUse
+//x:linkname sigprof_callers_use runtime.sigprofCallersUse
 let mutable sigprof_callers_use: uint32
 
-//go:linkname sigprof_non_go runtime.sigprofNonGo
+//x:linkname sigprof_non_go runtime.sigprofNonGo
 // sigprof_non_go is called if we receive a SIGPROF signal on a non-Go thread,
 // and the signal handler collected a stack trace in sigprofCallers.
 // When this is called, sigprofCallersUse will be non-zero.
@@ -426,8 +426,8 @@ let mutable sigprof_callers_use: uint32
 // are active for cgo programs, cgoSigtramp and sigprofNonGoWrapper, which have
 // not verified that the SIGPROF delivery corresponds to the best available
 // profiling source for this thread.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigprof_non_go(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
     if prof.hz.load() != 0 {
         let c = &Sigctxt { info: info, ctxt: ctx }
@@ -442,12 +442,12 @@ function sigprof_non_go(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) {
     atomic::store(&sigprof_callers_use, 0)
 }
 
-//go:linkname sigprof_non_go_pc runtime.sigprofNonGoPC
+//x:linkname sigprof_non_go_pc runtime.sigprofNonGoPC
 // sigprof_non_go_pc is called when a profiling signal arrived on a
 // non-Go thread and we have a single PC value, not a stack trace.
 // g is nil, and what we can do is very limited.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigprof_non_go_pc(pc: uintptr) {
     if prof.hz.load() != 0 {
         let stk: [uintptr] = [pc, abi::func_pcabi_internal(external_code) + sys::PC_QUANTUM]
@@ -455,13 +455,13 @@ function sigprof_non_go_pc(pc: uintptr) {
     }
 }
 
-//go:linkname adjust_signal_stack runtime.adjustSignalStack
+//x:linkname adjust_signal_stack runtime.adjustSignalStack
 // adjust_signal_stack adjusts the current stack guard based on the
 // stack pointer that is actually in use while handling a signal.
 // We do this in case some non-Go code called sigaltstack.
 // This reports whether the stack was adjusted, and if so stores the old
 // signal stack in *gsigstack.
-//go:nosplit
+//x:nosplit
 function adjust_signal_stack(mutable sig: uint32, mp: &M, gsig_stack: &GsignalStack) -> boolean {
     let sp = (&sig) as unsafe::Pointer as uintptr
     if sp >= mp.gsignal.stack.lo and sp < mp.gsignal.stack.hi {
@@ -484,11 +484,11 @@ function adjust_signal_stack(mutable sig: uint32, mp: &M, gsig_stack: &GsignalSt
     return false
 }
 
-//go:linkname adjust_signal_stack2_indirect runtime.adjustSignalStack2Indirect
+//x:linkname adjust_signal_stack2_indirect runtime.adjustSignalStack2Indirect
 let adjust_signal_stack2_indirect = adjust_signal_stack2
 
-//go:linkname adjust_signal_stack2 runtime.adjustSignalStack2
-//go:nosplit
+//x:linkname adjust_signal_stack2 runtime.adjustSignalStack2
+//x:nosplit
 function adjust_signal_stack2(sig: uint32, sp: uintptr, mp: &M, ss_disable: boolean) {
     setg(nil)
     needm(true)
@@ -504,25 +504,25 @@ function adjust_signal_stack2(sig: uint32, sp: uintptr, mp: &M, ss_disable: bool
 // GOTRACEBACK=crash when a signal is received.
 let mutable crashing: atomic::Int32
 
-//go:linkname test_sigtrap runtime.testSigtrap
+//x:linkname test_sigtrap runtime.testSigtrap
 // test_sigtrap and testSigusr1 are used by the runtime tests. If
 // non-nil, it is called on SIGTRAP/SIGUSR1. If it returns true, the
 // normal behavior on this signal is suppressed.
 let mutable test_sigtrap: (&Siginfo, &Sigctxt, &G) -> boolean
 
-//go:linkname test_sigusr1 runtime.testSigusr1
+//x:linkname test_sigusr1 runtime.testSigusr1
 let mutable test_sigusr1: (&G) -> boolean
 
-//go:linkname sigsys_ignored runtime.sigsysIgnored
+//x:linkname sigsys_ignored runtime.sigsysIgnored
 // sigsys_ignored is non-zero if we are currently ignoring SIGSYS. See issue #69065.
 let mutable sigsys_ignored: uint32
 
-//go:linkname ignore_sigsys os.ignoreSIGSYS
+//x:linkname ignore_sigsys os.ignoreSIGSYS
 function ignore_sigsys() {
     atomic::store(&sigsys_ignored, 1)
 }
 
-//go:linkname restore_sigsys os.restoreSIGSYS
+//x:linkname restore_sigsys os.restoreSIGSYS
 function restore_sigsys() {
     atomic::store(&sigsys_ignored, 0)
 }
@@ -535,7 +535,7 @@ function restore_sigsys() {
 // the SA is passed to the sigaction system call.
 // The garbage collector may have stopped the world, so write barriers
 // are not allowed.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function sighandler(sig: uint32, info: &Siginfo, ctxt: unsafe::Pointer, mutable gp: &G) {
     let gsignal = getg()
     let mutable mp = gsignal.m
@@ -713,7 +713,7 @@ function fatalsignal(sig: uint32, mutable c: &Sigctxt, mutable gp: &G, mp: &M) -
 // The signal handler must not inject a call to sigpanic if
 // getg().throwsplit, since sigpanic may need to grow the stack.
 // This is exported via linkname to assembly in runtime/cgo.
-//go:linkname sigpanic runtime.sigpanic
+//x:linkname sigpanic runtime.sigpanic
 function sigpanic() {
     let gp = getg()
     if not canpanic() {
@@ -762,12 +762,12 @@ function sigpanic() {
     panic(sigtable[gp.sig].name as ErrorString)
 }
 
-//go:linkname die_from_signal runtime.dieFromSignal
+//x:linkname die_from_signal runtime.dieFromSignal
 // die_from_signal kills the program with a signal.
 // This provides the expected exit status for the shell.
 // This is only called with fatal signals expected to kill the process.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function die_from_signal(sig: uint32) {
     unblocksig(sig)
     atomic::store(&handling_sig[sig], 0)
@@ -811,12 +811,12 @@ function raisebadsignal(sig: uint32, mutable c: &Sigctxt) {
     setsig(sig, abi::func_pcabi_internal(sighandler))
 }
 
-//go:nosplit
+//x:nosplit
 function crash() {
     die_from_signal(SIGABRT)
 }
 
-//go:linkname ensure_sig_m runtime.ensureSigM
+//x:linkname ensure_sig_m runtime.ensureSigM
 // ensure_sig_m starts one global, sleeping thread to make sure at least one thread
 // is available to catch signals enabled for os/signal.
 function ensure_sig_m() {
@@ -855,7 +855,7 @@ function ensure_sig_m() {
     }() }
 }
 
-//go:linkname no_signal_stack runtime.noSignalStack
+//x:linkname no_signal_stack runtime.noSignalStack
 // This is called when we receive a signal when there is no signal stack.
 // This can only happen if non-Go code calls sigaltstack to disable the
 // signal stack.
@@ -864,7 +864,7 @@ function no_signal_stack(sig: uint32) {
     throw("non-Go code disabled sigaltstack")
 }
 
-//go:linkname sig_not_on_stack runtime.sigNotOnStack
+//x:linkname sig_not_on_stack runtime.sigNotOnStack
 // This is called if we receive a signal when there is a signal stack
 // but we are not on it. This can only happen if non-Go code called
 // sigaction without setting the SS_ONSTACK flag.
@@ -875,7 +875,7 @@ function sig_not_on_stack(sig: uint32, sp: uintptr, mp: &M) {
     throw("non-Go code set up signal handler without SA_ONSTACK flag")
 }
 
-//go:linkname signal_during_fork runtime.signalDuringFork
+//x:linkname signal_during_fork runtime.signalDuringFork
 // signal_during_fork is called if we receive a signal while doing a fork.
 // We do not want signals at that time, as a signal sent to the process
 // group may be delivered to the child process, causing confusion.
@@ -887,9 +887,9 @@ function signal_during_fork(sig: uint32) {
 }
 
 // This runs on a foreign stack, without an m or a g. No stack split.
-//go:nosplit
-//go:norace
-//go:nowritebarrierrec
+//x:nosplit
+//x:norace
+//x:nowritebarrierrec
 function badsignal(sig: uintptr, c: &Sigctxt) {
     if not iscgo and not cgo_has_extra_m {
         write_err_str("fatal: bad g in signal handler\n")
@@ -903,15 +903,15 @@ function badsignal(sig: uintptr, c: &Sigctxt) {
     dropm()
 }
 
-//go:noescape
+//x:noescape
 extern function sigfwd(fn: uintptr, sig: uint32, info: &Siginfo, ctx: unsafe::Pointer)
 
 // Determines if the signal should be handled by Go and if not, forwards the
 // signal to the handler that was installed before Go's. Returns whether the
 // signal was forwarded.
 // This is called by the signal handler, and the world may be stopped.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigfwdgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) -> boolean {
     if sig >= sigtable.length() as uint32 {
         return false
@@ -955,8 +955,8 @@ function sigfwdgo(sig: uint32, info: &Siginfo, ctx: unsafe::Pointer) -> boolean 
 // thread calls a Go function.
 // This is nosplit and nowritebarrierrec because it is called by needm
 // which may be called on a non-Go thread with no g available.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigsave(p: &Sigset) {
     sigprocmask(SIG_SETMASK, nil, p)
 }
@@ -966,13 +966,13 @@ function sigsave(p: &Sigset) {
 // calls a Go function.
 // This is nosplit and nowritebarrierrec because it is called by dropm
 // after g has been cleared.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function msigrestore(mutable sigmask: Sigset) {
     sigprocmask(SIG_SETMASK, &sigmask, nil)
 }
 
-//go:linkname sigset_all_exiting runtime.sigsetAllExiting
+//x:linkname sigset_all_exiting runtime.sigsetAllExiting
 // sigset_all_exiting is used by sigblock(true) when a thread is
 // exiting.
 let mutable sigset_all_exiting = function() -> Sigset {
@@ -992,8 +992,8 @@ let mutable sigset_all_exiting = function() -> Sigset {
 // definition of sigset_all is used.
 // This is nosplit and nowritebarrierrec because it is called by needm
 // which may be called on a non-Go thread with no g available.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigblock(exiting: boolean) {
     if exiting {
         sigprocmask(SIG_SETMASK, &sigset_all_exiting, nil)
@@ -1006,15 +1006,15 @@ function sigblock(exiting: boolean) {
 // This is nosplit and nowritebarrierrec because it is called from
 // dieFromSignal, which can be called by sigfwdgo while running in the
 // signal handler, on the signal stack, with no g available.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function unblocksig(sig: uint32) {
     let mutable set: Sigset = Sigset::zero()
     sigaddset(&set, sig as integer)
     sigprocmask(SIG_UNBLOCK, &set, nil)
 }
 
-//go:linkname minit_signals runtime.minitSignals
+//x:linkname minit_signals runtime.minitSignals
 // minit_signals is called when initializing a new m to set the
 // thread's alternate signal stack and signal mask.
 function minit_signals() {
@@ -1022,7 +1022,7 @@ function minit_signals() {
     minit_signal_mask()
 }
 
-//go:linkname minit_signal_stack runtime.minitSignalStack
+//x:linkname minit_signal_stack runtime.minitSignalStack
 // minit_signal_stack is called when initializing a new m to set the
 // alternate signal stack. If the alternate signal stack is not set
 // for the thread (the normal case) then set the alternate signal
@@ -1046,7 +1046,7 @@ function minit_signal_stack() {
     }
 }
 
-//go:linkname minit_signal_mask runtime.minitSignalMask
+//x:linkname minit_signal_mask runtime.minitSignalMask
 // minit_signal_mask is called when initializing a new m to set the
 // thread's signal mask. When this is called all signals have been
 // blocked for the thread.  This starts with m.sigmask, which was set
@@ -1065,10 +1065,10 @@ function minit_signal_mask() {
     sigprocmask(SIG_SETMASK, &nmask, nil)
 }
 
-//go:linkname unminit_signals runtime.unminitSignals
+//x:linkname unminit_signals runtime.unminitSignals
 // unminit_signals is called from dropm, via unminit, to undo the
 // effect of calling minit on a non-Go thread.
-//go:nosplit
+//x:nosplit
 function unminit_signals() {
     if getg().m.new_sigstack {
         let mutable st = Stackt { ss_flags: SS_DISABLE }
@@ -1078,7 +1078,7 @@ function unminit_signals() {
     }
 }
 
-//go:linkname blockable_sig runtime.blockableSig
+//x:linkname blockable_sig runtime.blockableSig
 // blockable_sig reports whether sig may be blocked by the signal mask.
 // We never want to block the signals marked _SigUnblock;
 // these are the synchronous signals that turn into a Go panic.
@@ -1111,14 +1111,14 @@ struct GsignalStack {
     stktopsp: uintptr,
 }
 
-//go:linkname set_gsignal_stack runtime.setGsignalStack
+//x:linkname set_gsignal_stack runtime.setGsignalStack
 // set_gsignal_stack sets the gsignal stack of the current m to an
 // alternate signal stack returned from the sigaltstack system call.
 // It saves the old values in *old for use by restoreGsignalStack.
 // This is used when handling a signal if non-Go code has set the
 // alternate signal stack.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function set_gsignal_stack(st: &Stackt, mutable old: &GsignalStack) {
     let mutable gp = getg()
     if old != nil {
@@ -1134,11 +1134,11 @@ function set_gsignal_stack(st: &Stackt, mutable old: &GsignalStack) {
     gp.m.gsignal.stackguard1 = stsp + STACK_GUARD
 }
 
-//go:linkname restore_gsignal_stack runtime.restoreGsignalStack
+//x:linkname restore_gsignal_stack runtime.restoreGsignalStack
 // restore_gsignal_stack restores the gsignal stack to the value it had
 // before entering the signal handler.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function restore_gsignal_stack(st: &GsignalStack) {
     let mutable gp = getg().m.gsignal
     gp.stack = st.stack
@@ -1148,7 +1148,7 @@ function restore_gsignal_stack(st: &GsignalStack) {
 }
 
 // signalstack sets the current thread's alternate signal stack to s.
-//go:nosplit
+//x:nosplit
 function signalstack(s: &Stack) {
     let mutable st = Stackt { ss_size: s.hi - s.lo }
     set_signalstack_sp(&st, s.lo)
@@ -1157,8 +1157,8 @@ function signalstack(s: &Stack) {
 
 // setsigsegv is used on darwin/arm64 to fake a segmentation fault.
 // This is exported via linkname to assembly in runtime/cgo.
-//go:nosplit
-//go:linkname setsigsegv runtime.setsigsegv
+//x:nosplit
+//x:linkname setsigsegv runtime.setsigsegv
 function setsigsegv(pc: uintptr) {
     let mutable gp = getg()
     gp.sig = SIGSEGV

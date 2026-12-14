@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/memcombine_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/memcombine_test.x
 module test
 
 import encoding.binary
@@ -10,7 +10,7 @@ import testing
 
 let gv = ([byte; 16]) { 0, 1, 2, 3, 4, 5, 6, 7, 8 }
 
-//go:noinline
+//x:noinline
 function read_global_unaligned() -> uint64 {
     return binary::little_endian.uint64(gv[1..])
 }
@@ -62,7 +62,7 @@ function read_uint32be(b: [byte]) -> uint64 {
     return y
 }
 
-//go:noinline
+//x:noinline
 function nop() {
 }
 
@@ -71,23 +71,23 @@ export struct T32 {
     b: uint32,
 }
 
-//go:noinline
+//x:noinline
 function (t: &T32).big_endian_load() -> uint64 {
     return ((t.a as uint64) << 32) | (t.b as uint64)
 }
 
-//go:noinline
+//x:noinline
 function (t: &T32).little_endian_load() -> uint64 {
     return (t.a as uint64) | ((t.b as uint64) << 32)
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T32).big_endian_store(x: uint64) {
     t.a = (x >> 32) as uint32
     t.b = x as uint32
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T32).little_endian_store(x: uint64) {
     t.a = x as uint32
     t.b = (x >> 32) as uint32
@@ -98,23 +98,23 @@ export struct T16 {
     b: uint16,
 }
 
-//go:noinline
+//x:noinline
 function (t: &T16).big_endian_load() -> uint32 {
     return ((t.a as uint32) << 16) | (t.b as uint32)
 }
 
-//go:noinline
+//x:noinline
 function (t: &T16).little_endian_load() -> uint32 {
     return (t.a as uint32) | ((t.b as uint32) << 16)
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T16).big_endian_store(x: uint32) {
     t.a = (x >> 16) as uint16
     t.b = x as uint16
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T16).little_endian_store(x: uint32) {
     t.a = x as uint16
     t.b = (x >> 16) as uint16
@@ -125,23 +125,23 @@ export struct T8 {
     b: uint8,
 }
 
-//go:noinline
+//x:noinline
 function (t: &T8).big_endian_load() -> uint16 {
     return ((t.a as uint16) << 8) | (t.b as uint16)
 }
 
-//go:noinline
+//x:noinline
 function (t: &T8).little_endian_load() -> uint16 {
     return (t.a as uint16) | ((t.b as uint16) << 8)
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T8).big_endian_store(x: uint16) {
     t.a = (x >> 8) as uint8
     t.b = x as uint8
 }
 
-//go:noinline
+//x:noinline
 function (mutable t: &T8).little_endian_store(x: uint16) {
     t.a = x as uint8
     t.b = (x >> 8) as uint8

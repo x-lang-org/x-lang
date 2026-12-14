@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/atan2.go
+// X 0.0.1 — src/math/atan2.x
 module math
 
 import unsafe as _
 
-//go:linkname atan2 math.Atan2
+//x:linkname atan2 math.Atan2
 // atan2 returns the arc tangent of y/x, using
 // the signs of the two to determine the quadrant
 // of the return value.
@@ -36,7 +36,7 @@ export function atan2(y: float, x: float) -> float {
     return atan2_inner(y, x)
 }
 
-//go:linkname atan2_inner math.atan2
+//x:linkname atan2_inner math.atan2
 function atan2_inner(y: float, x: float) -> float {
     when {
         is_nan(y) or is_nan(x) => {

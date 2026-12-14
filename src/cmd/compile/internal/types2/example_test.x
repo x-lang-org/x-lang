@@ -4,9 +4,9 @@
 // Only run where builders (build.golang.org) have
 // access to compiled packages for import.
 //
-//go:build !android && !ios && !js && !wasip1
+//x:build !android && !ios && !js && !wasip1
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/example_test.go
+// X 0.0.1 — src/cmd/compile/internal/types2/example_test.x
 module types2_test
 
 import cmd.compile.internal.syntax

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/hexdump_test.go
+// X 0.0.1 — src/runtime/hexdump_test.x
 module runtime_test
 
 import fmt
@@ -14,7 +14,7 @@ import strings
 import testing
 import unsafe
 
-//go:linkname test_hexdumper runtime.TestHexdumper
+//x:linkname test_hexdumper runtime.TestHexdumper
 export function test_hexdumper(mutable t: &testing::T) {
     let check = function(label: string, mutable got: string, mutable want: string) {
         got = strings::trim_right(got, "\n")
@@ -62,7 +62,7 @@ export function test_hexdumper(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_hexdump_words runtime.TestHexdumpWords
+//x:linkname test_hexdump_words runtime.TestHexdumpWords
 export function test_hexdump_words(mutable t: &testing::T) {
     if goarch::BIG_ENDIAN or goarch::PTR_SIZE != 8 {
         t.skip("requires 64-bit little endian")

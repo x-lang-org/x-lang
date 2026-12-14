@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mgcpacer.go
+// X 0.0.1 — src/runtime/mgcpacer.x
 module runtime
 
 import internal.cpu
@@ -69,7 +69,7 @@ const MEMORY_LIMIT_MIN_HEAP_GOAL_HEADROOM = 1 << 20
 // to maintain the memory limit.
 const MEMORY_LIMIT_HEAP_GOAL_HEADROOM_PERCENT = 3
 
-//go:linkname gc_controller runtime.gcController
+//x:linkname gc_controller runtime.gcController
 // gc_controller implements the GC pacing controller that determines
 // when to trigger concurrent garbage collection and how much marking
 // work to do in mutator assists and background marking.
@@ -291,7 +291,7 @@ function (mutable c: &GcControllerState).end_cycle(now: int64, procs: integer) {
 // If goexperiment.GreenTeaGC, the caller must not hold a G's scan bit,
 // otherwise this could cause a deadlock. This is already enforced by
 // the static lock ranking.
-//go:nowritebarrier
+//x:nowritebarrier
 function (mutable c: &GcControllerState).enlist_worker() {
     let need_dedicated = c.dedicated_mark_workers_needed.load() > 0
     if goexperiment::GREEN_TEA_GC {
@@ -396,7 +396,7 @@ function (mutable c: &GcControllerState).assign_waiting_gc_worker(mutable pp: &P
 // This must only be called when gcBlackenEnabled != 0.
 // This function is allowed to have write barriers because it is called from
 // the portion of findRunnable that always has a P.
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function (mutable c: &GcControllerState).find_runnable_gc_worker(mutable pp: &P, mutable now: int64) -> (&G, int64) {
     if now == 0 {
         now = nanotime()
@@ -425,7 +425,7 @@ function (mutable c: &GcControllerState).find_runnable_gc_worker(mutable pp: &P,
 // Release an unused pp.nextGCMarkWorker, if any.
 // This function is allowed to have write barriers because it is called from
 // the portion of schedule.
-//go:yeswritebarrierrec
+//x:yeswritebarrierrec
 function (mutable c: &GcControllerState).release_next_gc_mark_worker(mutable pp: &P) {
     let mutable node = pp.next_gc_mark_worker
     if node == nil {
@@ -701,7 +701,7 @@ function (mutable c: &GcControllerState).set_gc_percent(mutable in: int32) -> in
     return out
 }
 
-//go:linkname set_gc_percent runtime/debug.setGCPercent
+//x:linkname set_gc_percent runtime/debug.setGCPercent
 function set_gc_percent(in: int32) -> int32 {
     let mutable out: int32 = 0
     systemstack(function() {
@@ -716,7 +716,7 @@ function set_gc_percent(in: int32) -> int32 {
     return out
 }
 
-//go:linkname read_gogc runtime.readGOGC
+//x:linkname read_gogc runtime.readGOGC
 function read_gogc() -> int32 {
     let p = gogetenv("GOGC")
     if p == "off" {
@@ -745,7 +745,7 @@ function (mutable c: &GcControllerState).set_memory_limit(in: int64) -> int64 {
     return out
 }
 
-//go:linkname set_memory_limit runtime/debug.setMemoryLimit
+//x:linkname set_memory_limit runtime/debug.setMemoryLimit
 function set_memory_limit(in: int64) -> int64 {
     let mutable out: int64 = 0
     systemstack(function() {
@@ -761,7 +761,7 @@ function set_memory_limit(in: int64) -> int64 {
     return out
 }
 
-//go:linkname read_gomemlimit runtime.readGOMEMLIMIT
+//x:linkname read_gomemlimit runtime.readGOMEMLIMIT
 function read_gomemlimit() -> int64 {
     let p = gogetenv("GOMEMLIMIT")
     if p == "" or p == "off" {
@@ -781,7 +781,7 @@ function read_gomemlimit() -> int64 {
 // harmless because there are already background mark workers running.
 // If this returns false, the caller must NOT become an idle mark worker.
 // nosplit because it may be called without a P.
-//go:nosplit
+//x:nosplit
 function (mutable c: &GcControllerState).add_idle_mark_worker() -> boolean {
     loop {
         let old = c.idle_mark_workers.load()
@@ -805,7 +805,7 @@ function (mutable c: &GcControllerState).add_idle_mark_worker() -> boolean {
 // The caller must still call addIdleMarkWorker to become one. This is mainly
 // useful for a quick check before an expensive operation.
 // nosplit because it may be called without a P.
-//go:nosplit
+//x:nosplit
 function (mutable c: &GcControllerState).need_idle_mark_worker() -> boolean {
     let p = c.idle_mark_workers.load()
     let n = (p & ((~(0 as uint32)) as uint64)) as int32
@@ -849,13 +849,13 @@ function (mutable c: &GcControllerState).set_max_idle_mark_workers(max: int32) {
     }
 }
 
-//go:linkname gc_controller_commit runtime.gcControllerCommit
+//x:linkname gc_controller_commit runtime.gcControllerCommit
 // gc_controller_commit is gcController.commit, but passes arguments from live
 // (non-test) data. It also updates any consumers of the GC pacing, such as
 // sweep pacing and the background scavenger.
 // Calls gcController.commit.
 // The heap lock must be held, so this must be executed on the system stack.
-//go:systemstack
+//x:systemstack
 function gc_controller_commit() {
     assert_world_stopped_or_lock_held(&mheap_.lock)
     gc_controller.commit(is_sweep_done())

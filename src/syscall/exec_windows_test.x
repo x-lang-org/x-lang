@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/exec_windows_test.go
+// X 0.0.1 — src/syscall/exec_windows_test.x
 module syscall_test
 
 import fmt
@@ -16,7 +16,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_escape_arg syscall.TestEscapeArg
+//x:linkname test_escape_arg syscall.TestEscapeArg
 export function test_escape_arg(mutable t: &testing::T) {
     let tests: [struct { input: string, output: string }] = [
         struct { input: string, output: string } { input: "", output: "\"\"" },
@@ -51,7 +51,7 @@ export function test_escape_arg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_env_block_sorted syscall.TestEnvBlockSorted
+//x:linkname test_env_block_sorted syscall.TestEnvBlockSorted
 export function test_env_block_sorted(mutable t: &testing::T) {
     let tests: [struct { env: [string], want: [string] }] = [
         struct { env: [string], want: [string] } {},
@@ -68,7 +68,7 @@ export function test_env_block_sorted(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_changing_process_parent syscall.TestChangingProcessParent
+//x:linkname test_changing_process_parent syscall.TestChangingProcessParent
 export function test_changing_process_parent(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "parent" {
         time::sleep(time::MINUTE)

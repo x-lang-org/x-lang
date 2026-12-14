@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package objfile implements portable access to OS-specific executable files.
 
-// Translated from go1.27.5 src/cmd/internal/objfile/objfile.go
+// X 0.0.1 — src/cmd/internal/objfile/objfile.x
 module objfile
 
 import cmd.internal.archive

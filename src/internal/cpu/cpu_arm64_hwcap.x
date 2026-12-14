@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm64 && linux
+//x:build arm64 && linux
 
-// Translated from go1.27.5 src/internal/cpu/cpu_arm64_hwcap.go
+// X 0.0.1 — src/internal/cpu/cpu_arm64_hwcap.x
 module cpu
 
 import unsafe as _
@@ -15,7 +15,7 @@ import unsafe as _
 // - github.com/klauspost/cpuid/v2
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname hw_cap internal/cpu.HWCap
+//x:linkname hw_cap internal/cpu.HWCap
 export let mutable hw_cap: uint
 
 const HWCAP_AES = 1 << 3
@@ -40,7 +40,7 @@ const HWCAP_DIT = 1 << 24
 
 const HWCAP_SB = 1 << 29
 
-//go:linkname hwcap_init internal/cpu.hwcapInit
+//x:linkname hwcap_init internal/cpu.hwcapInit
 function hwcap_init(os: string) {
     arm64.has_aes = is_set(hw_cap, HWCAP_AES)
     arm64.has_pmull = is_set(hw_cap, HWCAP_PMULL)
@@ -67,7 +67,7 @@ function hwcap_init(os: string) {
     }
 }
 
-//go:linkname is_set internal/cpu.isSet
+//x:linkname is_set internal/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

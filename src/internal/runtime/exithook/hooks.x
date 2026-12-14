@@ -11,7 +11,7 @@
 // uses normal / high-level Go code as opposed to one of the more
 // restricted dialects used for the trickier parts of the runtime.
 
-// Translated from go1.27.5 src/internal/runtime/exithook/hooks.go
+// X 0.0.1 — src/internal/runtime/exithook/hooks.x
 module exithook
 
 import internal.runtime.atomic
@@ -28,24 +28,24 @@ export struct Hook {
 
 let mutable locked: atomic::Int32
 
-//go:linkname run_goid internal/runtime/exithook.runGoid
+//x:linkname run_goid internal/runtime/exithook.runGoid
 let mutable run_goid: atomic::Uint64
 
 let mutable hooks: [Hook]
 
 let mutable running: boolean
 
-//go:linkname gosched internal/runtime/exithook.Gosched
+//x:linkname gosched internal/runtime/exithook.Gosched
 // runtime sets these for us
 export let mutable gosched: () -> unit
 
-//go:linkname goid internal/runtime/exithook.Goid
+//x:linkname goid internal/runtime/exithook.Goid
 export let mutable goid: () -> uint64
 
-//go:linkname throw internal/runtime/exithook.Throw
+//x:linkname throw internal/runtime/exithook.Throw
 export let mutable throw: (string) -> unit
 
-//go:linkname add internal/runtime/exithook.Add
+//x:linkname add internal/runtime/exithook.Add
 // add adds a new exit hook.
 export function add(h: Hook) {
     while not locked.compare_and_swap(0, 1) {
@@ -55,7 +55,7 @@ export function add(h: Hook) {
     locked.store(0)
 }
 
-//go:linkname run internal/runtime/exithook.Run
+//x:linkname run internal/runtime/exithook.Run
 // run runs the exit hooks.
 // If an exit hook panics, Run will throw with the panic on the stack.
 // If an exit hook invokes exit in the same task, the task will throw.

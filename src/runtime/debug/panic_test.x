@@ -1,10 +1,10 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd
+//x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd
 // TODO: test on Windows?
 
-// Translated from go1.27.5 src/runtime/debug/panic_test.go
+// X 0.0.1 — src/runtime/debug/panic_test.x
 module debug_test
 
 import runtime
@@ -13,7 +13,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_panic_on_fault runtime/debug.TestPanicOnFault
+//x:linkname test_panic_on_fault runtime/debug.TestPanicOnFault
 export function test_panic_on_fault(mutable t: &testing::T) {
     if runtime::GOARCH == "s390x" {
         t.skip("s390x fault addresses are missing the low order bits")

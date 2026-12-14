@@ -4,7 +4,7 @@
 // Package pkix contains shared, low level structures used for ASN.1 parsing
 // and serialization of X.509 certificates, CRL and OCSP.
 
-// Translated from go1.27.5 src/crypto/x509/pkix/pkix.go
+// X 0.0.1 — src/crypto/x509/pkix/pkix.x
 module pkix
 
 import encoding.asn1

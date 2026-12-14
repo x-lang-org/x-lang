@@ -8,7 +8,7 @@
 // .go code to avoid the standard library taking a direct dependency on the
 // C2SP/x509-limbo or atombender/go-jsonschema modules.
 
-// Translated from go1.27.5 src/crypto/internal/cryptotest/x509limbo/_schema/schema_gen.go
+// X 0.0.1 — src/crypto/internal/cryptotest/x509limbo/_schema/schema_gen.x
 module main
 
 import bytes

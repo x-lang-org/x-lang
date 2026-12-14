@@ -4,7 +4,7 @@
 // Pipe adapter to connect code expecting an io.Reader
 // with code expecting an io.Writer.
 
-// Translated from go1.27.5 src/io/pipe.go
+// X 0.0.1 — src/io/pipe.x
 module io
 
 import errors

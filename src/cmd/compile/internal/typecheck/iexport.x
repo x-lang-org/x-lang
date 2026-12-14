@@ -232,7 +232,7 @@
 // they're expected to change much more rapidly, so they're omitted
 // here. See exportWriter's varExt/funcExt/etc methods for details.
 
-// Translated from go1.27.5 src/cmd/compile/internal/typecheck/iexport.go
+// X 0.0.1 — src/cmd/compile/internal/typecheck/iexport.x
 module typecheck
 
 const BLANK_MARKER = "$"

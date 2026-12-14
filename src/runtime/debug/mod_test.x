@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/debug/mod_test.go
+// X 0.0.1 — src/runtime/debug/mod_test.x
 module debug_test
 
 import reflect
@@ -20,7 +20,7 @@ function strip(s: string) -> string {
     return replaced
 }
 
-//go:linkname fuzz_parse_build_info_round_trip runtime/debug.FuzzParseBuildInfoRoundTrip
+//x:linkname fuzz_parse_build_info_round_trip runtime/debug.FuzzParseBuildInfoRoundTrip
 export function fuzz_parse_build_info_round_trip(mutable f: &testing::F) {
     f.add(strip("\n\t\tpath\trsc.io/fortune\n\t\tmod\trsc.io/fortune\tv1.0.0\n\t\t"))
     f.add("path\tcmd/test2json")

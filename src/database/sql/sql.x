@@ -13,7 +13,7 @@
 // For usage examples, see the wiki page at
 // https://golang.org/s/sqlwiki.
 
-// Translated from go1.27.5 src/database/sql/sql.go
+// X 0.0.1 — src/database/sql/sql.x
 module sql
 
 import context
@@ -33,7 +33,7 @@ import sync.atomic
 import time
 import unsafe as _
 
-//go:linkname drivers_mu database/sql.driversMu
+//x:linkname drivers_mu database/sql.driversMu
 let mutable drivers_mu: sync::RWMutex
 
 // drivers_inner should be an internal detail,
@@ -43,10 +43,10 @@ let mutable drivers_mu: sync::RWMutex
 // - github.com/instana/go-sensor
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname drivers_inner database/sql.drivers
+//x:linkname drivers_inner database/sql.drivers
 let mutable drivers_inner = ({string: driver::Driver})::new()
 
-//go:linkname register database/sql.Register
+//x:linkname register database/sql.Register
 // register makes a database driver available by the provided name.
 // If Register is called twice with the same name or if driver is nil,
 // it panics.
@@ -65,14 +65,14 @@ export function register(name: string, driver: driver::Driver) {
     drivers_inner[name] = driver
 }
 
-//go:linkname unregister_all_drivers database/sql.unregisterAllDrivers
+//x:linkname unregister_all_drivers database/sql.unregisterAllDrivers
 function unregister_all_drivers() {
     drivers_mu.lock()
     defer drivers_mu.unlock()
     drivers_inner = ({string: driver::Driver})::new()
 }
 
-//go:linkname drivers database/sql.Drivers
+//x:linkname drivers database/sql.Drivers
 // drivers returns a sorted list of the names of the registered drivers.
 export function drivers() -> [string] {
     drivers_mu.r_lock()
@@ -91,7 +91,7 @@ export struct NamedArg {
     export value: any,
 }
 
-//go:linkname named database/sql.Named
+//x:linkname named database/sql.Named
 // named provides a more concise way to create `NamedArg` values.
 // Example usage:
 // db.ExecContext(ctx, `
@@ -454,7 +454,7 @@ export struct Out {
     export in: boolean,
 }
 
-//go:linkname err_no_rows database/sql.ErrNoRows
+//x:linkname err_no_rows database/sql.ErrNoRows
 // err_no_rows is returned by `Row.scan` when `DB.query_row` doesn't return a
 // row. In such a case, QueryRow returns a placeholder `&Row` value that
 // defers this error until a Scan.
@@ -754,7 +754,7 @@ function (db: &DB).remove_dep_locked(x: FinalCloser, dep: any) -> () -> Error {
     }
 }
 
-//go:linkname connection_request_queue_size database/sql.connectionRequestQueueSize
+//x:linkname connection_request_queue_size database/sql.connectionRequestQueueSize
 // This is the size of the connectionOpener request chan (DB.openerCh).
 // This value should be larger than the maximum typical value
 // used for DB.maxOpen. If maxOpen is significantly larger than
@@ -775,7 +775,7 @@ export function (t: DsnConnector).driver() -> driver::Driver {
     return t.driver_field
 }
 
-//go:linkname open_db database/sql.OpenDB
+//x:linkname open_db database/sql.OpenDB
 // open_db opens a database using a `driver::Connector`, allowing drivers to
 // bypass a string based data source name.
 // Most users will open a database via a driver-specific connection
@@ -801,7 +801,7 @@ export function open_db(c: driver::Connector) -> &DB {
     return db
 }
 
-//go:linkname open database/sql.Open
+//x:linkname open database/sql.Open
 // open opens a database specified by its database driver name and a
 // driver-specific data source name, usually consisting of at least a
 // database name and connection information.
@@ -1247,7 +1247,7 @@ struct ConnRequest {
     err: Error,
 }
 
-//go:linkname err_db_closed database/sql.errDBClosed
+//x:linkname err_db_closed database/sql.errDBClosed
 let err_db_closed = errors::new("sql: database is closed")
 
 // DB.conn_inner returns a newly-opened or cached *driverConn.
@@ -1355,7 +1355,7 @@ function (mutable db: &DB).conn_inner(ctx: context::Context, strategy: ConnReuse
     return (dc, nil)
 }
 
-//go:linkname put_conn_hook database/sql.putConnHook
+//x:linkname put_conn_hook database/sql.putConnHook
 // put_conn_hook is a hook for testing.
 let mutable put_conn_hook: (&DB, &DriverConn) -> unit
 
@@ -1787,7 +1787,7 @@ export function (db: &DB).driver() -> driver::Driver {
     return db.connector.driver()
 }
 
-//go:linkname err_conn_done database/sql.ErrConnDone
+//x:linkname err_conn_done database/sql.ErrConnDone
 // err_conn_done is returned by any operation that is performed on a connection
 // that has already been returned to the connection pool.
 export let err_conn_done = errors::new("sql: connection is already closed")
@@ -2006,7 +2006,7 @@ function (mutable tx: &Tx).is_done() -> boolean {
     return tx.done.load()
 }
 
-//go:linkname err_tx_done database/sql.ErrTxDone
+//x:linkname err_tx_done database/sql.ErrTxDone
 // err_tx_done is returned by any operation that is performed on a transaction
 // that has already been committed or rolled back.
 export let err_tx_done = errors::new("sql: transaction has already been committed or rolled back")
@@ -2020,7 +2020,7 @@ function (mutable tx: &Tx).close(err: Error) {
     tx.txi = nil
 }
 
-//go:linkname hook_tx_grab_conn database/sql.hookTxGrabConn
+//x:linkname hook_tx_grab_conn database/sql.hookTxGrabConn
 // hook_tx_grab_conn specifies an optional hook to be called on
 // a successful call to (*Tx).grabConn. For tests.
 let mutable hook_tx_grab_conn: () -> unit
@@ -2094,7 +2094,7 @@ export function (mutable tx: &Tx).commit() -> Error {
     return err
 }
 
-//go:linkname rollback_hook database/sql.rollbackHook
+//x:linkname rollback_hook database/sql.rollbackHook
 let mutable rollback_hook: () -> unit
 
 // Tx.rollback_inner aborts the transaction and optionally forces the pool to discard
@@ -2364,7 +2364,7 @@ export function (mutable s: &Stmt).exec(args: [any]...) -> (Result, Error) {
     return s.exec_context(context::background(), args...)
 }
 
-//go:linkname result_from_statement database/sql.resultFromStatement
+//x:linkname result_from_statement database/sql.resultFromStatement
 function result_from_statement(ctx: context::Context, ci: driver::Conn, ds: &DriverStmt, args: [any]...) -> (Result, Error) {
     ds.locker.lock()
     defer ds.locker.unlock()
@@ -2516,7 +2516,7 @@ export function (mutable s: &Stmt).query(args: [any]...) -> (&Rows, Error) {
     return s.query_context(context::background(), args...)
 }
 
-//go:linkname rowsi_from_statement database/sql.rowsiFromStatement
+//x:linkname rowsi_from_statement database/sql.rowsiFromStatement
 function rowsi_from_statement(ctx: context::Context, ci: driver::Conn, ds: &DriverStmt, args: [any]...) -> (driver::Rows, Error) {
     ds.locker.lock()
     defer ds.locker.unlock()
@@ -2623,7 +2623,7 @@ function (rs: &Rows).lasterr_or_err_locked(err: Error) -> Error {
     return err
 }
 
-//go:linkname bypass_rows_await_done database/sql.bypassRowsAwaitDone
+//x:linkname bypass_rows_await_done database/sql.bypassRowsAwaitDone
 // bypass_rows_await_done is only used for testing.
 // If true, it will not close the Rows automatically from the context.
 let bypass_rows_await_done = false
@@ -2804,10 +2804,10 @@ function (mutable rs: &Rows).setrawbuf(b: [byte]) -> RawBytes {
     return rs.raw[off..] as RawBytes
 }
 
-//go:linkname err_rows_closed database/sql.errRowsClosed
+//x:linkname err_rows_closed database/sql.errRowsClosed
 let err_rows_closed = errors::new("sql: Rows are closed")
 
-//go:linkname err_no_rows_inner database/sql.errNoRows
+//x:linkname err_no_rows_inner database/sql.errNoRows
 let err_no_rows_inner = errors::new("sql: no Rows available")
 
 // Rows.columns returns the column names.
@@ -2899,7 +2899,7 @@ export function (ci: &ColumnType).database_type_name() -> string {
     return ci.database_type
 }
 
-//go:linkname rows_column_info_setup_conn_locked database/sql.rowsColumnInfoSetupConnLocked
+//x:linkname rows_column_info_setup_conn_locked database/sql.rowsColumnInfoSetupConnLocked
 function rows_column_info_setup_conn_locked(rowsi: driver::Rows) -> [&ColumnType] {
     let names = rowsi.columns()
     let mutable list = ([&ColumnType])::with_length(names.length())
@@ -3064,7 +3064,7 @@ function (mutable rs: &Rows).closemu_r_unlock_if_held_by_scan() {
     }
 }
 
-//go:linkname scan_args_contain_raw_bytes database/sql.scanArgsContainRawBytes
+//x:linkname scan_args_contain_raw_bytes database/sql.scanArgsContainRawBytes
 function scan_args_contain_raw_bytes(args: [any]) -> boolean {
     for a in args {
         {
@@ -3077,7 +3077,7 @@ function scan_args_contain_raw_bytes(args: [any]) -> boolean {
     return false
 }
 
-//go:linkname rows_close_hook database/sql.rowsCloseHook
+//x:linkname rows_close_hook database/sql.rowsCloseHook
 // rows_close_hook returns a function so tests may install the
 // hook through a test only mutex.
 let rows_close_hook = function() -> (&Rows, &Error) -> unit {
@@ -3202,7 +3202,7 @@ function stack() -> string {
     return buf[..<runtime::stack(buf[..], false)] as string
 }
 
-//go:linkname with_lock database/sql.withLock
+//x:linkname with_lock database/sql.withLock
 // with_lock runs while holding lk.
 function with_lock(lk: sync::Locker, fn: () -> unit) {
     lk.lock()

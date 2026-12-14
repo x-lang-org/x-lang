@@ -7,7 +7,7 @@
 // See also “A Layman's Guide to a Subset of ASN.1, BER, and DER,”
 // http://luca.ntop.org/Teaching/Appunti/asn1.html.
 
-// Translated from go1.27.5 src/encoding/asn1/asn1.go
+// X 0.0.1 — src/encoding/asn1/asn1.x
 module asn1
 
 import errors

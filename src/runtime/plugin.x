@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/plugin.go
+// X 0.0.1 — src/runtime/plugin.x
 module runtime
 
 import internal.abi
 import unsafe
 
-//go:linkname plugin_lastmoduleinit plugin.lastmoduleinit
+//x:linkname plugin_lastmoduleinit plugin.lastmoduleinit
 function plugin_lastmoduleinit() -> (string, {string: any}, [&InitTask], string) {
     let mutable syms: {string: any} = nil
     let mutable md: &Moduledata = nil
@@ -109,7 +109,7 @@ function pluginftabverify(mutable md: &Moduledata) {
     }
 }
 
-//go:linkname in_range runtime.inRange
+//x:linkname in_range runtime.inRange
 // in_range reports whether v0 or v1 are in the range [r0, r1].
 function in_range(r0: uintptr, r1: uintptr, v0: uintptr, v1: uintptr) -> boolean {
     return (v0 >= r0 and v0 <= r1) or (v1 >= r0 and v1 <= r1)

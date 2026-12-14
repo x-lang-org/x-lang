@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/iter_test.go
+// X 0.0.1 — src/reflect/iter_test.x
 module reflect_test
 
 import iter
@@ -14,7 +14,7 @@ import unsafe as _
 
 export type N = int8
 
-//go:linkname test_value_seq reflect.TestValueSeq
+//x:linkname test_value_seq reflect.TestValueSeq
 export function test_value_seq(t: &testing::T) {
     let m = { "1": 1, "2": 2, "3": 3, "4": 4 }
     let c = Channel<integer>::new(3)
@@ -201,7 +201,7 @@ export function test_value_seq(t: &testing::T) {
     }
 }
 
-//go:linkname test_value_seq2 reflect.TestValueSeq2
+//x:linkname test_value_seq2 reflect.TestValueSeq2
 export function test_value_seq2(t: &testing::T) {
     let m = { "1": 1, "2": 2, "3": 3, "4": 4 }
     let tests: [struct { name: string, val: Value, check: (&testing::T, iter::Seq2<Value, Value>) -> unit }] = [struct { name: string, val: reflect::Value, check: (&testing::T, iter::Seq2<reflect::Value, reflect::Value>) -> unit } { name: "*[4]int", val: value_of(&([integer; 4]) { 1, 2, 3, 4 }), check: function(mutable t: &testing::T, s: iter::Seq2<Value, Value>) {
@@ -386,7 +386,7 @@ export function (MethodIter2).seq2(yield: (integer, integer) -> boolean) {
 export function (MethodIter2).non_seq2(yield: (integer, integer) -> unit) {
 }
 
-//go:linkname test_seq_ret_named_bool reflect.TestSeqRetNamedBool
+//x:linkname test_seq_ret_named_bool reflect.TestSeqRetNamedBool
 export function test_seq_ret_named_bool(mutable t: &testing::T) {
     type Bool_1 = boolean
     // Note: Type.Name() == "bool" is a incorrect check,

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/at_windows_test.go
+// X 0.0.1 — src/internal/syscall/windows/at_windows_test.x
 module windows_test
 
 import internal.syscall.windows
@@ -12,7 +12,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_open internal/syscall/windows.TestOpen
+//x:linkname test_open internal/syscall/windows.TestOpen
 export function test_open(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -53,7 +53,7 @@ export function test_open(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_delete_at internal/syscall/windows.TestDeleteAt
+//x:linkname test_delete_at internal/syscall/windows.TestDeleteAt
 export function test_delete_at(mutable t: &testing::T) {
     let test_cases: [struct { name: string, modifier: (&testing::T, string) -> unit }] = [struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes normal file", modifier: function(t: &testing::T, name: string) {
     } }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes file with no read permission", modifier: make_file_not_readable }, struct { name: string, modifier: (&testing::T, string) -> unit } { name: "DeleteAt removes readonly file", modifier: make_file_readonly }]
@@ -89,7 +89,7 @@ export function test_delete_at(mutable t: &testing::T) {
     }
 }
 
-//go:linkname make_file_readonly internal/syscall/windows.makeFileReadonly
+//x:linkname make_file_readonly internal/syscall/windows.makeFileReadonly
 function make_file_readonly(mutable t: &testing::T, name: string) {
     {
         let err = os::chmod(name, 0)
@@ -99,7 +99,7 @@ function make_file_readonly(mutable t: &testing::T, name: string) {
     }
 }
 
-//go:linkname make_file_not_readable internal/syscall/windows.makeFileNotReadable
+//x:linkname make_file_not_readable internal/syscall/windows.makeFileNotReadable
 function make_file_not_readable(mutable t: &testing::T, name: string) {
     let (creator_owner_sid, mutable err) = syscall::string_to_sid("S-1-3-0")
     if err != nil {

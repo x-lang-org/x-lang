@@ -19,7 +19,7 @@
 // stack frame (since we don't know the types of the spilled
 // registers).
 
-// Translated from go1.27.5 src/runtime/mwbbuf.go
+// X 0.0.1 — src/runtime/mwbbuf.x
 module runtime
 
 import internal.goarch
@@ -71,7 +71,7 @@ function (mutable b: &WbBuf).reset() {
 
 // WbBuf.discard resets b's next pointer, but not its end pointer.
 // This must be nosplit because it's called by wbBufFlush.
-//go:nosplit
+//x:nosplit
 function (mutable b: &WbBuf).discard() {
     b.next = (&b.buf[0]) as unsafe::Pointer as uintptr
 }
@@ -97,8 +97,8 @@ function (mutable b: &WbBuf).empty() -> boolean {
 // corrupt the write barrier buffer. It (and everything it calls, if
 // it called anything) has to be nosplit to avoid scheduling on to a
 // different P and a different buffer.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function (mutable b: &WbBuf).get1() -> &[uintptr; 1] {
     if b.next + goarch::PTR_SIZE > b.end {
         wb_buf_flush()
@@ -108,8 +108,8 @@ function (mutable b: &WbBuf).get1() -> &[uintptr; 1] {
     return p
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function (mutable b: &WbBuf).get2() -> &[uintptr; 2] {
     if b.next + 2 * goarch::PTR_SIZE > b.end {
         wb_buf_flush()
@@ -119,7 +119,7 @@ function (mutable b: &WbBuf).get2() -> &[uintptr; 2] {
     return p
 }
 
-//go:linkname wb_buf_flush runtime.wbBufFlush
+//x:linkname wb_buf_flush runtime.wbBufFlush
 // wb_buf_flush flushes the current P's write barrier buffer to the GC
 // workbufs.
 // This must not have write barriers because it is part of the write
@@ -129,8 +129,8 @@ function (mutable b: &WbBuf).get2() -> &[uintptr; 2] {
 // a GC safe point between the write barrier test in the caller and
 // flushing the buffer.
 // TODO: A "go:nosplitrec" annotation would be perfect for this.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function wb_buf_flush() {
     if getg().m.dying > 0 {
         getg().m.p.ptr().wb_buf.discard()
@@ -141,14 +141,14 @@ function wb_buf_flush() {
     })
 }
 
-//go:linkname wb_buf_flush1 runtime.wbBufFlush1
+//x:linkname wb_buf_flush1 runtime.wbBufFlush1
 // wb_buf_flush1 flushes p's write barrier buffer to the GC work queue.
 // This must not have write barriers because it is part of the write
 // barrier implementation, so this may lead to infinite loops or
 // buffer corruption.
 // This must be non-preemptible because it uses the P's workbuf.
-//go:nowritebarrierrec
-//go:systemstack
+//x:nowritebarrierrec
+//x:systemstack
 function wb_buf_flush1(mutable pp: &P) {
     let start = (&pp.wb_buf.buf[0]) as unsafe::Pointer as uintptr
     let n = (pp.wb_buf.next - start) / unsafe::sizeof(pp.wb_buf.buf[0])

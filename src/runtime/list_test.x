@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/list_test.go
+// X 0.0.1 — src/runtime/list_test.x
 module runtime_test
 
 import runtime
@@ -15,12 +15,12 @@ struct ListedVal {
     b_node: runtime::ListNode,
 }
 
-//go:linkname new_listed_val runtime.newListedVal
+//x:linkname new_listed_val runtime.newListedVal
 function new_listed_val(v: integer) -> &ListedVal {
     return &ListedVal { val: v }
 }
 
-//go:linkname test_list_push runtime.TestListPush
+//x:linkname test_list_push runtime.TestListPush
 export function test_list_push(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -61,7 +61,7 @@ export function test_list_push(mutable t: &testing::T) {
     }
 }
 
-//go:linkname want_val runtime.wantVal
+//x:linkname want_val runtime.wantVal
 function want_val(mutable t: &testing::T, v: &ListedVal, i: integer) {
     t.helper()
     if v == nil {
@@ -72,7 +72,7 @@ function want_val(mutable t: &testing::T, v: &ListedVal, i: integer) {
     }
 }
 
-//go:linkname test_list_remove_head runtime.TestListRemoveHead
+//x:linkname test_list_remove_head runtime.TestListRemoveHead
 export function test_list_remove_head(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -96,7 +96,7 @@ export function test_list_remove_head(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_remove_middle runtime.TestListRemoveMiddle
+//x:linkname test_list_remove_middle runtime.TestListRemoveMiddle
 export function test_list_remove_middle(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -120,7 +120,7 @@ export function test_list_remove_middle(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_remove_tail runtime.TestListRemoveTail
+//x:linkname test_list_remove_tail runtime.TestListRemoveTail
 export function test_list_remove_tail(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -144,7 +144,7 @@ export function test_list_remove_tail(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_list_remove_all runtime.TestListRemoveAll
+//x:linkname test_list_remove_all runtime.TestListRemoveAll
 export function test_list_remove_all(mutable t: &testing::T) {
     let head_a: runtime::ListHead = any::zero()
     head_a.init(unsafe::offsetof(ListedVal {}.a_node))
@@ -164,7 +164,7 @@ export function test_list_remove_all(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_list_push_pop runtime.BenchmarkListPushPop
+//x:linkname benchmark_list_push_pop runtime.BenchmarkListPushPop
 export function benchmark_list_push_pop(mutable b: &testing::B) {
     let head: runtime::ListHead = any::zero()
     head.init(unsafe::offsetof(ListedVal {}.a_node))

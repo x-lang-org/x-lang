@@ -14,5 +14,5 @@
 // word in memory that holds a pointer value, because that word will be
 // invisible to stack copying and to the garbage collector.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unsafeptr/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/unsafeptr/doc.x
 module unsafeptr

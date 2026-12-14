@@ -20,7 +20,7 @@
 // inject any necessary functions from std.
 // TODO: Generate this
 
-// Translated from go1.27.5 src/runtime/import_test.go
+// X 0.0.1 — src/runtime/import_test.x
 module runtime_test
 
 import fmt
@@ -34,12 +34,12 @@ function init() {
     runtime::testenv_optimization_off = testenv::optimization_off
 }
 
-//go:linkname test_inline_unwinder runtime.TestInlineUnwinder
+//x:linkname test_inline_unwinder runtime.TestInlineUnwinder
 export function test_inline_unwinder(t: &testing::T) {
     runtime::x_test_inline_unwinder(t)
 }
 
-//go:linkname test_sp_write runtime.TestSPWrite
+//x:linkname test_sp_write runtime.TestSPWrite
 export function test_sp_write(t: &testing::T) {
     runtime::x_test_sp_write(t)
 }

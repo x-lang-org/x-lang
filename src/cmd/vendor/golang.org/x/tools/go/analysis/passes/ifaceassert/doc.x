@@ -21,5 +21,5 @@
 // The Read method in v has a different signature than the Read method in
 // io.Reader, so this assertion cannot succeed.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ifaceassert/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ifaceassert/doc.x
 module ifaceassert

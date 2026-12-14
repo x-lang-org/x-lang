@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux || (freebsd && amd64)
+//x:build linux || (freebsd && amd64)
 
-// Translated from go1.27.5 src/cmd/cgo/internal/testsanitizers/asan_test.go
+// X 0.0.1 — src/cmd/cgo/internal/testsanitizers/asan_test.x
 module sanitizers_test
 
 import bytes

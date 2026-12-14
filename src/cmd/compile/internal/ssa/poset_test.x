@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/poset_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/poset_test.x
 module ssa
 
 import fmt
@@ -58,7 +58,7 @@ function vconst(i: integer) -> integer {
     return 1000 + 128 + i
 }
 
-//go:linkname test_poset_ops cmd/compile/internal/ssa.testPosetOps
+//x:linkname test_poset_ops cmd/compile/internal/ssa.testPosetOps
 function test_poset_ops(mutable t: &testing::T, unsigned: boolean, ops: [PosetTestOp]) {
     let mutable v: [&Value; 1512] = ([&Value; 1512])::zero()
     for i in 0..<v.length() {
@@ -178,7 +178,7 @@ function test_poset_ops(mutable t: &testing::T, unsigned: boolean, ops: [PosetTe
     }
 }
 
-//go:linkname test_poset cmd/compile/internal/ssa.TestPoset
+//x:linkname test_poset cmd/compile/internal/ssa.TestPoset
 export function test_poset(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: ORDERED_FAIL, a: 123, b: 124 },
@@ -300,7 +300,7 @@ export function test_poset(t: &testing::T) {
     ])
 }
 
-//go:linkname test_poset_strict cmd/compile/internal/ssa.TestPosetStrict
+//x:linkname test_poset_strict cmd/compile/internal/ssa.TestPosetStrict
 export function test_poset_strict(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -347,7 +347,7 @@ export function test_poset_strict(t: &testing::T) {
     ])
 }
 
-//go:linkname test_poset_collapse cmd/compile/internal/ssa.TestPosetCollapse
+//x:linkname test_poset_collapse cmd/compile/internal/ssa.TestPosetCollapse
 export function test_poset_collapse(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -418,7 +418,7 @@ export function test_poset_collapse(t: &testing::T) {
     ])
 }
 
-//go:linkname test_poset_set_equal cmd/compile/internal/ssa.TestPosetSetEqual
+//x:linkname test_poset_set_equal cmd/compile/internal/ssa.TestPosetSetEqual
 export function test_poset_set_equal(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: CHECKPOINT, a: 0, b: 0 },
@@ -468,7 +468,7 @@ export function test_poset_set_equal(t: &testing::T) {
     ])
 }
 
-//go:linkname test_poset_non_equal cmd/compile/internal/ssa.TestPosetNonEqual
+//x:linkname test_poset_non_equal cmd/compile/internal/ssa.TestPosetNonEqual
 export function test_poset_non_equal(t: &testing::T) {
     test_poset_ops(t, false, [
         PosetTestOp { typ: EQUAL_FAIL, a: 10, b: 20 },

@@ -1,14 +1,14 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !386 && !amd64 && !ppc64 && !ppc64le
+//x:build !386 && !amd64 && !ppc64 && !ppc64le
 
-// Translated from go1.27.5 src/internal/cpu/cpu_no_name.go
+// X 0.0.1 — src/internal/cpu/cpu_no_name.x
 module cpu
 
 import unsafe as _
 
-//go:linkname name internal/cpu.Name
+//x:linkname name internal/cpu.Name
 // name returns the CPU name given by the vendor
 // if it can be read directly from memory or by CPU instructions.
 // If the CPU name can not be determined an empty string is returned.

@@ -2,38 +2,38 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/magic.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/magic.x
 module ssa
 
 import math.big
 import math.bits
 import unsafe as _
 
-//go:linkname umagic_ok cmd/compile/internal/ssa.umagicOK
+//x:linkname umagic_ok cmd/compile/internal/ssa.umagicOK
 // umagic_ok reports whether we should strength reduce a n-bit divide by c.
 function umagic_ok(n: uint, c: int64) -> boolean {
     let d = ((c as uint64) << (64 - n)) >> (64 - n)
     return d & (d - 1) != 0
 }
 
-//go:linkname umagic_ok8 cmd/compile/internal/ssa.umagicOK8
+//x:linkname umagic_ok8 cmd/compile/internal/ssa.umagicOK8
 // umagicOKn reports whether we should strength reduce an unsigned n-bit divide by c.
 // We can strength reduce when c != 0 and c is not a power of two.
 function umagic_ok8(c: int8) -> boolean {
     return c & (c - 1) != 0
 }
 
-//go:linkname umagic_ok16 cmd/compile/internal/ssa.umagicOK16
+//x:linkname umagic_ok16 cmd/compile/internal/ssa.umagicOK16
 function umagic_ok16(c: int16) -> boolean {
     return c & (c - 1) != 0
 }
 
-//go:linkname umagic_ok32 cmd/compile/internal/ssa.umagicOK32
+//x:linkname umagic_ok32 cmd/compile/internal/ssa.umagicOK32
 function umagic_ok32(c: int32) -> boolean {
     return c & (c - 1) != 0
 }
 
-//go:linkname umagic_ok64 cmd/compile/internal/ssa.umagicOK64
+//x:linkname umagic_ok64 cmd/compile/internal/ssa.umagicOK64
 function umagic_ok64(c: int64) -> boolean {
     return c & (c - 1) != 0
 }
@@ -79,7 +79,7 @@ function umagic64(c: int64) -> UmagicData {
     return umagic(64, c)
 }
 
-//go:linkname smagic_ok cmd/compile/internal/ssa.smagicOK
+//x:linkname smagic_ok cmd/compile/internal/ssa.smagicOK
 function smagic_ok(n: uint, c: int64) -> boolean {
     if c < 0 {
         return false
@@ -87,23 +87,23 @@ function smagic_ok(n: uint, c: int64) -> boolean {
     return c & (c - 1) != 0
 }
 
-//go:linkname smagic_ok8 cmd/compile/internal/ssa.smagicOK8
+//x:linkname smagic_ok8 cmd/compile/internal/ssa.smagicOK8
 // smagicOKn reports whether we should strength reduce a signed n-bit divide by c.
 function smagic_ok8(c: int8) -> boolean {
     return smagic_ok(8, c as int64)
 }
 
-//go:linkname smagic_ok16 cmd/compile/internal/ssa.smagicOK16
+//x:linkname smagic_ok16 cmd/compile/internal/ssa.smagicOK16
 function smagic_ok16(c: int16) -> boolean {
     return smagic_ok(16, c as int64)
 }
 
-//go:linkname smagic_ok32 cmd/compile/internal/ssa.smagicOK32
+//x:linkname smagic_ok32 cmd/compile/internal/ssa.smagicOK32
 function smagic_ok32(c: int32) -> boolean {
     return smagic_ok(32, c as int64)
 }
 
-//go:linkname smagic_ok64 cmd/compile/internal/ssa.smagicOK64
+//x:linkname smagic_ok64 cmd/compile/internal/ssa.smagicOK64
 function smagic_ok64(c: int64) -> boolean {
     return smagic_ok(64, c)
 }
@@ -151,29 +151,29 @@ function smagic64(c: int64) -> SmagicData {
     return smagic(64, c)
 }
 
-//go:linkname udivisible_ok cmd/compile/internal/ssa.udivisibleOK
+//x:linkname udivisible_ok cmd/compile/internal/ssa.udivisibleOK
 // udivisible_ok reports whether we should strength reduce an unsigned n-bit divisibility check by c.
 function udivisible_ok(n: uint, c: int64) -> boolean {
     let d = ((c as uint64) << (64 - n)) >> (64 - n)
     return d & (d - 1) != 0
 }
 
-//go:linkname udivisible_ok8 cmd/compile/internal/ssa.udivisibleOK8
+//x:linkname udivisible_ok8 cmd/compile/internal/ssa.udivisibleOK8
 function udivisible_ok8(c: int8) -> boolean {
     return udivisible_ok(8, c as int64)
 }
 
-//go:linkname udivisible_ok16 cmd/compile/internal/ssa.udivisibleOK16
+//x:linkname udivisible_ok16 cmd/compile/internal/ssa.udivisibleOK16
 function udivisible_ok16(c: int16) -> boolean {
     return udivisible_ok(16, c as int64)
 }
 
-//go:linkname udivisible_ok32 cmd/compile/internal/ssa.udivisibleOK32
+//x:linkname udivisible_ok32 cmd/compile/internal/ssa.udivisibleOK32
 function udivisible_ok32(c: int32) -> boolean {
     return udivisible_ok(32, c as int64)
 }
 
-//go:linkname udivisible_ok64 cmd/compile/internal/ssa.udivisibleOK64
+//x:linkname udivisible_ok64 cmd/compile/internal/ssa.udivisibleOK64
 function udivisible_ok64(c: int64) -> boolean {
     return udivisible_ok(64, c)
 }
@@ -216,7 +216,7 @@ function udivisible64(c: int64) -> UdivisibleData {
     return udivisible(64, c)
 }
 
-//go:linkname sdivisible_ok cmd/compile/internal/ssa.sdivisibleOK
+//x:linkname sdivisible_ok cmd/compile/internal/ssa.sdivisibleOK
 // sdivisible_ok reports whether we should strength reduce a signed n-bit divisibility check by c.
 function sdivisible_ok(n: uint, c: int64) -> boolean {
     if c < 0 {
@@ -225,22 +225,22 @@ function sdivisible_ok(n: uint, c: int64) -> boolean {
     return c & (c - 1) != 0
 }
 
-//go:linkname sdivisible_ok8 cmd/compile/internal/ssa.sdivisibleOK8
+//x:linkname sdivisible_ok8 cmd/compile/internal/ssa.sdivisibleOK8
 function sdivisible_ok8(c: int8) -> boolean {
     return sdivisible_ok(8, c as int64)
 }
 
-//go:linkname sdivisible_ok16 cmd/compile/internal/ssa.sdivisibleOK16
+//x:linkname sdivisible_ok16 cmd/compile/internal/ssa.sdivisibleOK16
 function sdivisible_ok16(c: int16) -> boolean {
     return sdivisible_ok(16, c as int64)
 }
 
-//go:linkname sdivisible_ok32 cmd/compile/internal/ssa.sdivisibleOK32
+//x:linkname sdivisible_ok32 cmd/compile/internal/ssa.sdivisibleOK32
 function sdivisible_ok32(c: int32) -> boolean {
     return sdivisible_ok(32, c as int64)
 }
 
-//go:linkname sdivisible_ok64 cmd/compile/internal/ssa.sdivisibleOK64
+//x:linkname sdivisible_ok64 cmd/compile/internal/ssa.sdivisibleOK64
 function sdivisible_ok64(c: int64) -> boolean {
     return sdivisible_ok(64, c)
 }

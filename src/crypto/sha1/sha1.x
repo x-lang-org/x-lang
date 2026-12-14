@@ -6,7 +6,7 @@
 // SHA-1 is cryptographically broken and should not be used for secure
 // applications.
 
-// Translated from go1.27.5 src/crypto/sha1/sha1.go
+// X 0.0.1 — src/crypto/sha1/sha1.x
 module sha1
 
 import crypto
@@ -87,12 +87,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
-//go:linkname consume_uint64 crypto/sha1.consumeUint64
+//x:linkname consume_uint64 crypto/sha1.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
 
-//go:linkname consume_uint32 crypto/sha1.consumeUint32
+//x:linkname consume_uint32 crypto/sha1.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b))
 }
@@ -112,7 +112,7 @@ export function (mutable d: &Digest).reset() {
     d.len = 0
 }
 
-//go:linkname new crypto/sha1.New
+//x:linkname new crypto/sha1.New
 // new returns a new `hash::Hash` computing the SHA1 checksum. The Hash
 // also implements [encoding.BinaryMarshaler], [encoding.BinaryAppender] and
 // [encoding.BinaryUnmarshaler] to marshal and unmarshal the internal
@@ -265,7 +265,7 @@ function (mutable d: &Digest).const_sum() -> [byte; SIZE] {
     return digest
 }
 
-//go:linkname sum crypto/sha1.Sum
+//x:linkname sum crypto/sha1.Sum
 // sum returns the SHA-1 checksum of the data.
 export function sum(data: [byte]) -> [byte; SIZE] {
     if boring::ENABLED {

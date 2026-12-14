@@ -39,7 +39,7 @@
 //
 // [GenerateKey (TestKey)]: https://pkg.go.dev/crypto/rsa#example-GenerateKey-TestKey
 
-// Translated from go1.27.5 src/crypto/rsa/rsa.go
+// X 0.0.1 — src/crypto/rsa/rsa.x
 module rsa
 
 import crypto

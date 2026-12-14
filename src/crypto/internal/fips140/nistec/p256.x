@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (!amd64 && !arm64 && !ppc64le && !s390x) || purego
+//x:build (!amd64 && !arm64 && !ppc64le && !s390x) || purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/p256.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/p256.x
 module nistec
 
 import crypto.internal.constanttime
@@ -22,7 +22,7 @@ export struct P256Point {
     z: fiat::P256Element,
 }
 
-//go:linkname new_p256_point crypto/internal/fips140/nistec.NewP256Point
+//x:linkname new_p256_point crypto/internal/fips140/nistec.NewP256Point
 // new_p256_point returns a new P256Point representing the point at infinity point.
 export function new_p256_point() -> &P256Point {
     let mutable p = &P256Point {}
@@ -114,13 +114,13 @@ export function (mutable p: &P256Point).set_bytes(b: [byte]) -> (&P256Point, Err
     }
 }
 
-//go:linkname p256_b crypto/internal/fips140/nistec._p256B
+//x:linkname p256_b crypto/internal/fips140/nistec._p256B
 let mutable p256_b: &fiat::P256Element
 
-//go:linkname p256_b_once crypto/internal/fips140/nistec._p256BOnce
+//x:linkname p256_b_once crypto/internal/fips140/nistec._p256BOnce
 let mutable p256_b_once: sync::Once
 
-//go:linkname p256_b_inner crypto/internal/fips140/nistec.p256B
+//x:linkname p256_b_inner crypto/internal/fips140/nistec.p256B
 function p256_b_inner() -> &fiat::P256Element {
     p256_b_once.do(function() {
         (p256_b, _) = (&fiat::P256Element {}).set_bytes([
@@ -132,7 +132,7 @@ function p256_b_inner() -> &fiat::P256Element {
     return p256_b
 }
 
-//go:linkname p256_polynomial crypto/internal/fips140/nistec.p256Polynomial
+//x:linkname p256_polynomial crypto/internal/fips140/nistec.p256Polynomial
 // p256_polynomial sets y2 to x³ - 3x + b, and returns y2.
 function p256_polynomial(mutable y2: &fiat::P256Element, x: &fiat::P256Element) -> &fiat::P256Element {
     y2.square(x)
@@ -143,7 +143,7 @@ function p256_polynomial(mutable y2: &fiat::P256Element, x: &fiat::P256Element) 
     return y2.add(y2, p256_b_inner())
 }
 
-//go:linkname p256_check_on_curve crypto/internal/fips140/nistec.p256CheckOnCurve
+//x:linkname p256_check_on_curve crypto/internal/fips140/nistec.p256CheckOnCurve
 function p256_check_on_curve(x: &fiat::P256Element, y: &fiat::P256Element) -> Error {
     let mutable rhs = p256_polynomial(&fiat::P256Element {}, x)
     let lhs = (&fiat::P256Element {}).square(y)
@@ -462,7 +462,7 @@ export function (mutable table: &P256Table).compute(q: &P256Point) -> &P256Table
     return table
 }
 
-//go:linkname booth_w5 crypto/internal/fips140/nistec.boothW5
+//x:linkname booth_w5 crypto/internal/fips140/nistec.boothW5
 function booth_w5(in: uint64) -> (uint8, integer) {
     let s = ~((in >> 5) - 1)
     let mutable d = (1 << 6) - in - 1
@@ -535,7 +535,7 @@ export function (mutable table: &P256AffineTable).select(mutable p: &P256AffineP
     }
 }
 
-//go:linkname p256_generator_tables crypto/internal/fips140/nistec.p256GeneratorTables
+//x:linkname p256_generator_tables crypto/internal/fips140/nistec.p256GeneratorTables
 // p256_generator_tables is a series of precomputed multiples of G, the canonical
 // generator. The first p256AffineTable contains multiples of G. The second one
 // multiples of [2⁶]G, the third one of [2¹²]G, and so on, where each successive
@@ -557,7 +557,7 @@ function init() {
     p256_generator_tables = p256_generator_tables_ptr as &[P256AffineTable; 43]
 }
 
-//go:linkname booth_w6 crypto/internal/fips140/nistec.boothW6
+//x:linkname booth_w6 crypto/internal/fips140/nistec.boothW6
 function booth_w6(in: uint64) -> (uint8, integer) {
     let s = ~((in >> 6) - 1)
     let mutable d = (1 << 7) - in - 1
@@ -607,7 +607,7 @@ export function (mutable p: &P256AffinePoint).negate(cond: integer) -> &P256Affi
     return p
 }
 
-//go:linkname p256_sqrt crypto/internal/fips140/nistec.p256Sqrt
+//x:linkname p256_sqrt crypto/internal/fips140/nistec.p256Sqrt
 // p256_sqrt sets e to a square root of x. If x is not a square, p256Sqrt returns
 // false and e is unchanged. e and x can overlap.
 function p256_sqrt(mutable e: &fiat::P256Element, x: &fiat::P256Element) -> boolean {
@@ -636,7 +636,7 @@ function p256_sqrt(mutable e: &fiat::P256Element, x: &fiat::P256Element) -> bool
     return true
 }
 
-//go:linkname p256_square crypto/internal/fips140/nistec.p256Square
+//x:linkname p256_square crypto/internal/fips140/nistec.p256Square
 // p256_square sets e to the square of x, repeated n times > 1.
 function p256_square(mutable e: &fiat::P256Element, x: &fiat::P256Element, n: integer) {
     e.square(x)

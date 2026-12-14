@@ -9,7 +9,7 @@
 //     conditional direct call to the hottest concrete callee from a profile, as
 //     well as a fallback using the original indirect call.
 
-// Translated from go1.27.5 src/cmd/compile/internal/devirtualize/devirtualize.go
+// X 0.0.1 — src/cmd/compile/internal/devirtualize/devirtualize.x
 module devirtualize
 
 import cmd.compile.internal.base

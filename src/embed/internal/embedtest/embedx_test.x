@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/embed/internal/embedtest/embedx_test.go
+// X 0.0.1 — src/embed/internal/embedtest/embedx_test.x
 module embedtest_test
 
 import embed
@@ -19,19 +19,19 @@ let sbig2 = sbig
 
 let bbig2 = bbig
 
-//go:embed testdata/*.txt
+//x:embed testdata/*.txt
 let mutable global: embed::FS
 
-//go:embed c*txt
+//x:embed c*txt
 let mutable concurrency: string
 
-//go:embed testdata/g*.txt
+//x:embed testdata/g*.txt
 let mutable glass: [byte]
 
-//go:embed testdata/ascii.txt
+//x:embed testdata/ascii.txt
 let mutable sbig: string
 
-//go:embed testdata/ascii.txt
+//x:embed testdata/ascii.txt
 let mutable bbig: [byte]
 
 function test_files(mutable t: &testing::T, f: embed::FS, name: string, data: string) {

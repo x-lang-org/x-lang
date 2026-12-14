@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements int-to-string conversion functions.
 
-// Translated from go1.27.5 src/math/big/intconv.go
+// X 0.0.1 — src/math/big/intconv.x
 module big
 
 import errors
@@ -39,7 +39,7 @@ export function (mutable x: &Int).string() -> string {
     return x.text(10)
 }
 
-//go:linkname write_multiple math/big.writeMultiple
+//x:linkname write_multiple math/big.writeMultiple
 // write count copies of text to s.
 function write_multiple(s: fmt::State, text: string, count: integer) {
     if text.length() <= 0 or count <= 0 {
@@ -211,7 +211,7 @@ function (mutable z: &Int).scan_inner(r: io::ByteScanner, mutable base: integer)
     return (z, base, nil)
 }
 
-//go:linkname scan_sign math/big.scanSign
+//x:linkname scan_sign math/big.scanSign
 function scan_sign(r: io::ByteScanner) -> (boolean, Error) {
     let mutable neg: boolean = false
     let mutable err: Error = nil

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/root_test.go
+// X 0.0.1 — src/os/root_test.x
 module os_test
 
 import bytes
@@ -24,7 +24,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_maybe_rooted os.testMaybeRooted
+//x:linkname test_maybe_rooted os.testMaybeRooted
 // test_maybe_rooted calls f in two subtests,
 // one with a Root and one with a nil r.
 function test_maybe_rooted(mutable t: &testing::T, f: (&testing::T, &os::Root) -> unit) {
@@ -104,7 +104,7 @@ function makefs(mutable t: &testing::T, fs: [string]) -> string {
     return root
 }
 
-//go:linkname has_link os.hasLink
+//x:linkname has_link os.hasLink
 // has_link reports whether the test filesystem layout fs
 // contains at least a single symlink.
 function has_link(fs: [string]) -> boolean {
@@ -148,7 +148,7 @@ function (test: &RootTest).run(mutable t: &testing::T, f: (&testing::T, string, 
     })
 }
 
-//go:linkname err_ends_test os.errEndsTest
+//x:linkname err_ends_test os.errEndsTest
 // err_ends_test checks the error result of a test,
 // verifying that it succeeded or failed as expected.
 // It returns true if the test is done due to encountering an expected error.
@@ -170,7 +170,7 @@ function err_ends_test(mutable t: &testing::T, err: Error, want_error: boolean, 
     }
 }
 
-//go:linkname root_test_cases os.rootTestCases
+//x:linkname root_test_cases os.rootTestCases
 let root_test_cases: [RootTest] = [RootTest { name: "plain path", fs: [], open: "target", target: "target" }, RootTest { name: "path in directory", fs: ["a/b/c/"], open: "a/b/c/target", target: "a/b/c/target" }, RootTest { name: "symlink", fs: ["link => target"], open: "link", target: "target", ltarget: "link" }, RootTest { name: "symlink dotdot slash", fs: ["link => ../"], open: "link", ltarget: "link", want_error: true }, RootTest { name: "symlink ending in slash", fs: ["dir/", "link => dir/"], open: "link/target", target: "dir/target" }, RootTest {
     name: "slash after symlink to file",
     fs: ["link => ../ROOT/target"],
@@ -227,7 +227,7 @@ let root_test_cases: [RootTest] = [RootTest { name: "plain path", fs: [], open: 
     want_error: true,
 }]
 
-//go:linkname test_root_open_file os.TestRootOpen_File
+//x:linkname test_root_open_file os.TestRootOpen_File
 export function test_root_open_file(t: &testing::T) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -254,7 +254,7 @@ export function test_root_open_file(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_directory os.TestRootOpen_Directory
+//x:linkname test_root_open_directory os.TestRootOpen_Directory
 export function test_root_open_directory(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -292,7 +292,7 @@ export function test_root_open_directory(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_create os.TestRootCreate
+//x:linkname test_root_create os.TestRootCreate
 export function test_root_create(t: &testing::T) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -320,7 +320,7 @@ export function test_root_create(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_chmod os.TestRootChmod
+//x:linkname test_root_chmod os.TestRootChmod
 export function test_root_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod not supported on " + runtime::GOOS)
@@ -361,7 +361,7 @@ export function test_root_chmod(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_chtimes os.TestRootChtimes
+//x:linkname test_root_chtimes os.TestRootChtimes
 export function test_root_chtimes(t: &testing::T) {
     let check_atimes = not has_noatime() and runtime::GOOS != "plan9"
     for test in root_test_cases {
@@ -413,7 +413,7 @@ export function test_root_chtimes(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_mkdir os.TestRootMkdir
+//x:linkname test_root_mkdir os.TestRootMkdir
 export function test_root_mkdir(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -443,7 +443,7 @@ export function test_root_mkdir(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_mkdir_all os.TestRootMkdirAll
+//x:linkname test_root_mkdir_all os.TestRootMkdirAll
 export function test_root_mkdir_all(t: &testing::T) {
     for test in root_test_cases {
         if test.name == "directory does not exist" {
@@ -476,7 +476,7 @@ export function test_root_mkdir_all(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_root os.TestRootOpenRoot
+//x:linkname test_root_open_root os.TestRootOpenRoot
 export function test_root_open_root(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -509,7 +509,7 @@ export function test_root_open_root(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_remove_file os.TestRootRemoveFile
+//x:linkname test_root_remove_file os.TestRootRemoveFile
 export function test_root_remove_file(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -537,7 +537,7 @@ export function test_root_remove_file(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_remove_directory os.TestRootRemoveDirectory
+//x:linkname test_root_remove_directory os.TestRootRemoveDirectory
 export function test_root_remove_directory(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -565,7 +565,7 @@ export function test_root_remove_directory(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_remove_all os.TestRootRemoveAll
+//x:linkname test_root_remove_all os.TestRootRemoveAll
 export function test_root_remove_all(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, mutable target: string, mutable root: &os::Root) {
@@ -619,7 +619,7 @@ export function test_root_remove_all(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_open_file_as_root os.TestRootOpenFileAsRoot
+//x:linkname test_root_open_file_as_root os.TestRootOpenFileAsRoot
 export function test_root_open_file_as_root(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let target = filepath::join(dir, "target")
@@ -647,7 +647,7 @@ export function test_root_open_file_as_root(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_stat os.TestRootStat
+//x:linkname test_root_stat os.TestRootStat
 export function test_root_stat(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -682,7 +682,7 @@ export function test_root_stat(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_lstat os.TestRootLstat
+//x:linkname test_root_lstat os.TestRootLstat
 export function test_root_lstat(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -735,7 +735,7 @@ export function test_root_lstat(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_readlink os.TestRootReadlink
+//x:linkname test_root_readlink os.TestRootReadlink
 export function test_root_readlink(t: &testing::T) {
     for test in root_test_cases {
         test.run(t, function(mutable t: &testing::T, target: string, mutable root: &os::Root) {
@@ -762,20 +762,20 @@ export function test_root_readlink(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_rename_from os.TestRootRenameFrom
+//x:linkname test_root_rename_from os.TestRootRenameFrom
 // test_root_rename_from tests renaming the test case target to a known-good path.
 export function test_root_rename_from(t: &testing::T) {
     test_root_move_from(t, true)
 }
 
-//go:linkname test_root_link_from os.TestRootLinkFrom
+//x:linkname test_root_link_from os.TestRootLinkFrom
 // TestRootRenameFrom tests linking the test case target to a known-good path.
 export function test_root_link_from(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_move_from(t, false)
 }
 
-//go:linkname test_root_move_from os.testRootMoveFrom
+//x:linkname test_root_move_from os.testRootMoveFrom
 function test_root_move_from(t: &testing::T, rename: boolean) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -858,20 +858,20 @@ function test_root_move_from(t: &testing::T, rename: boolean) {
     }
 }
 
-//go:linkname test_root_rename_to os.TestRootRenameTo
+//x:linkname test_root_rename_to os.TestRootRenameTo
 // test_root_rename_to tests renaming a known-good path to the test case target.
 export function test_root_rename_to(t: &testing::T) {
     test_root_move_to(t, true)
 }
 
-//go:linkname test_root_link_to os.TestRootLinkTo
+//x:linkname test_root_link_to os.TestRootLinkTo
 // test_root_link_to tests renaming a known-good path to the test case target.
 export function test_root_link_to(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_move_to(t, true)
 }
 
-//go:linkname test_root_move_to os.testRootMoveTo
+//x:linkname test_root_move_to os.testRootMoveTo
 function test_root_move_to(t: &testing::T, rename: boolean) {
     let want = "target" as [byte]
     for test in root_test_cases {
@@ -930,7 +930,7 @@ function test_root_move_to(t: &testing::T, rename: boolean) {
     }
 }
 
-//go:linkname test_root_symlink os.TestRootSymlink
+//x:linkname test_root_symlink os.TestRootSymlink
 export function test_root_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     for test in root_test_cases {
@@ -966,7 +966,7 @@ struct RootConsistencyTest {
     check: (&testing::T) -> unit,
 }
 
-//go:linkname root_consistency_test_cases os.rootConsistencyTestCases
+//x:linkname root_consistency_test_cases os.rootConsistencyTestCases
 let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { name: "file", fs: ["target"], open: "target" }, RootConsistencyTest { name: "dir slash dot", fs: ["target/file"], open: "target/." }, RootConsistencyTest { name: "dot", fs: ["file"], open: "." }, RootConsistencyTest {
     name: "file slash dot",
     fs: ["target"],
@@ -1029,7 +1029,7 @@ let root_consistency_test_cases: [RootConsistencyTest] = [RootConsistencyTest { 
     },
 }, RootConsistencyTest { name: "question mark", open: "?" }, RootConsistencyTest { name: "nul byte", open: "\x00" }]
 
-//go:linkname temp_dir_with_unix_socket os.tempDirWithUnixSocket
+//x:linkname temp_dir_with_unix_socket os.tempDirWithUnixSocket
 function temp_dir_with_unix_socket(mutable t: &testing::T, name: string) -> string {
     let dir = t.temp_dir()
     let (addr, mutable err) = net::resolve_unix_addr("unix", filepath::join(dir, name))
@@ -1114,7 +1114,7 @@ function (test: RootConsistencyTest).run(mutable t: &testing::T, f: (&testing::T
     })
 }
 
-//go:linkname test_root_consistency_open os.TestRootConsistencyOpen
+//x:linkname test_root_consistency_open os.TestRootConsistencyOpen
 export function test_root_consistency_open(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1143,7 +1143,7 @@ export function test_root_consistency_open(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_create os.TestRootConsistencyCreate
+//x:linkname test_root_consistency_create os.TestRootConsistencyCreate
 export function test_root_consistency_create(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1163,7 +1163,7 @@ export function test_root_consistency_create(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_chmod os.TestRootConsistencyChmod
+//x:linkname test_root_consistency_chmod os.TestRootConsistencyChmod
 export function test_root_consistency_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod not supported on " + runtime::GOOS)
@@ -1203,7 +1203,7 @@ export function test_root_consistency_chmod(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_mkdir os.TestRootConsistencyMkdir
+//x:linkname test_root_consistency_mkdir os.TestRootConsistencyMkdir
 export function test_root_consistency_mkdir(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1218,7 +1218,7 @@ export function test_root_consistency_mkdir(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_mkdir_all os.TestRootConsistencyMkdirAll
+//x:linkname test_root_consistency_mkdir_all os.TestRootConsistencyMkdirAll
 export function test_root_consistency_mkdir_all(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1233,7 +1233,7 @@ export function test_root_consistency_mkdir_all(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_remove os.TestRootConsistencyRemove
+//x:linkname test_root_consistency_remove os.TestRootConsistencyRemove
 export function test_root_consistency_remove(t: &testing::T) {
     for test in root_consistency_test_cases {
         if test.open == "." or test.open == "./" {
@@ -1251,7 +1251,7 @@ export function test_root_consistency_remove(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_remove_all os.TestRootConsistencyRemoveAll
+//x:linkname test_root_consistency_remove_all os.TestRootConsistencyRemoveAll
 export function test_root_consistency_remove_all(t: &testing::T) {
     for test in root_consistency_test_cases {
         if test.open == "." or test.open == "./" {
@@ -1269,7 +1269,7 @@ export function test_root_consistency_remove_all(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_stat os.TestRootConsistencyStat
+//x:linkname test_root_consistency_stat os.TestRootConsistencyStat
 export function test_root_consistency_stat(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1288,7 +1288,7 @@ export function test_root_consistency_stat(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_lstat os.TestRootConsistencyLstat
+//x:linkname test_root_consistency_lstat os.TestRootConsistencyLstat
 export function test_root_consistency_lstat(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1307,7 +1307,7 @@ export function test_root_consistency_lstat(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_readlink os.TestRootConsistencyReadlink
+//x:linkname test_root_consistency_readlink os.TestRootConsistencyReadlink
 export function test_root_consistency_readlink(t: &testing::T) {
     for test in root_consistency_test_cases {
         test.run(t, function(t: &testing::T, path: string, mutable r: &os::Root) -> (string, Error) {
@@ -1320,18 +1320,18 @@ export function test_root_consistency_readlink(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_rename os.TestRootConsistencyRename
+//x:linkname test_root_consistency_rename os.TestRootConsistencyRename
 export function test_root_consistency_rename(t: &testing::T) {
     test_root_consistency_move(t, true)
 }
 
-//go:linkname test_root_consistency_link os.TestRootConsistencyLink
+//x:linkname test_root_consistency_link os.TestRootConsistencyLink
 export function test_root_consistency_link(t: &testing::T) {
     testenv::must_have_link(t)
     test_root_consistency_move(t, false)
 }
 
-//go:linkname test_root_consistency_move os.testRootConsistencyMove
+//x:linkname test_root_consistency_move os.testRootConsistencyMove
 function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
     if runtime::GOOS == "plan9" {
         t.skip("Plan 9 does not support cross-directory renames")
@@ -1401,7 +1401,7 @@ function test_root_consistency_move(mutable t: &testing::T, rename: boolean) {
     }
 }
 
-//go:linkname test_root_consistency_symlink os.TestRootConsistencySymlink
+//x:linkname test_root_consistency_symlink os.TestRootConsistencySymlink
 export function test_root_consistency_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     for test in root_consistency_test_cases {
@@ -1421,7 +1421,7 @@ export function test_root_consistency_symlink(t: &testing::T) {
     }
 }
 
-//go:linkname test_root_rename_after_open os.TestRootRenameAfterOpen
+//x:linkname test_root_rename_after_open os.TestRootRenameAfterOpen
 export function test_root_rename_after_open(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" => {
@@ -1487,7 +1487,7 @@ export function test_root_rename_after_open(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_non_permission_mode os.TestRootNonPermissionMode
+//x:linkname test_root_non_permission_mode os.TestRootNonPermissionMode
 export function test_root_non_permission_mode(mutable t: &testing::T) {
     let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
@@ -1508,7 +1508,7 @@ export function test_root_non_permission_mode(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_use_after_close os.TestRootUseAfterClose
+//x:linkname test_root_use_after_close os.TestRootUseAfterClose
 export function test_root_use_after_close(mutable t: &testing::T) {
     let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
@@ -1538,7 +1538,7 @@ export function test_root_use_after_close(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_concurrent_close os.TestRootConcurrentClose
+//x:linkname test_root_concurrent_close os.TestRootConcurrentClose
 export function test_root_concurrent_close(mutable t: &testing::T) {
     let (mutable r, err) = os::open_root(t.temp_dir())
     if err != nil {
@@ -1579,7 +1579,7 @@ export function test_root_concurrent_close(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_race_rename_dir os.TestRootRaceRenameDir
+//x:linkname test_root_race_rename_dir os.TestRootRaceRenameDir
 // test_root_race_rename_dir attempts to escape a Root by renaming a path component mid-parse.
 // We create a deeply nested directory:
 // base/a/a/a/a/ [...] /a
@@ -1652,7 +1652,7 @@ export function test_root_race_rename_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_symlink_to_root os.TestRootSymlinkToRoot
+//x:linkname test_root_symlink_to_root os.TestRootSymlinkToRoot
 export function test_root_symlink_to_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let dir = makefs(t, ["d/d => .."])
@@ -1688,7 +1688,7 @@ export function test_root_symlink_to_root(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_open_in_root os.TestOpenInRoot
+//x:linkname test_open_in_root os.TestOpenInRoot
 export function test_open_in_root(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let dir = makefs(t, ["file", "link => ../ROOT/file"])
@@ -1706,7 +1706,7 @@ export function test_open_in_root(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_remove_dot os.TestRootRemoveDot
+//x:linkname test_root_remove_dot os.TestRootRemoveDot
 export function test_root_remove_dot(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let (mutable root, err) = os::open_root(dir)
@@ -1734,7 +1734,7 @@ export function test_root_remove_dot(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_write_read_file os.TestRootWriteReadFile
+//x:linkname test_root_write_read_file os.TestRootWriteReadFile
 export function test_root_write_read_file(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
@@ -1757,7 +1757,7 @@ export function test_root_write_read_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_name os.TestRootName
+//x:linkname test_root_name os.TestRootName
 export function test_root_name(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let (mutable root, mutable err) = os::open_root(dir)
@@ -1806,7 +1806,7 @@ export function test_root_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_no_lstat os.TestRootNoLstat
+//x:linkname test_root_no_lstat os.TestRootNoLstat
 // test_root_no_lstat verifies that we do not use lstat (possibly escaping the root)
 // when reading directories in a Root.
 export function test_root_no_lstat(mutable t: &testing::T) {
@@ -1948,15 +1948,15 @@ struct RootMultiTest {
     op: string,
 }
 
-//go:linkname test_verbose os.testVerbose
+//x:linkname test_verbose os.testVerbose
 let test_verbose = flag::bool_val("verbose", false, "verbose")
 
-//go:linkname err_skip_root_consistency_check os.errSkipRootConsistencyCheck
+//x:linkname err_skip_root_consistency_check os.errSkipRootConsistencyCheck
 // A rootMultiTest function may return this error to disable
 // the check that in-root and out-of-root functions have the same outcome.
 let err_skip_root_consistency_check = errors::new("skip root consistency check")
 
-//go:linkname run_root_multi_test os.runRootMultiTest
+//x:linkname run_root_multi_test os.runRootMultiTest
 // run_root_multi_test runs f in a variety of configurations.
 // See above.
 function run_root_multi_test(mutable t: &testing::T, f: (&testing::T, &RootMultiTest) -> (string, Error)) {
@@ -1968,7 +1968,7 @@ function run_root_multi_test(mutable t: &testing::T, f: (&testing::T, &RootMulti
     }
 }
 
-//go:linkname run_root_multi_test2 os.runRootMultiTest2
+//x:linkname run_root_multi_test2 os.runRootMultiTest2
 // run_root_multi_test2 runs f in a variety of configurations,
 // with both source and target files.
 // See above.
@@ -2007,7 +2007,7 @@ function (mutable test: &RootMultiTest).set_op(format: string, a: [any]...) {
     test.op += fmt::sprintf(format, a...)
 }
 
-//go:linkname err_any os.errAny
+//x:linkname err_any os.errAny
 let err_any = errors::new("any error")
 
 function (test: &RootMultiTest).errorf(mutable t: &testing::T, format: string, args: [any]...) {
@@ -2025,7 +2025,7 @@ function (test: &RootMultiTest).want_error(mutable t: &testing::T, got: Error, w
     t.fatalf("%v:\ngot error:  %v\nwant error: %v", test.op, got, want)
 }
 
-//go:linkname run_root_multi_test_descs os.runRootMultiTestDescs
+//x:linkname run_root_multi_test_descs os.runRootMultiTestDescs
 function run_root_multi_test_descs(mutable t: &testing::T, source: TestFileDesc, target: TestFileDesc, f: (&testing::T, &RootMultiTest) -> (string, Error)) {
     let root_test = new_root_test(t, source, target, true)
     let os_test = new_root_test(t, source, target, false)
@@ -2108,7 +2108,7 @@ function run_root_multi_test_descs(mutable t: &testing::T, source: TestFileDesc,
     }
 }
 
-//go:linkname new_root_test os.newRootTest
+//x:linkname new_root_test os.newRootTest
 function new_root_test(mutable t: &testing::T, source: TestFileDesc, target: TestFileDesc, in_root: boolean) -> &RootMultiTest {
     let dir = makefs(t, ["DIR/"])
     let mutable root: &os::Root = nil
@@ -2204,7 +2204,7 @@ struct TestFileRef {
     escapes: boolean,
 }
 
-//go:linkname test_file_refs os.testFileRefs
+//x:linkname test_file_refs os.testFileRefs
 let test_file_refs: [TestFileRef] = [
     TestFileRef { escapes: false, name: "b", template: "BASE" },
     TestFileRef { escapes: false, name: "bs", template: "BASE/" },
@@ -2216,7 +2216,7 @@ let test_file_refs: [TestFileRef] = [
     TestFileRef { escapes: true, name: "srbs", template: "/ROOT/BASE/" }
 ]
 
-//go:linkname test_file_limited_refs os.testFileLimitedRefs
+//x:linkname test_file_limited_refs os.testFileLimitedRefs
 // test_file_limited_refs is a smaller set of references which do not exercise path escapes
 // (see allTestFileDescs).
 let test_file_limited_refs = test_file_refs[0..<2]
@@ -2252,13 +2252,13 @@ struct TestFileDesc {
     target: &TestFileDesc,
 }
 
-//go:linkname root_comprehensive os.rootComprehensive
+//x:linkname root_comprehensive os.rootComprehensive
 let root_comprehensive = flag::bool_val("root_comprehensive", false, "run many more os.Root test variations (slow, uncertain value)")
 
-//go:linkname create_junction os.createJunction
+//x:linkname create_junction os.createJunction
 let mutable create_junction: (&testing::T, string, string) -> unit
 
-//go:linkname all_test_file_descs os.allTestFileDescs
+//x:linkname all_test_file_descs os.allTestFileDescs
 // all_test_file_descs returns an iterator over all the testFileDescs we use in tests.
 function all_test_file_descs() -> iter::Seq<TestFileDesc> {
     return function(yield: (TestFileDesc) -> boolean) {
@@ -2548,7 +2548,7 @@ function (test: &RootMultiTest).describe_file(mutable t: &testing::T, mutable f:
     }
 }
 
-//go:linkname dir_tree_contents os.dirTreeContents
+//x:linkname dir_tree_contents os.dirTreeContents
 // dir_tree_contents returns a description of the contents of directory.
 // For example:
 // drwxrwxrwx dir/
@@ -2607,7 +2607,7 @@ function dir_tree_contents(mutable t: &testing::T, dir: string) -> [string] {
     return contents
 }
 
-//go:linkname test_root_multi_open os.TestRootMultiOpen
+//x:linkname test_root_multi_open os.TestRootMultiOpen
 // test_root_multi_open tests os.Root.Open.
 // This also serves as a prototypical example of using rootMultiTest
 // (see also the doc comment on rootMultiTest above).
@@ -2649,7 +2649,7 @@ export function test_root_multi_open(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_chmod os.TestRootMultiChmod
+//x:linkname test_root_multi_chmod os.TestRootMultiChmod
 export function test_root_multi_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod not supported on " + runtime::GOOS)
@@ -2711,7 +2711,7 @@ export function test_root_multi_chmod(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_create os.TestRootMultiCreate
+//x:linkname test_root_multi_create os.TestRootMultiCreate
 export function test_root_multi_create(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable create = os::create
@@ -2740,7 +2740,7 @@ export function test_root_multi_create(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_link os.TestRootMultiLink
+//x:linkname test_root_multi_link os.TestRootMultiLink
 export function test_root_multi_link(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         when os::getenv("GOWASIRUNTIME") is {
@@ -2775,7 +2775,7 @@ export function test_root_multi_link(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_lstat os.TestRootMultiLstat
+//x:linkname test_root_multi_lstat os.TestRootMultiLstat
 export function test_root_multi_lstat(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable lstat = os::lstat
@@ -2833,7 +2833,7 @@ export function test_root_multi_lstat(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_mkdir os.TestRootMultiMkdir
+//x:linkname test_root_multi_mkdir os.TestRootMultiMkdir
 export function test_root_multi_mkdir(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable mkdir = os::mkdir
@@ -2874,14 +2874,14 @@ export function test_root_multi_mkdir(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_mkdir_all_shallow os.TestRootMultiMkdirAllShallow
+//x:linkname test_root_multi_mkdir_all_shallow os.TestRootMultiMkdirAllShallow
 export function test_root_multi_mkdir_all_shallow(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, test: &RootMultiTest) -> (string, Error) {
         return test_root_multi_mkdir_all(t, test, test.target_path)
     })
 }
 
-//go:linkname test_root_multi_mkdir_all_deep os.TestRootMultiMkdirAllDeep
+//x:linkname test_root_multi_mkdir_all_deep os.TestRootMultiMkdirAllDeep
 export function test_root_multi_mkdir_all_deep(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, test: &RootMultiTest) -> (string, Error) {
         let mutable target_path = test.target_path
@@ -2894,7 +2894,7 @@ export function test_root_multi_mkdir_all_deep(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_mkdir_all os.testRootMultiMkdirAll
+//x:linkname test_root_multi_mkdir_all os.testRootMultiMkdirAll
 function test_root_multi_mkdir_all(t: &testing::T, mutable test: &RootMultiTest, target_path: string) -> (string, Error) {
     let mutable mkdir_all = os::mkdir_all
     if test.root != nil {
@@ -2919,7 +2919,7 @@ function test_root_multi_mkdir_all(t: &testing::T, mutable test: &RootMultiTest,
     return ("", got_err)
 }
 
-//go:linkname test_root_multi_rename os.TestRootMultiRename
+//x:linkname test_root_multi_rename os.TestRootMultiRename
 export function test_root_multi_rename(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         when os::getenv("GOWASIRUNTIME") is {
@@ -2975,7 +2975,7 @@ export function test_root_multi_rename(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_read_file os.TestRootMultiReadFile
+//x:linkname test_root_multi_read_file os.TestRootMultiReadFile
 export function test_root_multi_read_file(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable read_file = os::read_file
@@ -3022,7 +3022,7 @@ export function test_root_multi_read_file(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_stat os.TestRootMultiStat
+//x:linkname test_root_multi_stat os.TestRootMultiStat
 export function test_root_multi_stat(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable stat = os::stat
@@ -3054,7 +3054,7 @@ export function test_root_multi_stat(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_remove os.TestRootMultiRemove
+//x:linkname test_root_multi_remove os.TestRootMultiRemove
 export function test_root_multi_remove(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable remove = os::remove
@@ -3083,7 +3083,7 @@ export function test_root_multi_remove(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_remove_all os.TestRootMultiRemoveAll
+//x:linkname test_root_multi_remove_all os.TestRootMultiRemoveAll
 export function test_root_multi_remove_all(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable remove_all = os::remove_all
@@ -3107,7 +3107,7 @@ export function test_root_multi_remove_all(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_chtimes os.TestRootMultiChtimes
+//x:linkname test_root_multi_chtimes os.TestRootMultiChtimes
 export function test_root_multi_chtimes(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable chtimes = os::chtimes
@@ -3137,7 +3137,7 @@ export function test_root_multi_chtimes(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_readlink os.TestRootMultiReadlink
+//x:linkname test_root_multi_readlink os.TestRootMultiReadlink
 export function test_root_multi_readlink(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable readlink = os::readlink
@@ -3169,7 +3169,7 @@ export function test_root_multi_readlink(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_write_file os.TestRootMultiWriteFile
+//x:linkname test_root_multi_write_file os.TestRootMultiWriteFile
 export function test_root_multi_write_file(t: &testing::T) {
     run_root_multi_test(t, function(t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable write_file = os::write_file
@@ -3201,7 +3201,7 @@ export function test_root_multi_write_file(t: &testing::T) {
     })
 }
 
-//go:linkname test_root_multi_open_file os.TestRootMultiOpenFile
+//x:linkname test_root_multi_open_file os.TestRootMultiOpenFile
 export function test_root_multi_open_file(t: &testing::T) {
     run_root_multi_test(t, function(mutable t: &testing::T, mutable test: &RootMultiTest) -> (string, Error) {
         let mutable open_file = os::open_file

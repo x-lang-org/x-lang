@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_plan9.go
+// X 0.0.1 — src/runtime/os_plan9.x
 module runtime
 
 import internal.abi
@@ -22,50 +22,50 @@ extern function dupfd(old: int32, new: int32) -> int32
 
 extern function closefd(fd: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function open(name: &byte, mode: int32, perm: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function pread(fd: int32, buf: unsafe::Pointer, nbytes: int32, offset: int64) -> int32
 
-//go:noescape
+//x:noescape
 extern function pwrite(fd: int32, buf: unsafe::Pointer, nbytes: int32, offset: int64) -> int32
 
 extern function seek(fd: int32, offset: int64, whence: int32) -> int64
 
-//go:noescape
+//x:noescape
 extern function exits(msg: &byte)
 
-//go:noescape
+//x:noescape
 extern function brk_(addr: unsafe::Pointer) -> int32
 
 extern function sleep(ms: int32) -> int32
 
 extern function rfork(flags: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function plan9_semacquire(addr: &uint32, block: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function plan9_tsemacquire(addr: &uint32, ms: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function plan9_semrelease(addr: &uint32, count: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function notify(fn: unsafe::Pointer) -> int32
 
 extern function noted(mode: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function nsec(_: &int64) -> int64
 
-//go:noescape
+//x:noescape
 extern function sigtramp(ureg: unsafe::Pointer, note: unsafe::Pointer)
 
 extern function setfpmasks()
 
-//go:noescape
+//x:noescape
 extern function tstart_plan9(newm: &M)
 
 extern function errstr() -> string
@@ -126,7 +126,7 @@ function sigpanic() {
     }
 }
 
-//go:linkname index_no_float runtime.indexNoFloat
+//x:linkname index_no_float runtime.indexNoFloat
 // index_no_float is bytealg.IndexString but safe to use in a note
 // handler.
 function index_no_float(s: string, t: string) -> integer {
@@ -210,9 +210,9 @@ function sigsave(p: &Sigset) {
 function msigrestore(sigmask: Sigset) {
 }
 
-//go:linkname clear_signal_handlers runtime.clearSignalHandlers
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname clear_signal_handlers runtime.clearSignalHandlers
+//x:nosplit
+//x:nowritebarrierrec
 function clear_signal_handlers() {
 }
 
@@ -235,13 +235,13 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function mdestroy(mp: &M) {
 }
 
 let mutable sysstat = "/dev/sysstat\x00" as [byte]
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
     let fd = open(&sysstat[0], OREAD | OCEXEC, 0)
@@ -275,7 +275,7 @@ let mutable devswap = "/dev/swap\x00" as [byte]
 
 let pagesize = " pagesize\n" as [byte]
 
-//go:linkname get_page_size runtime.getPageSize
+//x:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let mutable buf: [byte; 2048] = ([byte; 2048])::zero()
     let mutable pos: integer = 0
@@ -304,7 +304,7 @@ function get_page_size() -> uintptr {
     return MIN_PHYS_PAGE_SIZE
 }
 
-//go:linkname bytes_has_prefix runtime.bytesHasPrefix
+//x:linkname bytes_has_prefix runtime.bytesHasPrefix
 function bytes_has_prefix(s: [byte], prefix: [byte]) -> boolean {
     if s.length() < prefix.length() {
         return false
@@ -333,13 +333,13 @@ function getpid() -> uint64 {
     return atoi(c) as uint64
 }
 
-//go:linkname bintime_fd runtime.bintimeFD
+//x:linkname bintime_fd runtime.bintimeFD
 let mutable bintime_fd: int32 = -1
 
-//go:linkname bintime_dev runtime.bintimeDev
+//x:linkname bintime_dev runtime.bintimeDev
 let mutable bintime_dev = "/dev/bintime\x00" as [byte]
 
-//go:linkname random_dev runtime.randomDev
+//x:linkname random_dev runtime.randomDev
 let random_dev = "/dev/random\x00" as [byte]
 
 function osinit() {
@@ -361,17 +361,17 @@ function osinit() {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function crash() {
     notify(nil)
     *(nil as &integer) = 0
 }
 
-//go:linkname read_random runtime.readRandom
+//x:linkname read_random runtime.readRandom
 // Don't read from /dev/random, since this device can only
 // return a few hundred bits a second and would slow creation
 // of Go processes down significantly.
-//go:nosplit
+//x:nosplit
 function read_random(r: [byte]) -> integer {
     return 0
 }
@@ -382,17 +382,17 @@ function initsig(preinit: boolean) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function osyield() {
     sleep(0)
 }
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     osyield()
 }
 
-//go:nosplit
+//x:nosplit
 function usleep(µs: uint32) {
     let mutable ms = (µs / 1000) as int32
     if ms == 0 {
@@ -401,7 +401,7 @@ function usleep(µs: uint32) {
     sleep(ms)
 }
 
-//go:nosplit
+//x:nosplit
 function usleep_no_g(usec: uint32) {
     usleep(usec)
 }
@@ -456,7 +456,7 @@ function postnote(pid: uint64, mutable msg: [byte]) -> integer {
     return 0
 }
 
-//go:nosplit
+//x:nosplit
 function exit(e: int32) {
     let mutable status: [byte] = nil
     if e == 0 {
@@ -471,7 +471,7 @@ function exit(e: int32) {
 }
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrier
+//x:nowritebarrier
 function newosproc(mutable mp: &M) {
     if false {
         print("newosproc mp=", mp, " ostk=", &mp, "\n")
@@ -485,16 +485,16 @@ function newosproc(mutable mp: &M) {
     }
 }
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
-//go:nosplit
+//x:nosplit
 function semacreate(mp: &M) {
 }
 
-//go:nosplit
+//x:nosplit
 function semasleep(ns: int64) -> integer {
     let mutable gp = getg()
     if ns >= 0 {
@@ -513,26 +513,26 @@ function semasleep(ns: int64) -> integer {
     return 0
 }
 
-//go:nosplit
+//x:nosplit
 function semawakeup(mutable mp: &M) {
     plan9_semrelease(&mp.m_os.waitsemacount, 1)
 }
 
-//go:nosplit
+//x:nosplit
 function read(fd: int32, buf: unsafe::Pointer, n: int32) -> int32 {
     return pread(fd, buf, n, -1)
 }
 
-//go:nosplit
+//x:nosplit
 function write1(fd: uintptr, buf: unsafe::Pointer, n: int32) -> int32 {
     return pwrite(fd as int32, buf, n, -1)
 }
 
-//go:linkname badsignal runtime._badsignal
+//x:linkname badsignal runtime._badsignal
 let mutable badsignal = "runtime: signal received on thread not created by Go.\n" as [byte]
 
 // This runs on a foreign stack, without an m or a g. No stack split.
-//go:nosplit
+//x:nosplit
 function badsignal2() {
     pwrite(2, (&badsignal[0]) as unsafe::Pointer, badsignal.length() as int32, -1)
     exits(&badsignal[0])
@@ -542,7 +542,7 @@ function raisebadsignal(sig: uint32) {
     badsignal2()
 }
 
-//go:linkname atoi runtime._atoi
+//x:linkname atoi runtime._atoi
 function atoi(mutable b: [byte]) -> integer {
     let mutable n = 0
     while b.length() > 0 and '0' <= b[0] and b[0] <= '9' {
@@ -561,11 +561,11 @@ function signame(sig: uint32) -> string {
 
 const PREEMPT_M_SUPPORTED = false
 
-//go:linkname preempt_m runtime.preemptM
+//x:linkname preempt_m runtime.preemptM
 function preempt_m(mp: &M) {
 }
 
-//go:nosplit
+//x:nosplit
 function readtime(t: &uint64, min: integer, n: integer) -> integer {
     if bintime_fd < 0 {
         fatal("/dev/bintime not opened")
@@ -586,7 +586,7 @@ function frombe(mutable u: uint64) -> uint64 {
     return byteorder::be_uint64(b[..])
 }
 
-//go:nosplit
+//x:nosplit
 function nanotime1() -> int64 {
     let mutable t: [uint64; 4] = ([uint64; 4])::zero()
     if readtime(&t[0], 1, 4) == 4 {
@@ -595,20 +595,20 @@ function nanotime1() -> int64 {
     return frombe(t[0]) as int64
 }
 
-//go:nosplit
+//x:nosplit
 function walltime() -> (int64, int32) {
     let mutable t: [uint64; 1] = ([uint64; 1])::zero()
     readtime(&t[0], 1, 1)
     return timesplit(frombe(t[0]))
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function libpreinit() {
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }

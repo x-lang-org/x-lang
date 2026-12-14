@@ -6,7 +6,7 @@
 // This file contains an implementation of a data structure which
 // manages ordered address ranges.
 
-// Translated from go1.27.5 src/runtime/mranges.go
+// X 0.0.1 — src/runtime/mranges.x
 module runtime
 
 import internal.goarch
@@ -20,7 +20,7 @@ struct AddrRange {
     limit: OffAddr,
 }
 
-//go:linkname make_addr_range runtime.makeAddrRange
+//x:linkname make_addr_range runtime.makeAddrRange
 // make_addr_range creates a new address range from two virtual addresses.
 // Throws if the base and limit are not in the same memory segment.
 function make_addr_range(base: uintptr, limit: uintptr) -> AddrRange {
@@ -97,12 +97,12 @@ function (a: AddrRange).remove_greater_equal(addr: uintptr) -> AddrRange {
     return make_addr_range(a.base.addr(), addr)
 }
 
-//go:linkname min_off_addr runtime.minOffAddr
+//x:linkname min_off_addr runtime.minOffAddr
 // min_off_addr is the minimum address in the offset space, and
 // it corresponds to the virtual address arenaBaseOffset.
 let min_off_addr = OffAddr { a: ARENA_BASE_OFFSET }
 
-//go:linkname max_off_addr runtime.maxOffAddr
+//x:linkname max_off_addr runtime.maxOffAddr
 // max_off_addr is the maximum address in the offset address
 // space. It corresponds to the highest virtual address representable
 // by the page alloc chunk and heap arena maps.

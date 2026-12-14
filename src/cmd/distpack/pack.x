@@ -25,7 +25,7 @@
 // It just can't be the one make.bash built, because it knows it is already that
 // version and will skip the download.
 
-// Translated from go1.27.5 src/cmd/distpack/pack.go
+// X 0.0.1 — src/cmd/distpack/pack.x
 module main
 
 import archive.tar

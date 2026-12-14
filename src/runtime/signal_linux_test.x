@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_linux_test.go
+// X 0.0.1 — src/runtime/signal_linux_test.x
 module runtime_test
 
 import bufio
@@ -17,7 +17,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_signal_pid1 runtime.TestSignalPid1
+//x:linkname test_signal_pid1 runtime.TestSignalPid1
 // test_signal_pid1 verifies that a Go program running as PID 1 with no
 // SIGTERM handler provides a sane exit code upon receiving SIGTERM.
 // The test is Linux-specific because it uses CLONE_NEWPID to run as PID 1.

@@ -4,7 +4,7 @@
 // This package computes the exported API of a set of Go packages.
 // It is only a test, not a command, nor a usefully importable package.
 
-// Translated from go1.27.5 src/cmd/api/main_test.go
+// X 0.0.1 — src/cmd/api/main_test.x
 module main
 
 import bufio

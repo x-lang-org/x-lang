@@ -4,7 +4,7 @@
 // Package quotedprintable implements quoted-printable encoding as specified by
 // RFC 2045.
 
-// Translated from go1.27.5 src/mime/quotedprintable/reader.go
+// X 0.0.1 — src/mime/quotedprintable/reader.x
 module quotedprintable
 
 import bufio

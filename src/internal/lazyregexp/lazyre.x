@@ -4,7 +4,7 @@
 // Package lazyregexp is a thin wrapper over regexp, allowing the use of global
 // regexp variables without forcing them to be compiled at init.
 
-// Translated from go1.27.5 src/internal/lazyregexp/lazyre.go
+// X 0.0.1 — src/internal/lazyregexp/lazyre.x
 module lazyregexp
 
 import os

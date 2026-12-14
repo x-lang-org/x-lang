@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1 || windows
+//x:build unix || (js && wasm) || wasip1 || windows
 
-// Translated from go1.27.5 src/os/exec_posix.go
+// X 0.0.1 — src/os/exec_posix.x
 module os
 
 import internal.strconv
@@ -12,13 +12,13 @@ import runtime
 import syscall
 import unsafe as _
 
-//go:linkname interrupt os.Interrupt
+//x:linkname interrupt os.Interrupt
 export let interrupt: Signal = syscall::SIGINT
 
-//go:linkname kill os.Kill
+//x:linkname kill os.Kill
 export let kill: Signal = syscall::SIGKILL
 
-//go:linkname start_process_inner os.startProcess
+//x:linkname start_process_inner os.startProcess
 function start_process_inner(name: string, argv: [string], attr: &ProcAttr) -> (&Process, Error) {
     let mutable err: Error = nil
     if attr != nil and attr.sys == nil and attr.dir != "" {

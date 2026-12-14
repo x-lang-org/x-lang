@@ -1,6 +1,6 @@
 // Code generated from _gen/PPC64.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewritePPC64.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewritePPC64.x
 module ssa
 
 import internal.buildcfg
@@ -8,7 +8,7 @@ import math
 import cmd.compile.internal.types
 import unsafe as _
 
-//go:linkname rewrite_value_ppc64 cmd/compile/internal/ssa.rewriteValuePPC64
+//x:linkname rewrite_value_ppc64 cmd/compile/internal/ssa.rewriteValuePPC64
 function rewrite_value_ppc64(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ABS => {
@@ -1283,7 +1283,7 @@ function rewrite_value_ppc64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_addr cmd/compile/internal/ssa.rewriteValuePPC64_OpAddr
+//x:linkname rewrite_value_ppc64_op_addr cmd/compile/internal/ssa.rewriteValuePPC64_OpAddr
 function rewrite_value_ppc64_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1297,7 +1297,7 @@ function rewrite_value_ppc64_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwap32
+//x:linkname rewrite_value_ppc64_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwap32
 function rewrite_value_ppc64_op_atomic_compare_and_swap32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1315,7 +1315,7 @@ function rewrite_value_ppc64_op_atomic_compare_and_swap32(mutable v: &Value) -> 
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_compare_and_swap64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwap64
+//x:linkname rewrite_value_ppc64_op_atomic_compare_and_swap64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwap64
 function rewrite_value_ppc64_op_atomic_compare_and_swap64(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1333,7 +1333,7 @@ function rewrite_value_ppc64_op_atomic_compare_and_swap64(mutable v: &Value) -> 
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_compare_and_swap_rel32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwapRel32
+//x:linkname rewrite_value_ppc64_op_atomic_compare_and_swap_rel32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicCompareAndSwapRel32
 function rewrite_value_ppc64_op_atomic_compare_and_swap_rel32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1351,7 +1351,7 @@ function rewrite_value_ppc64_op_atomic_compare_and_swap_rel32(mutable v: &Value)
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad32
+//x:linkname rewrite_value_ppc64_op_atomic_load32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad32
 function rewrite_value_ppc64_op_atomic_load32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1365,7 +1365,7 @@ function rewrite_value_ppc64_op_atomic_load32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad64
+//x:linkname rewrite_value_ppc64_op_atomic_load64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad64
 function rewrite_value_ppc64_op_atomic_load64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1379,7 +1379,7 @@ function rewrite_value_ppc64_op_atomic_load64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load8 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad8
+//x:linkname rewrite_value_ppc64_op_atomic_load8 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoad8
 function rewrite_value_ppc64_op_atomic_load8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1393,7 +1393,7 @@ function rewrite_value_ppc64_op_atomic_load8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load_acq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadAcq32
+//x:linkname rewrite_value_ppc64_op_atomic_load_acq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadAcq32
 function rewrite_value_ppc64_op_atomic_load_acq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1407,7 +1407,7 @@ function rewrite_value_ppc64_op_atomic_load_acq32(mutable v: &Value) -> boolean 
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load_acq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadAcq64
+//x:linkname rewrite_value_ppc64_op_atomic_load_acq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadAcq64
 function rewrite_value_ppc64_op_atomic_load_acq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1421,7 +1421,7 @@ function rewrite_value_ppc64_op_atomic_load_acq64(mutable v: &Value) -> boolean 
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_load_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadPtr
+//x:linkname rewrite_value_ppc64_op_atomic_load_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicLoadPtr
 function rewrite_value_ppc64_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1435,7 +1435,7 @@ function rewrite_value_ppc64_op_atomic_load_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_store32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore32
+//x:linkname rewrite_value_ppc64_op_atomic_store32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore32
 function rewrite_value_ppc64_op_atomic_store32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1451,7 +1451,7 @@ function rewrite_value_ppc64_op_atomic_store32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_store64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore64
+//x:linkname rewrite_value_ppc64_op_atomic_store64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore64
 function rewrite_value_ppc64_op_atomic_store64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1467,7 +1467,7 @@ function rewrite_value_ppc64_op_atomic_store64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_store8 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore8
+//x:linkname rewrite_value_ppc64_op_atomic_store8 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStore8
 function rewrite_value_ppc64_op_atomic_store8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1483,7 +1483,7 @@ function rewrite_value_ppc64_op_atomic_store8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_store_rel32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStoreRel32
+//x:linkname rewrite_value_ppc64_op_atomic_store_rel32 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStoreRel32
 function rewrite_value_ppc64_op_atomic_store_rel32(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1499,7 +1499,7 @@ function rewrite_value_ppc64_op_atomic_store_rel32(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_atomic_store_rel64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStoreRel64
+//x:linkname rewrite_value_ppc64_op_atomic_store_rel64 cmd/compile/internal/ssa.rewriteValuePPC64_OpAtomicStoreRel64
 function rewrite_value_ppc64_op_atomic_store_rel64(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1515,7 +1515,7 @@ function rewrite_value_ppc64_op_atomic_store_rel64(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_avg64u cmd/compile/internal/ssa.rewriteValuePPC64_OpAvg64u
+//x:linkname rewrite_value_ppc64_op_avg64u cmd/compile/internal/ssa.rewriteValuePPC64_OpAvg64u
 function rewrite_value_ppc64_op_avg64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1535,7 +1535,7 @@ function rewrite_value_ppc64_op_avg64u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_bit_len16 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen16
+//x:linkname rewrite_value_ppc64_op_bit_len16 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen16
 function rewrite_value_ppc64_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1550,7 +1550,7 @@ function rewrite_value_ppc64_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_bit_len32 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen32
+//x:linkname rewrite_value_ppc64_op_bit_len32 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen32
 function rewrite_value_ppc64_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1566,7 +1566,7 @@ function rewrite_value_ppc64_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_bit_len64 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen64
+//x:linkname rewrite_value_ppc64_op_bit_len64 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen64
 function rewrite_value_ppc64_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1582,7 +1582,7 @@ function rewrite_value_ppc64_op_bit_len64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_bit_len8 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen8
+//x:linkname rewrite_value_ppc64_op_bit_len8 cmd/compile/internal/ssa.rewriteValuePPC64_OpBitLen8
 function rewrite_value_ppc64_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1597,7 +1597,7 @@ function rewrite_value_ppc64_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_bswap16 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap16
+//x:linkname rewrite_value_ppc64_op_bswap16 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap16
 function rewrite_value_ppc64_op_bswap16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1647,7 +1647,7 @@ function rewrite_value_ppc64_op_bswap16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_bswap32 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap32
+//x:linkname rewrite_value_ppc64_op_bswap32 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap32
 function rewrite_value_ppc64_op_bswap32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1697,7 +1697,7 @@ function rewrite_value_ppc64_op_bswap32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_bswap64 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap64
+//x:linkname rewrite_value_ppc64_op_bswap64 cmd/compile/internal/ssa.rewriteValuePPC64_OpBswap64
 function rewrite_value_ppc64_op_bswap64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1747,7 +1747,7 @@ function rewrite_value_ppc64_op_bswap64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_com16 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom16
+//x:linkname rewrite_value_ppc64_op_com16 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom16
 function rewrite_value_ppc64_op_com16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1758,7 +1758,7 @@ function rewrite_value_ppc64_op_com16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_com32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom32
+//x:linkname rewrite_value_ppc64_op_com32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom32
 function rewrite_value_ppc64_op_com32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1769,7 +1769,7 @@ function rewrite_value_ppc64_op_com32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_com64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom64
+//x:linkname rewrite_value_ppc64_op_com64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom64
 function rewrite_value_ppc64_op_com64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1780,7 +1780,7 @@ function rewrite_value_ppc64_op_com64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_com8 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom8
+//x:linkname rewrite_value_ppc64_op_com8 cmd/compile/internal/ssa.rewriteValuePPC64_OpCom8
 function rewrite_value_ppc64_op_com8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1791,7 +1791,7 @@ function rewrite_value_ppc64_op_com8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cond_select cmd/compile/internal/ssa.rewriteValuePPC64_OpCondSelect
+//x:linkname rewrite_value_ppc64_op_cond_select cmd/compile/internal/ssa.rewriteValuePPC64_OpCondSelect
 function rewrite_value_ppc64_op_cond_select(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1845,7 +1845,7 @@ function rewrite_value_ppc64_op_cond_select(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_const16 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst16
+//x:linkname rewrite_value_ppc64_op_const16 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst16
 function rewrite_value_ppc64_op_const16(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int16(v.aux_int)
@@ -1855,7 +1855,7 @@ function rewrite_value_ppc64_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_const32 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst32
+//x:linkname rewrite_value_ppc64_op_const32 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst32
 function rewrite_value_ppc64_op_const32(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int32(v.aux_int)
@@ -1865,7 +1865,7 @@ function rewrite_value_ppc64_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_const64 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst64
+//x:linkname rewrite_value_ppc64_op_const64 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst64
 function rewrite_value_ppc64_op_const64(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int64(v.aux_int)
@@ -1875,7 +1875,7 @@ function rewrite_value_ppc64_op_const64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_const8 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst8
+//x:linkname rewrite_value_ppc64_op_const8 cmd/compile/internal/ssa.rewriteValuePPC64_OpConst8
 function rewrite_value_ppc64_op_const8(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int8(v.aux_int)
@@ -1885,7 +1885,7 @@ function rewrite_value_ppc64_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_const_bool cmd/compile/internal/ssa.rewriteValuePPC64_OpConstBool
+//x:linkname rewrite_value_ppc64_op_const_bool cmd/compile/internal/ssa.rewriteValuePPC64_OpConstBool
 function rewrite_value_ppc64_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let t = aux_int_to_bool(v.aux_int)
@@ -1895,7 +1895,7 @@ function rewrite_value_ppc64_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_const_nil cmd/compile/internal/ssa.rewriteValuePPC64_OpConstNil
+//x:linkname rewrite_value_ppc64_op_const_nil cmd/compile/internal/ssa.rewriteValuePPC64_OpConstNil
 function rewrite_value_ppc64_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_PPC64_MOV_DCONST)
@@ -1904,7 +1904,7 @@ function rewrite_value_ppc64_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_copysign cmd/compile/internal/ssa.rewriteValuePPC64_OpCopysign
+//x:linkname rewrite_value_ppc64_op_copysign cmd/compile/internal/ssa.rewriteValuePPC64_OpCopysign
 function rewrite_value_ppc64_op_copysign(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1917,7 +1917,7 @@ function rewrite_value_ppc64_op_copysign(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ctz16 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz16
+//x:linkname rewrite_value_ppc64_op_ctz16 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz16
 function rewrite_value_ppc64_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1954,7 +1954,7 @@ function rewrite_value_ppc64_op_ctz16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ctz32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz32
+//x:linkname rewrite_value_ppc64_op_ctz32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz32
 function rewrite_value_ppc64_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1989,7 +1989,7 @@ function rewrite_value_ppc64_op_ctz32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ctz64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz64
+//x:linkname rewrite_value_ppc64_op_ctz64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz64
 function rewrite_value_ppc64_op_ctz64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2020,7 +2020,7 @@ function rewrite_value_ppc64_op_ctz64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ctz8 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz8
+//x:linkname rewrite_value_ppc64_op_ctz8 cmd/compile/internal/ssa.rewriteValuePPC64_OpCtz8
 function rewrite_value_ppc64_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2057,7 +2057,7 @@ function rewrite_value_ppc64_op_ctz8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt32_fto32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32Fto32
+//x:linkname rewrite_value_ppc64_op_cvt32_fto32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32Fto32
 function rewrite_value_ppc64_op_cvt32_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2072,7 +2072,7 @@ function rewrite_value_ppc64_op_cvt32_fto32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt32_fto64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32Fto64
+//x:linkname rewrite_value_ppc64_op_cvt32_fto64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32Fto64
 function rewrite_value_ppc64_op_cvt32_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2087,7 +2087,7 @@ function rewrite_value_ppc64_op_cvt32_fto64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt32to32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32to32F
+//x:linkname rewrite_value_ppc64_op_cvt32to32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32to32F
 function rewrite_value_ppc64_op_cvt32to32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2104,7 +2104,7 @@ function rewrite_value_ppc64_op_cvt32to32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt32to64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32to64F
+//x:linkname rewrite_value_ppc64_op_cvt32to64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt32to64F
 function rewrite_value_ppc64_op_cvt32to64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2121,7 +2121,7 @@ function rewrite_value_ppc64_op_cvt32to64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt64_fto32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64Fto32
+//x:linkname rewrite_value_ppc64_op_cvt64_fto32 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64Fto32
 function rewrite_value_ppc64_op_cvt64_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2136,7 +2136,7 @@ function rewrite_value_ppc64_op_cvt64_fto32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt64_fto64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64Fto64
+//x:linkname rewrite_value_ppc64_op_cvt64_fto64 cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64Fto64
 function rewrite_value_ppc64_op_cvt64_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2151,7 +2151,7 @@ function rewrite_value_ppc64_op_cvt64_fto64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt64to32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64to32F
+//x:linkname rewrite_value_ppc64_op_cvt64to32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64to32F
 function rewrite_value_ppc64_op_cvt64to32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2166,7 +2166,7 @@ function rewrite_value_ppc64_op_cvt64to32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_cvt64to64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64to64F
+//x:linkname rewrite_value_ppc64_op_cvt64to64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpCvt64to64F
 function rewrite_value_ppc64_op_cvt64to64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2181,7 +2181,7 @@ function rewrite_value_ppc64_op_cvt64to64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_div16 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv16
+//x:linkname rewrite_value_ppc64_op_div16 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv16
 function rewrite_value_ppc64_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2204,7 +2204,7 @@ function rewrite_value_ppc64_op_div16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_div16u cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv16u
+//x:linkname rewrite_value_ppc64_op_div16u cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv16u
 function rewrite_value_ppc64_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2223,7 +2223,7 @@ function rewrite_value_ppc64_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_div32 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv32
+//x:linkname rewrite_value_ppc64_op_div32 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv32
 function rewrite_value_ppc64_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2240,7 +2240,7 @@ function rewrite_value_ppc64_op_div32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_div64 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv64
+//x:linkname rewrite_value_ppc64_op_div64 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv64
 function rewrite_value_ppc64_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2257,7 +2257,7 @@ function rewrite_value_ppc64_op_div64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_div8 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv8
+//x:linkname rewrite_value_ppc64_op_div8 cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv8
 function rewrite_value_ppc64_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2276,7 +2276,7 @@ function rewrite_value_ppc64_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_div8u cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv8u
+//x:linkname rewrite_value_ppc64_op_div8u cmd/compile/internal/ssa.rewriteValuePPC64_OpDiv8u
 function rewrite_value_ppc64_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2295,7 +2295,7 @@ function rewrite_value_ppc64_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq16
+//x:linkname rewrite_value_ppc64_op_eq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq16
 function rewrite_value_ppc64_op_eq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2340,7 +2340,7 @@ function rewrite_value_ppc64_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq32
+//x:linkname rewrite_value_ppc64_op_eq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq32
 function rewrite_value_ppc64_op_eq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2356,7 +2356,7 @@ function rewrite_value_ppc64_op_eq32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpEq32F
+//x:linkname rewrite_value_ppc64_op_eq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpEq32F
 function rewrite_value_ppc64_op_eq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2372,7 +2372,7 @@ function rewrite_value_ppc64_op_eq32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq64
+//x:linkname rewrite_value_ppc64_op_eq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq64
 function rewrite_value_ppc64_op_eq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2388,7 +2388,7 @@ function rewrite_value_ppc64_op_eq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpEq64F
+//x:linkname rewrite_value_ppc64_op_eq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpEq64F
 function rewrite_value_ppc64_op_eq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2404,7 +2404,7 @@ function rewrite_value_ppc64_op_eq64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq8
+//x:linkname rewrite_value_ppc64_op_eq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpEq8
 function rewrite_value_ppc64_op_eq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2449,7 +2449,7 @@ function rewrite_value_ppc64_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq_b cmd/compile/internal/ssa.rewriteValuePPC64_OpEqB
+//x:linkname rewrite_value_ppc64_op_eq_b cmd/compile/internal/ssa.rewriteValuePPC64_OpEqB
 function rewrite_value_ppc64_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2467,7 +2467,7 @@ function rewrite_value_ppc64_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_eq_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpEqPtr
+//x:linkname rewrite_value_ppc64_op_eq_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpEqPtr
 function rewrite_value_ppc64_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2483,7 +2483,7 @@ function rewrite_value_ppc64_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_is_in_bounds cmd/compile/internal/ssa.rewriteValuePPC64_OpIsInBounds
+//x:linkname rewrite_value_ppc64_op_is_in_bounds cmd/compile/internal/ssa.rewriteValuePPC64_OpIsInBounds
 function rewrite_value_ppc64_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2499,7 +2499,7 @@ function rewrite_value_ppc64_op_is_in_bounds(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_is_non_nil cmd/compile/internal/ssa.rewriteValuePPC64_OpIsNonNil
+//x:linkname rewrite_value_ppc64_op_is_non_nil cmd/compile/internal/ssa.rewriteValuePPC64_OpIsNonNil
 function rewrite_value_ppc64_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -2514,7 +2514,7 @@ function rewrite_value_ppc64_op_is_non_nil(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValuePPC64_OpIsSliceInBounds
+//x:linkname rewrite_value_ppc64_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValuePPC64_OpIsSliceInBounds
 function rewrite_value_ppc64_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2530,7 +2530,7 @@ function rewrite_value_ppc64_op_is_slice_in_bounds(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq16
+//x:linkname rewrite_value_ppc64_op_leq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq16
 function rewrite_value_ppc64_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2551,7 +2551,7 @@ function rewrite_value_ppc64_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq16_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq16U
+//x:linkname rewrite_value_ppc64_op_leq16_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq16U
 function rewrite_value_ppc64_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2572,7 +2572,7 @@ function rewrite_value_ppc64_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32
+//x:linkname rewrite_value_ppc64_op_leq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32
 function rewrite_value_ppc64_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2588,7 +2588,7 @@ function rewrite_value_ppc64_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32F
+//x:linkname rewrite_value_ppc64_op_leq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32F
 function rewrite_value_ppc64_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2604,7 +2604,7 @@ function rewrite_value_ppc64_op_leq32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq32_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32U
+//x:linkname rewrite_value_ppc64_op_leq32_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq32U
 function rewrite_value_ppc64_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2620,7 +2620,7 @@ function rewrite_value_ppc64_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64
+//x:linkname rewrite_value_ppc64_op_leq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64
 function rewrite_value_ppc64_op_leq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2636,7 +2636,7 @@ function rewrite_value_ppc64_op_leq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64F
+//x:linkname rewrite_value_ppc64_op_leq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64F
 function rewrite_value_ppc64_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2652,7 +2652,7 @@ function rewrite_value_ppc64_op_leq64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq64_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64U
+//x:linkname rewrite_value_ppc64_op_leq64_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq64U
 function rewrite_value_ppc64_op_leq64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2668,7 +2668,7 @@ function rewrite_value_ppc64_op_leq64_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq8
+//x:linkname rewrite_value_ppc64_op_leq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq8
 function rewrite_value_ppc64_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2689,7 +2689,7 @@ function rewrite_value_ppc64_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_leq8_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq8U
+//x:linkname rewrite_value_ppc64_op_leq8_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLeq8U
 function rewrite_value_ppc64_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2710,7 +2710,7 @@ function rewrite_value_ppc64_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess16
+//x:linkname rewrite_value_ppc64_op_less16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess16
 function rewrite_value_ppc64_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2731,7 +2731,7 @@ function rewrite_value_ppc64_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less16_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess16U
+//x:linkname rewrite_value_ppc64_op_less16_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess16U
 function rewrite_value_ppc64_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2752,7 +2752,7 @@ function rewrite_value_ppc64_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32
+//x:linkname rewrite_value_ppc64_op_less32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32
 function rewrite_value_ppc64_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2768,7 +2768,7 @@ function rewrite_value_ppc64_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32F
+//x:linkname rewrite_value_ppc64_op_less32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32F
 function rewrite_value_ppc64_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2784,7 +2784,7 @@ function rewrite_value_ppc64_op_less32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less32_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32U
+//x:linkname rewrite_value_ppc64_op_less32_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess32U
 function rewrite_value_ppc64_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2800,7 +2800,7 @@ function rewrite_value_ppc64_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64
+//x:linkname rewrite_value_ppc64_op_less64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64
 function rewrite_value_ppc64_op_less64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2816,7 +2816,7 @@ function rewrite_value_ppc64_op_less64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64F
+//x:linkname rewrite_value_ppc64_op_less64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64F
 function rewrite_value_ppc64_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2832,7 +2832,7 @@ function rewrite_value_ppc64_op_less64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less64_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64U
+//x:linkname rewrite_value_ppc64_op_less64_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess64U
 function rewrite_value_ppc64_op_less64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2848,7 +2848,7 @@ function rewrite_value_ppc64_op_less64_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess8
+//x:linkname rewrite_value_ppc64_op_less8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLess8
 function rewrite_value_ppc64_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2869,7 +2869,7 @@ function rewrite_value_ppc64_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_less8_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess8U
+//x:linkname rewrite_value_ppc64_op_less8_u cmd/compile/internal/ssa.rewriteValuePPC64_OpLess8U
 function rewrite_value_ppc64_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2890,7 +2890,7 @@ function rewrite_value_ppc64_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_load cmd/compile/internal/ssa.rewriteValuePPC64_OpLoad
+//x:linkname rewrite_value_ppc64_op_load cmd/compile/internal/ssa.rewriteValuePPC64_OpLoad
 function rewrite_value_ppc64_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3011,7 +3011,7 @@ function rewrite_value_ppc64_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_local_addr cmd/compile/internal/ssa.rewriteValuePPC64_OpLocalAddr
+//x:linkname rewrite_value_ppc64_op_local_addr cmd/compile/internal/ssa.rewriteValuePPC64_OpLocalAddr
 function rewrite_value_ppc64_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3047,7 +3047,7 @@ function rewrite_value_ppc64_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh16x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x16
+//x:linkname rewrite_value_ppc64_op_lsh16x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x16
 function rewrite_value_ppc64_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3086,7 +3086,7 @@ function rewrite_value_ppc64_op_lsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh16x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x32
+//x:linkname rewrite_value_ppc64_op_lsh16x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x32
 function rewrite_value_ppc64_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3122,7 +3122,7 @@ function rewrite_value_ppc64_op_lsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh16x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x64
+//x:linkname rewrite_value_ppc64_op_lsh16x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x64
 function rewrite_value_ppc64_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3172,7 +3172,7 @@ function rewrite_value_ppc64_op_lsh16x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh16x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x8
+//x:linkname rewrite_value_ppc64_op_lsh16x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh16x8
 function rewrite_value_ppc64_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3211,7 +3211,7 @@ function rewrite_value_ppc64_op_lsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh32x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x16
+//x:linkname rewrite_value_ppc64_op_lsh32x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x16
 function rewrite_value_ppc64_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3248,7 +3248,7 @@ function rewrite_value_ppc64_op_lsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh32x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x32
+//x:linkname rewrite_value_ppc64_op_lsh32x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x32
 function rewrite_value_ppc64_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3282,7 +3282,7 @@ function rewrite_value_ppc64_op_lsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh32x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x64
+//x:linkname rewrite_value_ppc64_op_lsh32x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x64
 function rewrite_value_ppc64_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3330,7 +3330,7 @@ function rewrite_value_ppc64_op_lsh32x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh32x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x8
+//x:linkname rewrite_value_ppc64_op_lsh32x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh32x8
 function rewrite_value_ppc64_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3367,7 +3367,7 @@ function rewrite_value_ppc64_op_lsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh64x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x16
+//x:linkname rewrite_value_ppc64_op_lsh64x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x16
 function rewrite_value_ppc64_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3404,7 +3404,7 @@ function rewrite_value_ppc64_op_lsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh64x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x32
+//x:linkname rewrite_value_ppc64_op_lsh64x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x32
 function rewrite_value_ppc64_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3438,7 +3438,7 @@ function rewrite_value_ppc64_op_lsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh64x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x64
+//x:linkname rewrite_value_ppc64_op_lsh64x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x64
 function rewrite_value_ppc64_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3486,7 +3486,7 @@ function rewrite_value_ppc64_op_lsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh64x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x8
+//x:linkname rewrite_value_ppc64_op_lsh64x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh64x8
 function rewrite_value_ppc64_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3523,7 +3523,7 @@ function rewrite_value_ppc64_op_lsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh8x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x16
+//x:linkname rewrite_value_ppc64_op_lsh8x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x16
 function rewrite_value_ppc64_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3562,7 +3562,7 @@ function rewrite_value_ppc64_op_lsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh8x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x32
+//x:linkname rewrite_value_ppc64_op_lsh8x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x32
 function rewrite_value_ppc64_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3598,7 +3598,7 @@ function rewrite_value_ppc64_op_lsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh8x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x64
+//x:linkname rewrite_value_ppc64_op_lsh8x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x64
 function rewrite_value_ppc64_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3648,7 +3648,7 @@ function rewrite_value_ppc64_op_lsh8x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_lsh8x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x8
+//x:linkname rewrite_value_ppc64_op_lsh8x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpLsh8x8
 function rewrite_value_ppc64_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3687,7 +3687,7 @@ function rewrite_value_ppc64_op_lsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_max32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMax32F
+//x:linkname rewrite_value_ppc64_op_max32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMax32F
 function rewrite_value_ppc64_op_max32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3704,7 +3704,7 @@ function rewrite_value_ppc64_op_max32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_max64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMax64F
+//x:linkname rewrite_value_ppc64_op_max64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMax64F
 function rewrite_value_ppc64_op_max64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3721,7 +3721,7 @@ function rewrite_value_ppc64_op_max64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_min32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMin32F
+//x:linkname rewrite_value_ppc64_op_min32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMin32F
 function rewrite_value_ppc64_op_min32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3738,7 +3738,7 @@ function rewrite_value_ppc64_op_min32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_min64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMin64F
+//x:linkname rewrite_value_ppc64_op_min64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpMin64F
 function rewrite_value_ppc64_op_min64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3755,7 +3755,7 @@ function rewrite_value_ppc64_op_min64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_mod16 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod16
+//x:linkname rewrite_value_ppc64_op_mod16 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod16
 function rewrite_value_ppc64_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3774,7 +3774,7 @@ function rewrite_value_ppc64_op_mod16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_mod16u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod16u
+//x:linkname rewrite_value_ppc64_op_mod16u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod16u
 function rewrite_value_ppc64_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3793,7 +3793,7 @@ function rewrite_value_ppc64_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_mod32 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod32
+//x:linkname rewrite_value_ppc64_op_mod32 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod32
 function rewrite_value_ppc64_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3826,7 +3826,7 @@ function rewrite_value_ppc64_op_mod32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_mod32u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod32u
+//x:linkname rewrite_value_ppc64_op_mod32u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod32u
 function rewrite_value_ppc64_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3859,7 +3859,7 @@ function rewrite_value_ppc64_op_mod32u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_mod64 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod64
+//x:linkname rewrite_value_ppc64_op_mod64 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod64
 function rewrite_value_ppc64_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3892,7 +3892,7 @@ function rewrite_value_ppc64_op_mod64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_mod64u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod64u
+//x:linkname rewrite_value_ppc64_op_mod64u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod64u
 function rewrite_value_ppc64_op_mod64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3925,7 +3925,7 @@ function rewrite_value_ppc64_op_mod64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_mod8 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod8
+//x:linkname rewrite_value_ppc64_op_mod8 cmd/compile/internal/ssa.rewriteValuePPC64_OpMod8
 function rewrite_value_ppc64_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3944,7 +3944,7 @@ function rewrite_value_ppc64_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_mod8u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod8u
+//x:linkname rewrite_value_ppc64_op_mod8u cmd/compile/internal/ssa.rewriteValuePPC64_OpMod8u
 function rewrite_value_ppc64_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3963,7 +3963,7 @@ function rewrite_value_ppc64_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_move cmd/compile/internal/ssa.rewriteValuePPC64_OpMove
+//x:linkname rewrite_value_ppc64_op_move cmd/compile/internal/ssa.rewriteValuePPC64_OpMove
 function rewrite_value_ppc64_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4154,7 +4154,7 @@ function rewrite_value_ppc64_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_neq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq16
+//x:linkname rewrite_value_ppc64_op_neq16 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq16
 function rewrite_value_ppc64_op_neq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4199,7 +4199,7 @@ function rewrite_value_ppc64_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq32
+//x:linkname rewrite_value_ppc64_op_neq32 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq32
 function rewrite_value_ppc64_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4215,7 +4215,7 @@ function rewrite_value_ppc64_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq32F
+//x:linkname rewrite_value_ppc64_op_neq32_f cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq32F
 function rewrite_value_ppc64_op_neq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4231,7 +4231,7 @@ function rewrite_value_ppc64_op_neq32_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq64
+//x:linkname rewrite_value_ppc64_op_neq64 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq64
 function rewrite_value_ppc64_op_neq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4247,7 +4247,7 @@ function rewrite_value_ppc64_op_neq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq64F
+//x:linkname rewrite_value_ppc64_op_neq64_f cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq64F
 function rewrite_value_ppc64_op_neq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4263,7 +4263,7 @@ function rewrite_value_ppc64_op_neq64_f(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq8
+//x:linkname rewrite_value_ppc64_op_neq8 cmd/compile/internal/ssa.rewriteValuePPC64_OpNeq8
 function rewrite_value_ppc64_op_neq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4308,7 +4308,7 @@ function rewrite_value_ppc64_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_neq_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpNeqPtr
+//x:linkname rewrite_value_ppc64_op_neq_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpNeqPtr
 function rewrite_value_ppc64_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4324,7 +4324,7 @@ function rewrite_value_ppc64_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_not cmd/compile/internal/ssa.rewriteValuePPC64_OpNot
+//x:linkname rewrite_value_ppc64_op_not cmd/compile/internal/ssa.rewriteValuePPC64_OpNot
 function rewrite_value_ppc64_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -4336,7 +4336,7 @@ function rewrite_value_ppc64_op_not(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_off_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpOffPtr
+//x:linkname rewrite_value_ppc64_op_off_ptr cmd/compile/internal/ssa.rewriteValuePPC64_OpOffPtr
 function rewrite_value_ppc64_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4352,7 +4352,7 @@ function rewrite_value_ppc64_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_add cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADD
+//x:linkname rewrite_value_ppc64_op_ppc64_add cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADD
 function rewrite_value_ppc64_op_ppc64_add(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4435,7 +4435,7 @@ function rewrite_value_ppc64_op_ppc64_add(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_addc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDC
+//x:linkname rewrite_value_ppc64_op_ppc64_addc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDC
 function rewrite_value_ppc64_op_ppc64_addc(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4465,7 +4465,7 @@ function rewrite_value_ppc64_op_ppc64_addc(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_adde cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDE
+//x:linkname rewrite_value_ppc64_op_ppc64_adde cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDE
 function rewrite_value_ppc64_op_ppc64_adde(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4511,7 +4511,7 @@ function rewrite_value_ppc64_op_ppc64_adde(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_ad_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDconst
+//x:linkname rewrite_value_ppc64_op_ppc64_ad_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ADDconst
 function rewrite_value_ppc64_op_ppc64_ad_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -4623,7 +4623,7 @@ function rewrite_value_ppc64_op_ppc64_ad_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_and cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64AND
+//x:linkname rewrite_value_ppc64_op_ppc64_and cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64AND
 function rewrite_value_ppc64_op_ppc64_and(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4993,7 +4993,7 @@ function rewrite_value_ppc64_op_ppc64_and(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_andn cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ANDN
+//x:linkname rewrite_value_ppc64_op_ppc64_andn cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ANDN
 function rewrite_value_ppc64_op_ppc64_andn(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5013,7 +5013,7 @@ function rewrite_value_ppc64_op_ppc64_andn(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_an_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ANDconst
+//x:linkname rewrite_value_ppc64_op_ppc64_an_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ANDconst
 function rewrite_value_ppc64_op_ppc64_an_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5236,7 +5236,7 @@ function rewrite_value_ppc64_op_ppc64_an_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_brd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRD
+//x:linkname rewrite_value_ppc64_op_ppc64_brd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRD
 function rewrite_value_ppc64_op_ppc64_brd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5283,7 +5283,7 @@ function rewrite_value_ppc64_op_ppc64_brd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_brh cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRH
+//x:linkname rewrite_value_ppc64_op_ppc64_brh cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRH
 function rewrite_value_ppc64_op_ppc64_brh(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5330,7 +5330,7 @@ function rewrite_value_ppc64_op_ppc64_brh(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_brw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRW
+//x:linkname rewrite_value_ppc64_op_ppc64_brw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64BRW
 function rewrite_value_ppc64_op_ppc64_brw(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5377,7 +5377,7 @@ function rewrite_value_ppc64_op_ppc64_brw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_clrlsldi cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CLRLSLDI
+//x:linkname rewrite_value_ppc64_op_ppc64_clrlsldi cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CLRLSLDI
 function rewrite_value_ppc64_op_ppc64_clrlsldi(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5429,7 +5429,7 @@ function rewrite_value_ppc64_op_ppc64_clrlsldi(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmp cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMP
+//x:linkname rewrite_value_ppc64_op_ppc64_cmp cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMP
 function rewrite_value_ppc64_op_ppc64_cmp(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5479,7 +5479,7 @@ function rewrite_value_ppc64_op_ppc64_cmp(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmpu cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPU
+//x:linkname rewrite_value_ppc64_op_ppc64_cmpu cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPU
 function rewrite_value_ppc64_op_ppc64_cmpu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5529,7 +5529,7 @@ function rewrite_value_ppc64_op_ppc64_cmpu(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmp_uconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPUconst
+//x:linkname rewrite_value_ppc64_op_ppc64_cmp_uconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPUconst
 function rewrite_value_ppc64_op_ppc64_cmp_uconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5596,7 +5596,7 @@ function rewrite_value_ppc64_op_ppc64_cmp_uconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmpw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPW
+//x:linkname rewrite_value_ppc64_op_ppc64_cmpw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPW
 function rewrite_value_ppc64_op_ppc64_cmpw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5666,7 +5666,7 @@ function rewrite_value_ppc64_op_ppc64_cmpw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmpwu cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWU
+//x:linkname rewrite_value_ppc64_op_ppc64_cmpwu cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWU
 function rewrite_value_ppc64_op_ppc64_cmpwu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5736,7 +5736,7 @@ function rewrite_value_ppc64_op_ppc64_cmpwu(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmpw_uconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWUconst
+//x:linkname rewrite_value_ppc64_op_ppc64_cmpw_uconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWUconst
 function rewrite_value_ppc64_op_ppc64_cmpw_uconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5803,7 +5803,7 @@ function rewrite_value_ppc64_op_ppc64_cmpw_uconst(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cmp_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWconst
+//x:linkname rewrite_value_ppc64_op_ppc64_cmp_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPWconst
 function rewrite_value_ppc64_op_ppc64_cmp_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5858,7 +5858,7 @@ function rewrite_value_ppc64_op_ppc64_cmp_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_cm_pconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPconst
+//x:linkname rewrite_value_ppc64_op_ppc64_cm_pconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64CMPconst
 function rewrite_value_ppc64_op_ppc64_cm_pconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5900,7 +5900,7 @@ function rewrite_value_ppc64_op_ppc64_cm_pconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64Equal
+//x:linkname rewrite_value_ppc64_op_ppc64_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64Equal
 function rewrite_value_ppc64_op_ppc64_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5945,7 +5945,7 @@ function rewrite_value_ppc64_op_ppc64_equal(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fabs cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FABS
+//x:linkname rewrite_value_ppc64_op_ppc64_fabs cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FABS
 function rewrite_value_ppc64_op_ppc64_fabs(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5960,7 +5960,7 @@ function rewrite_value_ppc64_op_ppc64_fabs(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fadd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FADD
+//x:linkname rewrite_value_ppc64_op_ppc64_fadd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FADD
 function rewrite_value_ppc64_op_ppc64_fadd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5999,7 +5999,7 @@ function rewrite_value_ppc64_op_ppc64_fadd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fadds cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FADDS
+//x:linkname rewrite_value_ppc64_op_ppc64_fadds cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FADDS
 function rewrite_value_ppc64_op_ppc64_fadds(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -6038,7 +6038,7 @@ function rewrite_value_ppc64_op_ppc64_fadds(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fceil cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FCEIL
+//x:linkname rewrite_value_ppc64_op_ppc64_fceil cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FCEIL
 function rewrite_value_ppc64_op_ppc64_fceil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6053,7 +6053,7 @@ function rewrite_value_ppc64_op_ppc64_fceil(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_ffloor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FFLOOR
+//x:linkname rewrite_value_ppc64_op_ppc64_ffloor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FFLOOR
 function rewrite_value_ppc64_op_ppc64_ffloor(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6068,7 +6068,7 @@ function rewrite_value_ppc64_op_ppc64_ffloor(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_f_greater_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FGreaterEqual
+//x:linkname rewrite_value_ppc64_op_ppc64_f_greater_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FGreaterEqual
 function rewrite_value_ppc64_op_ppc64_f_greater_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6087,7 +6087,7 @@ function rewrite_value_ppc64_op_ppc64_f_greater_equal(mutable v: &Value) -> bool
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_f_greater_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FGreaterThan
+//x:linkname rewrite_value_ppc64_op_ppc64_f_greater_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FGreaterThan
 function rewrite_value_ppc64_op_ppc64_f_greater_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6099,7 +6099,7 @@ function rewrite_value_ppc64_op_ppc64_f_greater_than(mutable v: &Value) -> boole
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_f_less_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FLessEqual
+//x:linkname rewrite_value_ppc64_op_ppc64_f_less_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FLessEqual
 function rewrite_value_ppc64_op_ppc64_f_less_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6118,7 +6118,7 @@ function rewrite_value_ppc64_op_ppc64_f_less_equal(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_f_less_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FLessThan
+//x:linkname rewrite_value_ppc64_op_ppc64_f_less_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FLessThan
 function rewrite_value_ppc64_op_ppc64_f_less_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6130,7 +6130,7 @@ function rewrite_value_ppc64_op_ppc64_f_less_than(mutable v: &Value) -> boolean 
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fmov_dload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVDload
+//x:linkname rewrite_value_ppc64_op_ppc64_fmov_dload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVDload
 function rewrite_value_ppc64_op_ppc64_fmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6190,7 +6190,7 @@ function rewrite_value_ppc64_op_ppc64_fmov_dload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fmov_dstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVDstore
+//x:linkname rewrite_value_ppc64_op_ppc64_fmov_dstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVDstore
 function rewrite_value_ppc64_op_ppc64_fmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6253,7 +6253,7 @@ function rewrite_value_ppc64_op_ppc64_fmov_dstore(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fmov_sload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVSload
+//x:linkname rewrite_value_ppc64_op_ppc64_fmov_sload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVSload
 function rewrite_value_ppc64_op_ppc64_fmov_sload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6298,7 +6298,7 @@ function rewrite_value_ppc64_op_ppc64_fmov_sload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fmov_sstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVSstore
+//x:linkname rewrite_value_ppc64_op_ppc64_fmov_sstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FMOVSstore
 function rewrite_value_ppc64_op_ppc64_fmov_sstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6346,7 +6346,7 @@ function rewrite_value_ppc64_op_ppc64_fmov_sstore(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fneg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FNEG
+//x:linkname rewrite_value_ppc64_op_ppc64_fneg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FNEG
 function rewrite_value_ppc64_op_ppc64_fneg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6370,7 +6370,7 @@ function rewrite_value_ppc64_op_ppc64_fneg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fsqrt cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSQRT
+//x:linkname rewrite_value_ppc64_op_ppc64_fsqrt cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSQRT
 function rewrite_value_ppc64_op_ppc64_fsqrt(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6388,7 +6388,7 @@ function rewrite_value_ppc64_op_ppc64_fsqrt(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fsub cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSUB
+//x:linkname rewrite_value_ppc64_op_ppc64_fsub cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSUB
 function rewrite_value_ppc64_op_ppc64_fsub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6420,7 +6420,7 @@ function rewrite_value_ppc64_op_ppc64_fsub(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_fsubs cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSUBS
+//x:linkname rewrite_value_ppc64_op_ppc64_fsubs cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FSUBS
 function rewrite_value_ppc64_op_ppc64_fsubs(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6452,7 +6452,7 @@ function rewrite_value_ppc64_op_ppc64_fsubs(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_ftrunc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FTRUNC
+//x:linkname rewrite_value_ppc64_op_ppc64_ftrunc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64FTRUNC
 function rewrite_value_ppc64_op_ppc64_ftrunc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6467,7 +6467,7 @@ function rewrite_value_ppc64_op_ppc64_ftrunc(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_greater_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64GreaterEqual
+//x:linkname rewrite_value_ppc64_op_ppc64_greater_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64GreaterEqual
 function rewrite_value_ppc64_op_ppc64_greater_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6512,7 +6512,7 @@ function rewrite_value_ppc64_op_ppc64_greater_equal(mutable v: &Value) -> boolea
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_greater_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64GreaterThan
+//x:linkname rewrite_value_ppc64_op_ppc64_greater_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64GreaterThan
 function rewrite_value_ppc64_op_ppc64_greater_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6557,7 +6557,7 @@ function rewrite_value_ppc64_op_ppc64_greater_than(mutable v: &Value) -> boolean
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_isel cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ISEL
+//x:linkname rewrite_value_ppc64_op_ppc64_isel cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ISEL
 function rewrite_value_ppc64_op_ppc64_isel(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6915,7 +6915,7 @@ function rewrite_value_ppc64_op_ppc64_isel(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_less_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LessEqual
+//x:linkname rewrite_value_ppc64_op_ppc64_less_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LessEqual
 function rewrite_value_ppc64_op_ppc64_less_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6960,7 +6960,7 @@ function rewrite_value_ppc64_op_ppc64_less_equal(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_less_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LessThan
+//x:linkname rewrite_value_ppc64_op_ppc64_less_than cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LessThan
 function rewrite_value_ppc64_op_ppc64_less_than(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7005,7 +7005,7 @@ function rewrite_value_ppc64_op_ppc64_less_than(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsCR
+//x:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsCR
 function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_cr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7026,7 +7026,7 @@ function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_cr(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsRC
+//x:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsRC
 function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7047,7 +7047,7 @@ function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rc(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsRR
+//x:linkname rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64LoweredPanicBoundsRR
 function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7083,7 +7083,7 @@ function rewrite_value_ppc64_op_ppc64_lowered_panic_bounds_rr(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mfvsrd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MFVSRD
+//x:linkname rewrite_value_ppc64_op_ppc64_mfvsrd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MFVSRD
 function rewrite_value_ppc64_op_ppc64_mfvsrd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7120,7 +7120,7 @@ function rewrite_value_ppc64_op_ppc64_mfvsrd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movb_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZload
+//x:linkname rewrite_value_ppc64_op_ppc64_movb_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZload
 function rewrite_value_ppc64_op_ppc64_movb_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7184,7 +7184,7 @@ function rewrite_value_ppc64_op_ppc64_movb_zload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movb_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_movb_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZloadidx
 function rewrite_value_ppc64_op_ppc64_movb_zloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -7222,7 +7222,7 @@ function rewrite_value_ppc64_op_ppc64_movb_zloadidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movb_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZreg
+//x:linkname rewrite_value_ppc64_op_ppc64_movb_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBZreg
 function rewrite_value_ppc64_op_ppc64_movb_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7672,7 +7672,7 @@ function rewrite_value_ppc64_op_ppc64_movb_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_breg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBreg
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_breg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBreg
 function rewrite_value_ppc64_op_ppc64_mov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7845,7 +7845,7 @@ function rewrite_value_ppc64_op_ppc64_mov_breg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_bstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstore
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_bstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstore
 function rewrite_value_ppc64_op_ppc64_mov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8123,7 +8123,7 @@ function rewrite_value_ppc64_op_ppc64_mov_bstore(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_bstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstoreidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_bstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstoreidx
 function rewrite_value_ppc64_op_ppc64_mov_bstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -8330,7 +8330,7 @@ function rewrite_value_ppc64_op_ppc64_mov_bstoreidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_bstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstorezero
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_bstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVBstorezero
 function rewrite_value_ppc64_op_ppc64_mov_bstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8375,7 +8375,7 @@ function rewrite_value_ppc64_op_ppc64_mov_bstorezero(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_daddr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDaddr
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_daddr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDaddr
 function rewrite_value_ppc64_op_ppc64_mov_daddr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8404,7 +8404,7 @@ function rewrite_value_ppc64_op_ppc64_mov_daddr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_dload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDload
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_dload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDload
 function rewrite_value_ppc64_op_ppc64_mov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8483,7 +8483,7 @@ function rewrite_value_ppc64_op_ppc64_mov_dload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_dloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_dloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDloadidx
 function rewrite_value_ppc64_op_ppc64_mov_dloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8521,7 +8521,7 @@ function rewrite_value_ppc64_op_ppc64_mov_dloadidx(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_dstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstore
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_dstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstore
 function rewrite_value_ppc64_op_ppc64_mov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8657,7 +8657,7 @@ function rewrite_value_ppc64_op_ppc64_mov_dstore(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_dstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstoreidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_dstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstoreidx
 function rewrite_value_ppc64_op_ppc64_mov_dstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -8726,7 +8726,7 @@ function rewrite_value_ppc64_op_ppc64_mov_dstoreidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_dstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstorezero
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_dstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVDstorezero
 function rewrite_value_ppc64_op_ppc64_mov_dstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8771,7 +8771,7 @@ function rewrite_value_ppc64_op_ppc64_mov_dstorezero(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movhb_rstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHBRstore
+//x:linkname rewrite_value_ppc64_op_ppc64_movhb_rstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHBRstore
 function rewrite_value_ppc64_op_ppc64_movhb_rstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8823,7 +8823,7 @@ function rewrite_value_ppc64_op_ppc64_movhb_rstore(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movh_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZload
+//x:linkname rewrite_value_ppc64_op_ppc64_movh_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZload
 function rewrite_value_ppc64_op_ppc64_movh_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8887,7 +8887,7 @@ function rewrite_value_ppc64_op_ppc64_movh_zload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movh_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_movh_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZloadidx
 function rewrite_value_ppc64_op_ppc64_movh_zloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -8925,7 +8925,7 @@ function rewrite_value_ppc64_op_ppc64_movh_zloadidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movh_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZreg
+//x:linkname rewrite_value_ppc64_op_ppc64_movh_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHZreg
 function rewrite_value_ppc64_op_ppc64_movh_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9330,7 +9330,7 @@ function rewrite_value_ppc64_op_ppc64_movh_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHload
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHload
 function rewrite_value_ppc64_op_ppc64_mov_hload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9394,7 +9394,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHloadidx
 function rewrite_value_ppc64_op_ppc64_mov_hloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9432,7 +9432,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hloadidx(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHreg
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHreg
 function rewrite_value_ppc64_op_ppc64_mov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -9647,7 +9647,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hreg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstore
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstore
 function rewrite_value_ppc64_op_ppc64_mov_hstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9828,7 +9828,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hstore(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstoreidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstoreidx
 function rewrite_value_ppc64_op_ppc64_mov_hstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -9945,7 +9945,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hstoreidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_hstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstorezero
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_hstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVHstorezero
 function rewrite_value_ppc64_op_ppc64_mov_hstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9990,7 +9990,7 @@ function rewrite_value_ppc64_op_ppc64_mov_hstorezero(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movwb_rstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWBRstore
+//x:linkname rewrite_value_ppc64_op_ppc64_movwb_rstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWBRstore
 function rewrite_value_ppc64_op_ppc64_movwb_rstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10020,7 +10020,7 @@ function rewrite_value_ppc64_op_ppc64_movwb_rstore(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movw_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZload
+//x:linkname rewrite_value_ppc64_op_ppc64_movw_zload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZload
 function rewrite_value_ppc64_op_ppc64_movw_zload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10084,7 +10084,7 @@ function rewrite_value_ppc64_op_ppc64_movw_zload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movw_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_movw_zloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZloadidx
 function rewrite_value_ppc64_op_ppc64_movw_zloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10122,7 +10122,7 @@ function rewrite_value_ppc64_op_ppc64_movw_zloadidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_movw_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZreg
+//x:linkname rewrite_value_ppc64_op_ppc64_movw_zreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWZreg
 function rewrite_value_ppc64_op_ppc64_movw_zreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10539,7 +10539,7 @@ function rewrite_value_ppc64_op_ppc64_movw_zreg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWload
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wload cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWload
 function rewrite_value_ppc64_op_ppc64_mov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10603,7 +10603,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wload(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWloadidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wloadidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWloadidx
 function rewrite_value_ppc64_op_ppc64_mov_wloadidx(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10641,7 +10641,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wloadidx(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWreg
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wreg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWreg
 function rewrite_value_ppc64_op_ppc64_mov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10881,7 +10881,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wreg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstore
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wstore cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstore
 function rewrite_value_ppc64_op_ppc64_mov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -11032,7 +11032,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wstore(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstoreidx
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wstoreidx cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstoreidx
 function rewrite_value_ppc64_op_ppc64_mov_wstoreidx(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -11125,7 +11125,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wstoreidx(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mov_wstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstorezero
+//x:linkname rewrite_value_ppc64_op_ppc64_mov_wstorezero cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MOVWstorezero
 function rewrite_value_ppc64_op_ppc64_mov_wstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11170,7 +11170,7 @@ function rewrite_value_ppc64_op_ppc64_mov_wstorezero(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mtvsrd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MTVSRD
+//x:linkname rewrite_value_ppc64_op_ppc64_mtvsrd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MTVSRD
 function rewrite_value_ppc64_op_ppc64_mtvsrd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -11210,7 +11210,7 @@ function rewrite_value_ppc64_op_ppc64_mtvsrd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mulld cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MULLD
+//x:linkname rewrite_value_ppc64_op_ppc64_mulld cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MULLD
 function rewrite_value_ppc64_op_ppc64_mulld(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11240,7 +11240,7 @@ function rewrite_value_ppc64_op_ppc64_mulld(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_mullw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MULLW
+//x:linkname rewrite_value_ppc64_op_ppc64_mullw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64MULLW
 function rewrite_value_ppc64_op_ppc64_mullw(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11270,7 +11270,7 @@ function rewrite_value_ppc64_op_ppc64_mullw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_neg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NEG
+//x:linkname rewrite_value_ppc64_op_ppc64_neg cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NEG
 function rewrite_value_ppc64_op_ppc64_neg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11322,7 +11322,7 @@ function rewrite_value_ppc64_op_ppc64_neg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_nor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NOR
+//x:linkname rewrite_value_ppc64_op_ppc64_nor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NOR
 function rewrite_value_ppc64_op_ppc64_nor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11351,7 +11351,7 @@ function rewrite_value_ppc64_op_ppc64_nor(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_not_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NotEqual
+//x:linkname rewrite_value_ppc64_op_ppc64_not_equal cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64NotEqual
 function rewrite_value_ppc64_op_ppc64_not_equal(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11396,7 +11396,7 @@ function rewrite_value_ppc64_op_ppc64_not_equal(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_or cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64OR
+//x:linkname rewrite_value_ppc64_op_ppc64_or cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64OR
 function rewrite_value_ppc64_op_ppc64_or(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11518,7 +11518,7 @@ function rewrite_value_ppc64_op_ppc64_or(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_orn cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ORN
+//x:linkname rewrite_value_ppc64_op_ppc64_orn cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ORN
 function rewrite_value_ppc64_op_ppc64_orn(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11546,7 +11546,7 @@ function rewrite_value_ppc64_op_ppc64_orn(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_o_rconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ORconst
+//x:linkname rewrite_value_ppc64_op_ppc64_o_rconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ORconst
 function rewrite_value_ppc64_op_ppc64_o_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11580,7 +11580,7 @@ function rewrite_value_ppc64_op_ppc64_o_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_rlwinm cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64RLWINM
+//x:linkname rewrite_value_ppc64_op_ppc64_rlwinm cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64RLWINM
 function rewrite_value_ppc64_op_ppc64_rlwinm(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11615,7 +11615,7 @@ function rewrite_value_ppc64_op_ppc64_rlwinm(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_rotl cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTL
+//x:linkname rewrite_value_ppc64_op_ppc64_rotl cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTL
 function rewrite_value_ppc64_op_ppc64_rotl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11633,7 +11633,7 @@ function rewrite_value_ppc64_op_ppc64_rotl(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_rotlw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTLW
+//x:linkname rewrite_value_ppc64_op_ppc64_rotlw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTLW
 function rewrite_value_ppc64_op_ppc64_rotlw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -11651,7 +11651,7 @@ function rewrite_value_ppc64_op_ppc64_rotlw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_rotl_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTLWconst
+//x:linkname rewrite_value_ppc64_op_ppc64_rotl_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64ROTLWconst
 function rewrite_value_ppc64_op_ppc64_rotl_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -11702,7 +11702,7 @@ function rewrite_value_ppc64_op_ppc64_rotl_wconst(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_setbc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SETBC
+//x:linkname rewrite_value_ppc64_op_ppc64_setbc cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SETBC
 function rewrite_value_ppc64_op_ppc64_setbc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -11902,7 +11902,7 @@ function rewrite_value_ppc64_op_ppc64_setbc(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_setbcr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SETBCR
+//x:linkname rewrite_value_ppc64_op_ppc64_setbcr cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SETBCR
 function rewrite_value_ppc64_op_ppc64_setbcr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12100,7 +12100,7 @@ function rewrite_value_ppc64_op_ppc64_setbcr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sld cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLD
+//x:linkname rewrite_value_ppc64_op_ppc64_sld cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLD
 function rewrite_value_ppc64_op_ppc64_sld(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12118,7 +12118,7 @@ function rewrite_value_ppc64_op_ppc64_sld(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sl_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLDconst
+//x:linkname rewrite_value_ppc64_op_ppc64_sl_dconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLDconst
 function rewrite_value_ppc64_op_ppc64_sl_dconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12275,7 +12275,7 @@ function rewrite_value_ppc64_op_ppc64_sl_dconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_slw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLW
+//x:linkname rewrite_value_ppc64_op_ppc64_slw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLW
 function rewrite_value_ppc64_op_ppc64_slw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12293,7 +12293,7 @@ function rewrite_value_ppc64_op_ppc64_slw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sl_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLWconst
+//x:linkname rewrite_value_ppc64_op_ppc64_sl_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SLWconst
 function rewrite_value_ppc64_op_ppc64_sl_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12416,7 +12416,7 @@ function rewrite_value_ppc64_op_ppc64_sl_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_srad cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRAD
+//x:linkname rewrite_value_ppc64_op_ppc64_srad cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRAD
 function rewrite_value_ppc64_op_ppc64_srad(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12434,7 +12434,7 @@ function rewrite_value_ppc64_op_ppc64_srad(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sraw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRAW
+//x:linkname rewrite_value_ppc64_op_ppc64_sraw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRAW
 function rewrite_value_ppc64_op_ppc64_sraw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12452,7 +12452,7 @@ function rewrite_value_ppc64_op_ppc64_sraw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_srd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRD
+//x:linkname rewrite_value_ppc64_op_ppc64_srd cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRD
 function rewrite_value_ppc64_op_ppc64_srd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12470,7 +12470,7 @@ function rewrite_value_ppc64_op_ppc64_srd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_srw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRW
+//x:linkname rewrite_value_ppc64_op_ppc64_srw cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRW
 function rewrite_value_ppc64_op_ppc64_srw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12488,7 +12488,7 @@ function rewrite_value_ppc64_op_ppc64_srw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sr_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRWconst
+//x:linkname rewrite_value_ppc64_op_ppc64_sr_wconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SRWconst
 function rewrite_value_ppc64_op_ppc64_sr_wconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12580,7 +12580,7 @@ function rewrite_value_ppc64_op_ppc64_sr_wconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sub cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUB
+//x:linkname rewrite_value_ppc64_op_ppc64_sub cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUB
 function rewrite_value_ppc64_op_ppc64_sub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12615,7 +12615,7 @@ function rewrite_value_ppc64_op_ppc64_sub(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_sube cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUBE
+//x:linkname rewrite_value_ppc64_op_ppc64_sube cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUBE
 function rewrite_value_ppc64_op_ppc64_sube(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -12643,7 +12643,7 @@ function rewrite_value_ppc64_op_ppc64_sube(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_subf_cconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUBFCconst
+//x:linkname rewrite_value_ppc64_op_ppc64_subf_cconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64SUBFCconst
 function rewrite_value_ppc64_op_ppc64_subf_cconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12684,7 +12684,7 @@ function rewrite_value_ppc64_op_ppc64_subf_cconst(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_xor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64XOR
+//x:linkname rewrite_value_ppc64_op_ppc64_xor cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64XOR
 function rewrite_value_ppc64_op_ppc64_xor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12784,7 +12784,7 @@ function rewrite_value_ppc64_op_ppc64_xor(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_ppc64_xo_rconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64XORconst
+//x:linkname rewrite_value_ppc64_op_ppc64_xo_rconst cmd/compile/internal/ssa.rewriteValuePPC64_OpPPC64XORconst
 function rewrite_value_ppc64_op_ppc64_xo_rconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12832,7 +12832,7 @@ function rewrite_value_ppc64_op_ppc64_xo_rconst(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_pop_count16 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount16
+//x:linkname rewrite_value_ppc64_op_pop_count16 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount16
 function rewrite_value_ppc64_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12847,7 +12847,7 @@ function rewrite_value_ppc64_op_pop_count16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_pop_count32 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount32
+//x:linkname rewrite_value_ppc64_op_pop_count32 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount32
 function rewrite_value_ppc64_op_pop_count32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12862,7 +12862,7 @@ function rewrite_value_ppc64_op_pop_count32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_pop_count8 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount8
+//x:linkname rewrite_value_ppc64_op_pop_count8 cmd/compile/internal/ssa.rewriteValuePPC64_OpPopCount8
 function rewrite_value_ppc64_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -12877,7 +12877,7 @@ function rewrite_value_ppc64_op_pop_count8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_prefetch_cache cmd/compile/internal/ssa.rewriteValuePPC64_OpPrefetchCache
+//x:linkname rewrite_value_ppc64_op_prefetch_cache cmd/compile/internal/ssa.rewriteValuePPC64_OpPrefetchCache
 function rewrite_value_ppc64_op_prefetch_cache(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12891,7 +12891,7 @@ function rewrite_value_ppc64_op_prefetch_cache(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_prefetch_cache_streamed cmd/compile/internal/ssa.rewriteValuePPC64_OpPrefetchCacheStreamed
+//x:linkname rewrite_value_ppc64_op_prefetch_cache_streamed cmd/compile/internal/ssa.rewriteValuePPC64_OpPrefetchCacheStreamed
 function rewrite_value_ppc64_op_prefetch_cache_streamed(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12905,7 +12905,7 @@ function rewrite_value_ppc64_op_prefetch_cache_streamed(mutable v: &Value) -> bo
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rotate_left16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRotateLeft16
+//x:linkname rewrite_value_ppc64_op_rotate_left16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRotateLeft16
 function rewrite_value_ppc64_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12933,7 +12933,7 @@ function rewrite_value_ppc64_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_rotate_left8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRotateLeft8
+//x:linkname rewrite_value_ppc64_op_rotate_left8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRotateLeft8
 function rewrite_value_ppc64_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12961,7 +12961,7 @@ function rewrite_value_ppc64_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux16
+//x:linkname rewrite_value_ppc64_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux16
 function rewrite_value_ppc64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13002,7 +13002,7 @@ function rewrite_value_ppc64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux32
+//x:linkname rewrite_value_ppc64_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux32
 function rewrite_value_ppc64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13040,7 +13040,7 @@ function rewrite_value_ppc64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux64
+//x:linkname rewrite_value_ppc64_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux64
 function rewrite_value_ppc64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13094,7 +13094,7 @@ function rewrite_value_ppc64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux8
+//x:linkname rewrite_value_ppc64_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16Ux8
 function rewrite_value_ppc64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13135,7 +13135,7 @@ function rewrite_value_ppc64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x16
+//x:linkname rewrite_value_ppc64_op_rsh16x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x16
 function rewrite_value_ppc64_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13177,7 +13177,7 @@ function rewrite_value_ppc64_op_rsh16x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x32
+//x:linkname rewrite_value_ppc64_op_rsh16x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x32
 function rewrite_value_ppc64_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13216,7 +13216,7 @@ function rewrite_value_ppc64_op_rsh16x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x64
+//x:linkname rewrite_value_ppc64_op_rsh16x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x64
 function rewrite_value_ppc64_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13287,7 +13287,7 @@ function rewrite_value_ppc64_op_rsh16x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh16x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x8
+//x:linkname rewrite_value_ppc64_op_rsh16x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh16x8
 function rewrite_value_ppc64_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13329,7 +13329,7 @@ function rewrite_value_ppc64_op_rsh16x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux16
+//x:linkname rewrite_value_ppc64_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux16
 function rewrite_value_ppc64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13366,7 +13366,7 @@ function rewrite_value_ppc64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux32
+//x:linkname rewrite_value_ppc64_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux32
 function rewrite_value_ppc64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13400,7 +13400,7 @@ function rewrite_value_ppc64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux64
+//x:linkname rewrite_value_ppc64_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux64
 function rewrite_value_ppc64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13448,7 +13448,7 @@ function rewrite_value_ppc64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux8
+//x:linkname rewrite_value_ppc64_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32Ux8
 function rewrite_value_ppc64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13485,7 +13485,7 @@ function rewrite_value_ppc64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x16
+//x:linkname rewrite_value_ppc64_op_rsh32x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x16
 function rewrite_value_ppc64_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13523,7 +13523,7 @@ function rewrite_value_ppc64_op_rsh32x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x32
+//x:linkname rewrite_value_ppc64_op_rsh32x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x32
 function rewrite_value_ppc64_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13557,7 +13557,7 @@ function rewrite_value_ppc64_op_rsh32x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x64
+//x:linkname rewrite_value_ppc64_op_rsh32x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x64
 function rewrite_value_ppc64_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13619,7 +13619,7 @@ function rewrite_value_ppc64_op_rsh32x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh32x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x8
+//x:linkname rewrite_value_ppc64_op_rsh32x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh32x8
 function rewrite_value_ppc64_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13657,7 +13657,7 @@ function rewrite_value_ppc64_op_rsh32x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux16
+//x:linkname rewrite_value_ppc64_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux16
 function rewrite_value_ppc64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13694,7 +13694,7 @@ function rewrite_value_ppc64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux32
+//x:linkname rewrite_value_ppc64_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux32
 function rewrite_value_ppc64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13728,7 +13728,7 @@ function rewrite_value_ppc64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux64
+//x:linkname rewrite_value_ppc64_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux64
 function rewrite_value_ppc64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13776,7 +13776,7 @@ function rewrite_value_ppc64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux8
+//x:linkname rewrite_value_ppc64_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64Ux8
 function rewrite_value_ppc64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13813,7 +13813,7 @@ function rewrite_value_ppc64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x16
+//x:linkname rewrite_value_ppc64_op_rsh64x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x16
 function rewrite_value_ppc64_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13851,7 +13851,7 @@ function rewrite_value_ppc64_op_rsh64x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x32
+//x:linkname rewrite_value_ppc64_op_rsh64x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x32
 function rewrite_value_ppc64_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13885,7 +13885,7 @@ function rewrite_value_ppc64_op_rsh64x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x64
+//x:linkname rewrite_value_ppc64_op_rsh64x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x64
 function rewrite_value_ppc64_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13947,7 +13947,7 @@ function rewrite_value_ppc64_op_rsh64x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh64x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x8
+//x:linkname rewrite_value_ppc64_op_rsh64x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh64x8
 function rewrite_value_ppc64_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13985,7 +13985,7 @@ function rewrite_value_ppc64_op_rsh64x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux16
+//x:linkname rewrite_value_ppc64_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux16
 function rewrite_value_ppc64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14026,7 +14026,7 @@ function rewrite_value_ppc64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux32
+//x:linkname rewrite_value_ppc64_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux32
 function rewrite_value_ppc64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14064,7 +14064,7 @@ function rewrite_value_ppc64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux64
+//x:linkname rewrite_value_ppc64_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux64
 function rewrite_value_ppc64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14118,7 +14118,7 @@ function rewrite_value_ppc64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux8
+//x:linkname rewrite_value_ppc64_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8Ux8
 function rewrite_value_ppc64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14159,7 +14159,7 @@ function rewrite_value_ppc64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x16
+//x:linkname rewrite_value_ppc64_op_rsh8x16 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x16
 function rewrite_value_ppc64_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14201,7 +14201,7 @@ function rewrite_value_ppc64_op_rsh8x16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x32
+//x:linkname rewrite_value_ppc64_op_rsh8x32 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x32
 function rewrite_value_ppc64_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14240,7 +14240,7 @@ function rewrite_value_ppc64_op_rsh8x32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x64
+//x:linkname rewrite_value_ppc64_op_rsh8x64 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x64
 function rewrite_value_ppc64_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14311,7 +14311,7 @@ function rewrite_value_ppc64_op_rsh8x64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_rsh8x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x8
+//x:linkname rewrite_value_ppc64_op_rsh8x8 cmd/compile/internal/ssa.rewriteValuePPC64_OpRsh8x8
 function rewrite_value_ppc64_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14353,7 +14353,7 @@ function rewrite_value_ppc64_op_rsh8x8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_select0 cmd/compile/internal/ssa.rewriteValuePPC64_OpSelect0
+//x:linkname rewrite_value_ppc64_op_select0 cmd/compile/internal/ssa.rewriteValuePPC64_OpSelect0
 function rewrite_value_ppc64_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -14419,7 +14419,7 @@ function rewrite_value_ppc64_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_select1 cmd/compile/internal/ssa.rewriteValuePPC64_OpSelect1
+//x:linkname rewrite_value_ppc64_op_select1 cmd/compile/internal/ssa.rewriteValuePPC64_OpSelect1
 function rewrite_value_ppc64_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -14529,7 +14529,7 @@ function rewrite_value_ppc64_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_select_n cmd/compile/internal/ssa.rewriteValuePPC64_OpSelectN
+//x:linkname rewrite_value_ppc64_op_select_n cmd/compile/internal/ssa.rewriteValuePPC64_OpSelectN
 function rewrite_value_ppc64_op_select_n(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -14601,7 +14601,7 @@ function rewrite_value_ppc64_op_select_n(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_slicemask cmd/compile/internal/ssa.rewriteValuePPC64_OpSlicemask
+//x:linkname rewrite_value_ppc64_op_slicemask cmd/compile/internal/ssa.rewriteValuePPC64_OpSlicemask
 function rewrite_value_ppc64_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -14617,7 +14617,7 @@ function rewrite_value_ppc64_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_store cmd/compile/internal/ssa.rewriteValuePPC64_OpStore
+//x:linkname rewrite_value_ppc64_op_store cmd/compile/internal/ssa.rewriteValuePPC64_OpStore
 function rewrite_value_ppc64_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -14697,7 +14697,7 @@ function rewrite_value_ppc64_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc16to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc16to8
+//x:linkname rewrite_value_ppc64_op_trunc16to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc16to8
 function rewrite_value_ppc64_op_trunc16to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14718,7 +14718,7 @@ function rewrite_value_ppc64_op_trunc16to8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc32to16 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc32to16
+//x:linkname rewrite_value_ppc64_op_trunc32to16 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc32to16
 function rewrite_value_ppc64_op_trunc32to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14739,7 +14739,7 @@ function rewrite_value_ppc64_op_trunc32to16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc32to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc32to8
+//x:linkname rewrite_value_ppc64_op_trunc32to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc32to8
 function rewrite_value_ppc64_op_trunc32to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14760,7 +14760,7 @@ function rewrite_value_ppc64_op_trunc32to8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc64to16 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to16
+//x:linkname rewrite_value_ppc64_op_trunc64to16 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to16
 function rewrite_value_ppc64_op_trunc64to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14781,7 +14781,7 @@ function rewrite_value_ppc64_op_trunc64to16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc64to32 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to32
+//x:linkname rewrite_value_ppc64_op_trunc64to32 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to32
 function rewrite_value_ppc64_op_trunc64to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14802,7 +14802,7 @@ function rewrite_value_ppc64_op_trunc64to32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_trunc64to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to8
+//x:linkname rewrite_value_ppc64_op_trunc64to8 cmd/compile/internal/ssa.rewriteValuePPC64_OpTrunc64to8
 function rewrite_value_ppc64_op_trunc64to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -14823,7 +14823,7 @@ function rewrite_value_ppc64_op_trunc64to8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_ppc64_op_zero cmd/compile/internal/ssa.rewriteValuePPC64_OpZero
+//x:linkname rewrite_value_ppc64_op_zero cmd/compile/internal/ssa.rewriteValuePPC64_OpZero
 function rewrite_value_ppc64_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15047,7 +15047,7 @@ function rewrite_value_ppc64_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_block_ppc64 cmd/compile/internal/ssa.rewriteBlockPPC64
+//x:linkname rewrite_block_ppc64 cmd/compile/internal/ssa.rewriteBlockPPC64
 function rewrite_block_ppc64(mutable b: &Block) -> boolean {
     let typ = &b.func.config.types
     when b.kind is {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements signed multi-precision integers.
 
-// Translated from go1.27.5 src/math/big/int.go
+// X 0.0.1 — src/math/big/int.x
 module big
 
 import fmt
@@ -32,7 +32,7 @@ export struct Int {
     abs_field: Nat,
 }
 
-//go:linkname int_one math/big.intOne
+//x:linkname int_one math/big.intOne
 let int_one = &Int { neg_field: false, abs_field: nat_one }
 
 // Int.sign returns:
@@ -68,7 +68,7 @@ export function (mutable z: &Int).set_uint64(x: uint64) -> &Int {
     return z
 }
 
-//go:linkname new_int math/big.NewInt
+//x:linkname new_int math/big.NewInt
 // new_int allocates and returns a new `Int` set to x.
 export function new_int(x: int64) -> &Int {
     let mutable u = x as uint64
@@ -674,7 +674,7 @@ export function (mutable z: &Int).gcd(mutable x: &Int, mutable y: &Int, a: &Int,
     return z.lehmer_gcd(x, y, a, b)
 }
 
-//go:linkname lehmer_simulate math/big.lehmerSimulate
+//x:linkname lehmer_simulate math/big.lehmerSimulate
 // lehmer_simulate attempts to simulate several Euclidean update steps
 // using the leading digits of A and B.  It returns u0, u1, v0, v1
 // such that A and B can be updated as:
@@ -724,7 +724,7 @@ function lehmer_simulate(a: &Int, b: &Int) -> (Word, Word, Word, Word, boolean) 
     return (u0, u1, v0, v1, even)
 }
 
-//go:linkname lehmer_update math/big.lehmerUpdate
+//x:linkname lehmer_update math/big.lehmerUpdate
 // lehmer_update updates the inputs A and B such that:
 // A = u0*A + v0*B
 // B = u1*A + v1*B
@@ -741,7 +741,7 @@ function lehmer_update(mutable a: &Int, mutable b: &Int, q: &Int, r: &Int, u0: W
     b.add(b, r)
 }
 
-//go:linkname mul_w math/big.mulW
+//x:linkname mul_w math/big.mulW
 // mul_w sets z = x * (-?)w
 // where the minus sign is present when neg is true.
 function mul_w(mutable z: &Int, x: &Int, neg: boolean, w: Word) {
@@ -749,7 +749,7 @@ function mul_w(mutable z: &Int, x: &Int, neg: boolean, w: Word) {
     z.neg_field = x.neg_field != neg
 }
 
-//go:linkname euclid_update math/big.euclidUpdate
+//x:linkname euclid_update math/big.euclidUpdate
 // euclid_update performs a single step of the Euclidean GCD algorithm
 // if extended is true, it also updates the cosequence Ua, Ub.
 // q and r are used as temporaries; the initial values are ignored.
@@ -905,7 +905,7 @@ function (z: Nat).mod_inverse(g: Nat, n: Nat) -> Nat {
     return (&Int { abs_field: z }).mod_inverse(&Int { abs_field: g }, &Int { abs_field: n }).abs_field
 }
 
-//go:linkname jacobi math/big.Jacobi
+//x:linkname jacobi math/big.Jacobi
 // jacobi returns the Jacobi symbol (x/y), either +1, -1, or 0.
 // The y argument must be an odd integer.
 export function jacobi(x: &Int, mutable y: &Int) -> integer {

@@ -7,7 +7,7 @@
 // RC4 is cryptographically broken and should not be used for secure
 // applications.
 
-// Translated from go1.27.5 src/crypto/rc4/rc4.go
+// X 0.0.1 — src/crypto/rc4/rc4.x
 module rc4
 
 import crypto.internal.fips140.alias

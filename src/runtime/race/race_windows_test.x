@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows && race
+//x:build windows && race
 
-// Translated from go1.27.5 src/runtime/race/race_windows_test.go
+// X 0.0.1 — src/runtime/race/race_windows_test.x
 module race_test
 
 import sync.atomic
@@ -11,7 +11,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_atomic_mmap runtime/race.TestAtomicMmap
+//x:linkname test_atomic_mmap runtime/race.TestAtomicMmap
 export function test_atomic_mmap(mutable t: &testing::T) {
     let kernel32 = syscall::new_lazy_dll("kernel32.dll")
     let virtual_alloc = kernel32.new_proc("VirtualAlloc")

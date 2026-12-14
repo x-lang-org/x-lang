@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/env_test.go
+// X 0.0.1 — src/os/env_test.x
 module os_test
 
 import os as .
@@ -11,7 +11,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_getenv os.testGetenv
+//x:linkname test_getenv os.testGetenv
 // test_getenv gives us a controlled set of variables for testing Expand.
 function test_getenv(s: string) -> string {
     when s is {
@@ -43,7 +43,7 @@ function test_getenv(s: string) -> string {
     return ""
 }
 
-//go:linkname expand_tests os.expandTests
+//x:linkname expand_tests os.expandTests
 let expand_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "", out: "" },
     struct { in: string, out: string } { in: "$*", out: "all the args" },
@@ -65,7 +65,7 @@ let expand_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "${}", out: "" }
 ]
 
-//go:linkname test_expand os.TestExpand
+//x:linkname test_expand os.TestExpand
 export function test_expand(mutable t: &testing::T) {
     for test in expand_tests {
         let result = expand(test.in, test_getenv)
@@ -77,7 +77,7 @@ export function test_expand(mutable t: &testing::T) {
 
 let mutable global: any
 
-//go:linkname benchmark_expand os.BenchmarkExpand
+//x:linkname benchmark_expand os.BenchmarkExpand
 export function benchmark_expand(mutable b: &testing::B) {
     b.run("noop", function(mutable b: &testing::B) {
         let mutable s: string = ""
@@ -109,7 +109,7 @@ export function benchmark_expand(mutable b: &testing::B) {
     })
 }
 
-//go:linkname test_consistent_environ os.TestConsistentEnviron
+//x:linkname test_consistent_environ os.TestConsistentEnviron
 export function test_consistent_environ(mutable t: &testing::T) {
     let e0 = environ()
     {
@@ -124,7 +124,7 @@ export function test_consistent_environ(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unsetenv os.TestUnsetenv
+//x:linkname test_unsetenv os.TestUnsetenv
 export function test_unsetenv(mutable t: &testing::T) {
     const TEST_KEY = "GO_TEST_UNSETENV"
     let set = function() -> boolean {
@@ -156,7 +156,7 @@ export function test_unsetenv(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_clearenv os.TestClearenv
+//x:linkname test_clearenv os.TestClearenv
 export function test_clearenv(mutable t: &testing::T) {
     const TEST_KEY = "GO_TEST_CLEARENV"
     const TEST_VALUE = "1"
@@ -192,7 +192,7 @@ export function test_clearenv(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lookup_env os.TestLookupEnv
+//x:linkname test_lookup_env os.TestLookupEnv
 export function test_lookup_env(mutable t: &testing::T) {
     const SMALLPOX = "SMALLPOX"
     let (value, mutable ok) = lookup_env(SMALLPOX)
@@ -210,7 +210,7 @@ export function test_lookup_env(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_environ_consistency os.TestEnvironConsistency
+//x:linkname test_environ_consistency os.TestEnvironConsistency
 // On Windows, Environ was observed to report keys with a single leading "=".
 // Check that they are properly reported by LookupEnv and can be set by SetEnv.
 // See https://golang.org/issue/49886.

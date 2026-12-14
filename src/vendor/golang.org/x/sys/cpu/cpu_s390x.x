@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_s390x.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_s390x.x
 module cpu
 
 import unsafe as _
 
 const CACHE_LINE_SIZE = 256
 
-//go:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "zarch", feature: &s390_x.has_zarch, required: true },
@@ -33,7 +33,7 @@ function init_options() {
     ]
 }
 
-//go:linkname bit_is_set golang.org/x/sys/cpu.bitIsSet
+//x:linkname bit_is_set golang.org/x/sys/cpu.bitIsSet
 // bit_is_set reports whether the bit at index is set. The bit index
 // is in big endian order, so bit index 0 is the leftmost bit.
 function bit_is_set(bits: [uint64], index: uint) -> boolean {

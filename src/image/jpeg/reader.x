@@ -5,7 +5,7 @@
 //
 // JPEG is defined in ITU-T T.81: https://www.w3.org/Graphics/JPEG/itu-t81.pdf.
 
-// Translated from go1.27.5 src/image/jpeg/reader.go
+// X 0.0.1 — src/image/jpeg/reader.x
 module jpeg
 
 import image

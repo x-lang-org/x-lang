@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/all_test.go
+// X 0.0.1 — src/math/all_test.x
 module math_test
 
 import fmt
@@ -17,7 +17,7 @@ let vf = [
     -8.6859247685756013e+00
 ]
 
-//go:linkname acos_local math.acos
+//x:linkname acos_local math.acos
 // The expected results below were computed by the high precision calculators
 // at https://keisan.casio.com/.  More exact input values (array vf[], above)
 // were obtained by printing them with "%.26f".  The answers were calculated
@@ -31,7 +31,7 @@ let acos_local = [
     1.3872364345374451433846657e+00, 2.6231510803970463967294145e+00
 ]
 
-//go:linkname acosh_local math.acosh
+//x:linkname acosh_local math.acosh
 let acosh_local = [
     2.4743347004159012494457618e+00, 2.8576385344292769649802701e+00,
     7.2796961502981066190593175e-01, 2.4796794418831451156471977e+00,
@@ -40,7 +40,7 @@ let acosh_local = [
     1.6988625798424034227205445e+00, 2.9611454842470387925531875e+00
 ]
 
-//go:linkname asin_local math.asin
+//x:linkname asin_local math.asin
 let asin_local = [
     5.2117697218417440497416805e-01, 8.8495619865825236751471477e-01,
     -02.769154466281941332086016e-02, -5.2482360935268931351485822e-01,
@@ -49,7 +49,7 @@ let asin_local = [
     1.83559892257451475846656e-01, -1.0523547536021497774980928e+00
 ]
 
-//go:linkname asinh_local math.asinh
+//x:linkname asinh_local math.asinh
 let asinh_local = [
     2.3083139124923523427628243e+00, 2.743551594301593620039021e+00,
     -2.7345908534880091229413487e-01, -2.3145157644718338650499085e+00,
@@ -58,7 +58,7 @@ let asinh_local = [
     1.3626658083714826013073193e+00, -2.8581483626513914445234004e+00
 ]
 
-//go:linkname atan_local math.atan
+//x:linkname atan_local math.atan
 let atan_local = [
     1.372590262129621651920085e+00, 1.442290609645298083020664e+00,
     -2.7011324359471758245192595e-01, -1.3738077684543379452781531e+00,
@@ -67,7 +67,7 @@ let atan_local = [
     1.0696031952318783760193244e+00, -1.4561721938838084990898679e+00
 ]
 
-//go:linkname atanh_local math.atanh
+//x:linkname atanh_local math.atanh
 let atanh_local = [
     5.4651163712251938116878204e-01, 1.0299474112843111224914709e+00,
     -2.7695084420740135145234906e-02, -5.5072096119207195480202529e-01,
@@ -76,7 +76,7 @@ let atanh_local = [
     1.8459947964298794318714228e-01, -1.3273186910532645867272502e+00
 ]
 
-//go:linkname atan2_local math.atan2
+//x:linkname atan2_local math.atan2
 let atan2_local = [
     1.1088291730037004444527075e+00, 9.1218183188715804018797795e-01,
     1.5984772603216203736068915e+00, 2.0352918654092086637227327e+00,
@@ -85,7 +85,7 @@ let atan2_local = [
     1.3902530903455392306872261e+00, 2.2859857424479142655411058e+00
 ]
 
-//go:linkname cbrt_local math.cbrt
+//x:linkname cbrt_local math.cbrt
 let cbrt_local = [
     1.7075799841925094446722675e+00, 1.9779982212970353936691498e+00,
     -6.5177429017779910853339447e-01, -1.7111838886544019873338113e+00,
@@ -94,14 +94,14 @@ let cbrt_local = [
     1.2221149580905388454977636e+00, -2.0556003730500069110343596e+00
 ]
 
-//go:linkname ceil_local math.ceil
+//x:linkname ceil_local math.ceil
 let ceil_local = [
     5.0000000000000000e+00, 8.0000000000000000e+00, copysign(0, -1), -5.0000000000000000e+00,
     1.0000000000000000e+01, 3.0000000000000000e+00, 6.0000000000000000e+00,
     3.0000000000000000e+00, 2.0000000000000000e+00, -8.0000000000000000e+00
 ]
 
-//go:linkname copysign_local math.copysign
+//x:linkname copysign_local math.copysign
 let copysign_local = [
     -4.9790119248836735e+00, -7.7388724745781045e+00, -2.7688005719200159e-01,
     -5.0106036182710749e+00, -9.6362937071984173e+00, -2.9263772392439646e+00,
@@ -109,7 +109,7 @@ let copysign_local = [
     -8.6859247685756013e+00
 ]
 
-//go:linkname cos_local math.cos
+//x:linkname cos_local math.cos
 let cos_local = [
     2.634752140995199110787593e-01, 1.148551260848219865642039e-01,
     9.6191297325640768154550453e-01, 2.938141150061714816890637e-01,
@@ -118,7 +118,7 @@ let cos_local = [
     -2.517729313893103197176091e-01, -7.39241351595676573201918e-01
 ]
 
-//go:linkname cos_large math.cosLarge
+//x:linkname cos_large math.cosLarge
 // Results for 100000 * Pi + vf[i]
 let cos_large = [
     2.634752141185559426744e-01, 1.14855126055543100712e-01, 9.61912973266488928113e-01,
@@ -127,7 +127,7 @@ let cos_large = [
     -7.3924135157173099849e-01
 ]
 
-//go:linkname cosh_local math.cosh
+//x:linkname cosh_local math.cosh
 let cosh_local = [
     7.2668796942212842775517446e+01, 1.1479413465659254502011135e+03,
     1.0385767908766418550935495e+00, 7.5000957789658051428857788e+01,
@@ -136,7 +136,7 @@ let cosh_local = [
     3.1829371625150718153881164e+00, 2.9595059261916188501640911e+03
 ]
 
-//go:linkname erf_local math.erf
+//x:linkname erf_local math.erf
 let erf_local = [
     5.1865354817738701906913566e-01, 7.2623875834137295116929844e-01,
     -3.123458688281309990629839e-02, -5.2143121110253302920437013e-01,
@@ -145,7 +145,7 @@ let erf_local = [
     2.0369924417882241241559589e-01, -7.8069386968009226729944677e-01
 ]
 
-//go:linkname erfc_local math.erfc
+//x:linkname erfc_local math.erfc
 let erfc_local = [
     4.8134645182261298093086434e-01, 2.7376124165862704883070156e-01,
     1.0312345868828130999062984e+00, 1.5214312111025330292043701e+00,
@@ -154,7 +154,7 @@ let erfc_local = [
     7.9630075582117758758440411e-01, 1.7806938696800922672994468e+00
 ]
 
-//go:linkname erfinv_local math.erfinv
+//x:linkname erfinv_local math.erfinv
 let erfinv_local = [
     4.746037673358033586786350696e-01, 8.559054432692110956388764172e-01,
     -2.45427830571707336251331946e-02, -4.78116683518973366268905506e-01,
@@ -163,7 +163,7 @@ let erfinv_local = [
     1.632011465103005426240343116e-01, -1.06672334642196900710000389e+00
 ]
 
-//go:linkname exp_local math.exp
+//x:linkname exp_local math.exp
 let exp_local = [
     1.4533071302642137507696589e+02, 2.2958822575694449002537581e+03,
     7.5814542574851666582042306e-01, 6.6668778421791005061482264e-03,
@@ -172,7 +172,7 @@ let exp_local = [
     6.2047063430646876349125085e+00, 1.6894712385826521111610438e-04
 ]
 
-//go:linkname expm1_local math.expm1
+//x:linkname expm1_local math.expm1
 let expm1_local = [
     5.105047796122957327384770212e-02, 8.046199708567344080562675439e-02,
     -2.764970978891639815187418703e-03, -4.8871434888875355394330300273e-02,
@@ -181,14 +181,14 @@ let expm1_local = [
     1.842068661871398836913874273e-02, -8.3193870863553801814961137573e-02
 ]
 
-//go:linkname expm1_large math.expm1Large
+//x:linkname expm1_large math.expm1Large
 let expm1_large = [
     4.2031418113550844e+21, 4.0690789717473863e+33, -0.9372627915981363e+00, -1.0,
     7.077694784145933e+41, 5.117936223839153e+12, 5.124137759001189e+22, 7.03546003972584e+11,
     8.456921800389698e+07, -1.0
 ]
 
-//go:linkname exp2_local math.exp2
+//x:linkname exp2_local math.exp2
 let exp2_local = [
     3.1537839463286288034313104e+01, 2.1361549283756232296144849e+02,
     8.2537402562185562902577219e-01, 3.1021158628740294833424229e-02,
@@ -211,7 +211,7 @@ let fdim = [
     0.0000000000000000e+00
 ]
 
-//go:linkname floor_local math.floor
+//x:linkname floor_local math.floor
 let floor_local = [
     4.0000000000000000e+00, 7.0000000000000000e+00, -1.0000000000000000e+00,
     -6.0000000000000000e+00, 9.0000000000000000e+00, 2.0000000000000000e+00,
@@ -232,7 +232,7 @@ struct Fi {
     i: integer,
 }
 
-//go:linkname frexp_local math.frexp
+//x:linkname frexp_local math.frexp
 let frexp_local: [Fi] = [
     Fi { f: 6.2237649061045918750e-01, i: 3 }, Fi { f: 9.6735905932226306250e-01, i: 3 },
     Fi { f: -5.5376011438400318000e-01, i: -1 }, Fi { f: -6.2632545228388436250e-01, i: 3 },
@@ -241,7 +241,7 @@ let frexp_local: [Fi] = [
     Fi { f: 9.1265404584042750000e-01, i: 1 }, Fi { f: -5.4287029803597508250e-01, i: 4 }
 ]
 
-//go:linkname gamma_local math.gamma
+//x:linkname gamma_local math.gamma
 let gamma_local = [
     2.3254348370739963835386613898e+01, 2.991153837155317076427529816e+03,
     -4.561154336726758060575129109e+00, 7.719403468842639065959210984e-01,
@@ -250,7 +250,7 @@ let gamma_local = [
     9.3834586598354592860187267089e-01, -2.093995902923148389186189429e-05
 ]
 
-//go:linkname j0_local math.j0
+//x:linkname j0_local math.j0
 let j0_local = [
     -1.8444682230601672018219338e-01, 2.27353668906331975435892e-01,
     9.809259936157051116270273e-01, -1.741170131426226587841181e-01,
@@ -259,7 +259,7 @@ let j0_local = [
     3.252650187653420388714693e-01, -8.72218484409407250005360235e-03
 ]
 
-//go:linkname j1_local math.j1
+//x:linkname j1_local math.j1
 let j1_local = [
     -3.251526395295203422162967e-01, 1.893581711430515718062564e-01,
     -1.3711761352467242914491514e-01, 3.287486536269617297529617e-01,
@@ -276,7 +276,7 @@ let j2 = [
     3.122312022520957042957497e-01, 7.096213118930231185707277e-02
 ]
 
-//go:linkname j_m3 math.jM3
+//x:linkname j_m3 math.jM3
 let j_m3 = [
     -3.684042080996403091021151e-01, 2.8157665936340887268092661e-01,
     4.401005480841948348343589e-04, 3.629926999056814081597135e-01,
@@ -285,7 +285,7 @@ let j_m3 = [
     -1.0241334641061485092351251e-01, -2.3762660886100206491674503e-01
 ]
 
-//go:linkname lgamma_local math.lgamma
+//x:linkname lgamma_local math.lgamma
 let lgamma_local: [Fi] = [
     Fi { f: 3.146492141244545774319734e+00, i: 1 },
     Fi { f: 8.003414490659126375852113e+00, i: 1 },
@@ -299,7 +299,7 @@ let lgamma_local: [Fi] = [
     Fi { f: -1.077385130910300066425564e+01, i: -1 }
 ]
 
-//go:linkname log_local math.log
+//x:linkname log_local math.log
 let log_local = [
     1.605231462693062999102599e+00, 2.0462560018708770653153909e+00,
     -1.2841708730962657801275038e+00, 1.6115563905281545116286206e+00,
@@ -308,7 +308,7 @@ let log_local = [
     6.0174879014578057187016475e-01, 2.161703872847352815363655e+00
 ]
 
-//go:linkname logb_local math.logb
+//x:linkname logb_local math.logb
 let logb_local = [
     2.0000000000000000e+00, 2.0000000000000000e+00, -2.0000000000000000e+00,
     2.0000000000000000e+00, 3.0000000000000000e+00, 1.0000000000000000e+00,
@@ -316,7 +316,7 @@ let logb_local = [
     3.0000000000000000e+00
 ]
 
-//go:linkname log10_local math.log10
+//x:linkname log10_local math.log10
 let log10_local = [
     6.9714316642508290997617083e-01, 8.886776901739320576279124e-01,
     -5.5770832400658929815908236e-01, 6.998900476822994346229723e-01,
@@ -325,7 +325,7 @@ let log10_local = [
     2.6133617905227038228626834e-01, 9.3881606348649405716214241e-01
 ]
 
-//go:linkname log1p_local math.log1p
+//x:linkname log1p_local math.log1p
 let log1p_local = [
     4.8590257759797794104158205e-02, 7.4540265965225865330849141e-02,
     -2.7726407903942672823234024e-03, -5.1404917651627649094953380e-02,
@@ -334,7 +334,7 @@ let log1p_local = [
     1.8088493239630770262045333e-02, -9.0865245631588989681559268e-02
 ]
 
-//go:linkname log2_local math.log2
+//x:linkname log2_local math.log2
 let log2_local = [
     2.3158594707062190618898251e+00, 2.9521233862883917703341018e+00,
     -1.8526669502700329984917062e+00, 2.3249844127278861543568029e+00,
@@ -343,7 +343,7 @@ let log2_local = [
     8.6813999540425116282815557e-01, 3.118679457227342224364709e+00
 ]
 
-//go:linkname modf_local math.modf
+//x:linkname modf_local math.modf
 let modf_local: [[float; 2]] = [
     ([float; 2]) { 4.0000000000000000e+00, 9.7901192488367350108546816e-01 },
     ([float; 2]) { 7.0000000000000000e+00, 7.3887247457810456552351752e-01 },
@@ -357,7 +357,7 @@ let modf_local: [[float; 2]] = [
     ([float; 2]) { -8.0000000000000000e+00, -6.8592476857560136238589621e-01 }
 ]
 
-//go:linkname nextafter32_local math.nextafter32
+//x:linkname nextafter32_local math.nextafter32
 let nextafter32_local: [float32] = [
     4.979012489318848e+00, 7.738873004913330e+00, -2.768800258636475e-01,
     -5.010602951049805e+00, 9.636294364929199e+00, 2.926377534866333e+00,
@@ -372,7 +372,7 @@ let nextafter64 = [
     1.82530809168085528249036997e+00, -8.68592476857559958602905681e+00
 ]
 
-//go:linkname pow_local math.pow
+//x:linkname pow_local math.pow
 let pow_local = [
     9.5282232631648411840742957e+04, 5.4811599352999901232411871e+07,
     5.2859121715894396531132279e-01, 9.7587991957286474464259698e-06,
@@ -381,7 +381,7 @@ let pow_local = [
     6.688182138451414936380374e+01, 2.0609869004248742886827439e-09
 ]
 
-//go:linkname remainder_local math.remainder
+//x:linkname remainder_local math.remainder
 let remainder_local = [
     4.197615023265299782906368e-02, 2.261127525421895434476482e+00,
     3.231794108794261433104108e-02, -2.120723654214984321697556e-02,
@@ -390,13 +390,13 @@ let remainder_local = [
     8.734595415957246977711748e-01, 1.314075231424398637614104e+00
 ]
 
-//go:linkname round_local math.round
+//x:linkname round_local math.round
 let round_local = [5, 8, copysign(0, -1), -5, 10, 3, 5, 3, 2, -9]
 
-//go:linkname signbit_local math.signbit
+//x:linkname signbit_local math.signbit
 let signbit_local = [false, false, true, true, false, false, false, false, false, true]
 
-//go:linkname sin_local math.sin
+//x:linkname sin_local math.sin
 let sin_local = [
     -9.6466616586009283766724726e-01, 9.9338225271646545763467022e-01,
     -2.7335587039794393342449301e-01, 9.5586257685042792878173752e-01,
@@ -405,7 +405,7 @@ let sin_local = [
     9.6778633541687993721617774e-01, -6.734405869050344734943028e-01
 ]
 
-//go:linkname sin_large math.sinLarge
+//x:linkname sin_large math.sinLarge
 // Results for 100000 * Pi + vf[i]
 let sin_large = [
     -9.646661658548936063912e-01, 9.933822527198506903752e-01, -2.7335587036246899796e-01,
@@ -414,7 +414,7 @@ let sin_large = [
     -6.7344058693131973066e-01
 ]
 
-//go:linkname sinh_local math.sinh
+//x:linkname sinh_local math.sinh
 let sinh_local = [
     7.2661916084208532301448439e+01, 1.1479409110035194500526446e+03,
     -2.8043136512812518927312641e-01, -7.499429091181587232835164e+01,
@@ -423,7 +423,7 @@ let sinh_local = [
     3.021769180549615819524392e+00, -2.95950575724449499189888e+03
 ]
 
-//go:linkname sqrt_local math.sqrt
+//x:linkname sqrt_local math.sqrt
 let sqrt_local = [
     2.2313699659365484748756904e+00, 2.7818829009464263511285458e+00,
     5.2619393496314796848143251e-01, 2.2384377628763938724244104e+00,
@@ -432,7 +432,7 @@ let sqrt_local = [
     1.3510396336454586262419247e+00, 2.9471892997524949215723329e+00
 ]
 
-//go:linkname tan_local math.tan
+//x:linkname tan_local math.tan
 let tan_local = [
     -3.661316565040227801781974e+00, 8.64900232648597589369854e+00,
     -2.8417941955033612725238097e-01, 3.253290185974728640827156e+00,
@@ -441,7 +441,7 @@ let tan_local = [
     -3.843885560201130679995041e+00, 9.10988793377685105753416e-01
 ]
 
-//go:linkname tan_large math.tanLarge
+//x:linkname tan_large math.tanLarge
 // Results for 100000 * Pi + vf[i]
 let tan_large = [
     -3.66131656475596512705e+00, 8.6490023287202547927e+00, -2.841794195104782406e-01,
@@ -450,7 +450,7 @@ let tan_large = [
     9.1098879344275101051e-01
 ]
 
-//go:linkname tanh_local math.tanh
+//x:linkname tanh_local math.tanh
 let tanh_local = [
     9.9990531206936338549262119e-01, 9.9999962057085294197613294e-01,
     -2.7001505097318677233756845e-01, -9.9991110943061718603541401e-01,
@@ -459,14 +459,14 @@ let tanh_local = [
     9.4936501296239685514466577e-01, -9.9999994291374030946055701e-01
 ]
 
-//go:linkname trunc_local math.trunc
+//x:linkname trunc_local math.trunc
 let trunc_local = [
     4.0000000000000000e+00, 7.0000000000000000e+00, copysign(0, -1), -5.0000000000000000e+00,
     9.0000000000000000e+00, 2.0000000000000000e+00, 5.0000000000000000e+00,
     2.0000000000000000e+00, 1.0000000000000000e+00, -8.0000000000000000e+00
 ]
 
-//go:linkname y0_local math.y0
+//x:linkname y0_local math.y0
 let y0_local = [
     -3.053399153780788357534855e-01, 1.7437227649515231515503649e-01,
     -8.6221781263678836910392572e-01, -3.100664880987498407872839e-01,
@@ -475,7 +475,7 @@ let y0_local = [
     4.8290004112497761007536522e-01, 2.7036697826604756229601611e-01
 ]
 
-//go:linkname y1_local math.y1
+//x:linkname y1_local math.y1
 let y1_local = [
     0.15494213737457922210218611, -0.2165955142081145245075746, -2.4644949631241895201032829,
     0.1442740489541836405154505, 0.2215379960518984777080163, 0.3038800915160754150565448,
@@ -490,7 +490,7 @@ let y2 = [
     -0.2647831587821263302087457
 ]
 
-//go:linkname y_m3 math.yM3
+//x:linkname y_m3 math.yM3
 let y_m3 = [
     -0.14035984421094849100895341, -0.097535139617792072703973, 242.25775994555580176377379,
     -0.1492267014802818619511046, 0.26148702629155918694500469, 0.56675383593895176530394248,
@@ -498,44 +498,44 @@ let y_m3 = [
     0.1461869756579956803341844
 ]
 
-//go:linkname vfacos_sc math.vfacosSC
+//x:linkname vfacos_sc math.vfacosSC
 // arguments and expected results for special cases
 let vfacos_sc = [-PI, 1, PI, nan()]
 
-//go:linkname acos_sc math.acosSC
+//x:linkname acos_sc math.acosSC
 let acos_sc = [nan(), 0, nan(), nan()]
 
-//go:linkname vfacosh_sc math.vfacoshSC
+//x:linkname vfacosh_sc math.vfacoshSC
 let vfacosh_sc = [inf(-1), 0.5, 1, inf(1), nan()]
 
-//go:linkname acosh_sc math.acoshSC
+//x:linkname acosh_sc math.acoshSC
 let acosh_sc = [nan(), nan(), 0, inf(1), nan()]
 
-//go:linkname vfasin_sc math.vfasinSC
+//x:linkname vfasin_sc math.vfasinSC
 let vfasin_sc = [-PI, copysign(0, -1), 0, PI, nan()]
 
-//go:linkname asin_sc math.asinSC
+//x:linkname asin_sc math.asinSC
 let asin_sc = [nan(), copysign(0, -1), 0, nan(), nan()]
 
-//go:linkname vfasinh_sc math.vfasinhSC
+//x:linkname vfasinh_sc math.vfasinhSC
 let vfasinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname asinh_sc math.asinhSC
+//x:linkname asinh_sc math.asinhSC
 let asinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname vfatan_sc math.vfatanSC
+//x:linkname vfatan_sc math.vfatanSC
 let vfatan_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname atan_sc math.atanSC
+//x:linkname atan_sc math.atanSC
 let atan_sc = [-PI / 2, copysign(0, -1), 0, PI / 2, nan()]
 
-//go:linkname vfatanh_sc math.vfatanhSC
+//x:linkname vfatanh_sc math.vfatanhSC
 let vfatanh_sc = [inf(-1), -PI, -1, copysign(0, -1), 0, 1, PI, inf(1), nan()]
 
-//go:linkname atanh_sc math.atanhSC
+//x:linkname atanh_sc math.atanhSC
 let atanh_sc = [nan(), nan(), inf(-1), copysign(0, -1), 0, inf(1), nan(), nan(), nan()]
 
-//go:linkname vfatan2_sc math.vfatan2SC
+//x:linkname vfatan2_sc math.vfatan2SC
 let vfatan2_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), -PI },
     ([float; 2]) { inf(-1), 0 }, ([float; 2]) { inf(-1), +PI },
@@ -555,7 +555,7 @@ let vfatan2_sc: [[float; 2]] = [
     ([float; 2]) { nan(), nan() }
 ]
 
-//go:linkname atan2_sc math.atan2SC
+//x:linkname atan2_sc math.atan2SC
 let atan2_sc = [
     -3 * PI / 4, -PI / 2, -PI / 2, -PI / 2, -PI / 4, nan(), -PI, -PI / 2, copysign(0, -1),
     nan(), -PI, -PI, -PI, copysign(0, -1), copysign(0, -1), copysign(0, -1), nan(), PI, PI, PI,
@@ -563,103 +563,103 @@ let atan2_sc = [
     PI / 2, PI / 4, nan(), nan()
 ]
 
-//go:linkname vfcbrt_sc math.vfcbrtSC
+//x:linkname vfcbrt_sc math.vfcbrtSC
 let vfcbrt_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname cbrt_sc math.cbrtSC
+//x:linkname cbrt_sc math.cbrtSC
 let cbrt_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname vfceil_sc math.vfceilSC
+//x:linkname vfceil_sc math.vfceilSC
 let vfceil_sc = [
     inf(-1), copysign(0, -1), 0, inf(1), nan(), (1 << 52) - 1, (1 << 52) - 0.5, 1 << 52,
     -1 << 52, (-1 << 52) + 0.5, (-1 << 52) + 1, 1 << 53, -1 << 53
 ]
 
-//go:linkname ceil_base_sc math.ceilBaseSC
+//x:linkname ceil_base_sc math.ceilBaseSC
 let ceil_base_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname ceil_sc math.ceilSC
+//x:linkname ceil_sc math.ceilSC
 let ceil_sc = ceil_base_sc.appending_all([(1 << 52) - 1, 1 << 52, 1 << 52, -1 << 52, (-1 << 52) + 1, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
-//go:linkname floor_sc math.floorSC
+//x:linkname floor_sc math.floorSC
 let floor_sc = ceil_base_sc.appending_all([(1 << 52) - 1, (1 << 52) - 1, 1 << 52, -1 << 52, -1 << 52, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
-//go:linkname trunc_sc math.truncSC
+//x:linkname trunc_sc math.truncSC
 let trunc_sc = ceil_base_sc.appending_all([(1 << 52) - 1, (1 << 52) - 1, 1 << 52, -1 << 52, (-1 << 52) + 1, (-1 << 52) + 1, 1 << 53, -1 << 53])
 
-//go:linkname vfcopysign_sc math.vfcopysignSC
+//x:linkname vfcopysign_sc math.vfcopysignSC
 let vfcopysign_sc = [inf(-1), inf(1), nan()]
 
-//go:linkname copysign_sc math.copysignSC
+//x:linkname copysign_sc math.copysignSC
 let copysign_sc = [inf(-1), inf(-1), nan()]
 
-//go:linkname vfcos_sc math.vfcosSC
+//x:linkname vfcos_sc math.vfcosSC
 let vfcos_sc = [inf(-1), inf(1), nan()]
 
-//go:linkname cos_sc math.cosSC
+//x:linkname cos_sc math.cosSC
 let cos_sc = [nan(), nan(), nan()]
 
-//go:linkname vfcosh_sc math.vfcoshSC
+//x:linkname vfcosh_sc math.vfcoshSC
 let vfcosh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname cosh_sc math.coshSC
+//x:linkname cosh_sc math.coshSC
 let cosh_sc = [inf(1), 1, 1, inf(1), nan()]
 
-//go:linkname vferf_sc math.vferfSC
+//x:linkname vferf_sc math.vferfSC
 let vferf_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan(), -1000, 1000]
 
-//go:linkname erf_sc math.erfSC
+//x:linkname erf_sc math.erfSC
 let erf_sc = [-1, copysign(0, -1), 0, 1, nan(), -1, 1]
 
-//go:linkname vferfc_sc math.vferfcSC
+//x:linkname vferfc_sc math.vferfcSC
 let vferfc_sc = [inf(-1), inf(1), nan(), -1000, 1000]
 
-//go:linkname erfc_sc math.erfcSC
+//x:linkname erfc_sc math.erfcSC
 let erfc_sc = [2, 0, nan(), 2, 0]
 
-//go:linkname vferfinv_sc math.vferfinvSC
+//x:linkname vferfinv_sc math.vferfinvSC
 let vferfinv_sc = [1, -1, 0, inf(-1), inf(1), nan()]
 
-//go:linkname erfinv_sc math.erfinvSC
+//x:linkname erfinv_sc math.erfinvSC
 let erfinv_sc = [inf(+1), inf(-1), 0, nan(), nan(), nan()]
 
-//go:linkname vferfcinv_sc math.vferfcinvSC
+//x:linkname vferfcinv_sc math.vferfcinvSC
 let vferfcinv_sc = [0, 2, 1, inf(1), inf(-1), nan()]
 
-//go:linkname erfcinv_sc math.erfcinvSC
+//x:linkname erfcinv_sc math.erfcinvSC
 let erfcinv_sc = [inf(+1), inf(-1), 0, nan(), nan(), nan()]
 
-//go:linkname vfexp_sc math.vfexpSC
+//x:linkname vfexp_sc math.vfexpSC
 let vfexp_sc = [
     inf(-1), -2000, 2000, inf(1), nan(), 7.097827128933841e+02, 1.48852223e+09, 1.4885222e+09,
     1, 3.725290298461915e-09, -740
 ]
 
-//go:linkname exp_sc math.expSC
+//x:linkname exp_sc math.expSC
 let exp_sc = [
     0, 0, inf(1), inf(1), nan(), inf(1), inf(1), inf(1), 2.718281828459045, 1.0000000037252903,
     4.2e-322
 ]
 
-//go:linkname vfexp2_sc math.vfexp2SC
+//x:linkname vfexp2_sc math.vfexp2SC
 let vfexp2_sc = [inf(-1), -2000, 2000, inf(1), nan(), 1024, -1.07399999999999e+03, 3.725290298461915e-09]
 
-//go:linkname exp2_sc math.exp2SC
+//x:linkname exp2_sc math.exp2SC
 let exp2_sc = [0, 0, inf(1), inf(1), nan(), inf(1), 5e-324, 1.0000000025821745]
 
-//go:linkname vfexpm1_sc math.vfexpm1SC
+//x:linkname vfexpm1_sc math.vfexpm1SC
 let vfexpm1_sc = [inf(-1), -710, copysign(0, -1), 0, 710, inf(1), nan()]
 
-//go:linkname expm1_sc math.expm1SC
+//x:linkname expm1_sc math.expm1SC
 let expm1_sc = [-1, -1, copysign(0, -1), 0, inf(1), inf(1), nan()]
 
-//go:linkname vffabs_sc math.vffabsSC
+//x:linkname vffabs_sc math.vffabsSC
 let vffabs_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname fabs_sc math.fabsSC
+//x:linkname fabs_sc math.fabsSC
 let fabs_sc = [inf(1), 0, 0, inf(1), nan()]
 
-//go:linkname vffdim_sc math.vffdimSC
+//x:linkname vffdim_sc math.vffdimSC
 let vffdim_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), inf(1) },
     ([float; 2]) { inf(-1), nan() }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
@@ -670,10 +670,10 @@ let vffdim_sc: [[float; 2]] = [
     ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
-//go:linkname nan_local math.nan
+//x:linkname nan_local math.nan
 let nan_local = float64frombits(0xFFF8000000000000)
 
-//go:linkname vffdim2_sc math.vffdim2SC
+//x:linkname vffdim2_sc math.vffdim2SC
 let vffdim2_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), inf(1) },
     ([float; 2]) { inf(-1), nan_local }, ([float; 2]) { copysign(0, -1), copysign(0, -1) },
@@ -684,22 +684,22 @@ let vffdim2_sc: [[float; 2]] = [
     ([float; 2]) { nan_local, inf(1) }, ([float; 2]) { nan_local, nan_local }
 ]
 
-//go:linkname fdim_sc math.fdimSC
+//x:linkname fdim_sc math.fdimSC
 let fdim_sc = [nan(), 0, nan(), 0, 0, 0, 0, inf(1), nan(), nan(), nan(), nan(), nan(), nan(), nan()]
 
-//go:linkname fmax_sc math.fmaxSC
+//x:linkname fmax_sc math.fmaxSC
 let fmax_sc = [
     inf(-1), inf(1), nan(), copysign(0, -1), 0, 0, 0, inf(1), inf(1), inf(1), nan(), nan(),
     nan(), inf(1), nan()
 ]
 
-//go:linkname fmin_sc math.fminSC
+//x:linkname fmin_sc math.fminSC
 let fmin_sc = [
     inf(-1), inf(-1), inf(-1), copysign(0, -1), copysign(0, -1), copysign(0, -1), 0, inf(-1),
     inf(1), nan(), inf(-1), nan(), nan(), nan(), nan()
 ]
 
-//go:linkname vffmod_sc math.vffmodSC
+//x:linkname vffmod_sc math.vffmodSC
 let vffmod_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), -PI },
     ([float; 2]) { inf(-1), 0 }, ([float; 2]) { inf(-1), PI },
@@ -717,17 +717,17 @@ let vffmod_sc: [[float; 2]] = [
     ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
-//go:linkname fmod_sc math.fmodSC
+//x:linkname fmod_sc math.fmodSC
 let fmod_sc = [
     nan(), nan(), nan(), nan(), nan(), nan(), -PI, nan(), -PI, nan(), copysign(0, -1), nan(),
     copysign(0, -1), nan(), 0, nan(), 0, nan(), PI, nan(), PI, nan(), nan(), nan(), nan(),
     nan(), nan(), nan(), nan(), nan(), nan(), nan(), nan(), nan()
 ]
 
-//go:linkname vffrexp_sc math.vffrexpSC
+//x:linkname vffrexp_sc math.vffrexpSC
 let vffrexp_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname frexp_sc math.frexpSC
+//x:linkname frexp_sc math.frexpSC
 let frexp_sc: [Fi] = [
     Fi { f: inf(-1), i: 0 }, Fi { f: copysign(0, -1), i: 0 }, Fi { f: 0, i: 0 },
     Fi { f: inf(1), i: 0 }, Fi { f: nan(), i: 0 }
@@ -778,7 +778,7 @@ let vfgamma: [[float; 2]] = [
     ([float; 2]) { -127.45117632943295, 1.183111089623681e-214 }
 ]
 
-//go:linkname vfhypot_sc math.vfhypotSC
+//x:linkname vfhypot_sc math.vfhypotSC
 let vfhypot_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), inf(-1) }, ([float; 2]) { inf(-1), 0 },
     ([float; 2]) { inf(-1), inf(1) }, ([float; 2]) { inf(-1), nan() },
@@ -790,31 +790,31 @@ let vfhypot_sc: [[float; 2]] = [
     ([float; 2]) { nan(), inf(1) }, ([float; 2]) { nan(), nan() }
 ]
 
-//go:linkname hypot_sc math.hypotSC
+//x:linkname hypot_sc math.hypotSC
 let hypot_sc = [
     inf(1), inf(1), inf(1), inf(1), 0, 0, 0, 0, inf(1), inf(1), nan(), inf(1), inf(1), inf(1),
     inf(1), inf(1), nan(), inf(1), nan()
 ]
 
-//go:linkname ilogb_sc math.ilogbSC
+//x:linkname ilogb_sc math.ilogbSC
 let ilogb_sc = [MAX_INT32, MIN_INT32, MAX_INT32, MAX_INT32]
 
-//go:linkname vfj0_sc math.vfj0SC
+//x:linkname vfj0_sc math.vfj0SC
 let vfj0_sc = [inf(-1), 0, inf(1), nan()]
 
-//go:linkname j0_sc math.j0SC
+//x:linkname j0_sc math.j0SC
 let j0_sc = [0, 1, 0, nan()]
 
-//go:linkname j1_sc math.j1SC
+//x:linkname j1_sc math.j1SC
 let j1_sc = [0, 0, 0, nan()]
 
-//go:linkname j2_sc math.j2SC
+//x:linkname j2_sc math.j2SC
 let j2_sc = [0, 0, 0, nan()]
 
-//go:linkname j_m3_sc math.jM3SC
+//x:linkname j_m3_sc math.jM3SC
 let j_m3_sc = [0, 0, 0, nan()]
 
-//go:linkname vfldexp_sc math.vfldexpSC
+//x:linkname vfldexp_sc math.vfldexpSC
 let vfldexp_sc: [Fi] = [
     Fi { f: 0, i: 0 }, Fi { f: 0, i: -1075 }, Fi { f: 0, i: 1024 },
     Fi { f: copysign(0, -1), i: 0 }, Fi { f: copysign(0, -1), i: -1075 },
@@ -824,46 +824,46 @@ let vfldexp_sc: [Fi] = [
     Fi { f: 10, i: -((1 as integer) << (((unsafe::sizeof(0) - 1) as uint64) * 8)) }
 ]
 
-//go:linkname ldexp_sc math.ldexpSC
+//x:linkname ldexp_sc math.ldexpSC
 let ldexp_sc = [
     0, 0, 0, copysign(0, -1), copysign(0, -1), copysign(0, -1), inf(1), inf(1), inf(-1),
     inf(-1), nan(), inf(1), 0
 ]
 
-//go:linkname vflgamma_sc math.vflgammaSC
+//x:linkname vflgamma_sc math.vflgammaSC
 let vflgamma_sc = [inf(-1), -3, 0, 1, 2, inf(1), nan()]
 
-//go:linkname lgamma_sc math.lgammaSC
+//x:linkname lgamma_sc math.lgammaSC
 let lgamma_sc: [Fi] = [
     Fi { f: inf(-1), i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: 0, i: 1 },
     Fi { f: 0, i: 1 }, Fi { f: inf(1), i: 1 }, Fi { f: nan(), i: 1 }
 ]
 
-//go:linkname vflog_sc math.vflogSC
+//x:linkname vflog_sc math.vflogSC
 let vflog_sc = [inf(-1), -PI, copysign(0, -1), 0, 1, inf(1), nan()]
 
-//go:linkname log_sc math.logSC
+//x:linkname log_sc math.logSC
 let log_sc = [nan(), nan(), inf(-1), inf(-1), 0, inf(1), nan()]
 
-//go:linkname vflogb_sc math.vflogbSC
+//x:linkname vflogb_sc math.vflogbSC
 let vflogb_sc = [inf(-1), 0, inf(1), nan()]
 
-//go:linkname logb_sc math.logbSC
+//x:linkname logb_sc math.logbSC
 let logb_sc = [inf(1), inf(-1), inf(1), nan()]
 
-//go:linkname vflog1p_sc math.vflog1pSC
+//x:linkname vflog1p_sc math.vflog1pSC
 let vflog1p_sc = [inf(-1), -PI, -1, copysign(0, -1), 0, inf(1), nan(), 4503599627370496.5]
 
-//go:linkname log1p_sc math.log1pSC
+//x:linkname log1p_sc math.log1pSC
 let log1p_sc = [nan(), nan(), inf(-1), copysign(0, -1), 0, inf(1), nan(), 36.04365338911715]
 
-//go:linkname vfmodf_sc math.vfmodfSC
+//x:linkname vfmodf_sc math.vfmodfSC
 let vfmodf_sc = [inf(-1), copysign(0, -1), inf(1), nan()]
 
-//go:linkname modf_sc math.modfSC
+//x:linkname modf_sc math.modfSC
 let modf_sc: [[float; 2]] = [([float; 2]) { inf(-1), nan() }, ([float; 2]) { copysign(0, -1), copysign(0, -1) }, ([float; 2]) { inf(1), nan() }, ([float; 2]) { nan(), nan() }]
 
-//go:linkname vfnextafter32_sc math.vfnextafter32SC
+//x:linkname vfnextafter32_sc math.vfnextafter32SC
 let vfnextafter32_sc: [[float32; 2]] = [
     ([float32; 2]) { 0, 0 }, ([float32; 2]) { 0, copysign(0, -1) as float32 },
     ([float32; 2]) { 0, -1 }, ([float32; 2]) { 0, nan() as float32 },
@@ -874,13 +874,13 @@ let vfnextafter32_sc: [[float32; 2]] = [
     ([float32; 2]) { nan() as float32, nan() as float32 }
 ]
 
-//go:linkname nextafter32_sc math.nextafter32SC
+//x:linkname nextafter32_sc math.nextafter32SC
 let nextafter32_sc: [float32] = [
     0, 0, -1.401298464e-45, nan() as float32, 1.401298464e-45, copysign(0, -1) as float32,
     copysign(0, -1) as float32, -1.401298464e-45, nan() as float32, nan() as float32
 ]
 
-//go:linkname vfnextafter64_sc math.vfnextafter64SC
+//x:linkname vfnextafter64_sc math.vfnextafter64SC
 let vfnextafter64_sc: [[float; 2]] = [
     ([float; 2]) { 0, 0 }, ([float; 2]) { 0, copysign(0, -1) }, ([float; 2]) { 0, -1 },
     ([float; 2]) { 0, nan() }, ([float; 2]) { copysign(0, -1), 1 },
@@ -889,13 +889,13 @@ let vfnextafter64_sc: [[float; 2]] = [
     ([float; 2]) { nan(), nan() }
 ]
 
-//go:linkname nextafter64_sc math.nextafter64SC
+//x:linkname nextafter64_sc math.nextafter64SC
 let nextafter64_sc = [
     0, 0, -4.9406564584124654418e-324, nan(), 4.9406564584124654418e-324, copysign(0, -1),
     copysign(0, -1), -4.9406564584124654418e-324, nan(), nan()
 ]
 
-//go:linkname vfpow_sc math.vfpowSC
+//x:linkname vfpow_sc math.vfpowSC
 let vfpow_sc: [[float; 2]] = [
     ([float; 2]) { inf(-1), -PI }, ([float; 2]) { inf(-1), -3 },
     ([float; 2]) { inf(-1), copysign(0, -1) }, ([float; 2]) { inf(-1), 0 },
@@ -933,7 +933,7 @@ let vfpow_sc: [[float; 2]] = [
     ([float; 2]) { copysign(0, -1), -((1 << 53) - 1) }
 ]
 
-//go:linkname pow_sc math.powSC
+//x:linkname pow_sc math.powSC
 let pow_sc = [
     0, copysign(0, -1), 1, 1, inf(-1), inf(-1), inf(1), inf(1), nan(), 0, nan(), 1, 1, -PI,
     nan(), inf(1), nan(), 1, 1, nan(), inf(1), 0, inf(1), inf(1), inf(1), inf(-1),
@@ -943,16 +943,16 @@ let pow_sc = [
     inf(-1)
 ]
 
-//go:linkname vfpow10_sc math.vfpow10SC
+//x:linkname vfpow10_sc math.vfpow10SC
 let vfpow10_sc = [MIN_INT32, -324, -323, -50, -22, -1, 0, 1, 22, 50, 100, 200, 308, 309, MAX_INT32]
 
-//go:linkname pow10_sc math.pow10SC
+//x:linkname pow10_sc math.pow10SC
 let pow10_sc = [
     0, 0, 1.0e-323, 1.0e-50, 1.0e-22, 1.0e-1, 1.0e0, 1.0e1, 1.0e22, 1.0e50, 1.0e100, 1.0e200,
     1.0e308, inf(1), inf(1)
 ]
 
-//go:linkname vfround_sc math.vfroundSC
+//x:linkname vfround_sc math.vfroundSC
 let vfround_sc: [[float; 2]] = [
     ([float; 2]) { 0, 0 }, ([float; 2]) { 1.390671161567e-309, 0 },
     ([float; 2]) { 0.49999999999999994, 0 }, ([float; 2]) { 0.5, 1 },
@@ -964,7 +964,7 @@ let vfround_sc: [[float; 2]] = [
     ([float; 2]) { 4503599627370497, 4503599627370497 }
 ]
 
-//go:linkname vfround_even_sc math.vfroundEvenSC
+//x:linkname vfround_even_sc math.vfroundEvenSC
 let vfround_even_sc: [[float; 2]] = [
     ([float; 2]) { 0, 0 }, ([float; 2]) { 1.390671161567e-309, 0 },
     ([float; 2]) { 0.49999999999999994, 0 }, ([float; 2]) { 0.5, 0 },
@@ -976,63 +976,63 @@ let vfround_even_sc: [[float; 2]] = [
     ([float; 2]) { 4503599627370497, 4503599627370497 }
 ]
 
-//go:linkname vfsignbit_sc math.vfsignbitSC
+//x:linkname vfsignbit_sc math.vfsignbitSC
 let vfsignbit_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname signbit_sc math.signbitSC
+//x:linkname signbit_sc math.signbitSC
 let signbit_sc = [true, true, false, false, false]
 
-//go:linkname vfsin_sc math.vfsinSC
+//x:linkname vfsin_sc math.vfsinSC
 let vfsin_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname sin_sc math.sinSC
+//x:linkname sin_sc math.sinSC
 let sin_sc = [nan(), copysign(0, -1), 0, nan(), nan()]
 
-//go:linkname vfsinh_sc math.vfsinhSC
+//x:linkname vfsinh_sc math.vfsinhSC
 let vfsinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname sinh_sc math.sinhSC
+//x:linkname sinh_sc math.sinhSC
 let sinh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname vfsqrt_sc math.vfsqrtSC
+//x:linkname vfsqrt_sc math.vfsqrtSC
 let vfsqrt_sc = [inf(-1), -PI, copysign(0, -1), 0, inf(1), nan(), float64frombits(2)]
 
-//go:linkname sqrt_sc math.sqrtSC
+//x:linkname sqrt_sc math.sqrtSC
 let sqrt_sc = [nan(), nan(), copysign(0, -1), 0, inf(1), nan(), 3.1434555694052576e-162]
 
-//go:linkname vftanh_sc math.vftanhSC
+//x:linkname vftanh_sc math.vftanhSC
 let vftanh_sc = [inf(-1), copysign(0, -1), 0, inf(1), nan()]
 
-//go:linkname tanh_sc math.tanhSC
+//x:linkname tanh_sc math.tanhSC
 let tanh_sc = [-1, copysign(0, -1), 0, 1, nan()]
 
-//go:linkname vfy0_sc math.vfy0SC
+//x:linkname vfy0_sc math.vfy0SC
 let vfy0_sc = [inf(-1), 0, inf(1), nan(), -1]
 
-//go:linkname y0_sc math.y0SC
+//x:linkname y0_sc math.y0SC
 let y0_sc = [nan(), inf(-1), 0, nan(), nan()]
 
-//go:linkname y1_sc math.y1SC
+//x:linkname y1_sc math.y1SC
 let y1_sc = [nan(), inf(-1), 0, nan(), nan()]
 
-//go:linkname y2_sc math.y2SC
+//x:linkname y2_sc math.y2SC
 let y2_sc = [nan(), inf(-1), 0, nan(), nan()]
 
-//go:linkname y_m3_sc math.yM3SC
+//x:linkname y_m3_sc math.yM3SC
 let y_m3_sc = [nan(), inf(1), 0, nan(), nan()]
 
 export const SMALLEST_NORMAL_FLOAT64 = 2.2250738585072014e-308
 
 export const LARGEST_SUBNORMAL_FLOAT64 = SMALLEST_NORMAL_FLOAT64 - SMALLEST_NONZERO_FLOAT64
 
-//go:linkname vffrexp_bc math.vffrexpBC
+//x:linkname vffrexp_bc math.vffrexpBC
 let vffrexp_bc = [
     SMALLEST_NORMAL_FLOAT64, LARGEST_SUBNORMAL_FLOAT64, SMALLEST_NONZERO_FLOAT64, MAX_FLOAT64,
     -SMALLEST_NORMAL_FLOAT64, -LARGEST_SUBNORMAL_FLOAT64, -SMALLEST_NONZERO_FLOAT64,
     -MAX_FLOAT64
 ]
 
-//go:linkname frexp_bc math.frexpBC
+//x:linkname frexp_bc math.frexpBC
 let frexp_bc: [Fi] = [
     Fi { f: 0.5, i: -1021 }, Fi { f: 0.99999999999999978, i: -1022 }, Fi { f: 0.5, i: -1073 },
     Fi { f: 0.99999999999999989, i: 1024 }, Fi { f: -0.5, i: -1021 },
@@ -1040,7 +1040,7 @@ let frexp_bc: [Fi] = [
     Fi { f: -0.99999999999999989, i: 1024 }
 ]
 
-//go:linkname vfldexp_bc math.vfldexpBC
+//x:linkname vfldexp_bc math.vfldexpBC
 let vfldexp_bc: [Fi] = [
     Fi { f: SMALLEST_NORMAL_FLOAT64, i: -52 }, Fi { f: LARGEST_SUBNORMAL_FLOAT64, i: -51 },
     Fi { f: SMALLEST_NONZERO_FLOAT64, i: 1074 }, Fi { f: MAX_FLOAT64, i: -(1023 + 1074) },
@@ -1048,16 +1048,16 @@ let vfldexp_bc: [Fi] = [
     Fi { f: 1.0000000000000002, i: -1075 }, Fi { f: 1, i: -1075 }
 ]
 
-//go:linkname ldexp_bc math.ldexpBC
+//x:linkname ldexp_bc math.ldexpBC
 let ldexp_bc = [
     SMALLEST_NONZERO_FLOAT64, 1e-323, 1, 1e-323, 0, copysign(0, -1), inf(1), inf(-1),
     SMALLEST_NONZERO_FLOAT64, 0
 ]
 
-//go:linkname logb_bc math.logbBC
+//x:linkname logb_bc math.logbBC
 let logb_bc = [-1022, -1023, -1074, 1023, -1022, -1023, -1074, 1023]
 
-//go:linkname fma_c math.fmaC
+//x:linkname fma_c math.fmaC
 // Test cases were generated with Berkeley TestFloat-3e/testfloat_gen.
 // http://www.jhauser.us/arithmetic/TestFloat.html.
 // The default rounding mode is selected (nearest/even), and exception flags are ignored.
@@ -1290,7 +1290,7 @@ function alike(a: float, b: float) -> boolean {
     return false
 }
 
-//go:linkname test_nan math.TestNaN
+//x:linkname test_nan math.TestNaN
 export function test_nan(mutable t: &testing::T) {
     let f64 = nan()
     if f64 == f64 {
@@ -1302,7 +1302,7 @@ export function test_nan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_acos math.TestAcos
+//x:linkname test_acos math.TestAcos
 export function test_acos(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1331,7 +1331,7 @@ export function test_acos(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_acosh math.TestAcosh
+//x:linkname test_acosh math.TestAcosh
 export function test_acosh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1360,7 +1360,7 @@ export function test_acosh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_asin math.TestAsin
+//x:linkname test_asin math.TestAsin
 export function test_asin(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1389,7 +1389,7 @@ export function test_asin(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_asinh math.TestAsinh
+//x:linkname test_asinh math.TestAsinh
 export function test_asinh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1417,7 +1417,7 @@ export function test_asinh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_atan math.TestAtan
+//x:linkname test_atan math.TestAtan
 export function test_atan(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1445,7 +1445,7 @@ export function test_atan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_atanh math.TestAtanh
+//x:linkname test_atanh math.TestAtanh
 export function test_atanh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1474,7 +1474,7 @@ export function test_atanh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_atan2 math.TestAtan2
+//x:linkname test_atan2 math.TestAtan2
 export function test_atan2(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1502,7 +1502,7 @@ export function test_atan2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cbrt math.TestCbrt
+//x:linkname test_cbrt math.TestCbrt
 export function test_cbrt(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1530,7 +1530,7 @@ export function test_cbrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ceil math.TestCeil
+//x:linkname test_ceil math.TestCeil
 export function test_ceil(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1558,7 +1558,7 @@ export function test_ceil(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copysign math.TestCopysign
+//x:linkname test_copysign math.TestCopysign
 export function test_copysign(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1598,7 +1598,7 @@ export function test_copysign(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cos math.TestCos
+//x:linkname test_cos math.TestCos
 export function test_cos(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1626,7 +1626,7 @@ export function test_cos(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cosh math.TestCosh
+//x:linkname test_cosh math.TestCosh
 export function test_cosh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1654,7 +1654,7 @@ export function test_cosh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_erf math.TestErf
+//x:linkname test_erf math.TestErf
 export function test_erf(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1683,7 +1683,7 @@ export function test_erf(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_erfc math.TestErfc
+//x:linkname test_erfc math.TestErfc
 export function test_erfc(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1712,7 +1712,7 @@ export function test_erfc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_erfinv math.TestErfinv
+//x:linkname test_erfinv math.TestErfinv
 export function test_erfinv(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1765,7 +1765,7 @@ export function test_erfinv(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_erfcinv math.TestErfcinv
+//x:linkname test_erfcinv math.TestErfcinv
 export function test_erfcinv(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1818,13 +1818,13 @@ export function test_erfcinv(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exp math.TestExp
+//x:linkname test_exp math.TestExp
 export function test_exp(t: &testing::T) {
     test_exp_inner(t, exp, "Exp")
     test_exp_inner(t, exp_go, "ExpGo")
 }
 
-//go:linkname test_exp_inner math.testExp
+//x:linkname test_exp_inner math.testExp
 function test_exp_inner(mutable t: &testing::T, exp: (float) -> float, name: string) {
     {
         let mutable i = 0
@@ -1852,7 +1852,7 @@ function test_exp_inner(mutable t: &testing::T, exp: (float) -> float, name: str
     }
 }
 
-//go:linkname test_expm1 math.TestExpm1
+//x:linkname test_expm1 math.TestExpm1
 export function test_expm1(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1894,13 +1894,13 @@ export function test_expm1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exp2 math.TestExp2
+//x:linkname test_exp2 math.TestExp2
 export function test_exp2(t: &testing::T) {
     test_exp2_inner(t, exp2, "Exp2")
     test_exp2_inner(t, exp2_go, "Exp2Go")
 }
 
-//go:linkname test_exp2_inner math.testExp2
+//x:linkname test_exp2_inner math.testExp2
 function test_exp2_inner(mutable t: &testing::T, exp2: (float) -> float, name: string) {
     {
         let mutable i = 0
@@ -1939,7 +1939,7 @@ function test_exp2_inner(mutable t: &testing::T, exp2: (float) -> float, name: s
     }
 }
 
-//go:linkname test_abs math.TestAbs
+//x:linkname test_abs math.TestAbs
 export function test_abs(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -1967,7 +1967,7 @@ export function test_abs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dim math.TestDim
+//x:linkname test_dim math.TestDim
 export function test_dim(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2007,7 +2007,7 @@ export function test_dim(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_floor math.TestFloor
+//x:linkname test_floor math.TestFloor
 export function test_floor(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2035,7 +2035,7 @@ export function test_floor(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_max math.TestMax
+//x:linkname test_max math.TestMax
 export function test_max(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2075,7 +2075,7 @@ export function test_max(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_min math.TestMin
+//x:linkname test_min math.TestMin
 export function test_min(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2115,7 +2115,7 @@ export function test_min(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mod math.TestMod
+//x:linkname test_mod math.TestMod
 export function test_mod(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2149,7 +2149,7 @@ export function test_mod(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_frexp math.TestFrexp
+//x:linkname test_frexp math.TestFrexp
 export function test_frexp(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2189,7 +2189,7 @@ export function test_frexp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gamma math.TestGamma
+//x:linkname test_gamma math.TestGamma
 export function test_gamma(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2219,7 +2219,7 @@ export function test_gamma(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_hypot math.TestHypot
+//x:linkname test_hypot math.TestHypot
 export function test_hypot(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2248,7 +2248,7 @@ export function test_hypot(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_hypot_go math.TestHypotGo
+//x:linkname test_hypot_go math.TestHypotGo
 export function test_hypot_go(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2277,7 +2277,7 @@ export function test_hypot_go(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ilogb math.TestIlogb
+//x:linkname test_ilogb math.TestIlogb
 export function test_ilogb(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2318,7 +2318,7 @@ export function test_ilogb(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_j0 math.TestJ0
+//x:linkname test_j0 math.TestJ0
 export function test_j0(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2346,7 +2346,7 @@ export function test_j0(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_j1 math.TestJ1
+//x:linkname test_j1 math.TestJ1
 export function test_j1(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2374,7 +2374,7 @@ export function test_j1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_jn math.TestJn
+//x:linkname test_jn math.TestJn
 export function test_jn(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2414,7 +2414,7 @@ export function test_jn(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ldexp math.TestLdexp
+//x:linkname test_ldexp math.TestLdexp
 export function test_ldexp(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2478,7 +2478,7 @@ export function test_ldexp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lgamma math.TestLgamma
+//x:linkname test_lgamma math.TestLgamma
 export function test_lgamma(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2506,7 +2506,7 @@ export function test_lgamma(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_log math.TestLog
+//x:linkname test_log math.TestLog
 export function test_log(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2541,7 +2541,7 @@ export function test_log(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_logb math.TestLogb
+//x:linkname test_logb math.TestLogb
 export function test_logb(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2581,7 +2581,7 @@ export function test_logb(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_log10 math.TestLog10
+//x:linkname test_log10 math.TestLog10
 export function test_log10(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2616,7 +2616,7 @@ export function test_log10(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_log1p math.TestLog1p
+//x:linkname test_log1p math.TestLog1p
 export function test_log1p(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2652,7 +2652,7 @@ export function test_log1p(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_log2 math.TestLog2
+//x:linkname test_log2 math.TestLog2
 export function test_log2(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2698,7 +2698,7 @@ export function test_log2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_modf math.TestModf
+//x:linkname test_modf math.TestModf
 export function test_modf(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2726,7 +2726,7 @@ export function test_modf(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nextafter32 math.TestNextafter32
+//x:linkname test_nextafter32 math.TestNextafter32
 export function test_nextafter32(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2755,7 +2755,7 @@ export function test_nextafter32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nextafter64 math.TestNextafter64
+//x:linkname test_nextafter64 math.TestNextafter64
 export function test_nextafter64(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2783,7 +2783,7 @@ export function test_nextafter64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pow math.TestPow
+//x:linkname test_pow math.TestPow
 export function test_pow(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2811,7 +2811,7 @@ export function test_pow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pow10 math.TestPow10
+//x:linkname test_pow10 math.TestPow10
 export function test_pow10(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2827,7 +2827,7 @@ export function test_pow10(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remainder math.TestRemainder
+//x:linkname test_remainder math.TestRemainder
 export function test_remainder(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2885,7 +2885,7 @@ export function test_remainder(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_round math.TestRound
+//x:linkname test_round math.TestRound
 export function test_round(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2913,7 +2913,7 @@ export function test_round(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_round_to_even math.TestRoundToEven
+//x:linkname test_round_to_even math.TestRoundToEven
 export function test_round_to_even(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2941,7 +2941,7 @@ export function test_round_to_even(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_signbit math.TestSignbit
+//x:linkname test_signbit math.TestSignbit
 export function test_signbit(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2969,7 +2969,7 @@ export function test_signbit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sin math.TestSin
+//x:linkname test_sin math.TestSin
 export function test_sin(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -2997,7 +2997,7 @@ export function test_sin(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sincos math.TestSincos
+//x:linkname test_sincos math.TestSincos
 export function test_sincos(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3013,7 +3013,7 @@ export function test_sincos(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sinh math.TestSinh
+//x:linkname test_sinh math.TestSinh
 export function test_sinh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3041,7 +3041,7 @@ export function test_sinh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sqrt math.TestSqrt
+//x:linkname test_sqrt math.TestSqrt
 export function test_sqrt(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3083,7 +3083,7 @@ export function test_sqrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tan math.TestTan
+//x:linkname test_tan math.TestTan
 export function test_tan(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3111,7 +3111,7 @@ export function test_tan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tanh math.TestTanh
+//x:linkname test_tanh math.TestTanh
 export function test_tanh(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3139,7 +3139,7 @@ export function test_tanh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trunc math.TestTrunc
+//x:linkname test_trunc math.TestTrunc
 export function test_trunc(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3167,7 +3167,7 @@ export function test_trunc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_y0 math.TestY0
+//x:linkname test_y0 math.TestY0
 export function test_y0(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3196,7 +3196,7 @@ export function test_y0(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_y1 math.TestY1
+//x:linkname test_y1 math.TestY1
 export function test_y1(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3225,7 +3225,7 @@ export function test_y1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_yn math.TestYn
+//x:linkname test_yn math.TestYn
 export function test_yn(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -3272,10 +3272,10 @@ export function test_yn(mutable t: &testing::T) {
     }
 }
 
-//go:linkname portable_fma math.PortableFMA
+//x:linkname portable_fma math.PortableFMA
 export let portable_fma = fma
 
-//go:linkname test_fma math.TestFMA
+//x:linkname test_fma math.TestFMA
 export function test_fma(mutable t: &testing::T) {
     for c in fma_c {
         let mutable got = fma(c.x, c.y, c.z)
@@ -3289,22 +3289,22 @@ export function test_fma(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function fmsub(x: float, y: float, z: float) -> float {
     return fma(x, y, -z)
 }
 
-//go:noinline
+//x:noinline
 function fnmsub(x: float, y: float, z: float) -> float {
     return fma(-x, y, z)
 }
 
-//go:noinline
+//x:noinline
 function fnmadd(x: float, y: float, z: float) -> float {
     return fma(-x, y, -z)
 }
 
-//go:linkname test_fma_negative_args math.TestFMANegativeArgs
+//x:linkname test_fma_negative_args math.TestFMANegativeArgs
 export function test_fma_negative_args(mutable t: &testing::T) {
     for c in fma_c {
         let mutable want = portable_fma(c.x, c.y, -c.z)
@@ -3325,7 +3325,7 @@ export function test_fma_negative_args(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_cos math.TestLargeCos
+//x:linkname test_large_cos math.TestLargeCos
 // Check that math functions of high angle values
 // return accurate results. [Since (vf[i] + large) - large != vf[i],
 // testing for Trig(vf[i] + large) == Trig(vf[i]), where large is
@@ -3345,7 +3345,7 @@ export function test_large_cos(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_sin math.TestLargeSin
+//x:linkname test_large_sin math.TestLargeSin
 export function test_large_sin(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3361,7 +3361,7 @@ export function test_large_sin(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_sincos math.TestLargeSincos
+//x:linkname test_large_sincos math.TestLargeSincos
 export function test_large_sincos(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3378,7 +3378,7 @@ export function test_large_sincos(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_tan math.TestLargeTan
+//x:linkname test_large_tan math.TestLargeTan
 export function test_large_tan(mutable t: &testing::T) {
     let large = (100000 * PI) as float
     {
@@ -3394,7 +3394,7 @@ export function test_large_tan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trig_reduce math.TestTrigReduce
+//x:linkname test_trig_reduce math.TestTrigReduce
 // Check that trigReduce matches the standard reduction results for input values
 // below reduceThreshold.
 export function test_trig_reduce(mutable t: &testing::T) {
@@ -3443,10 +3443,10 @@ struct FloatTest {
     str: string,
 }
 
-//go:linkname float_tests math.floatTests
+//x:linkname float_tests math.floatTests
 let float_tests: [FloatTest] = [FloatTest { val: MAX_FLOAT64 as float, name: "MaxFloat64", str: "1.7976931348623157e+308" }, FloatTest { val: SMALLEST_NONZERO_FLOAT64 as float, name: "SmallestNonzeroFloat64", str: "5e-324" }, FloatTest { val: MAX_FLOAT32 as float32, name: "MaxFloat32", str: "3.4028235e+38" }, FloatTest { val: SMALLEST_NONZERO_FLOAT32 as float32, name: "SmallestNonzeroFloat32", str: "1e-45" }]
 
-//go:linkname test_float_min_max math.TestFloatMinMax
+//x:linkname test_float_min_max math.TestFloatMinMax
 export function test_float_min_max(mutable t: &testing::T) {
     for tt in float_tests {
         let s = fmt::sprint(tt.val)
@@ -3456,7 +3456,7 @@ export function test_float_min_max(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_minima math.TestFloatMinima
+//x:linkname test_float_minima math.TestFloatMinima
 export function test_float_minima(mutable t: &testing::T) {
     {
         let q = (SMALLEST_NONZERO_FLOAT32 / 2) as float32
@@ -3472,10 +3472,10 @@ export function test_float_minima(mutable t: &testing::T) {
     }
 }
 
-//go:linkname indirect_sqrt math.indirectSqrt
+//x:linkname indirect_sqrt math.indirectSqrt
 let indirect_sqrt = sqrt
 
-//go:linkname test_float32_sqrt math.TestFloat32Sqrt
+//x:linkname test_float32_sqrt math.TestFloat32Sqrt
 // test_float32_sqrt checks the correctness of the float32 square root optimization result.
 export function test_float32_sqrt(mutable t: &testing::T) {
     for v in sqrt32 {
@@ -3493,19 +3493,19 @@ export function test_float32_sqrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname global_i math.GlobalI
+//x:linkname global_i math.GlobalI
 export let mutable global_i: integer
 
-//go:linkname global_b math.GlobalB
+//x:linkname global_b math.GlobalB
 export let mutable global_b: boolean
 
-//go:linkname global_f math.GlobalF
+//x:linkname global_f math.GlobalF
 export let mutable global_f: float
 
-//go:linkname global_f32 math.GlobalF32
+//x:linkname global_f32 math.GlobalF32
 export let mutable global_f32: float32
 
-//go:linkname benchmark_acos math.BenchmarkAcos
+//x:linkname benchmark_acos math.BenchmarkAcos
 export function benchmark_acos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3518,7 +3518,7 @@ export function benchmark_acos(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_acosh math.BenchmarkAcosh
+//x:linkname benchmark_acosh math.BenchmarkAcosh
 export function benchmark_acosh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3531,7 +3531,7 @@ export function benchmark_acosh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_asin math.BenchmarkAsin
+//x:linkname benchmark_asin math.BenchmarkAsin
 export function benchmark_asin(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3544,7 +3544,7 @@ export function benchmark_asin(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_asinh math.BenchmarkAsinh
+//x:linkname benchmark_asinh math.BenchmarkAsinh
 export function benchmark_asinh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3557,7 +3557,7 @@ export function benchmark_asinh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_atan math.BenchmarkAtan
+//x:linkname benchmark_atan math.BenchmarkAtan
 export function benchmark_atan(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3570,7 +3570,7 @@ export function benchmark_atan(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_atanh math.BenchmarkAtanh
+//x:linkname benchmark_atanh math.BenchmarkAtanh
 export function benchmark_atanh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3583,7 +3583,7 @@ export function benchmark_atanh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_atan2 math.BenchmarkAtan2
+//x:linkname benchmark_atan2 math.BenchmarkAtan2
 export function benchmark_atan2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3596,7 +3596,7 @@ export function benchmark_atan2(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_cbrt math.BenchmarkCbrt
+//x:linkname benchmark_cbrt math.BenchmarkCbrt
 export function benchmark_cbrt(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3609,7 +3609,7 @@ export function benchmark_cbrt(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_ceil math.BenchmarkCeil
+//x:linkname benchmark_ceil math.BenchmarkCeil
 export function benchmark_ceil(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3622,7 +3622,7 @@ export function benchmark_ceil(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_ceil32 math.BenchmarkCeil32
+//x:linkname benchmark_ceil32 math.BenchmarkCeil32
 export function benchmark_ceil32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = 0.5
@@ -3636,10 +3636,10 @@ export function benchmark_ceil32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname copysign_neg math.copysignNeg
+//x:linkname copysign_neg math.copysignNeg
 let copysign_neg = -1.0
 
-//go:linkname benchmark_copysign math.BenchmarkCopysign
+//x:linkname benchmark_copysign math.BenchmarkCopysign
 export function benchmark_copysign(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3652,7 +3652,7 @@ export function benchmark_copysign(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_cos math.BenchmarkCos
+//x:linkname benchmark_cos math.BenchmarkCos
 export function benchmark_cos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3665,7 +3665,7 @@ export function benchmark_cos(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_cosh math.BenchmarkCosh
+//x:linkname benchmark_cosh math.BenchmarkCosh
 export function benchmark_cosh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3678,7 +3678,7 @@ export function benchmark_cosh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_erf math.BenchmarkErf
+//x:linkname benchmark_erf math.BenchmarkErf
 export function benchmark_erf(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3691,7 +3691,7 @@ export function benchmark_erf(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_erfc math.BenchmarkErfc
+//x:linkname benchmark_erfc math.BenchmarkErfc
 export function benchmark_erfc(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3704,7 +3704,7 @@ export function benchmark_erfc(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_erfinv math.BenchmarkErfinv
+//x:linkname benchmark_erfinv math.BenchmarkErfinv
 export function benchmark_erfinv(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3717,7 +3717,7 @@ export function benchmark_erfinv(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_erfcinv math.BenchmarkErfcinv
+//x:linkname benchmark_erfcinv math.BenchmarkErfcinv
 export function benchmark_erfcinv(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3730,7 +3730,7 @@ export function benchmark_erfcinv(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_exp math.BenchmarkExp
+//x:linkname benchmark_exp math.BenchmarkExp
 export function benchmark_exp(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3743,7 +3743,7 @@ export function benchmark_exp(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_exp_go math.BenchmarkExpGo
+//x:linkname benchmark_exp_go math.BenchmarkExpGo
 export function benchmark_exp_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3756,7 +3756,7 @@ export function benchmark_exp_go(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_expm1 math.BenchmarkExpm1
+//x:linkname benchmark_expm1 math.BenchmarkExpm1
 export function benchmark_expm1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3769,7 +3769,7 @@ export function benchmark_expm1(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_exp2 math.BenchmarkExp2
+//x:linkname benchmark_exp2 math.BenchmarkExp2
 export function benchmark_exp2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3782,7 +3782,7 @@ export function benchmark_exp2(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_exp2_go math.BenchmarkExp2Go
+//x:linkname benchmark_exp2_go math.BenchmarkExp2Go
 export function benchmark_exp2_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3795,13 +3795,13 @@ export function benchmark_exp2_go(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname abs_pos math.absPos
+//x:linkname abs_pos math.absPos
 let abs_pos = .5
 
-//go:linkname abs_pos32 math.absPos32
+//x:linkname abs_pos32 math.absPos32
 let abs_pos32: float32 = .5
 
-//go:linkname benchmark_abs math.BenchmarkAbs
+//x:linkname benchmark_abs math.BenchmarkAbs
 export function benchmark_abs(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3814,7 +3814,7 @@ export function benchmark_abs(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_abs32 math.BenchmarkAbs32
+//x:linkname benchmark_abs32 math.BenchmarkAbs32
 export function benchmark_abs32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -3827,7 +3827,7 @@ export function benchmark_abs32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_dim math.BenchmarkDim
+//x:linkname benchmark_dim math.BenchmarkDim
 export function benchmark_dim(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3840,7 +3840,7 @@ export function benchmark_dim(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_floor math.BenchmarkFloor
+//x:linkname benchmark_floor math.BenchmarkFloor
 export function benchmark_floor(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3853,7 +3853,7 @@ export function benchmark_floor(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_floor32 math.BenchmarkFloor32
+//x:linkname benchmark_floor32 math.BenchmarkFloor32
 export function benchmark_floor32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = .5
@@ -3867,7 +3867,7 @@ export function benchmark_floor32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_max math.BenchmarkMax
+//x:linkname benchmark_max math.BenchmarkMax
 export function benchmark_max(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3880,7 +3880,7 @@ export function benchmark_max(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_min math.BenchmarkMin
+//x:linkname benchmark_min math.BenchmarkMin
 export function benchmark_min(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3893,7 +3893,7 @@ export function benchmark_min(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_mod math.BenchmarkMod
+//x:linkname benchmark_mod math.BenchmarkMod
 export function benchmark_mod(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3906,7 +3906,7 @@ export function benchmark_mod(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_frexp math.BenchmarkFrexp
+//x:linkname benchmark_frexp math.BenchmarkFrexp
 export function benchmark_frexp(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0
@@ -3921,7 +3921,7 @@ export function benchmark_frexp(b: &testing::B) {
     global_i = y
 }
 
-//go:linkname benchmark_gamma math.BenchmarkGamma
+//x:linkname benchmark_gamma math.BenchmarkGamma
 export function benchmark_gamma(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3934,7 +3934,7 @@ export function benchmark_gamma(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_hypot math.BenchmarkHypot
+//x:linkname benchmark_hypot math.BenchmarkHypot
 export function benchmark_hypot(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3947,7 +3947,7 @@ export function benchmark_hypot(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_hypot_go math.BenchmarkHypotGo
+//x:linkname benchmark_hypot_go math.BenchmarkHypotGo
 export function benchmark_hypot_go(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3960,7 +3960,7 @@ export function benchmark_hypot_go(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_ilogb math.BenchmarkIlogb
+//x:linkname benchmark_ilogb math.BenchmarkIlogb
 export function benchmark_ilogb(b: &testing::B) {
     let mutable x = 0
     {
@@ -3973,7 +3973,7 @@ export function benchmark_ilogb(b: &testing::B) {
     global_i = x
 }
 
-//go:linkname benchmark_j0 math.BenchmarkJ0
+//x:linkname benchmark_j0 math.BenchmarkJ0
 export function benchmark_j0(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3986,7 +3986,7 @@ export function benchmark_j0(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_j1 math.BenchmarkJ1
+//x:linkname benchmark_j1 math.BenchmarkJ1
 export function benchmark_j1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -3999,7 +3999,7 @@ export function benchmark_j1(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_jn math.BenchmarkJn
+//x:linkname benchmark_jn math.BenchmarkJn
 export function benchmark_jn(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4012,7 +4012,7 @@ export function benchmark_jn(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_ldexp math.BenchmarkLdexp
+//x:linkname benchmark_ldexp math.BenchmarkLdexp
 export function benchmark_ldexp(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4025,7 +4025,7 @@ export function benchmark_ldexp(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_lgamma math.BenchmarkLgamma
+//x:linkname benchmark_lgamma math.BenchmarkLgamma
 export function benchmark_lgamma(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0
@@ -4040,7 +4040,7 @@ export function benchmark_lgamma(b: &testing::B) {
     global_i = y
 }
 
-//go:linkname benchmark_log math.BenchmarkLog
+//x:linkname benchmark_log math.BenchmarkLog
 export function benchmark_log(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4053,7 +4053,7 @@ export function benchmark_log(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_logb math.BenchmarkLogb
+//x:linkname benchmark_logb math.BenchmarkLogb
 export function benchmark_logb(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4066,7 +4066,7 @@ export function benchmark_logb(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_log1p math.BenchmarkLog1p
+//x:linkname benchmark_log1p math.BenchmarkLog1p
 export function benchmark_log1p(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4079,7 +4079,7 @@ export function benchmark_log1p(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_log10 math.BenchmarkLog10
+//x:linkname benchmark_log10 math.BenchmarkLog10
 export function benchmark_log10(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4092,7 +4092,7 @@ export function benchmark_log10(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_log2 math.BenchmarkLog2
+//x:linkname benchmark_log2 math.BenchmarkLog2
 export function benchmark_log2(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4105,7 +4105,7 @@ export function benchmark_log2(b: &testing::B) {
     global_f += x
 }
 
-//go:linkname benchmark_modf math.BenchmarkModf
+//x:linkname benchmark_modf math.BenchmarkModf
 export function benchmark_modf(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0.0
@@ -4120,7 +4120,7 @@ export function benchmark_modf(b: &testing::B) {
     global_f += y
 }
 
-//go:linkname benchmark_nextafter32 math.BenchmarkNextafter32
+//x:linkname benchmark_nextafter32 math.BenchmarkNextafter32
 export function benchmark_nextafter32(b: &testing::B) {
     let mutable x = 0.0 as float32
     {
@@ -4133,7 +4133,7 @@ export function benchmark_nextafter32(b: &testing::B) {
     global_f = x as float
 }
 
-//go:linkname benchmark_nextafter64 math.BenchmarkNextafter64
+//x:linkname benchmark_nextafter64 math.BenchmarkNextafter64
 export function benchmark_nextafter64(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4146,7 +4146,7 @@ export function benchmark_nextafter64(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_pow_int math.BenchmarkPowInt
+//x:linkname benchmark_pow_int math.BenchmarkPowInt
 export function benchmark_pow_int(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4159,7 +4159,7 @@ export function benchmark_pow_int(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_pow_frac math.BenchmarkPowFrac
+//x:linkname benchmark_pow_frac math.BenchmarkPowFrac
 export function benchmark_pow_frac(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4174,7 +4174,7 @@ export function benchmark_pow_frac(b: &testing::B) {
 
 let pow10pos = 300 as integer
 
-//go:linkname benchmark_pow10_pos math.BenchmarkPow10Pos
+//x:linkname benchmark_pow10_pos math.BenchmarkPow10Pos
 export function benchmark_pow10_pos(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4189,7 +4189,7 @@ export function benchmark_pow10_pos(b: &testing::B) {
 
 let pow10neg = (-300) as integer
 
-//go:linkname benchmark_pow10_neg math.BenchmarkPow10Neg
+//x:linkname benchmark_pow10_neg math.BenchmarkPow10Neg
 export function benchmark_pow10_neg(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4202,13 +4202,13 @@ export function benchmark_pow10_neg(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname round_neg math.roundNeg
+//x:linkname round_neg math.roundNeg
 let round_neg = (-2.5) as float
 
-//go:linkname round_neg32 math.roundNeg32
+//x:linkname round_neg32 math.roundNeg32
 let round_neg32: float32 = -2.5
 
-//go:linkname benchmark_round math.BenchmarkRound
+//x:linkname benchmark_round math.BenchmarkRound
 export function benchmark_round(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4221,7 +4221,7 @@ export function benchmark_round(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_round32 math.BenchmarkRound32
+//x:linkname benchmark_round32 math.BenchmarkRound32
 export function benchmark_round32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -4234,7 +4234,7 @@ export function benchmark_round32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_round_to_even math.BenchmarkRoundToEven
+//x:linkname benchmark_round_to_even math.BenchmarkRoundToEven
 export function benchmark_round_to_even(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4247,7 +4247,7 @@ export function benchmark_round_to_even(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_round_to_even32 math.BenchmarkRoundToEven32
+//x:linkname benchmark_round_to_even32 math.BenchmarkRoundToEven32
 export function benchmark_round_to_even32(b: &testing::B) {
     let mutable x: float32 = 0.0
     {
@@ -4260,7 +4260,7 @@ export function benchmark_round_to_even32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_remainder math.BenchmarkRemainder
+//x:linkname benchmark_remainder math.BenchmarkRemainder
 export function benchmark_remainder(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4273,10 +4273,10 @@ export function benchmark_remainder(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname signbit_pos math.signbitPos
+//x:linkname signbit_pos math.signbitPos
 let signbit_pos = 2.5
 
-//go:linkname benchmark_signbit math.BenchmarkSignbit
+//x:linkname benchmark_signbit math.BenchmarkSignbit
 export function benchmark_signbit(b: &testing::B) {
     let mutable x = false
     {
@@ -4289,7 +4289,7 @@ export function benchmark_signbit(b: &testing::B) {
     global_b = x
 }
 
-//go:linkname benchmark_sin math.BenchmarkSin
+//x:linkname benchmark_sin math.BenchmarkSin
 export function benchmark_sin(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4302,7 +4302,7 @@ export function benchmark_sin(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_sincos math.BenchmarkSincos
+//x:linkname benchmark_sincos math.BenchmarkSincos
 export function benchmark_sincos(b: &testing::B) {
     let mutable x = 0.0
     let mutable y = 0.0
@@ -4317,7 +4317,7 @@ export function benchmark_sincos(b: &testing::B) {
     global_f += y
 }
 
-//go:linkname benchmark_sinh math.BenchmarkSinh
+//x:linkname benchmark_sinh math.BenchmarkSinh
 export function benchmark_sinh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4330,7 +4330,7 @@ export function benchmark_sinh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_sqrt_indirect math.BenchmarkSqrtIndirect
+//x:linkname benchmark_sqrt_indirect math.BenchmarkSqrtIndirect
 export function benchmark_sqrt_indirect(b: &testing::B) {
     let mutable x = 0.0
     let y = 10.0
@@ -4345,7 +4345,7 @@ export function benchmark_sqrt_indirect(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_sqrt_latency math.BenchmarkSqrtLatency
+//x:linkname benchmark_sqrt_latency math.BenchmarkSqrtLatency
 export function benchmark_sqrt_latency(b: &testing::B) {
     let mutable x = 10.0
     {
@@ -4358,7 +4358,7 @@ export function benchmark_sqrt_latency(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_sqrt32_latency math.BenchmarkSqrt32Latency
+//x:linkname benchmark_sqrt32_latency math.BenchmarkSqrt32Latency
 export function benchmark_sqrt32_latency(b: &testing::B) {
     let mutable x: float32 = 10.0
     {
@@ -4371,7 +4371,7 @@ export function benchmark_sqrt32_latency(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_sqrt_indirect_latency math.BenchmarkSqrtIndirectLatency
+//x:linkname benchmark_sqrt_indirect_latency math.BenchmarkSqrtIndirectLatency
 export function benchmark_sqrt_indirect_latency(b: &testing::B) {
     let mutable x = 10.0
     let f = sqrt
@@ -4385,7 +4385,7 @@ export function benchmark_sqrt_indirect_latency(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_sqrt_go_latency math.BenchmarkSqrtGoLatency
+//x:linkname benchmark_sqrt_go_latency math.BenchmarkSqrtGoLatency
 export function benchmark_sqrt_go_latency(b: &testing::B) {
     let mutable x = 10.0
     {
@@ -4398,7 +4398,7 @@ export function benchmark_sqrt_go_latency(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname is_prime math.isPrime
+//x:linkname is_prime math.isPrime
 function is_prime(i: integer) -> boolean {
     {
         let mutable j = 2
@@ -4412,7 +4412,7 @@ function is_prime(i: integer) -> boolean {
     return true
 }
 
-//go:linkname benchmark_sqrt_prime math.BenchmarkSqrtPrime
+//x:linkname benchmark_sqrt_prime math.BenchmarkSqrtPrime
 export function benchmark_sqrt_prime(b: &testing::B) {
     let mutable x = false
     {
@@ -4425,7 +4425,7 @@ export function benchmark_sqrt_prime(b: &testing::B) {
     global_b = x
 }
 
-//go:linkname benchmark_tan math.BenchmarkTan
+//x:linkname benchmark_tan math.BenchmarkTan
 export function benchmark_tan(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4438,7 +4438,7 @@ export function benchmark_tan(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_tanh math.BenchmarkTanh
+//x:linkname benchmark_tanh math.BenchmarkTanh
 export function benchmark_tanh(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4451,7 +4451,7 @@ export function benchmark_tanh(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_trunc math.BenchmarkTrunc
+//x:linkname benchmark_trunc math.BenchmarkTrunc
 export function benchmark_trunc(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4464,7 +4464,7 @@ export function benchmark_trunc(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_trunc32 math.BenchmarkTrunc32
+//x:linkname benchmark_trunc32 math.BenchmarkTrunc32
 export function benchmark_trunc32(b: &testing::B) {
     let mutable x: float32 = 0.0
     let src: float32 = .5
@@ -4478,7 +4478,7 @@ export function benchmark_trunc32(b: &testing::B) {
     global_f32 = x
 }
 
-//go:linkname benchmark_y0 math.BenchmarkY0
+//x:linkname benchmark_y0 math.BenchmarkY0
 export function benchmark_y0(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4491,7 +4491,7 @@ export function benchmark_y0(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_y1 math.BenchmarkY1
+//x:linkname benchmark_y1 math.BenchmarkY1
 export function benchmark_y1(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4504,7 +4504,7 @@ export function benchmark_y1(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_yn math.BenchmarkYn
+//x:linkname benchmark_yn math.BenchmarkYn
 export function benchmark_yn(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4517,7 +4517,7 @@ export function benchmark_yn(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname benchmark_float64bits math.BenchmarkFloat64bits
+//x:linkname benchmark_float64bits math.BenchmarkFloat64bits
 export function benchmark_float64bits(b: &testing::B) {
     let mutable y = 0 as uint64
     {
@@ -4530,10 +4530,10 @@ export function benchmark_float64bits(b: &testing::B) {
     global_i = y as integer
 }
 
-//go:linkname round_uint64 math.roundUint64
+//x:linkname round_uint64 math.roundUint64
 let round_uint64 = 5 as uint64
 
-//go:linkname benchmark_float64frombits math.BenchmarkFloat64frombits
+//x:linkname benchmark_float64frombits math.BenchmarkFloat64frombits
 export function benchmark_float64frombits(b: &testing::B) {
     let mutable x = 0.0
     {
@@ -4546,10 +4546,10 @@ export function benchmark_float64frombits(b: &testing::B) {
     global_f = x
 }
 
-//go:linkname round_float32 math.roundFloat32
+//x:linkname round_float32 math.roundFloat32
 let round_float32 = (-2.5) as float32
 
-//go:linkname benchmark_float32bits math.BenchmarkFloat32bits
+//x:linkname benchmark_float32bits math.BenchmarkFloat32bits
 export function benchmark_float32bits(b: &testing::B) {
     let mutable y = 0 as uint32
     {
@@ -4562,10 +4562,10 @@ export function benchmark_float32bits(b: &testing::B) {
     global_i = y as integer
 }
 
-//go:linkname round_uint32 math.roundUint32
+//x:linkname round_uint32 math.roundUint32
 let round_uint32 = 5 as uint32
 
-//go:linkname benchmark_float32frombits math.BenchmarkFloat32frombits
+//x:linkname benchmark_float32frombits math.BenchmarkFloat32frombits
 export function benchmark_float32frombits(b: &testing::B) {
     let mutable x = 0.0 as float32
     {
@@ -4578,7 +4578,7 @@ export function benchmark_float32frombits(b: &testing::B) {
     global_f = x as float
 }
 
-//go:linkname benchmark_fma math.BenchmarkFMA
+//x:linkname benchmark_fma math.BenchmarkFMA
 export function benchmark_fma(b: &testing::B) {
     let mutable x = 0.0
     {

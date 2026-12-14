@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/move_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/move_test.x
 module test
 
 import testing
@@ -38,7 +38,7 @@ export function test_equal(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function move2(a: [integer; 16], b: [integer; 16], c: integer) -> [integer; 16] {
     let e = a
     let f = b
@@ -52,7 +52,7 @@ function move2(a: [integer; 16], b: [integer; 16], c: integer) -> [integer; 16] 
     return r
 }
 
-//go:noinline
+//x:noinline
 function move2p(a: [integer; 16], b: [integer; 16], c: integer) -> [integer; 16] {
     let mutable e = a
     let mutable f = b

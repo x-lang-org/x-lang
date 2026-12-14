@@ -2,15 +2,15 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/indicator.go
+// X 0.0.1 — src/crypto/internal/fips140/indicator.x
 module fips140
 
 import unsafe as _
 
-//go:linkname get_indicator crypto/internal/fips140.getIndicator
+//x:linkname get_indicator crypto/internal/fips140.getIndicator
 extern function get_indicator() -> uint8
 
-//go:linkname set_indicator crypto/internal/fips140.setIndicator
+//x:linkname set_indicator crypto/internal/fips140.setIndicator
 extern function set_indicator(_: uint8)
 
 const INDICATOR_UNSET: uint8 = 0
@@ -19,13 +19,13 @@ const INDICATOR_FALSE: uint8 = 1
 
 const INDICATOR_TRUE: uint8 = 2
 
-//go:linkname reset_service_indicator crypto/internal/fips140.ResetServiceIndicator
+//x:linkname reset_service_indicator crypto/internal/fips140.ResetServiceIndicator
 // reset_service_indicator clears the service indicator for the running task.
 export function reset_service_indicator() {
     set_indicator(INDICATOR_UNSET)
 }
 
-//go:linkname service_indicator crypto/internal/fips140.ServiceIndicator
+//x:linkname service_indicator crypto/internal/fips140.ServiceIndicator
 // service_indicator returns true if and only if all services invoked by this
 // task since the last ResetServiceIndicator call are approved.
 // If ResetServiceIndicator was not called before by this task, its return
@@ -34,7 +34,7 @@ export function service_indicator() -> boolean {
     return get_indicator() == INDICATOR_TRUE
 }
 
-//go:linkname record_approved crypto/internal/fips140.RecordApproved
+//x:linkname record_approved crypto/internal/fips140.RecordApproved
 // record_approved is an internal function that records the use of an approved
 // service. It does not override RecordNonApproved calls in the same span.
 // It should be called by exposed functions that perform a whole cryptographic
@@ -47,7 +47,7 @@ export function record_approved() {
     }
 }
 
-//go:linkname record_non_approved crypto/internal/fips140.RecordNonApproved
+//x:linkname record_non_approved crypto/internal/fips140.RecordNonApproved
 // record_non_approved is an internal function that records the use of a
 // non-approved service. It overrides any RecordApproved calls in the same span.
 export function record_non_approved() {

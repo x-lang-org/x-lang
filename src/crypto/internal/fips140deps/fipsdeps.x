@@ -6,5 +6,5 @@
 // for a number of future versions, APIs exposed by crypto/internal/fips140deps/...
 // must not be changed until the modules that use them are no longer supported.
 
-// Translated from go1.27.5 src/crypto/internal/fips140deps/fipsdeps.go
+// X 0.0.1 — src/crypto/internal/fips140deps/fipsdeps.x
 module fipsdeps

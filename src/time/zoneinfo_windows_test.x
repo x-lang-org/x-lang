@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo_windows_test.go
+// X 0.0.1 — src/time/zoneinfo_windows_test.x
 module time_test
 
 import internal.syscall.windows.registry
@@ -10,7 +10,7 @@ import testing
 import time as .
 import unsafe as _
 
-//go:linkname test_zone_abbr time.testZoneAbbr
+//x:linkname test_zone_abbr time.testZoneAbbr
 function test_zone_abbr(mutable t: &testing::T) {
     let mutable t1 = now()
     t1 = date(t1.year(), t1.month(), t1.day(), t1.hour(), t1.minute(), t1.second(), 0, t1.location())
@@ -23,21 +23,21 @@ function test_zone_abbr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_us_pacific_zone_abbr time.TestUSPacificZoneAbbr
+//x:linkname test_us_pacific_zone_abbr time.TestUSPacificZoneAbbr
 export function test_us_pacific_zone_abbr(t: &testing::T) {
     force_us_pacific_from_tzi_for_testing()
     defer force_us_pacific_for_testing()
     test_zone_abbr(t)
 }
 
-//go:linkname test_aus_zone_abbr time.TestAusZoneAbbr
+//x:linkname test_aus_zone_abbr time.TestAusZoneAbbr
 export function test_aus_zone_abbr(t: &testing::T) {
     force_aus_from_tzi_for_testing()
     defer force_us_pacific_for_testing()
     test_zone_abbr(t)
 }
 
-//go:linkname test_to_english_name time.TestToEnglishName
+//x:linkname test_to_english_name time.TestToEnglishName
 export function test_to_english_name(mutable t: &testing::T) {
     const WANT = "Central Europe Standard Time"
     let (k, mutable err) = registry::open_key(registry::LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Time Zones\\" + WANT, registry::READ)

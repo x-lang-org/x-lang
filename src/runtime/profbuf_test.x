@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/profbuf_test.go
+// X 0.0.1 — src/runtime/profbuf_test.x
 module runtime_test
 
 import fmt
@@ -15,7 +15,7 @@ import testing
 import time
 import unsafe
 
-//go:linkname test_prof_buf runtime.TestProfBuf
+//x:linkname test_prof_buf runtime.TestProfBuf
 export function test_prof_buf(mutable t: &testing::T) {
     const HDR_SIZE = 2
     let write = function(t: &testing::T, b: &ProfBuf, mutable tag: unsafe::Pointer, now: int64, hdr: [uint64], stk: [uintptr]) {
@@ -188,7 +188,7 @@ export function test_prof_buf(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_prof_buf_double_wakeup runtime.TestProfBufDoubleWakeup
+//x:linkname test_prof_buf_double_wakeup runtime.TestProfBufDoubleWakeup
 export function test_prof_buf_double_wakeup(t: &testing::T) {
     let b = new_prof_buf(2, 16, 2)
     concurrently { function() {
@@ -205,7 +205,7 @@ export function test_prof_buf_double_wakeup(t: &testing::T) {
     }
 }
 
-//go:linkname test_prof_buf_wakeup runtime.TestProfBufWakeup
+//x:linkname test_prof_buf_wakeup runtime.TestProfBufWakeup
 export function test_prof_buf_wakeup(mutable t: &testing::T) {
     let b = new_prof_buf(2, 16, 2)
     let mutable wg = sync::WaitGroup {}
@@ -242,7 +242,7 @@ export function test_prof_buf_wakeup(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname await_blocked_goroutine runtime.awaitBlockedGoroutine
+//x:linkname await_blocked_goroutine runtime.awaitBlockedGoroutine
 // see also runtime/pprof tests
 function await_blocked_goroutine(state: string, f_name: string) {
     let re = fmt::sprintf("(?m)^goroutine \\d+ \\[%s.*\\]:\\n(?:.+\\n\\t.+\\n)*runtime_test\\.%s", regexp::quote_meta(state), f_name)

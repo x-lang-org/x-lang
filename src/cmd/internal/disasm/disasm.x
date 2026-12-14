@@ -6,7 +6,7 @@
 // It is broken out from cmd/internal/objfile so tools that don't need
 // disassembling don't need to depend on x/arch disassembler code.
 
-// Translated from go1.27.5 src/cmd/internal/disasm/disasm.go
+// X 0.0.1 — src/cmd/internal/disasm/disasm.x
 module disasm
 
 import bufio

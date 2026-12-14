@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo_windows.go
+// X 0.0.1 — src/time/zoneinfo_windows.x
 module time
 
 import errors
@@ -10,10 +10,10 @@ import internal.syscall.windows.registry
 import syscall
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 let mutable platform_zone_sources: [string]
 
-//go:linkname match_zone_key time.matchZoneKey
+//x:linkname match_zone_key time.matchZoneKey
 // match_zone_key checks if stdname and dstname match the corresponding key
 // values "MUI_Std" and "MUI_Dlt" or "Std" and "Dlt" in the kname key stored
 // under the open registry key zones.
@@ -52,7 +52,7 @@ function match_zone_key(zones: registry::Key, kname: string, stdname: string, ds
     return (true, nil)
 }
 
-//go:linkname to_english_name time.toEnglishName
+//x:linkname to_english_name time.toEnglishName
 // to_english_name searches the registry for an English name of a time zone
 // whose zone names are stdname and dstname and returns the English name.
 function to_english_name(stdname: string, dstname: string) -> (string, Error) {
@@ -75,7 +75,7 @@ function to_english_name(stdname: string, dstname: string) -> (string, Error) {
     return ("", errors::new("English name for time zone \"" + stdname + "\" not found in registry"))
 }
 
-//go:linkname extract_caps time.extractCAPS
+//x:linkname extract_caps time.extractCAPS
 // extract_caps extracts capital letters from description desc.
 function extract_caps(desc: string) -> string {
     let mutable short: [character] = nil
@@ -105,7 +105,7 @@ function abbrev(z: &syscall::Timezoneinformation) -> (string, string) {
     return (a.std, a.dst)
 }
 
-//go:linkname pseudo_unix time.pseudoUnix
+//x:linkname pseudo_unix time.pseudoUnix
 // pseudo_unix returns the pseudo-Unix time (seconds since Jan 1 1970 *LOCAL TIME*)
 // denoted by the system date+time d in the given year.
 // It is up to the caller to convert this local time into a UTC-based time.
@@ -131,7 +131,7 @@ function pseudo_unix(year: integer, d: &syscall::Systemtime) -> int64 {
     return t.sec() + ((day - 1) as int64) * SECONDS_PER_DAY + INTERNAL_TO_UNIX
 }
 
-//go:linkname init_local_from_tzi time.initLocalFromTZI
+//x:linkname init_local_from_tzi time.initLocalFromTZI
 function init_local_from_tzi(mutable i: &syscall::Timezoneinformation) {
     let mutable l = &local_loc
     l.name = "Local"
@@ -186,7 +186,7 @@ function init_local_from_tzi(mutable i: &syscall::Timezoneinformation) {
     }
 }
 
-//go:linkname us_pacific time.usPacific
+//x:linkname us_pacific time.usPacific
 let us_pacific = syscall::Timezoneinformation {
     bias: 8 * 60,
     standard_name: ([uint16; 32]) { 'P', 'a', 'c', 'i', 'f', 'i', 'c', ' ', 'S', 't', 'a', 'n', 'd', 'a', 'r', 'd', ' ', 'T', 'i', 'm', 'e' },
@@ -205,7 +205,7 @@ let aus = syscall::Timezoneinformation {
     daylight_bias: -60,
 }
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     let mutable i = syscall::Timezoneinformation {}
     {

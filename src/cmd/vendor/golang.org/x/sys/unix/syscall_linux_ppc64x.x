@@ -1,19 +1,19 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (ppc64 || ppc64le)
+//x:build linux && (ppc64 || ppc64le)
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_ppc64x.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_linux_ppc64x.x
 module unix
 
 import unsafe as _
 
-//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
@@ -46,12 +46,12 @@ export function (mutable rsa: &RawSockaddrNFCLLCP).set_service_name_len(length: 
     rsa.service_name_len = length as uint64
 }
 
-//go:linkname sync_file_range golang.org/x/sys/unix.SyncFileRange
+//x:linkname sync_file_range golang.org/x/sys/unix.SyncFileRange
 export function sync_file_range(fd: integer, off: int64, n: int64, flags: integer) -> Error {
     return sync_file_range2(fd, flags, off, n)
 }
 
-//go:linkname kexec_file_load golang.org/x/sys/unix.KexecFileLoad
+//x:linkname kexec_file_load golang.org/x/sys/unix.KexecFileLoad
 export function kexec_file_load(kernel_fd: integer, initrd_fd: integer, cmdline: string, flags: integer) -> Error {
     let mutable cmdline_len = cmdline.length()
     if cmdline_len > 0 {

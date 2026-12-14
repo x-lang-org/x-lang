@@ -22,7 +22,7 @@
 // with the parser but instead to use the Load function in package
 // [golang.org/x/tools/go/packages].
 
-// Translated from go1.27.5 src/go/parser/parser.go
+// X 0.0.1 — src/go/parser/parser.x
 module parser
 
 import fmt

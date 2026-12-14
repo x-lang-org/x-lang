@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/metrics/description_test.go
+// X 0.0.1 — src/runtime/metrics/description_test.x
 module metrics_test
 
 import bytes
@@ -24,10 +24,10 @@ import testing
 import unsafe as _
 
 // Implemented in the runtime.
-//go:linkname runtime_read_metric_names runtime/metrics.runtime_readMetricNames
+//x:linkname runtime_read_metric_names runtime/metrics.runtime_readMetricNames
 extern function runtime_read_metric_names() -> [string]
 
-//go:linkname test_names runtime/metrics.TestNames
+//x:linkname test_names runtime/metrics.TestNames
 export function test_names(mutable t: &testing::T) {
     let mutable r = regexp::must_compile("^(?P<name>/[^:]+):(?P<unit>[^:*/]+(?:[*/][^:*/]+)*)$")
     let all = metrics::all()
@@ -68,7 +68,7 @@ function wrap(prefix: string, text: string, width: integer) -> string {
     return pr.text(doc) as string
 }
 
-//go:linkname format_desc runtime/metrics.formatDesc
+//x:linkname format_desc runtime/metrics.formatDesc
 function format_desc(t: &testing::T) -> string {
     let mutable b = strings::Builder {}
     for (i, d) in metrics::all() {
@@ -83,7 +83,7 @@ function format_desc(t: &testing::T) -> string {
 
 let generate = flag::bool_val("generate", false, "update doc.go for go generate")
 
-//go:linkname test_docs runtime/metrics.TestDocs
+//x:linkname test_docs runtime/metrics.TestDocs
 export function test_docs(mutable t: &testing::T) {
     let want = format_desc(t)
     let (src, mutable err) = os::read_file("doc.go")
@@ -160,7 +160,7 @@ export function test_docs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_empty_slice runtime/metrics.TestReadEmptySlice
+//x:linkname test_read_empty_slice runtime/metrics.TestReadEmptySlice
 export function test_read_empty_slice(t: &testing::T) {
     metrics::read(nil)
     metrics::read([])

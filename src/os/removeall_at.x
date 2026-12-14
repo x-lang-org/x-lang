@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || wasip1 || windows
+//x:build unix || wasip1 || windows
 
-// Translated from go1.27.5 src/os/removeall_at.go
+// X 0.0.1 — src/os/removeall_at.x
 module os
 
 import io
@@ -11,7 +11,7 @@ import runtime
 import syscall
 import unsafe as _
 
-//go:linkname remove_all_inner os.removeAll
+//x:linkname remove_all_inner os.removeAll
 function remove_all_inner(path: string) -> Error {
     if path == "" {
         return nil
@@ -53,7 +53,7 @@ function remove_all_inner(path: string) -> Error {
     return nil
 }
 
-//go:linkname remove_all_from os.removeAllFrom
+//x:linkname remove_all_from os.removeAllFrom
 function remove_all_from(parent_fd: SysfdType, base: string) -> Error {
     let err = removefileat(parent_fd, base)
     if err == nil or is_not_exist(err) {
@@ -129,7 +129,7 @@ function remove_all_from(parent_fd: SysfdType, base: string) -> Error {
     return &PathError { op: "unlinkat", path: base, err: unlink_error }
 }
 
-//go:linkname open_dir_at os.openDirAt
+//x:linkname open_dir_at os.openDirAt
 // open_dir_at opens a directory name relative to the directory referred to by
 // the file descriptor dirfd. If name is anything but a directory (this
 // includes a symlink to one), it should return an error. Other than that this

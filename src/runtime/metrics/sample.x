@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/metrics/sample.go
+// X 0.0.1 — src/runtime/metrics/sample.x
 module metrics
 
 import runtime as _
@@ -14,11 +14,11 @@ export struct Sample {
     export value: Value,
 }
 
-//go:linkname runtime_read_metrics runtime/metrics.runtime_readMetrics
+//x:linkname runtime_read_metrics runtime/metrics.runtime_readMetrics
 // Implemented in the runtime.
 extern function runtime_read_metrics(_: unsafe::Pointer, _: integer, _: integer)
 
-//go:linkname read runtime/metrics.Read
+//x:linkname read runtime/metrics.Read
 // read populates each `Value` field in the given slice of metric samples.
 // Desired metrics should be present in the slice with the appropriate name.
 // The user of this API is encouraged to re-use the same slice between calls for

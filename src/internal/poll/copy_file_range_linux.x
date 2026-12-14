@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/copy_file_range_linux.go
+// X 0.0.1 — src/internal/poll/copy_file_range_linux.x
 module poll
 
 import internal.syscall.unix
@@ -10,7 +10,7 @@ import sync
 import syscall
 import unsafe as _
 
-//go:linkname support_copy_file_range internal/poll.supportCopyFileRange
+//x:linkname support_copy_file_range internal/poll.supportCopyFileRange
 let support_copy_file_range = sync::once_value(function() -> boolean {
     return unix::kernel_version_ge(5, 3)
 })
@@ -23,7 +23,7 @@ let support_copy_file_range = sync::once_value(function() -> boolean {
 // which is 0x7ffff000.
 const MAX_COPY_FILE_RANGE_ROUND = 0x7ffff000
 
-//go:linkname handle_copy_file_range_err internal/poll.handleCopyFileRangeErr
+//x:linkname handle_copy_file_range_err internal/poll.handleCopyFileRangeErr
 function handle_copy_file_range_err(err: Error, copied: int64, written: int64) -> (boolean, Error) {
     when err is {
         syscall::ENOSYS => {

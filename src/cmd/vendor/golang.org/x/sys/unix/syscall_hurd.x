@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build hurd
+//x:build hurd
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_hurd.x
 module unix
 
 import "C" as c
@@ -18,7 +18,7 @@ function ioctl(fd: integer, req: uint, arg: uintptr) -> Error {
     return err
 }
 
-//go:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
+//x:linkname ioctl_ptr golang.org/x/sys/unix.ioctlPtr
 function ioctl_ptr(fd: integer, req: uint, arg: unsafe::Pointer) -> Error {
     let mutable err: Error = nil
     let (r0, er) = c::ioctl(c::int_val(fd), c::ulong(req), c::uintptr_t(arg as uintptr))

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/float_test.go
+// X 0.0.1 — src/math/big/float_test.x
 module big
 
 import flag
@@ -29,7 +29,7 @@ function (mutable x: &FloatValue).int64_inner() -> int64 {
     return i
 }
 
-//go:linkname test_float_zero_value math/big.TestFloatZeroValue
+//x:linkname test_float_zero_value math/big.TestFloatZeroValue
 export function test_float_zero_value(mutable t: &testing::T) {
     let mutable x = FloatValue {}
     {
@@ -169,7 +169,7 @@ export function test_float_zero_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname make_float math/big.makeFloat
+//x:linkname make_float math/big.makeFloat
 function make_float(s: string) -> &FloatValue {
     let (x, _, err) = parse_float(s, 0, 1000, TO_NEAREST_EVEN)
     if err != nil {
@@ -178,7 +178,7 @@ function make_float(s: string) -> &FloatValue {
     return x
 }
 
-//go:linkname test_float_set_prec math/big.TestFloatSetPrec
+//x:linkname test_float_set_prec math/big.TestFloatSetPrec
 export function test_float_set_prec(mutable t: &testing::T) {
     for test in [
         struct { x: string, prec: uint, want: string, acc: Accuracy } { x: "0", prec: 0, want: "0", acc: EXACT },
@@ -217,7 +217,7 @@ export function test_float_set_prec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_min_prec math/big.TestFloatMinPrec
+//x:linkname test_float_min_prec math/big.TestFloatMinPrec
 export function test_float_min_prec(mutable t: &testing::T) {
     const MAX = 100
     for test in [
@@ -243,7 +243,7 @@ export function test_float_min_prec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_sign math/big.TestFloatSign
+//x:linkname test_float_sign math/big.TestFloatSign
 export function test_float_sign(mutable t: &testing::T) {
     for test in [
         struct { x: string, s: integer } { x: "-Inf", s: -1 },
@@ -274,7 +274,7 @@ function alike64(x: float, y: float) -> boolean {
     return x == y and math::signbit(x) == math::signbit(y)
 }
 
-//go:linkname test_float_mant_exp math/big.TestFloatMantExp
+//x:linkname test_float_mant_exp math/big.TestFloatMantExp
 export function test_float_mant_exp(mutable t: &testing::T) {
     for test in [
         struct { x: string, mant: string, exp: integer } { x: "0", mant: "0", exp: 0 },
@@ -297,7 +297,7 @@ export function test_float_mant_exp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_mant_exp_aliasing math/big.TestFloatMantExpAliasing
+//x:linkname test_float_mant_exp_aliasing math/big.TestFloatMantExpAliasing
 export function test_float_mant_exp_aliasing(mutable t: &testing::T) {
     let mutable x = make_float("0.5p10")
     {
@@ -314,7 +314,7 @@ export function test_float_mant_exp_aliasing(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_mant_exp math/big.TestFloatSetMantExp
+//x:linkname test_float_set_mant_exp math/big.TestFloatSetMantExp
 export function test_float_set_mant_exp(mutable t: &testing::T) {
     for test in [
         struct { frac: string, exp: integer, z: string } { frac: "0", exp: 0, z: "0" },
@@ -348,7 +348,7 @@ export function test_float_set_mant_exp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_predicates math/big.TestFloatPredicates
+//x:linkname test_float_predicates math/big.TestFloatPredicates
 export function test_float_predicates(mutable t: &testing::T) {
     for test in [
         struct { x: string, sign: integer, signbit: boolean, inf: boolean } { x: "-Inf", sign: -1, signbit: true, inf: true },
@@ -380,7 +380,7 @@ export function test_float_predicates(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_is_int math/big.TestFloatIsInt
+//x:linkname test_float_is_int math/big.TestFloatIsInt
 export function test_float_is_int(mutable t: &testing::T) {
     for test in [
         "0 int", "-0 int", "1 int", "-1 int", "0.5", "1.23", "1.23e1", "1.23e2 int",
@@ -397,7 +397,7 @@ export function test_float_is_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname from_binary math/big.fromBinary
+//x:linkname from_binary math/big.fromBinary
 function from_binary(s: string) -> int64 {
     let (x, err) = strconv::parse_int(s, 2, 64)
     if err != nil {
@@ -406,12 +406,12 @@ function from_binary(s: string) -> int64 {
     return x
 }
 
-//go:linkname to_binary math/big.toBinary
+//x:linkname to_binary math/big.toBinary
 function to_binary(x: int64) -> string {
     return strconv::format_int(x, 2)
 }
 
-//go:linkname test_float_round_inner math/big.testFloatRound
+//x:linkname test_float_round_inner math/big.testFloatRound
 function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec: uint, mode: RoundingMode) {
     let mutable ok: boolean = false
     when mode is {
@@ -474,7 +474,7 @@ function test_float_round_inner(mutable t: &testing::T, x: int64, r: int64, prec
     }
 }
 
-//go:linkname test_float_round math/big.TestFloatRound
+//x:linkname test_float_round math/big.TestFloatRound
 // test_float_round tests basic rounding.
 export function test_float_round(t: &testing::T) {
     for test in [struct { prec: uint, x: string, zero: string, neven: string, naway: string, away: string } {
@@ -943,7 +943,7 @@ export function test_float_round(t: &testing::T) {
     }
 }
 
-//go:linkname test_float_round24 math/big.TestFloatRound24
+//x:linkname test_float_round24 math/big.TestFloatRound24
 // test_float_round24 tests that rounding a float64 to 24 bits
 // matches IEEE 754 rounding to nearest when converting a
 // float64 to a float32 (excluding denormal numbers).
@@ -964,7 +964,7 @@ export function test_float_round24(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_uint64 math/big.TestFloatSetUint64
+//x:linkname test_float_set_uint64 math/big.TestFloatSetUint64
 export function test_float_set_uint64(mutable t: &testing::T) {
     for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 64) - 1] {
         let mutable f = FloatValue {}
@@ -992,7 +992,7 @@ export function test_float_set_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_int64 math/big.TestFloatSetInt64
+//x:linkname test_float_set_int64 math/big.TestFloatSetInt64
 export function test_float_set_int64(mutable t: &testing::T) {
     for want in [0, 1, 2, 10, 100, (1 << 32) - 1, 1 << 32, (1 << 63) - 1] {
         for i in 0..<([integer; 2])::zero().length() {
@@ -1025,7 +1025,7 @@ export function test_float_set_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_float64 math/big.TestFloatSetFloat64
+//x:linkname test_float_set_float64 math/big.TestFloatSetFloat64
 export function test_float_set_float64(mutable t: &testing::T) {
     for want in [
         0, 1, 2, 12345, 1e10, 1e100, 3.14159265e10, 2.718281828e-123, 1.0 / 3, math::MAX_FLOAT32,
@@ -1073,7 +1073,7 @@ export function test_float_set_float64(mutable t: &testing::T) {
     t.errorf("got %s; want ErrNaN panic", f.text('p', 0))
 }
 
-//go:linkname test_float_set_int math/big.TestFloatSetInt
+//x:linkname test_float_set_int math/big.TestFloatSetInt
 export function test_float_set_int(mutable t: &testing::T) {
     for want in [
         "0", "1", "-1", "1234567890", "123456789012345678901234567890",
@@ -1104,7 +1104,7 @@ export function test_float_set_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_rat math/big.TestFloatSetRat
+//x:linkname test_float_set_rat math/big.TestFloatSetRat
 export function test_float_set_rat(mutable t: &testing::T) {
     for want in [
         "0", "1", "-1", "1234567890", "123456789012345678901234567890",
@@ -1139,7 +1139,7 @@ export function test_float_set_rat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_set_inf math/big.TestFloatSetInf
+//x:linkname test_float_set_inf math/big.TestFloatSetInf
 export function test_float_set_inf(mutable t: &testing::T) {
     let mutable f = FloatValue {}
     for test in [struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 0, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 0, want: "-Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: false, prec: 10, want: "+Inf" }, struct { signbit: boolean, prec: uint, want: string } { signbit: true, prec: 30, want: "-Inf" }] {
@@ -1153,7 +1153,7 @@ export function test_float_set_inf(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_uint64 math/big.TestFloatUint64
+//x:linkname test_float_uint64 math/big.TestFloatUint64
 export function test_float_uint64(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: uint64, acc: Accuracy } { x: "-Inf", out: 0, acc: ABOVE },
@@ -1180,7 +1180,7 @@ export function test_float_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_int64 math/big.TestFloatInt64
+//x:linkname test_float_int64 math/big.TestFloatInt64
 export function test_float_int64(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: int64, acc: Accuracy } { x: "-Inf", out: math::MIN_INT64, acc: ABOVE },
@@ -1217,7 +1217,7 @@ export function test_float_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_float32 math/big.TestFloatFloat32
+//x:linkname test_float_float32 math/big.TestFloatFloat32
 export function test_float_float32(mutable t: &testing::T) {
     for test in [
         struct { x: string, out: float32, acc: Accuracy } { x: "0", out: 0, acc: EXACT },
@@ -1310,7 +1310,7 @@ export function test_float_float32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_float64 math/big.TestFloatFloat64
+//x:linkname test_float_float64 math/big.TestFloatFloat64
 export function test_float_float64(mutable t: &testing::T) {
     const SMALLEST_NORMAL_FLOAT64 = 2.2250738585072014e-308
     for test in [
@@ -1397,7 +1397,7 @@ export function test_float_float64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_int math/big.TestFloatInt
+//x:linkname test_float_int math/big.TestFloatInt
 export function test_float_int(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0", acc: EXACT },
@@ -1440,7 +1440,7 @@ export function test_float_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_rat math/big.TestFloatRat
+//x:linkname test_float_rat math/big.TestFloatRat
 export function test_float_rat(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string, acc: Accuracy } { x: "0", want: "0/1", acc: EXACT },
@@ -1491,7 +1491,7 @@ export function test_float_rat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_abs math/big.TestFloatAbs
+//x:linkname test_float_abs math/big.TestFloatAbs
 export function test_float_abs(mutable t: &testing::T) {
     for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
         let p = make_float(test)
@@ -1507,7 +1507,7 @@ export function test_float_abs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_neg math/big.TestFloatNeg
+//x:linkname test_float_neg math/big.TestFloatNeg
 export function test_float_neg(mutable t: &testing::T) {
     for test in ["0", "1", "1234", "1.23e-2", "1e-1000", "1e1000", "Inf"] {
         let mutable p1 = make_float(test)
@@ -1523,7 +1523,7 @@ export function test_float_neg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_inc math/big.TestFloatInc
+//x:linkname test_float_inc math/big.TestFloatInc
 export function test_float_inc(mutable t: &testing::T) {
     const N = 10
     for prec in prec_list {
@@ -1547,16 +1547,16 @@ export function test_float_inc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname prec_list math/big.precList
+//x:linkname prec_list math/big.precList
 // Selected precisions with which to run various tests.
 let prec_list = ([uint; 20]) { 1, 2, 5, 8, 10, 16, 23, 24, 32, 50, 53, 64, 100, 128, 500, 511, 512, 513, 1000, 10000 }
 
-//go:linkname bits_list math/big.bitsList
+//x:linkname bits_list math/big.bitsList
 // Selected bits with which to run various tests.
 // Each entry is a list of bits representing a floating-point number (see fromBits).
 let bits_list = ([Bits; 8]) { [], [0], [1], [-1], [10], [-10], [100, 10, 1], [0, -1, -2, -10] }
 
-//go:linkname test_float_add math/big.TestFloatAdd
+//x:linkname test_float_add math/big.TestFloatAdd
 // test_float_add tests Float.Add/Sub by comparing the result of a "manual"
 // addition/subtraction of arguments represented by Bits values with the
 // respective Float addition/subtraction for a variety of precisions
@@ -1587,7 +1587,7 @@ export function test_float_add(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_add_round_zero math/big.TestFloatAddRoundZero
+//x:linkname test_float_add_round_zero math/big.TestFloatAddRoundZero
 // test_float_add_round_zero tests Float.Add/Sub rounding when the result is exactly zero.
 // x + (-x) or x - x for non-zero x should be +0 in all cases except when
 // the rounding mode is ToNegativeInf in which case it should be -0.
@@ -1611,7 +1611,7 @@ export function test_float_add_round_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_add32 math/big.TestFloatAdd32
+//x:linkname test_float_add32 math/big.TestFloatAdd32
 // test_float_add32 tests that Float.Add/Sub of numbers with
 // 24bit mantissa behaves like float32 addition/subtraction
 // (excluding denormal numbers).
@@ -1648,7 +1648,7 @@ export function test_float_add32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_add64 math/big.TestFloatAdd64
+//x:linkname test_float_add64 math/big.TestFloatAdd64
 // test_float_add64 tests that Float.Add/Sub of numbers with
 // 53bit mantissa behaves like float64 addition/subtraction.
 export function test_float_add64(mutable t: &testing::T) {
@@ -1684,7 +1684,7 @@ export function test_float_add64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue20490 math/big.TestIssue20490
+//x:linkname test_issue20490 math/big.TestIssue20490
 export function test_issue20490(mutable t: &testing::T) {
     let tests: [struct { a: float, b: float }] = [struct { a: float, b: float } { a: 4, b: 1 }, struct { a: float, b: float } { a: -4, b: 1 }, struct { a: float, b: float } { a: 4, b: -1 }, struct { a: float, b: float } { a: -4, b: -1 }]
     for test in tests {
@@ -1704,7 +1704,7 @@ export function test_issue20490(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_mul math/big.TestFloatMul
+//x:linkname test_float_mul math/big.TestFloatMul
 // test_float_mul tests Float.Mul/Quo by comparing the result of a "manual"
 // multiplication/division of arguments represented by Bits values with the
 // respective Float multiplication/division for a variety of precisions
@@ -1738,7 +1738,7 @@ export function test_float_mul(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_mul64 math/big.TestFloatMul64
+//x:linkname test_float_mul64 math/big.TestFloatMul64
 // test_float_mul64 tests that Float.Mul/Quo of numbers with
 // 53bit mantissa behaves like float64 multiplication/division.
 export function test_float_mul64(mutable t: &testing::T) {
@@ -1785,7 +1785,7 @@ export function test_float_mul64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue6866 math/big.TestIssue6866
+//x:linkname test_issue6866 math/big.TestIssue6866
 export function test_issue6866(mutable t: &testing::T) {
     for prec in prec_list {
         let two = (&FloatValue {}).set_prec(prec).set_int64(2)
@@ -1814,7 +1814,7 @@ export function test_issue6866(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_quo math/big.TestFloatQuo
+//x:linkname test_float_quo math/big.TestFloatQuo
 export function test_float_quo(mutable t: &testing::T) {
     let preci = 200
     let precf = 20
@@ -1862,7 +1862,7 @@ export function test_float_quo(mutable t: &testing::T) {
 
 let long = flag::bool_val("long", false, "run very long tests")
 
-//go:linkname test_float_quo_smoke math/big.TestFloatQuoSmoke
+//x:linkname test_float_quo_smoke math/big.TestFloatQuoSmoke
 // test_float_quo_smoke tests all divisions x/y for values x, y in the range [-n, +n];
 // it serves as a smoke test for basic correctness of division.
 export function test_float_quo_smoke(mutable t: &testing::T) {
@@ -1917,7 +1917,7 @@ export function test_float_quo_smoke(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_arithmetic_special_values math/big.TestFloatArithmeticSpecialValues
+//x:linkname test_float_arithmetic_special_values math/big.TestFloatArithmeticSpecialValues
 // test_float_arithmetic_special_values tests that Float operations produce the
 // correct results for combinations of zero (±0), finite (±1 and ±2.71828),
 // and infinite (±Inf) operands.
@@ -2003,7 +2003,7 @@ export function test_float_arithmetic_special_values(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_arithmetic_overflow math/big.TestFloatArithmeticOverflow
+//x:linkname test_float_arithmetic_overflow math/big.TestFloatArithmeticOverflow
 export function test_float_arithmetic_overflow(mutable t: &testing::T) {
     for test in [struct { prec: uint, mode: RoundingMode, op: byte, x: string, y: string, want: string, acc: Accuracy } {
         prec: 4,
@@ -2219,7 +2219,7 @@ export function test_float_arithmetic_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_arithmetic_rounding math/big.TestFloatArithmeticRounding
+//x:linkname test_float_arithmetic_rounding math/big.TestFloatArithmeticRounding
 // For rounding modes ToNegativeInf and ToPositiveInf, rounding is affected
 // by the sign of the value to be rounded. Test that rounding happens after
 // the sign of a result has been set.
@@ -2343,7 +2343,7 @@ export function test_float_arithmetic_rounding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_cmp_special_values math/big.TestFloatCmpSpecialValues
+//x:linkname test_float_cmp_special_values math/big.TestFloatCmpSpecialValues
 // test_float_cmp_special_values tests that Cmp produces the correct results for
 // combinations of zero (±0), finite (±1 and ±2.71828), and infinite (±Inf)
 // operands.
@@ -2385,7 +2385,7 @@ export function test_float_cmp_special_values(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_float_add math/big.BenchmarkFloatAdd
+//x:linkname benchmark_float_add math/big.BenchmarkFloatAdd
 export function benchmark_float_add(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}
@@ -2407,7 +2407,7 @@ export function benchmark_float_add(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_float_sub math/big.BenchmarkFloatSub
+//x:linkname benchmark_float_sub math/big.BenchmarkFloatSub
 export function benchmark_float_sub(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     let mutable y = &FloatValue {}

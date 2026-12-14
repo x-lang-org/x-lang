@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Disabled for s390x because it uses assembly routines that are not
 // accurate for huge arguments.
-//go:build !s390x
+//x:build !s390x
 
-// Translated from go1.27.5 src/math/cmplx/huge_test.go
+// X 0.0.1 — src/math/cmplx/huge_test.x
 module cmplx
 
 import testing

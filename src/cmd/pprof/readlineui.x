@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // This file contains a driver.UI implementation
 // that provides the readline functionality if possible.
-//go:build (darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || windows) && !appengine && !android
+//x:build (darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || windows) && !appengine && !android
 
-// Translated from go1.27.5 src/cmd/pprof/readlineui.go
+// X 0.0.1 — src/cmd/pprof/readlineui.x
 module main
 
 import fmt

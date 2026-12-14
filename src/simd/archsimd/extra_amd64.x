@@ -1,14 +1,14 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && amd64
+//x:build goexperiment.simd && amd64
 
-// Translated from go1.27.5 src/simd/archsimd/extra_amd64.go
+// X 0.0.1 — src/simd/archsimd/extra_amd64.x
 module archsimd
 
 import unsafe as _
 
-//go:linkname clear_avx_upper_bits simd/archsimd.ClearAVXUpperBits
+//x:linkname clear_avx_upper_bits simd/archsimd.ClearAVXUpperBits
 // clear_avx_upper_bits clears the high bits of Y0-Y15 and Z0-Z15 registers.
 // It is intended for transitioning from AVX to SSE, eliminating the
 // performance penalties caused by false dependencies.

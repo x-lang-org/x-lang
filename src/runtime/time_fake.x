@@ -1,13 +1,13 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build faketime && !windows
+//x:build faketime && !windows
 // Faketime isn't currently supported on Windows. This would require
 // modifying syscall.Write to call syscall.faketimeWrite,
 // translating the Stdout and Stderr handles into FDs 1 and 2.
 // (See CL 192739 PS 3.)
 
-// Translated from go1.27.5 src/runtime/time_fake.go
+// X 0.0.1 — src/runtime/time_fake.x
 module runtime
 
 import unsafe
@@ -16,16 +16,16 @@ import unsafe
 // playground.
 let faketime: int64 = 1257894000000000000
 
-//go:linkname faketime_state runtime.faketimeState
+//x:linkname faketime_state runtime.faketimeState
 let mutable faketime_state: struct { lock: Mutex, lastfaketime: int64, lastfd: uintptr }
 
-//go:linkname nanotime runtime.nanotime
-//go:nosplit
+//x:linkname nanotime runtime.nanotime
+//x:nosplit
 function nanotime() -> int64 {
     return faketime
 }
 
-//go:linkname time_now time.now
+//x:linkname time_now time.now
 function time_now() -> (int64, int32, int64) {
     return (faketime / 1e9, (faketime % 1e9) as int32, faketime)
 }
@@ -33,7 +33,7 @@ function time_now() -> (int64, int32, int64) {
 // write is like the Unix write system call.
 // We have to avoid write barriers to avoid potential deadlock
 // on write calls.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     if not (fd == 1 or fd == 2) {
         return write1(fd, p, n)

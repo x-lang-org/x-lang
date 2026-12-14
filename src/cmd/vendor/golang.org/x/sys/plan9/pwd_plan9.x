@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/plan9/pwd_plan9.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/plan9/pwd_plan9.x
 module plan9
 
 import syscall as syscall_pkg
@@ -12,12 +12,12 @@ function fixwd() {
     syscall_pkg::fixwd()
 }
 
-//go:linkname getwd golang.org/x/sys/plan9.Getwd
+//x:linkname getwd golang.org/x/sys/plan9.Getwd
 export function getwd() -> (string, Error) {
     return syscall_pkg::getwd()
 }
 
-//go:linkname chdir golang.org/x/sys/plan9.Chdir
+//x:linkname chdir golang.org/x/sys/plan9.Chdir
 export function chdir(path: string) -> Error {
     return syscall_pkg::chdir(path)
 }

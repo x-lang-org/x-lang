@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This package holds the race detector .syso for
 // amd64 architectures with GOAMD64>=v3.
-//go:build amd64 && linux && amd64.v3
+//x:build amd64 && linux && amd64.v3
 
-// Translated from go1.27.5 src/runtime/race/internal/amd64v3/doc.go
+// X 0.0.1 — src/runtime/race/internal/amd64v3/doc.x
 module amd64v3

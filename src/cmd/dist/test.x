@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/test.go
+// X 0.0.1 — src/cmd/dist/test.x
 module main
 
 import bytes
@@ -273,7 +273,7 @@ function (mutable t: &Tester).maybe_log_metadata() -> Error {
     return t.dir_cmd(filepath::join(goroot, "src/cmd/internal/metadata"), goroot_bin_go, ([string]) { "run", "main.go" }).run()
 }
 
-//go:linkname test_name cmd/dist.testName
+//x:linkname test_name cmd/dist.testName
 // test_name returns the dist test name for a given package and variant.
 function test_name(pkg: string, variant: string) -> string {
     let mutable name = pkg
@@ -479,16 +479,16 @@ function (mutable opts: &GoTest).print_skip(t: &Tester, msg: string) {
     fmt::println(msg)
 }
 
-//go:linkname ran_go_test cmd/dist.ranGoTest
+//x:linkname ran_go_test cmd/dist.ranGoTest
 let mutable ran_go_test: boolean
 
-//go:linkname std_matches cmd/dist.stdMatches
+//x:linkname std_matches cmd/dist.stdMatches
 let mutable std_matches: [string]
 
-//go:linkname ran_go_bench cmd/dist.ranGoBench
+//x:linkname ran_go_bench cmd/dist.ranGoBench
 let mutable ran_go_bench: boolean
 
-//go:linkname bench_matches cmd/dist.benchMatches
+//x:linkname bench_matches cmd/dist.benchMatches
 let mutable bench_matches: [string]
 
 function (mutable t: &Tester).register_std_test(pkg: string) {
@@ -914,7 +914,7 @@ function (t: &Tester).dir_cmd(dir: string, cmdline: [any]...) -> &exec::Cmd {
     return cmd
 }
 
-//go:linkname flatten_cmdline cmd/dist.flattenCmdline
+//x:linkname flatten_cmdline cmd/dist.flattenCmdline
 // flatten_cmdline flattens a mixture of string and []string as single list
 // and then interprets it as a command line: first element is binary, then args.
 function flatten_cmdline(cmdline: [any]) -> (string, [string]) {
@@ -1262,7 +1262,7 @@ function (t: &Tester).race_detector_supported() -> boolean {
     return true
 }
 
-//go:linkname is_alpine_linux cmd/dist.isAlpineLinux
+//x:linkname is_alpine_linux cmd/dist.isAlpineLinux
 function is_alpine_linux() -> boolean {
     if runtime::GOOS != "linux" {
         return false
@@ -1293,11 +1293,11 @@ function (mutable t: &Tester).register_race_tests() {
     }
 }
 
-//go:linkname cgo_packages cmd/dist.cgoPackages
+//x:linkname cgo_packages cmd/dist.cgoPackages
 // cgo_packages is the standard packages that use cgo.
 let cgo_packages = ["net", "os/user"]
 
-//go:linkname func_benchmark cmd/dist.funcBenchmark
+//x:linkname func_benchmark cmd/dist.funcBenchmark
 let func_benchmark = "\nfunc Benchmark" as [byte]
 
 // Tester.package_has_benchmarks reports whether pkg has benchmarks.
@@ -1389,7 +1389,7 @@ function (t: &Tester).make_goroot_unwritable() -> () -> unit {
     return undo
 }
 
-//go:linkname race_detector_supported cmd/dist.raceDetectorSupported
+//x:linkname race_detector_supported cmd/dist.raceDetectorSupported
 // race_detector_supported is a copy of the function
 // internal/platform.RaceDetectorSupported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1415,7 +1415,7 @@ function race_detector_supported(goos: string, goarch: string) -> boolean {
     }
 }
 
-//go:linkname fips140_supported cmd/dist.fips140Supported
+//x:linkname fips140_supported cmd/dist.fips140Supported
 // fips140_supported is a copy of the function
 // internal/platform.FIPS140Supported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1428,7 +1428,7 @@ function fips140_supported(goos: string, goarch: string) -> boolean {
     return true
 }
 
-//go:linkname build_mode_supported cmd/dist.buildModeSupported
+//x:linkname build_mode_supported cmd/dist.buildModeSupported
 // build_mode_supported is a copy of the function
 // internal/platform.BuildModeSupported, which can't be used here
 // because cmd/dist can not import internal packages during bootstrap.
@@ -1506,7 +1506,7 @@ function build_mode_supported(compiler: string, buildmode: string, goos: string,
     }
 }
 
-//go:linkname is_unsupported_vma_size cmd/dist.isUnsupportedVMASize
+//x:linkname is_unsupported_vma_size cmd/dist.isUnsupportedVMASize
 // is_unsupported_vma_size reports whether the failure is caused by an unsupported
 // VMA for the race detector (for example, running the race detector on an
 // arm64 machine configured with 39-bit VMA).
@@ -1515,7 +1515,7 @@ function is_unsupported_vma_size(mutable w: &Work) -> boolean {
     return strings::contains(w.dt.name, ":race") and bytes::contains(w.out.bytes(), unsupported_vma)
 }
 
-//go:linkname is_env_set cmd/dist.isEnvSet
+//x:linkname is_env_set cmd/dist.isEnvSet
 // is_env_set reports whether the environment variable evar is
 // set in the environment.
 function is_env_set(evar: string) -> boolean {
@@ -1541,7 +1541,7 @@ function (t: &Tester).fips140_supported() -> boolean {
     return true
 }
 
-//go:linkname fips140_versions cmd/dist.fips140Versions
+//x:linkname fips140_versions cmd/dist.fips140Versions
 // fips140_versions returns the list of versions available in lib/fips140.
 function fips140_versions() -> [string] {
     let mutable versions: [string] = nil

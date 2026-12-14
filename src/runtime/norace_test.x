@@ -3,37 +3,37 @@
 // license that can be found in the LICENSE file.
 // The file contains tests that cannot run under race detector for some reason.
 //
-//go:build !race
+//x:build !race
 
-// Translated from go1.27.5 src/runtime/norace_test.go
+// X 0.0.1 — src/runtime/norace_test.x
 module runtime_test
 
 import runtime
 import testing
 import unsafe as _
 
-//go:linkname benchmark_syscall runtime.BenchmarkSyscall
+//x:linkname benchmark_syscall runtime.BenchmarkSyscall
 // Syscall tests split stack between Entersyscall and Exitsyscall under race detector.
 export function benchmark_syscall(b: &testing::B) {
     benchmark_syscall_inner(b, 0, 1)
 }
 
-//go:linkname benchmark_syscall_work runtime.BenchmarkSyscallWork
+//x:linkname benchmark_syscall_work runtime.BenchmarkSyscallWork
 export function benchmark_syscall_work(b: &testing::B) {
     benchmark_syscall_inner(b, 100, 1)
 }
 
-//go:linkname benchmark_syscall_excess runtime.BenchmarkSyscallExcess
+//x:linkname benchmark_syscall_excess runtime.BenchmarkSyscallExcess
 export function benchmark_syscall_excess(b: &testing::B) {
     benchmark_syscall_inner(b, 0, 4)
 }
 
-//go:linkname benchmark_syscall_excess_work runtime.BenchmarkSyscallExcessWork
+//x:linkname benchmark_syscall_excess_work runtime.BenchmarkSyscallExcessWork
 export function benchmark_syscall_excess_work(b: &testing::B) {
     benchmark_syscall_inner(b, 100, 4)
 }
 
-//go:linkname benchmark_syscall_inner runtime.benchmarkSyscall
+//x:linkname benchmark_syscall_inner runtime.benchmarkSyscall
 function benchmark_syscall_inner(mutable b: &testing::B, work: integer, excess: integer) {
     b.set_parallelism(excess)
     b.run_parallel(function(mutable pb: &testing::PB) {

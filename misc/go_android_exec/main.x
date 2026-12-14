@@ -4,11 +4,11 @@
 // This wrapper uses syscall.Flock to prevent concurrent adb commands,
 // so for now it only builds on platforms that support that system call.
 // TODO(#33974): use a more portable library for file locking.
-//go:build darwin || dragonfly || freebsd || illumos || linux || netbsd || openbsd
+//x:build darwin || dragonfly || freebsd || illumos || linux || netbsd || openbsd
 // This program can be used as go_android_GOARCH_exec by the Go tool.
 // It executes binaries on an android device using adb.
 
-// Translated from go1.27.5 misc/go_android_exec/main.go
+// X 0.0.1 — misc/go_android_exec/main.x
 module main
 
 import bytes

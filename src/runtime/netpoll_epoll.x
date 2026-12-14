@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/runtime/netpoll_epoll.go
+// X 0.0.1 — src/runtime/netpoll_epoll.x
 module runtime
 
 import internal.runtime.atomic
@@ -12,13 +12,13 @@ import unsafe
 
 let mutable epfd: int32 = -1
 
-//go:linkname netpoll_event_fd runtime.netpollEventFd
+//x:linkname netpoll_event_fd runtime.netpollEventFd
 let mutable netpoll_event_fd: uintptr
 
-//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+//x:linkname netpoll_wake_sig runtime.netpollWakeSig
 let mutable netpoll_wake_sig: atomic::Uint32
 
-//go:linkname netpoll_pack_data runtime.netpollPackData
+//x:linkname netpoll_pack_data runtime.netpollPackData
 // netpoll_pack_data stores pd and its fdseq in the epoll data field of ev as
 // a taggedPointer. A nil pd marks the netpollBreak eventfd: netpollopen always
 // registers a non-nil *pollDesc, so netpollUnpackData can tell the two apart
@@ -27,7 +27,7 @@ function netpoll_pack_data(mutable ev: &linux::EpollEvent, pd: &PollDesc, fdseq:
     *((&ev.data) as unsafe::Pointer as &TaggedPointer) = tagged_pointer_pack(pd as unsafe::Pointer, fdseq)
 }
 
-//go:linkname netpoll_unpack_data runtime.netpollUnpackData
+//x:linkname netpoll_unpack_data runtime.netpollUnpackData
 // netpoll_unpack_data returns the pollDesc and fdseq stored by netpollPackData.
 // pd is nil for the netpollBreak eventfd.
 function netpoll_unpack_data(mutable ev: &linux::EpollEvent) -> (&PollDesc, uintptr) {
@@ -58,7 +58,7 @@ function netpollinit() {
     netpoll_event_fd = efd as uintptr
 }
 
-//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
+//x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return fd == epfd as uintptr or fd == netpoll_event_fd
 }
@@ -79,7 +79,7 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts an epollwait.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {

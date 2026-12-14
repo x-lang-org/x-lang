@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/sockcmsg_dragonfly.go
+// X 0.0.1 — src/syscall/sockcmsg_dragonfly.x
 module syscall
 
 import unsafe as _
 
-//go:linkname cmsg_align_of syscall.cmsgAlignOf
+//x:linkname cmsg_align_of syscall.cmsgAlignOf
 // Round the length of a raw sockaddr up to align it properly.
 function cmsg_align_of(salen: integer) -> integer {
     let mutable salign = SIZEOF_PTR

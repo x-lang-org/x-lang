@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Hashing algorithm inspired by
 // wyhash: https://github.com/wangyi-fudan/wyhash
-//go:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x
+//x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_hash64.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_hash64.x
 module maps
 
 import math.bits
@@ -13,7 +13,7 @@ import unsafe
 
 const M5 = 0x1d8e4e27c47d124f
 
-//go:linkname mem_hash_fallback internal/runtime/maps.memHashFallback
+//x:linkname mem_hash_fallback internal/runtime/maps.memHashFallback
 function mem_hash_fallback(mutable p: unsafe::Pointer, mutable seed: uintptr, s: uintptr) -> uintptr {
     let mutable a: uintptr = 0
     let mutable b: uintptr = 0
@@ -69,13 +69,13 @@ function mem_hash_fallback(mutable p: unsafe::Pointer, mutable seed: uintptr, s:
     return mix(M5 ^ s, mix(a ^ hashkey[1], b ^ seed))
 }
 
-//go:linkname mem_hash32_fallback internal/runtime/maps.memHash32Fallback
+//x:linkname mem_hash32_fallback internal/runtime/maps.memHash32Fallback
 function mem_hash32_fallback(k: uint32, seed: uintptr) -> uintptr {
     let a = k as uintptr
     return mix(M5 ^ 4, mix(a ^ hashkey[1], a ^ seed ^ hashkey[0]))
 }
 
-//go:linkname mem_hash64_fallback internal/runtime/maps.memHash64Fallback
+//x:linkname mem_hash64_fallback internal/runtime/maps.memHash64Fallback
 function mem_hash64_fallback(k: uint64, seed: uintptr) -> uintptr {
     let a = k as uintptr
     return mix(M5 ^ 8, mix(a ^ hashkey[1], a ^ seed ^ hashkey[0]))

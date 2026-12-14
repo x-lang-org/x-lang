@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/compile.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/compile.x
 module ssa
 
 import cmd.internal.src
@@ -21,7 +21,7 @@ import strings
 import time
 import unsafe as _
 
-//go:linkname compile cmd/compile/internal/ssa.Compile
+//x:linkname compile cmd/compile/internal/ssa.Compile
 // compile is the main entry point for this package.
 // Compile modifies f so that on return:
 // - all Values in f map to 0 or 1 assembly instructions of the target architecture
@@ -208,35 +208,35 @@ export function (p: &Pass).string() -> string {
     return p.name
 }
 
-//go:linkname check_enabled cmd/compile/internal/ssa.checkEnabled
+//x:linkname check_enabled cmd/compile/internal/ssa.checkEnabled
 let mutable check_enabled = false
 
-//go:linkname check_rand_seed cmd/compile/internal/ssa.checkRandSeed
+//x:linkname check_rand_seed cmd/compile/internal/ssa.checkRandSeed
 let mutable check_rand_seed = 0
 
-//go:linkname intrinsics_debug cmd/compile/internal/ssa.IntrinsicsDebug
+//x:linkname intrinsics_debug cmd/compile/internal/ssa.IntrinsicsDebug
 // Debug output
 export let mutable intrinsics_debug: integer
 
-//go:linkname intrinsics_disable cmd/compile/internal/ssa.IntrinsicsDisable
+//x:linkname intrinsics_disable cmd/compile/internal/ssa.IntrinsicsDisable
 export let mutable intrinsics_disable: boolean
 
-//go:linkname build_debug cmd/compile/internal/ssa.BuildDebug
+//x:linkname build_debug cmd/compile/internal/ssa.BuildDebug
 export let mutable build_debug: integer
 
-//go:linkname build_test cmd/compile/internal/ssa.BuildTest
+//x:linkname build_test cmd/compile/internal/ssa.BuildTest
 export let mutable build_test: integer
 
-//go:linkname build_stats cmd/compile/internal/ssa.BuildStats
+//x:linkname build_stats cmd/compile/internal/ssa.BuildStats
 export let mutable build_stats: integer
 
-//go:linkname build_dump cmd/compile/internal/ssa.BuildDump
+//x:linkname build_dump cmd/compile/internal/ssa.BuildDump
 export let mutable build_dump: {string: boolean} = ({string: boolean})::new()
 
-//go:linkname genssa_dump cmd/compile/internal/ssa.GenssaDump
+//x:linkname genssa_dump cmd/compile/internal/ssa.GenssaDump
 export let mutable genssa_dump: {string: boolean} = ({string: boolean})::new()
 
-//go:linkname phase_option cmd/compile/internal/ssa.PhaseOption
+//x:linkname phase_option cmd/compile/internal/ssa.PhaseOption
 // phase_option sets the specified flag in the specified ssa phase,
 // returning empty string if this was successful or a string explaining
 // the error if it was not.
@@ -438,7 +438,7 @@ struct Constraint {
     b: string,
 }
 
-//go:linkname pass_order cmd/compile/internal/ssa.passOrder
+//x:linkname pass_order cmd/compile/internal/ssa.passOrder
 let pass_order = ([Constraint; 42]) { Constraint { a: "dse", b: "insert resched checks" }, Constraint { a: "insert resched checks", b: "lower" }, Constraint { a: "insert resched checks", b: "tighten" }, Constraint { a: "generic cse", b: "prove" }, Constraint { a: "prove", b: "generic deadcode" }, Constraint { a: "prove", b: "divisible" }, Constraint { a: "divisible", b: "divmod" }, Constraint { a: "divmod", b: "decompose builtin" }, Constraint { a: "generic cse", b: "dse" }, Constraint { a: "generic cse", b: "nilcheckelim" }, Constraint { a: "nilcheckelim", b: "generic deadcode" }, Constraint { a: "nilcheckelim", b: "late fuse" }, Constraint { a: "opt", b: "nilcheckelim" }, Constraint { a: "generic deadcode", b: "tighten" }, Constraint { a: "generic cse", b: "tighten" }, Constraint { a: "generic deadcode", b: "check bce" }, Constraint { a: "expand calls", b: "decompose builtin" }, Constraint { a: "decompose builtin", b: "late opt" }, Constraint { a: "decompose builtin", b: "softfloat" }, Constraint { a: "tighten tuple selectors", b: "schedule" }, Constraint { a: "critical", b: "phi tighten" }, Constraint { a: "critical", b: "layout" }, Constraint { a: "critical", b: "regalloc" }, Constraint { a: "schedule", b: "regalloc" }, Constraint { a: "lower", b: "late lower" }, Constraint { a: "late lower", b: "lowered cse" }, Constraint { a: "lower", b: "checkLower" }, Constraint { a: "lowered deadcode", b: "checkLower" }, Constraint { a: "late lower", b: "checkLower" }, Constraint { a: "schedule", b: "late nilcheck" }, Constraint { a: "schedule", b: "flagalloc" }, Constraint { a: "flagalloc", b: "regalloc" }, Constraint { a: "regalloc", b: "loop rotate" }, Constraint { a: "regalloc", b: "trim" }, Constraint { a: "late fuse", b: "memcombine" }, Constraint { a: "memcombine", b: "lower" }, Constraint { a: "branchelim", b: "late opt" }, Constraint { a: "branchelim", b: "lower" }, Constraint { a: "cpufeatures", b: "lower" }, Constraint { a: "known bits", b: "lower" }, Constraint { a: "known bits", b: "late opt" }, Constraint { a: "prove", b: "known bits" } }
 
 function init() {

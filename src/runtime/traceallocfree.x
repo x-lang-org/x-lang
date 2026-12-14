@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Runtime -> tracer API for memory events.
 
-// Translated from go1.27.5 src/runtime/traceallocfree.go
+// X 0.0.1 — src/runtime/traceallocfree.x
 module runtime
 
 import internal.abi
@@ -16,7 +16,7 @@ const TRACE_ALLOC_FREE_TYPES_BATCH = 0
 
 const TRACE_ALLOC_FREE_INFO_BATCH = 1
 
-//go:linkname trace_snapshot_memory runtime.traceSnapshotMemory
+//x:linkname trace_snapshot_memory runtime.traceSnapshotMemory
 // trace_snapshot_memory takes a snapshot of all runtime memory that there are events for
 // (heap spans, heap objects, task stacks, etc.) and writes out events for them.
 // The world must be stopped and tracing must be enabled when this function is called.
@@ -64,7 +64,7 @@ function trace_snapshot_memory(gen: uintptr) {
     trace_release(trace_1)
 }
 
-//go:linkname trace_span_type_and_class runtime.traceSpanTypeAndClass
+//x:linkname trace_span_type_and_class runtime.traceSpanTypeAndClass
 function trace_span_type_and_class(mutable s: &Mspan) -> TraceArg {
     if s.state.get() == M_SPAN_IN_USE {
         return (s.spanclass as TraceArg) << 1
@@ -87,7 +87,7 @@ export function (tl: TraceLocker).span_free(s: &Mspan) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_SPAN_FREE, trace_span_id(s))
 }
 
-//go:linkname trace_span_id runtime.traceSpanID
+//x:linkname trace_span_id runtime.traceSpanID
 // trace_span_id creates a trace ID for the span s for the trace.
 function trace_span_id(mutable s: &Mspan) -> TraceArg {
     return (((s.base() as uint64) - trace.min_page_heap_addr) as TraceArg) / PAGE_SIZE_inner
@@ -112,7 +112,7 @@ export function (tl: TraceLocker).heap_object_free(addr: uintptr) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_HEAP_OBJECT_FREE, trace_heap_object_id(addr))
 }
 
-//go:linkname trace_heap_object_id runtime.traceHeapObjectID
+//x:linkname trace_heap_object_id runtime.traceHeapObjectID
 // trace_heap_object_id creates a trace ID for a heap object at address addr.
 function trace_heap_object_id(addr: uintptr) -> TraceArg {
     return (((addr as uint64) - trace.min_page_heap_addr) as TraceArg) / gc_pkg::MIN_HEAP_ALIGN
@@ -135,13 +135,13 @@ export function (tl: TraceLocker).goroutine_stack_free(base: uintptr) {
     tl.event_writer(tracev2::GO_RUNNING, tracev2::PROC_RUNNING).event(tracev2::EV_GOROUTINE_STACK_FREE, trace_goroutine_stack_id(base))
 }
 
-//go:linkname trace_goroutine_stack_id runtime.traceGoroutineStackID
+//x:linkname trace_goroutine_stack_id runtime.traceGoroutineStackID
 // trace_goroutine_stack_id creates a trace ID for the task stack from its base address.
 function trace_goroutine_stack_id(base: uintptr) -> TraceArg {
     return (((base as uint64) - trace.min_page_heap_addr) as TraceArg) / FIXED_STACK
 }
 
-//go:linkname trace_compress_stack_size runtime.traceCompressStackSize
+//x:linkname trace_compress_stack_size runtime.traceCompressStackSize
 // trace_compress_stack_size assumes size is a power of 2 and returns log2(size).
 function trace_compress_stack_size(size: uintptr) -> TraceArg {
     if size & (size - 1) != 0 {

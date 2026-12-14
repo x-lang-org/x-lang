@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mpagecache_test.go
+// X 0.0.1 — src/runtime/mpagecache_test.x
 module runtime_test
 
 import internal.goos
@@ -11,7 +11,7 @@ import runtime as .
 import testing
 import unsafe as _
 
-//go:linkname check_page_cache runtime.checkPageCache
+//x:linkname check_page_cache runtime.checkPageCache
 function check_page_cache(mutable t: &testing::T, got: PageCache, want: PageCache) {
     if got.base() != want.base() {
         t.errorf("bad pageCache base: got 0x%x, want 0x%x", got.base(), want.base())
@@ -24,7 +24,7 @@ function check_page_cache(mutable t: &testing::T, got: PageCache, want: PageCach
     }
 }
 
-//go:linkname test_page_cache_alloc runtime.TestPageCacheAlloc
+//x:linkname test_page_cache_alloc runtime.TestPageCacheAlloc
 export function test_page_cache_alloc(mutable t: &testing::T) {
     let base = page_base(base_chunk_idx, 0)
     struct Hit {
@@ -105,7 +105,7 @@ export function test_page_cache_alloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_cache_flush runtime.TestPageCacheFlush
+//x:linkname test_page_cache_flush runtime.TestPageCacheFlush
 export function test_page_cache_flush(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -166,7 +166,7 @@ export function test_page_cache_flush(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_alloc_alloc_to_cache runtime.TestPageAllocAllocToCache
+//x:linkname test_page_alloc_alloc_to_cache runtime.TestPageAllocAllocToCache
 export function test_page_alloc_alloc_to_cache(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")

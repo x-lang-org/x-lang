@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/sha1/sha1block.go
+// X 0.0.1 — src/crypto/sha1/sha1block.x
 module sha1
 
 import math.bits
@@ -16,7 +16,7 @@ const K2 = 0x8F1BBCDC
 
 const K3 = 0xCA62C1D6
 
-//go:linkname block_generic crypto/sha1.blockGeneric
+//x:linkname block_generic crypto/sha1.blockGeneric
 // block_generic is a portable, pure Go version of the SHA-1 block step.
 // It's used by sha1block_generic.go and tests.
 function block_generic(mutable dig: &Digest, mutable p: [byte]) {

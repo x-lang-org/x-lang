@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/lfstack_test.go
+// X 0.0.1 — src/runtime/lfstack_test.x
 module runtime_test
 
 import math.rand
@@ -15,7 +15,7 @@ export struct MyNode {
     data: integer,
 }
 
-//go:linkname alloc_my_node runtime.allocMyNode
+//x:linkname alloc_my_node runtime.allocMyNode
 // alloc_my_node allocates nodes that are stored in an lfstack
 // outside the Go heap.
 // We require lfstack objects to live outside the heap so that
@@ -27,19 +27,19 @@ function alloc_my_node(data: integer) -> &MyNode {
     return n
 }
 
-//go:linkname from_my_node runtime.fromMyNode
+//x:linkname from_my_node runtime.fromMyNode
 function from_my_node(node: &MyNode) -> &LFNode {
     return (*lf_node)(node as unsafe::Pointer)
 }
 
-//go:linkname to_my_node runtime.toMyNode
+//x:linkname to_my_node runtime.toMyNode
 function to_my_node(node: &LFNode) -> &MyNode {
     return node as unsafe::Pointer as &MyNode
 }
 
 let mutable global: any
 
-//go:linkname test_lf_stack runtime.TestLFStack
+//x:linkname test_lf_stack runtime.TestLFStack
 export function test_lf_stack(mutable t: &testing::T) {
     let stack = &uint64::zero()
     global = stack
@@ -72,7 +72,7 @@ export function test_lf_stack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lf_stack_stress runtime.TestLFStackStress
+//x:linkname test_lf_stack_stress runtime.TestLFStackStress
 export function test_lf_stack_stress(mutable t: &testing::T) {
     const K = 100
     let p_1 = 4 * gomaxprocs(-1)

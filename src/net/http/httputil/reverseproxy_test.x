@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Reverse proxy tests.
 
-// Translated from go1.27.5 src/net/http/httputil/reverseproxy_test.go
+// X 0.0.1 — src/net/http/httputil/reverseproxy_test.x
 module httputil
 
 import bufio

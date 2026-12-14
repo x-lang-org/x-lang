@@ -10,7 +10,7 @@
 // various implementations, unless otherwise informed clients should not
 // assume they are safe for parallel execution.
 
-// Translated from go1.27.5 src/io/io.go
+// X 0.0.1 — src/io/io.x
 module io
 
 import errors

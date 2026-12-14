@@ -1,15 +1,15 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (386 || amd64 || arm || arm64 || loong64) && !purego
+//x:build (386 || amd64 || arm || arm64 || loong64) && !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/check/checktest/asm_stub.go
+// X 0.0.1 — src/crypto/internal/fips140/check/checktest/asm_stub.x
 module checktest
 
 import unsafe
 
-//go:linkname ptr_static_data crypto/internal/fips140/check/checktest.PtrStaticData
+//x:linkname ptr_static_data crypto/internal/fips140/check/checktest.PtrStaticData
 export extern function ptr_static_data() -> &uint32
 
-//go:linkname ptr_static_text crypto/internal/fips140/check/checktest.PtrStaticText
+//x:linkname ptr_static_text crypto/internal/fips140/check/checktest.PtrStaticText
 export extern function ptr_static_text() -> unsafe::Pointer

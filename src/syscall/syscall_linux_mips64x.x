@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (mips64 || mips64le)
+//x:build linux && (mips64 || mips64le)
 
-// Translated from go1.27.5 src/syscall/syscall_linux_mips64x.go
+// X 0.0.1 — src/syscall/syscall_linux_mips64x.x
 module syscall
 
 import unsafe as _
@@ -20,7 +20,7 @@ struct Sigset_t {
     export x_val: [uint64; 16],
 }
 
-//go:linkname select syscall.Select
+//x:linkname select syscall.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable ts: &Timespec = nil
     if timeout != nil {
@@ -29,7 +29,7 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return pselect(nfd, r, w, e, ts, nil)
 }
 
-//go:linkname time syscall.Time
+//x:linkname time syscall.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable err: Error = nil
     let mutable tv = Timeval {}
@@ -43,22 +43,22 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
-//go:linkname set_timespec syscall.setTimespec
+//x:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval syscall.setTimeval
+//x:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
 
-//go:linkname ioperm syscall.Ioperm
+//x:linkname ioperm syscall.Ioperm
 export function ioperm(from: integer, num: integer, on: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname iopl syscall.Iopl
+//x:linkname iopl syscall.Iopl
 export function iopl(level: integer) -> Error {
     return ENOSYS
 }
@@ -85,7 +85,7 @@ struct Stat_t_inner {
     export blocks: int64,
 }
 
-//go:linkname fstatat_inner syscall.fstatat
+//x:linkname fstatat_inner syscall.fstatat
 function fstatat_inner(fd: integer, path: string, s: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -94,12 +94,12 @@ function fstatat_inner(fd: integer, path: string, s: &Stat_t, flags: integer) ->
     return err
 }
 
-//go:linkname fstatat syscall.Fstatat
+//x:linkname fstatat syscall.Fstatat
 export function fstatat(fd: integer, path: string, s: &Stat_t, flags: integer) -> Error {
     return fstatat_inner(fd, path, s, flags)
 }
 
-//go:linkname fstat syscall.Fstat
+//x:linkname fstat syscall.Fstat
 export function fstat(fd: integer, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -108,7 +108,7 @@ export function fstat(fd: integer, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname lstat syscall.Lstat
+//x:linkname lstat syscall.Lstat
 export function lstat(path: string, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -117,7 +117,7 @@ export function lstat(path: string, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname stat syscall.Stat
+//x:linkname stat syscall.Stat
 export function stat(path: string, s: &Stat_t) -> Error {
     let mutable err: Error = nil
     let st = &Stat_t_inner {}
@@ -126,7 +126,7 @@ export function stat(path: string, s: &Stat_t) -> Error {
     return err
 }
 
-//go:linkname fill_stat_t syscall.fillStat_t
+//x:linkname fill_stat_t syscall.fillStat_t
 function fill_stat_t(mutable s: &Stat_t, st: &Stat_t_inner) {
     s.dev = st.dev
     s.ino = st.ino

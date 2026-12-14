@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests for CGI (the child process perspective)
 
-// Translated from go1.27.5 src/net/http/cgi/child_test.go
+// X 0.0.1 — src/net/http/cgi/child_test.x
 module cgi
 
 import bufio

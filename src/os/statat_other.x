@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (js && wasm) || plan9
+//x:build (js && wasm) || plan9
 
-// Translated from go1.27.5 src/os/statat_other.go
+// X 0.0.1 — src/os/statat_other.x
 module os
 
 function (f: &File).lstatat_nolog(name: string) -> (FileInfo, Error) {

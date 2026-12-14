@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/ldexp.go
+// X 0.0.1 — src/math/ldexp.x
 module math
 
 import unsafe as _
 
-//go:linkname ldexp math.Ldexp
+//x:linkname ldexp math.Ldexp
 // ldexp is the inverse of `frexp`.
 // It returns frac × 2**exp.
 // Special cases are:
@@ -21,7 +21,7 @@ export function ldexp(frac: float, exp: integer) -> float {
     return ldexp_inner(frac, exp)
 }
 
-//go:linkname ldexp_inner math.ldexp
+//x:linkname ldexp_inner math.ldexp
 function ldexp_inner(mutable frac: float, mutable exp: integer) -> float {
     when {
         frac == 0 => {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/trim.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/trim.x
 module ssa
 
 import cmd.internal.src
@@ -111,7 +111,7 @@ function trim(mutable f: &Func) {
     }
 }
 
-//go:linkname empty_block cmd/compile/internal/ssa.emptyBlock
+//x:linkname empty_block cmd/compile/internal/ssa.emptyBlock
 // empty_block reports whether the block does not contain actual
 // instructions.
 function empty_block(b: &Block) -> boolean {
@@ -123,7 +123,7 @@ function empty_block(b: &Block) -> boolean {
     return true
 }
 
-//go:linkname trimmable_block cmd/compile/internal/ssa.trimmableBlock
+//x:linkname trimmable_block cmd/compile/internal/ssa.trimmableBlock
 // trimmable_block reports whether the block can be trimmed from the CFG,
 // subject to the following criteria:
 // - it should not be the first block.
@@ -139,7 +139,7 @@ function trimmable_block(b: &Block) -> boolean {
     return s != b and (s.preds.length() == 1 or empty_block(b))
 }
 
-//go:linkname merge_phi cmd/compile/internal/ssa.mergePhi
+//x:linkname merge_phi cmd/compile/internal/ssa.mergePhi
 // merge_phi adjusts the number of `v`s arguments to account for merge
 // of `b`, which was `i`th predecessor of the `v`s block.
 function merge_phi(mutable v: &Value, i: integer, mutable b: &Block) {

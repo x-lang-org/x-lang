@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/net_windows.go
+// X 0.0.1 — src/internal/syscall/windows/net_windows.x
 module windows
 
 import syscall
 import unsafe as _
 
-//go:linkname wsa_sendto_inet4 syscall.wsaSendtoInet4
-//go:noescape
+//x:linkname wsa_sendto_inet4 syscall.wsaSendtoInet4
+//x:noescape
 export extern function wsa_sendto_inet4(s: syscall::Handle, bufs: &syscall::WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, to: &syscall::SockaddrInet4, overlapped: &syscall::Overlapped, croutine: &byte) -> Error
 
-//go:linkname wsa_sendto_inet6 syscall.wsaSendtoInet6
-//go:noescape
+//x:linkname wsa_sendto_inet6 syscall.wsaSendtoInet6
+//x:noescape
 export extern function wsa_sendto_inet6(s: syscall::Handle, bufs: &syscall::WSABuf, bufcnt: uint32, sent: &uint32, flags: uint32, to: &syscall::SockaddrInet6, overlapped: &syscall::Overlapped, croutine: &byte) -> Error
 
 export const SO_TYPE = 0x1008

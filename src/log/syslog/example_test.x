@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !windows && !plan9
+//x:build !windows && !plan9
 
-// Translated from go1.27.5 src/log/syslog/example_test.go
+// X 0.0.1 — src/log/syslog/example_test.x
 module syslog_test
 
 import fmt

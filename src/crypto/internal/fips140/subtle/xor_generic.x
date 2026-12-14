@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (!amd64 && !arm64 && !loong64 && !ppc64 && !ppc64le && !riscv64) || purego
+//x:build (!amd64 && !arm64 && !loong64 && !ppc64 && !ppc64le && !riscv64) || purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/subtle/xor_generic.go
+// X 0.0.1 — src/crypto/internal/fips140/subtle/xor_generic.x
 module subtle
 
 import runtime
@@ -13,7 +13,7 @@ const WORD_SIZE = unsafe::sizeof(0 as uintptr)
 
 const SUPPORTS_UNALIGNED = runtime::GOARCH == "386" or runtime::GOARCH == "amd64" or runtime::GOARCH == "ppc64" or runtime::GOARCH == "ppc64le" or runtime::GOARCH == "s390x"
 
-//go:linkname xor_bytes crypto/internal/fips140/subtle.xorBytes
+//x:linkname xor_bytes crypto/internal/fips140/subtle.xorBytes
 function xor_bytes(dstb: &byte, xb: &byte, yb: &byte, n: integer) {
     let mutable dst = unsafe::slice(dstb, n)
     let mutable x = unsafe::slice(xb, n)

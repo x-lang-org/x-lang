@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || netbsd || openbsd || plan9 || solaris || windows
+//x:build aix || darwin || netbsd || openbsd || plan9 || solaris || windows
 
-// Translated from go1.27.5 src/runtime/lock_sema.go
+// X 0.0.1 — src/runtime/lock_sema.x
 module runtime
 
 import internal.runtime.atomic
@@ -62,7 +62,7 @@ function notesleep(mutable n: &Note) {
     gp.m.blocked = false
 }
 
-//go:nosplit
+//x:nosplit
 function notetsleep_internal(mutable n: &Note, mutable ns: int64, mutable gp: &G, mutable deadline: int64) -> boolean {
     gp = getg()
     if not atomic::casuintptr(&n.key, 0, gp.m as unsafe::Pointer as uintptr) {
@@ -150,11 +150,11 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
     return ok
 }
 
-//go:linkname before_idle runtime.beforeIdle
+//x:linkname before_idle runtime.beforeIdle
 function before_idle(_: int64, _: int64) -> (&G, boolean) {
     return (nil, false)
 }
 
-//go:linkname check_timeouts runtime.checkTimeouts
+//x:linkname check_timeouts runtime.checkTimeouts
 function check_timeouts() {
 }

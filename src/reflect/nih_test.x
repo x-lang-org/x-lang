@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build cgo
+//x:build cgo
 
-// Translated from go1.27.5 src/reflect/nih_test.go
+// X 0.0.1 — src/reflect/nih_test.x
 module reflect_test
 
 import reflect as .
@@ -18,7 +18,7 @@ struct Nih {
 
 let global_nih = Nih { x: 7 }
 
-//go:linkname test_not_in_heap_deref reflect.TestNotInHeapDeref
+//x:linkname test_not_in_heap_deref reflect.TestNotInHeapDeref
 export function test_not_in_heap_deref(mutable t: &testing::T) {
     let mutable v = value_of(nil as &Nih)
     v.elem()

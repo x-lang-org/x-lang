@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/print_test.go
+// X 0.0.1 — src/runtime/print_test.x
 module runtime_test
 
 import math
@@ -10,7 +10,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname fuzz_print_float64 runtime.FuzzPrintFloat64
+//x:linkname fuzz_print_float64 runtime.FuzzPrintFloat64
 export function fuzz_print_float64(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT64)
     f.add(math::MAX_FLOAT64)
@@ -23,7 +23,7 @@ export function fuzz_print_float64(mutable f: &testing::F) {
     })
 }
 
-//go:linkname fuzz_print_float32 runtime.FuzzPrintFloat32
+//x:linkname fuzz_print_float32 runtime.FuzzPrintFloat32
 export function fuzz_print_float32(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT32 as float32)
     f.add(math::MAX_FLOAT32 as float32)
@@ -36,7 +36,7 @@ export function fuzz_print_float32(mutable f: &testing::F) {
     })
 }
 
-//go:linkname fuzz_print_complex128 runtime.FuzzPrintComplex128
+//x:linkname fuzz_print_complex128 runtime.FuzzPrintComplex128
 export function fuzz_print_complex128(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT64, math::SMALLEST_NONZERO_FLOAT64)
     f.add(math::MAX_FLOAT64, math::MAX_FLOAT64)
@@ -50,7 +50,7 @@ export function fuzz_print_complex128(mutable f: &testing::F) {
     })
 }
 
-//go:linkname fuzz_print_complex64 runtime.FuzzPrintComplex64
+//x:linkname fuzz_print_complex64 runtime.FuzzPrintComplex64
 export function fuzz_print_complex64(mutable f: &testing::F) {
     f.add(math::SMALLEST_NONZERO_FLOAT32 as float32, math::SMALLEST_NONZERO_FLOAT32 as float32)
     f.add(math::MAX_FLOAT32 as float32, math::MAX_FLOAT32 as float32)

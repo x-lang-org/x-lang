@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/lower.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/lower.x
 module ssa
 
 import unsafe as _
@@ -12,7 +12,7 @@ function lower(f: &Func) {
     apply_rewrite(f, f.config.lower_block, f.config.lower_value, REMOVE_DEAD_VALUES)
 }
 
-//go:linkname late_lower cmd/compile/internal/ssa.lateLower
+//x:linkname late_lower cmd/compile/internal/ssa.lateLower
 // late_lower applies those rules that need to be run after the general lower rules.
 function late_lower(f: &Func) {
     if f.config.late_lower_value != nil {
@@ -20,7 +20,7 @@ function late_lower(f: &Func) {
     }
 }
 
-//go:linkname check_lower cmd/compile/internal/ssa.checkLower
+//x:linkname check_lower cmd/compile/internal/ssa.checkLower
 // check_lower checks for unlowered opcodes and fails if we find one.
 function check_lower(mutable f: &Func) {
     for b in f.blocks {

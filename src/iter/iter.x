@@ -208,7 +208,7 @@
 // [range loop]: https://go.dev/ref/spec#For_range
 // 
 
-// Translated from go1.27.5 src/iter/iter.go
+// X 0.0.1 — src/iter/iter.x
 module iter
 
 import internal.race
@@ -229,10 +229,10 @@ export type Seq2<K, V> = ((K, V) -> boolean) -> unit
 
 struct Coro {}
 
-//go:linknamestd newcoro runtime.newcoro
+//x:linknamestd newcoro runtime.newcoro
 extern function newcoro(_: (&Coro) -> unit) -> &Coro
 
-//go:linknamestd coroswitch runtime.coroswitch
+//x:linknamestd coroswitch runtime.coroswitch
 extern function coroswitch(_: &Coro)
 
 // pull converts the “push-style” iterator sequence seq
@@ -439,7 +439,7 @@ export function pull2<K, V>(seq: Seq2<K, V>) -> (() -> (K, V, boolean), () -> un
     return (next, stop)
 }
 
-//go:linkname goexit_panic_value iter.goexitPanicValue
+//x:linkname goexit_panic_value iter.goexitPanicValue
 // goexit_panic_value is a sentinel value indicating that an iterator
 // exited via runtime.Goexit.
 let goexit_panic_value: any = &integer::zero()

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package testdir_test runs tests in the GOROOT/test directory.
 
-// Translated from go1.27.5 src/cmd/internal/testdir/testdir_test.go
+// X 0.0.1 — src/cmd/internal/testdir/testdir_test.x
 module testdir_test
 
 import bytes

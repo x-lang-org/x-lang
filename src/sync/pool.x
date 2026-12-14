@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/pool.go
+// X 0.0.1 — src/sync/pool.x
 module sync
 
 import internal.race
@@ -60,13 +60,13 @@ struct PoolLocal {
 }
 
 // from runtime
-//go:linkname runtime_randn runtime.randn
+//x:linkname runtime_randn runtime.randn
 extern function runtime_randn(n: uint32) -> uint32
 
-//go:linkname pool_race_hash sync.poolRaceHash
+//x:linkname pool_race_hash sync.poolRaceHash
 let mutable pool_race_hash: [uint64; 128]
 
-//go:linkname pool_race_addr sync.poolRaceAddr
+//x:linkname pool_race_addr sync.poolRaceAddr
 // pool_race_addr returns an address to use as the synchronization point
 // for race detector logic. We don't use the actual pointer stored in x
 // directly, for fear of conflicting with other synchronization on that address.
@@ -224,7 +224,7 @@ function (mutable p: &Pool).pin_slow() -> (&PoolLocal, integer) {
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname pool_cleanup sync.poolCleanup
+//x:linkname pool_cleanup sync.poolCleanup
 function pool_cleanup() {
     for p in old_pools {
         p.victim = nil
@@ -239,16 +239,16 @@ function pool_cleanup() {
     (old_pools, all_pools) = (all_pools, nil)
 }
 
-//go:linkname all_pools_mu sync.allPoolsMu
+//x:linkname all_pools_mu sync.allPoolsMu
 let mutable all_pools_mu: Mutex
 
-//go:linkname all_pools sync.allPools
+//x:linkname all_pools sync.allPools
 // all_pools is the set of pools that have non-empty primary
 // caches. Protected by either 1) allPoolsMu and pinning or 2)
 // STW.
 let mutable all_pools: [&Pool]
 
-//go:linkname old_pools sync.oldPools
+//x:linkname old_pools sync.oldPools
 // old_pools is the set of pools that may have non-empty victim
 // caches. Protected by STW.
 let mutable old_pools: [&Pool]
@@ -257,18 +257,18 @@ function init() {
     runtime_register_pool_cleanup(pool_cleanup)
 }
 
-//go:linkname index_local sync.indexLocal
+//x:linkname index_local sync.indexLocal
 function index_local(l: unsafe::Pointer, i: integer) -> &PoolLocal {
     let lp = ((l as uintptr) + (i as uintptr) * unsafe::sizeof(PoolLocal {})) as unsafe::Pointer
     return lp as &PoolLocal
 }
 
-//go:linkname runtime_register_pool_cleanup sync.runtime_registerPoolCleanup
+//x:linkname runtime_register_pool_cleanup sync.runtime_registerPoolCleanup
 // Implemented in runtime.
 extern function runtime_register_pool_cleanup(cleanup: () -> unit)
 
-//go:linkname runtime_proc_pin sync.runtime_procPin
+//x:linkname runtime_proc_pin sync.runtime_procPin
 extern function runtime_proc_pin() -> integer
 
-//go:linkname runtime_proc_unpin sync.runtime_procUnpin
+//x:linkname runtime_proc_unpin sync.runtime_procUnpin
 extern function runtime_proc_unpin()

@@ -10,7 +10,7 @@
 // (If necessary, we could have check call a PostCheck function in those packages
 // after the check has completed.)
 
-// Translated from go1.27.5 src/crypto/internal/fips140/check/check.go
+// X 0.0.1 — src/crypto/internal/fips140/check/check.x
 module check
 
 import crypto.internal.fips140
@@ -21,14 +21,14 @@ import crypto.internal.fips140deps.godebug
 import io
 import unsafe
 
-//go:linkname verified crypto/internal/fips140/check.Verified
+//x:linkname verified crypto/internal/fips140/check.Verified
 // verified is set when verification succeeded. It can be expected to always be
 // true when `fips140::enabled` is true, or init would have panicked.
 export let mutable verified: boolean
 
 // linkinfo holds the go:fipsinfo symbol prepared by the linker.
 // See cmd/link/internal/ld/fips.go for details.
-//go:linkname linkinfo go:fipsinfo
+//x:linkname linkinfo go:fipsinfo
 export let mutable linkinfo: struct { export magic: [byte; 16], export sum: [byte; 32], export self: uintptr, export sects: [struct { export start: unsafe::Pointer, export end: unsafe::Pointer }; 4] }
 
 // "\xff"+fipsMagic is the expected linkinfo.Magic.
@@ -36,7 +36,7 @@ export let mutable linkinfo: struct { export magic: [byte; 16], export sum: [byt
 // elsewhere in normal binaries, just as a precaution.
 const FIPS_MAGIC = " Go fipsinfo \xff\x00"
 
-//go:linkname zero_sum crypto/internal/fips140/check.zeroSum
+//x:linkname zero_sum crypto/internal/fips140/check.zeroSum
 let mutable zero_sum: [byte; 32]
 
 function init() {

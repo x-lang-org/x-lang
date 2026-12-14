@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package ring implements operations on circular lists.
 
-// Translated from go1.27.5 src/container/ring/ring.go
+// X 0.0.1 — src/container/ring/ring.x
 module ring
 
 // A Ring is an element of a circular list, or ring.

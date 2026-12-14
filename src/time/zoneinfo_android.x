@@ -5,17 +5,17 @@
 // The format is lifted from ZoneInfoDB.java and ZoneInfo.java in
 // java/libcore/util in the AOSP.
 
-// Translated from go1.27.5 src/time/zoneinfo_android.go
+// X 0.0.1 — src/time/zoneinfo_android.x
 module time
 
 import errors
 import syscall
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 let platform_zone_sources = ["/system/usr/share/zoneinfo/tzdata", "/data/misc/zoneinfo/current/tzdata"]
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     local_loc = *utc
 }
@@ -24,10 +24,10 @@ function init() {
     load_tzinfo_from_tzdata = android_load_tzinfo_from_tzdata
 }
 
-//go:linkname allow_goroot_source time.allowGorootSource
+//x:linkname allow_goroot_source time.allowGorootSource
 let allow_goroot_source = true
 
-//go:linkname goroot_zone_source time.gorootZoneSource
+//x:linkname goroot_zone_source time.gorootZoneSource
 function goroot_zone_source(goroot: string) -> (string, boolean) {
     if goroot == "" or not allow_goroot_source {
         return ("", false)
@@ -35,7 +35,7 @@ function goroot_zone_source(goroot: string) -> (string, boolean) {
     return (goroot + "/lib/time/zoneinfo.zip", true)
 }
 
-//go:linkname android_load_tzinfo_from_tzdata time.androidLoadTzinfoFromTzdata
+//x:linkname android_load_tzinfo_from_tzdata time.androidLoadTzinfoFromTzdata
 function android_load_tzinfo_from_tzdata(file: string, name: string) -> ([byte], Error) {
     const HEADERSIZE = 12 + 3 * 4
     const NAMESIZE = 40

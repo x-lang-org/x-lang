@@ -5,24 +5,24 @@
 // Since testing imports os and os imports internal/poll,
 // the internal/poll tests can not be in package poll.
 
-// Translated from go1.27.5 src/internal/poll/export_linux_test.go
+// X 0.0.1 — src/internal/poll/export_linux_test.x
 module poll
 
 import unsafe as _
 
-//go:linkname get_pipe internal/poll.GetPipe
+//x:linkname get_pipe internal/poll.GetPipe
 export let get_pipe = get_pipe_inner
 
-//go:linkname put_pipe internal/poll.PutPipe
+//x:linkname put_pipe internal/poll.PutPipe
 export let put_pipe = put_pipe_inner
 
-//go:linkname new_pipe internal/poll.NewPipe
+//x:linkname new_pipe internal/poll.NewPipe
 export let new_pipe = new_pipe_inner
 
-//go:linkname destroy_pipe internal/poll.DestroyPipe
+//x:linkname destroy_pipe internal/poll.DestroyPipe
 export let destroy_pipe = destroy_pipe_inner
 
-//go:linkname get_pipe_fds internal/poll.GetPipeFds
+//x:linkname get_pipe_fds internal/poll.GetPipeFds
 export function get_pipe_fds(p: &SplicePipe) -> (integer, integer) {
     return (p.splice_pipe_fields.rfd, p.splice_pipe_fields.wfd)
 }

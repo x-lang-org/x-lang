@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Constants
 
-// Translated from go1.27.5 src/debug/dwarf/const.go
+// X 0.0.1 — src/debug/dwarf/const.x
 module dwarf
 
 // An Attr identifies the attribute type in a DWARF `Entry.field`.

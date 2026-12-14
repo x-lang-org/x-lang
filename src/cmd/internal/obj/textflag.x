@@ -5,7 +5,7 @@
 // and data objects. The compilers, assemblers, and linker must
 // all agree on these values.
 
-// Translated from go1.27.5 src/cmd/internal/obj/textflag.go
+// X 0.0.1 — src/cmd/internal/obj/textflag.x
 module obj
 
 // Don't profile the marked routine.

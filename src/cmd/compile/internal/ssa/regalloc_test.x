@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/regalloc_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/regalloc_test.x
 module ssa
 
 import cmd.compile.internal.types
@@ -11,7 +11,7 @@ import fmt
 import testing
 import unsafe as _
 
-//go:linkname test_live_control_ops cmd/compile/internal/ssa.TestLiveControlOps
+//x:linkname test_live_control_ops cmd/compile/internal/ssa.TestLiveControlOps
 export function test_live_control_ops(t: &testing::T) {
     let mutable c = test_config(t)
     let f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("x", OP_AMD64_MOV_LCONST, c.config.types.int8, 1, nil), valu("y", OP_AMD64_MOV_LCONST, c.config.types.int8, 2, nil), valu("a", OP_AMD64_TESTB, types::type_flags, 0, nil, "x", "y"), valu("b", OP_AMD64_TESTB, types::type_flags, 0, nil, "y", "x"), eq("a", "if", "exit")), bloc("if", eq("b", "plain", "exit")), bloc("plain", goto("exit")), bloc("exit", exit("mem")))
@@ -20,7 +20,7 @@ export function test_live_control_ops(t: &testing::T) {
     check_func_inner(f.f)
 }
 
-//go:linkname test_no_getg_load_reg cmd/compile/internal/ssa.TestNoGetgLoadReg
+//x:linkname test_no_getg_load_reg cmd/compile/internal/ssa.TestNoGetgLoadReg
 // Test to make sure G register is never reloaded from spill (spill of G is okay)
 // See #25504
 export function test_no_getg_load_reg(mutable t: &testing::T) {
@@ -38,7 +38,7 @@ export function test_no_getg_load_reg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_spill_with_loop cmd/compile/internal/ssa.TestSpillWithLoop
+//x:linkname test_spill_with_loop cmd/compile/internal/ssa.TestSpillWithLoop
 // Test to make sure we don't push spills into loops.
 // See issue #19595.
 export function test_spill_with_loop(mutable t: &testing::T) {
@@ -53,7 +53,7 @@ export function test_spill_with_loop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_spill_move1 cmd/compile/internal/ssa.TestSpillMove1
+//x:linkname test_spill_move1 cmd/compile/internal/ssa.TestSpillMove1
 export function test_spill_move1(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("x", OP_ARG, c.config.types.int64, 0, c.temp(c.config.types.int64)), valu("p", OP_ARG, c.config.types.int64.ptr_to(), 0, c.temp(c.config.types.int64.ptr_to())), valu("a", OP_AMD64_TESTQ, types::type_flags, 0, nil, "x", "x"), goto("loop1")), bloc("loop1", valu("y", OP_AMD64_MULQ, c.config.types.int64, 0, nil, "x", "x"), eq("a", "loop2", "exit1")), bloc("loop2", eq("a", "loop1", "exit2")), bloc("exit1", valu("mem2", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "p", "y", "mem"), valu("mem3", OP_AMD64_CAL_LSTATIC, types::type_mem, 0, aux_call_l_sym("_"), "mem2"), exit("mem3")), bloc("exit2", valu("mem4", OP_AMD64_CAL_LSTATIC, types::type_mem, 0, aux_call_l_sym("_"), "mem"), valu("mem5", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "p", "y", "mem4"), exit("mem5")))
@@ -74,7 +74,7 @@ export function test_spill_move1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_spill_move2 cmd/compile/internal/ssa.TestSpillMove2
+//x:linkname test_spill_move2 cmd/compile/internal/ssa.TestSpillMove2
 export function test_spill_move2(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("x", OP_ARG, c.config.types.int64, 0, c.temp(c.config.types.int64)), valu("p", OP_ARG, c.config.types.int64.ptr_to(), 0, c.temp(c.config.types.int64.ptr_to())), valu("a", OP_AMD64_TESTQ, types::type_flags, 0, nil, "x", "x"), goto("loop1")), bloc("loop1", valu("y", OP_AMD64_MULQ, c.config.types.int64, 0, nil, "x", "x"), eq("a", "loop2", "exit1")), bloc("loop2", eq("a", "loop1", "exit2")), bloc("exit1", valu("mem2", OP_AMD64_CAL_LSTATIC, types::type_mem, 0, aux_call_l_sym("_"), "mem"), valu("mem3", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "p", "y", "mem2"), exit("mem3")), bloc("exit2", valu("mem4", OP_AMD64_CAL_LSTATIC, types::type_mem, 0, aux_call_l_sym("_"), "mem"), valu("mem5", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "p", "y", "mem4"), exit("mem5")))
@@ -95,7 +95,7 @@ export function test_spill_move2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_clobbers_arg0 cmd/compile/internal/ssa.TestClobbersArg0
+//x:linkname test_clobbers_arg0 cmd/compile/internal/ssa.TestClobbersArg0
 export function test_clobbers_arg0(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("ptr", OP_ARG, c.config.types.int64.ptr_to(), 0, c.temp(c.config.types.int64.ptr_to())), valu("dst", OP_ARG, c.config.types.int64.ptr_to().ptr_to(), 0, c.temp(c.config.types.int64.ptr_to().ptr_to())), valu("zero", OP_AMD64_LOWERED_ZERO_LOOP, types::type_mem, 256, nil, "ptr", "mem"), valu("store", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "dst", "ptr", "zero"), exit("store")))
@@ -111,7 +111,7 @@ export function test_clobbers_arg0(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_clobbers_arg1 cmd/compile/internal/ssa.TestClobbersArg1
+//x:linkname test_clobbers_arg1 cmd/compile/internal/ssa.TestClobbersArg1
 export function test_clobbers_arg1(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("src", OP_ARG, c.config.types.int64.ptr_to(), 0, c.temp(c.config.types.int64.ptr_to())), valu("dst", OP_ARG, c.config.types.int64.ptr_to(), 0, c.temp(c.config.types.int64.ptr_to())), valu("use1", OP_ARG, c.config.types.int64.ptr_to().ptr_to(), 0, c.temp(c.config.types.int64.ptr_to().ptr_to())), valu("use2", OP_ARG, c.config.types.int64.ptr_to().ptr_to(), 0, c.temp(c.config.types.int64.ptr_to().ptr_to())), valu("move", OP_AMD64_LOWERED_MOVE_LOOP, types::type_mem, 256, nil, "dst", "src", "mem"), valu("store1", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "use1", "src", "move"), valu("store2", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "use2", "dst", "store1"), exit("store2")))
@@ -127,7 +127,7 @@ export function test_clobbers_arg1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_no_rematerialize_dead_constant cmd/compile/internal/ssa.TestNoRematerializeDeadConstant
+//x:linkname test_no_rematerialize_dead_constant cmd/compile/internal/ssa.TestNoRematerializeDeadConstant
 export function test_no_rematerialize_dead_constant(mutable t: &testing::T) {
     let mutable c = test_config_arm64(t)
     let f = c.fun("b1", bloc("b1", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("addr", OP_ARG, c.config.types.int32.ptr_to(), 0, c.temp(c.config.types.int32.ptr_to())), valu("const", OP_ARM64_MOV_DCONST, c.config.types.int32, -1, nil), valu("cmp", OP_ARM64_CM_PCONST, types::type_flags, 0, nil, "const"), goto("b2")), bloc("b2", valu("phi_mem", OP_PHI, types::type_mem, 0, nil, "mem", "callmem"), eq("cmp", "b6", "b3")), bloc("b3", valu("call", OP_ARM64_CAL_LSTATIC, types::type_mem, 0, aux_call_l_sym("_"), "phi_mem"), valu("callmem", OP_SELECT_N, types::type_mem, 0, nil, "call"), eq("cmp", "b5", "b4")), bloc("b4", goto("b2")), bloc("b5", valu("user", OP_AMD64_MOV_QSTORE, types::type_mem, 0, nil, "addr", "const", "callmem"), exit("user")), bloc("b6", exit("phi_mem")))
@@ -140,17 +140,17 @@ export function test_no_rematerialize_dead_constant(mutable t: &testing::T) {
     }
 }
 
-//go:linkname num_spills cmd/compile/internal/ssa.numSpills
+//x:linkname num_spills cmd/compile/internal/ssa.numSpills
 function num_spills(b: &Block) -> integer {
     return num_ops(b, OP_STORE_REG)
 }
 
-//go:linkname num_copies cmd/compile/internal/ssa.numCopies
+//x:linkname num_copies cmd/compile/internal/ssa.numCopies
 function num_copies(b: &Block) -> integer {
     return num_ops(b, OP_COPY)
 }
 
-//go:linkname num_ops cmd/compile/internal/ssa.numOps
+//x:linkname num_ops cmd/compile/internal/ssa.numOps
 function num_ops(b: &Block, op: Op) -> integer {
     let mutable n = 0
     for v in b.values {
@@ -161,7 +161,7 @@ function num_ops(b: &Block, op: Op) -> integer {
     return n
 }
 
-//go:linkname test_rematerializeable_reg_compatible cmd/compile/internal/ssa.TestRematerializeableRegCompatible
+//x:linkname test_rematerializeable_reg_compatible cmd/compile/internal/ssa.TestRematerializeableRegCompatible
 export function test_rematerializeable_reg_compatible(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let f = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("x", OP_AMD64_MOV_LCONST, c.config.types.int32, 1, nil), valu("a", OP_AMD64_POR, c.config.types.float32, 0, nil, "x", "x"), valu("res", OP_MAKE_RESULT, types::new_results([c.config.types.float32, types::type_mem]), 0, nil, "a", "mem"), ret("res")))
@@ -178,7 +178,7 @@ export function test_rematerializeable_reg_compatible(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_preload cmd/compile/internal/ssa.TestPreload
+//x:linkname test_preload cmd/compile/internal/ssa.TestPreload
 export function test_preload(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let mutable f = c.fun("entry", bloc("entry", valu("ptr", OP_ARG_INT_REG, c.config.types.int8.ptr_to(), 0, &AuxNameOffset { name: c.temp(c.config.types.int8.ptr_to()), offset: 0 }), valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("x0", OP_AMD64_MOV_BLOAD, c.config.types.int8, 0, nil, "ptr", "mem"), valu("x1", OP_AMD64_MOV_BLOAD, c.config.types.int8, 1, nil, "ptr", "mem"), valu("x2", OP_AMD64_MOV_BLOAD, c.config.types.int8, 2, nil, "ptr", "mem"), valu("x3", OP_AMD64_MOV_BLOAD, c.config.types.int8, 3, nil, "ptr", "mem"), valu("x4", OP_AMD64_MOV_BLOAD, c.config.types.int8, 4, nil, "ptr", "mem"), valu("x5", OP_AMD64_MOV_BLOAD, c.config.types.int8, 5, nil, "ptr", "mem"), valu("x6", OP_AMD64_MOV_BLOAD, c.config.types.int8, 6, nil, "ptr", "mem"), valu("x7", OP_AMD64_MOV_BLOAD, c.config.types.int8, 7, nil, "ptr", "mem"), valu("x8", OP_AMD64_MOV_BLOAD, c.config.types.int8, 8, nil, "ptr", "mem"), valu("x9", OP_AMD64_MOV_BLOAD, c.config.types.int8, 9, nil, "ptr", "mem"), valu("x10", OP_AMD64_MOV_BLOAD, c.config.types.int8, 10, nil, "ptr", "mem"), valu("x11", OP_AMD64_MOV_BLOAD, c.config.types.int8, 11, nil, "ptr", "mem"), valu("init", OP_AMD64_MOV_QCONST, c.config.types.int64, 0, nil), goto("loopHead")), bloc("loopHead", valu("phi", OP_PHI, c.config.types.int64, 0, nil, "init", "next"), valu("test", OP_AMD64_CMP_QCONST, types::type_flags, 10, nil, "phi"), lt("test", "loopBody", "exit")), bloc("loopBody", valu("next", OP_AMD64_ADD_QCONST, c.config.types.int64, 1, nil, "phi"), goto("loopHead")), bloc("exit", valu("m0", OP_AMD64_MOV_BSTORE, types::type_mem, 0, nil, "ptr", "x0", "mem"), valu("m1", OP_AMD64_MOV_BSTORE, types::type_mem, 1, nil, "ptr", "x1", "m0"), valu("m2", OP_AMD64_MOV_BSTORE, types::type_mem, 2, nil, "ptr", "x2", "m1"), valu("m3", OP_AMD64_MOV_BSTORE, types::type_mem, 3, nil, "ptr", "x3", "m2"), valu("m4", OP_AMD64_MOV_BSTORE, types::type_mem, 4, nil, "ptr", "x4", "m3"), valu("m5", OP_AMD64_MOV_BSTORE, types::type_mem, 5, nil, "ptr", "x5", "m4"), valu("m6", OP_AMD64_MOV_BSTORE, types::type_mem, 6, nil, "ptr", "x6", "m5"), valu("m7", OP_AMD64_MOV_BSTORE, types::type_mem, 7, nil, "ptr", "x7", "m6"), valu("m8", OP_AMD64_MOV_BSTORE, types::type_mem, 8, nil, "ptr", "x8", "m7"), valu("m9", OP_AMD64_MOV_BSTORE, types::type_mem, 9, nil, "ptr", "x9", "m8"), valu("m10", OP_AMD64_MOV_BSTORE, types::type_mem, 10, nil, "ptr", "x10", "m9"), valu("m11", OP_AMD64_MOV_BSTORE, types::type_mem, 11, nil, "ptr", "x11", "m10"), ret("m11")))
@@ -195,7 +195,7 @@ export function test_preload(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_start_regs_drop cmd/compile/internal/ssa.TestStartRegsDrop
+//x:linkname test_start_regs_drop cmd/compile/internal/ssa.TestStartRegsDrop
 // test_start_regs_drop tests dropping physical register bits from startRegs preventing
 // unnecessary OpLoadReg on edges, such as edge right->merge in this example.
 // entry -> left (no pressure)  -> merge (startRegs updated) -> exit

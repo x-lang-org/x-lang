@@ -7,9 +7,9 @@
 // - on a Unix system without the cgo resolver functions
 //   (Darwin always provides the cgo functions, in cgo_unix_syscall.go)
 // - on wasip1, where cgo is never available
-//go:build (netgo && unix) || (unix && !cgo && !darwin) || js || wasip1
+//x:build (netgo && unix) || (unix && !cgo && !darwin) || js || wasip1
 
-// Translated from go1.27.5 src/net/cgo_stub.go
+// X 0.0.1 — src/net/cgo_stub.x
 module net
 
 import context

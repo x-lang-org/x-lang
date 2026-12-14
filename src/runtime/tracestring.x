@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace string management.
 
-// Translated from go1.27.5 src/runtime/tracestring.go
+// X 0.0.1 — src/runtime/tracestring.x
 module runtime
 
 import internal.trace.tracev2
@@ -46,7 +46,7 @@ function (mutable t: &TraceStringTable).emit(gen: uintptr, s: string) -> uint64 
 
 // TraceStringTable.write_string writes the string to t.buf.
 // Must run on the systemstack because it acquires t.lock.
-//go:systemstack
+//x:systemstack
 function (mutable t: &TraceStringTable).write_string(gen: uintptr, id: uint64, mutable s: string) {
     if s.length() > tracev2::MAX_EVENT_TRAILER_DATA_SIZE {
         s = s[..<tracev2::MAX_EVENT_TRAILER_DATA_SIZE]

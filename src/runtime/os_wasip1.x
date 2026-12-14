@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/runtime/os_wasip1.go
+// X 0.0.1 — src/runtime/os_wasip1.x
 module runtime
 
 import structs
@@ -42,35 +42,35 @@ struct Iovec {
     buf_len: Size,
 }
 
-//go:wasmimport wasi_snapshot_preview1 proc_exit
+//x:wasmimport wasi_snapshot_preview1 proc_exit
 extern function exit(code: int32)
 
-//go:wasmimport wasi_snapshot_preview1 args_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 args_get
+//x:noescape
 extern function args_get(argv: &Uintptr32, argv_buf: &byte) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 args_sizes_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 args_sizes_get
+//x:noescape
 extern function args_sizes_get(argc: &Size, argv_buf_len: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 clock_time_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 clock_time_get
+//x:noescape
 extern function clock_time_get(clock_id: Clockid, precision: Timestamp, time: &Timestamp) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 environ_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 environ_get
+//x:noescape
 extern function environ_get(environ: &Uintptr32, environ_buf: &byte) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 environ_sizes_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 environ_sizes_get
+//x:noescape
 extern function environ_sizes_get(environ_count: &Size, environ_buf_len: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_write
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_write
+//x:noescape
 extern function fd_write(fd: int32, iovs: unsafe::Pointer, iovs_len: Size, nwritten: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 random_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 random_get
+//x:noescape
 extern function random_get(buf: &byte, buf_len: Size) -> Errno
 
 alias Eventtype = uint8
@@ -146,8 +146,8 @@ function (mutable u: &SubscriptionUnion).subscription_fd_readwrite() -> &Subscri
     return (&u[1]) as unsafe::Pointer as &SubscriptionFdReadwrite
 }
 
-//go:wasmimport wasi_snapshot_preview1 poll_oneoff
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 poll_oneoff
+//x:noescape
 extern function poll_oneoff(in: &Subscription, out: &Event, nsubscriptions: Size, nevents: &Size) -> Errno
 
 function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
@@ -174,7 +174,7 @@ function usleep(usec: uint32) {
     }
 }
 
-//go:linkname read_random runtime.readRandom
+//x:linkname read_random runtime.readRandom
 function read_random(mutable r: [byte]) -> integer {
     if random_get(&r[0], r.length() as Size) != 0 {
         return 0
@@ -247,13 +247,13 @@ function nanotime1() -> int64 {
     return time as int64
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function libpreinit() {
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }

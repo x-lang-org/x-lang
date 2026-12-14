@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains the exported entry points for invoking the parser.
 
-// Translated from go1.27.5 src/go/parser/interface.go
+// X 0.0.1 — src/go/parser/interface.x
 module parser
 
 import bytes

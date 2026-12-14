@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/profile/encode.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/profile/encode.x
 module profile
 
 import errors

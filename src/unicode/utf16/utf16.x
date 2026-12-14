@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package utf16 implements encoding and decoding of UTF-16 sequences.
 
-// Translated from go1.27.5 src/unicode/utf16/utf16.go
+// X 0.0.1 — src/unicode/utf16/utf16.x
 module utf16
 
 const REPLACEMENT_CHAR = '\uFFFD'

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/internal/http3/varint.go
+// X 0.0.1 — src/vendor/golang.org/x/net/internal/http3/varint.x
 module http3
 
 // size_varint returns the size of the variable-length integer encoding of f.

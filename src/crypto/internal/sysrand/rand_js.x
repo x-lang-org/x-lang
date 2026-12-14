@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/sysrand/rand_js.go
+// X 0.0.1 — src/crypto/internal/sysrand/rand_js.x
 module sysrand
 
 import unsafe as _
@@ -11,12 +11,12 @@ import unsafe as _
 // https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues#exceptions
 const MAX_GET_RANDOM_READ = 64 << 10
 
-//go:linkname get_random_values crypto/internal/sysrand.getRandomValues
-//go:wasmimport gojs runtime.getRandomData
-//go:noescape
+//x:linkname get_random_values crypto/internal/sysrand.getRandomValues
+//x:wasmimport gojs runtime.getRandomData
+//x:noescape
 extern function get_random_values(r: [byte])
 
-//go:linkname read_inner crypto/internal/sysrand.read
+//x:linkname read_inner crypto/internal/sysrand.read
 // read_inner calls the JavaScript Crypto.getRandomValues() method.
 // See https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues.
 function read_inner(mutable b: [byte]) -> Error {

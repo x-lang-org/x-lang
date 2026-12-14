@@ -8,7 +8,7 @@
 // implement encoding.BinaryMarshaler and encoding.BinaryUnmarshaler to
 // marshal and unmarshal the internal state of the hash.
 
-// Translated from go1.27.5 src/crypto/sha512/sha512.go
+// X 0.0.1 — src/crypto/sha512/sha512.x
 module sha512
 
 import crypto

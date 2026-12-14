@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/biasedsparsemap.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/biasedsparsemap.x
 module ssa
 
 import math
@@ -18,7 +18,7 @@ struct BiasedSparseMap {
     first: integer,
 }
 
-//go:linkname new_biased_sparse_map cmd/compile/internal/ssa.newBiasedSparseMap
+//x:linkname new_biased_sparse_map cmd/compile/internal/ssa.newBiasedSparseMap
 // new_biased_sparse_map returns a new biasedSparseMap for values between first and last, inclusive.
 function new_biased_sparse_map(first: integer, last: integer) -> &BiasedSparseMap {
     if first > last {

@@ -5,7 +5,7 @@
 // misc/cgo to take advantage of the testing framework support for
 // when -static is expected to work.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/testnocgo/nocgo.go
+// X 0.0.1 — src/cmd/cgo/internal/testnocgo/nocgo.x
 module nocgo
 
 export function no_cgo() -> integer {

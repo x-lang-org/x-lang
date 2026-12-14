@@ -39,7 +39,7 @@
 //
 // Comments begin with #.
 
-// Translated from go1.27.5 src/internal/dag/parse.go
+// X 0.0.1 — src/internal/dag/parse.x
 module dag
 
 import cmp

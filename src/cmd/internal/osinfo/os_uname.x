@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || linux || solaris
+//x:build aix || linux || solaris
 
-// Translated from go1.27.5 src/cmd/internal/osinfo/os_uname.go
+// X 0.0.1 — src/cmd/internal/osinfo/os_uname.x
 module osinfo
 
 import bytes

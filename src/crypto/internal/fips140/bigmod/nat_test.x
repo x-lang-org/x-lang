@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/bigmod/nat_test.go
+// X 0.0.1 — src/crypto/internal/fips140/bigmod/nat_test.x
 module bigmod
 
 import bufio
@@ -63,7 +63,7 @@ export function (&Nat).generate(mutable r: &rand::Rand, size: integer) -> reflec
     return reflect::value_of(&Nat { limbs: limbs })
 }
 
-//go:linkname test_mod_add_commutative_inner crypto/internal/fips140/bigmod.testModAddCommutative
+//x:linkname test_mod_add_commutative_inner crypto/internal/fips140/bigmod.testModAddCommutative
 function test_mod_add_commutative_inner(a: &Nat, b: &Nat) -> boolean {
     let m = max_modulus(a.limbs.length() as uint)
     let mutable a_plus_b = (&Nat {}).set(a)
@@ -73,7 +73,7 @@ function test_mod_add_commutative_inner(a: &Nat, b: &Nat) -> boolean {
     return a_plus_b.equal(b_plus_a) == 1
 }
 
-//go:linkname test_mod_add_commutative crypto/internal/fips140/bigmod.TestModAddCommutative
+//x:linkname test_mod_add_commutative crypto/internal/fips140/bigmod.TestModAddCommutative
 export function test_mod_add_commutative(mutable t: &testing::T) {
     let err = quick::check(test_mod_add_commutative_inner, &quick::Config {})
     if err != nil {
@@ -81,7 +81,7 @@ export function test_mod_add_commutative(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mod_sub_then_add_identity_inner crypto/internal/fips140/bigmod.testModSubThenAddIdentity
+//x:linkname test_mod_sub_then_add_identity_inner crypto/internal/fips140/bigmod.testModSubThenAddIdentity
 function test_mod_sub_then_add_identity_inner(mutable a: &Nat, b: &Nat) -> boolean {
     let m = max_modulus(a.limbs.length() as uint)
     let original = (&Nat {}).set(a)
@@ -90,7 +90,7 @@ function test_mod_sub_then_add_identity_inner(mutable a: &Nat, b: &Nat) -> boole
     return a.equal(original) == 1
 }
 
-//go:linkname test_mod_sub_then_add_identity crypto/internal/fips140/bigmod.TestModSubThenAddIdentity
+//x:linkname test_mod_sub_then_add_identity crypto/internal/fips140/bigmod.TestModSubThenAddIdentity
 export function test_mod_sub_then_add_identity(mutable t: &testing::T) {
     let err = quick::check(test_mod_sub_then_add_identity_inner, &quick::Config {})
     if err != nil {
@@ -98,7 +98,7 @@ export function test_mod_sub_then_add_identity(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_montgomery_roundtrip crypto/internal/fips140/bigmod.TestMontgomeryRoundtrip
+//x:linkname test_montgomery_roundtrip crypto/internal/fips140/bigmod.TestMontgomeryRoundtrip
 export function test_montgomery_roundtrip(mutable t: &testing::T) {
     let err = quick::check(function(mutable a: &Nat) -> boolean {
         let mutable one = &Nat { limbs: ([uint])::with_length(a.limbs.length()) }
@@ -121,7 +121,7 @@ export function test_montgomery_roundtrip(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_shift_in crypto/internal/fips140/bigmod.TestShiftIn
+//x:linkname test_shift_in crypto/internal/fips140/bigmod.TestShiftIn
 export function test_shift_in(mutable t: &testing::T) {
     if bits::UINT_SIZE != 64 {
         t.skip("examples are only valid in 64 bit")
@@ -159,7 +159,7 @@ export function test_shift_in(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_modulus_and_nat_sizes crypto/internal/fips140/bigmod.TestModulusAndNatSizes
+//x:linkname test_modulus_and_nat_sizes crypto/internal/fips140/bigmod.TestModulusAndNatSizes
 export function test_modulus_and_nat_sizes(t: &testing::T) {
     let m = modulus_from_bytes([0x3f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff])
     let xb: [byte] = [0x3f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfe]
@@ -167,7 +167,7 @@ export function test_modulus_and_nat_sizes(t: &testing::T) {
     new_nat().set_bytes(xb, m)
 }
 
-//go:linkname test_set_bytes crypto/internal/fips140/bigmod.TestSetBytes
+//x:linkname test_set_bytes crypto/internal/fips140/bigmod.TestSetBytes
 export function test_set_bytes(mutable t: &testing::T) {
     let tests: [struct { m: [byte], b: [byte], fail: boolean }] = [
         struct { m: [byte], b: [byte], fail: boolean } { m: [0xff, 0xff], b: [0x00, 0x01] },
@@ -216,7 +216,7 @@ export function test_set_bytes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_expand crypto/internal/fips140/bigmod.TestExpand
+//x:linkname test_expand crypto/internal/fips140/bigmod.TestExpand
 export function test_expand(mutable t: &testing::T) {
     let sliced: [uint] = [1, 2, 3, 4]
     let examples: [struct { in: [uint], n: integer, out: [uint] }] = [struct { in: [uint], n: integer, out: [uint] } { in: [1, 2], n: 4, out: [1, 2, 0, 0] }, struct { in: [uint], n: integer, out: [uint] } { in: sliced[..<2], n: 4, out: [1, 2, 0, 0] }, struct { in: [uint], n: integer, out: [uint] } { in: [1, 2], n: 2, out: [1, 2] }]
@@ -228,7 +228,7 @@ export function test_expand(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mod crypto/internal/fips140/bigmod.TestMod
+//x:linkname test_mod crypto/internal/fips140/bigmod.TestMod
 export function test_mod(mutable t: &testing::T) {
     let m = modulus_from_bytes([0x06, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x0d])
     let x = nat_from_bytes([0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01])
@@ -240,7 +240,7 @@ export function test_mod(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mod_sub crypto/internal/fips140/bigmod.TestModSub
+//x:linkname test_mod_sub crypto/internal/fips140/bigmod.TestModSub
 export function test_mod_sub(mutable t: &testing::T) {
     let m = modulus_from_bytes([13])
     let mutable x = &Nat { limbs: [6] }
@@ -257,7 +257,7 @@ export function test_mod_sub(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mod_add crypto/internal/fips140/bigmod.TestModAdd
+//x:linkname test_mod_add crypto/internal/fips140/bigmod.TestModAdd
 export function test_mod_add(mutable t: &testing::T) {
     let m = modulus_from_bytes([13])
     let mutable x = &Nat { limbs: [6] }
@@ -274,7 +274,7 @@ export function test_mod_add(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exp crypto/internal/fips140/bigmod.TestExp
+//x:linkname test_exp crypto/internal/fips140/bigmod.TestExp
 export function test_exp(mutable t: &testing::T) {
     let m = modulus_from_bytes([13])
     let x = &Nat { limbs: [3] }
@@ -286,7 +286,7 @@ export function test_exp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exp_short crypto/internal/fips140/bigmod.TestExpShort
+//x:linkname test_exp_short crypto/internal/fips140/bigmod.TestExpShort
 export function test_exp_short(mutable t: &testing::T) {
     let m = modulus_from_bytes([13])
     let x = &Nat { limbs: [3] }
@@ -298,7 +298,7 @@ export function test_exp_short(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul_reductions crypto/internal/fips140/bigmod.TestMulReductions
+//x:linkname test_mul_reductions crypto/internal/fips140/bigmod.TestMulReductions
 // test_mul_reductions tests that Mul reduces results equal or slightly greater
 // than the modulus. Some Montgomery algorithms don't and need extra care to
 // return correct results. See https://go.dev/issue/13907.
@@ -322,7 +322,7 @@ export function test_mul_reductions(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul crypto/internal/fips140/bigmod.TestMul
+//x:linkname test_mul crypto/internal/fips140/bigmod.TestMul
 export function test_mul(mutable t: &testing::T) {
     t.run("small", function(t: &testing::T) {
         test_mul_inner(t, 760 / 8)
@@ -338,7 +338,7 @@ export function test_mul(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_mul_inner crypto/internal/fips140/bigmod.testMul
+//x:linkname test_mul_inner crypto/internal/fips140/bigmod.testMul
 function test_mul_inner(mutable t: &testing::T, n: integer) {
     let mutable a = ([byte])::with_length(n)
     let mutable b = ([byte])::with_length(n)
@@ -380,7 +380,7 @@ function test_mul_inner(mutable t: &testing::T, n: integer) {
     }
 }
 
-//go:linkname test_is crypto/internal/fips140/bigmod.TestIs
+//x:linkname test_is crypto/internal/fips140/bigmod.TestIs
 export function test_is(mutable t: &testing::T) {
     let check_yes = function(c: Choice, err: string) {
         t.helper()
@@ -433,7 +433,7 @@ export function test_is(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trailing_zero_bits crypto/internal/fips140/bigmod.TestTrailingZeroBits
+//x:linkname test_trailing_zero_bits crypto/internal/fips140/bigmod.TestTrailingZeroBits
 export function test_trailing_zero_bits(mutable t: &testing::T) {
     let mutable nb = (&big::Int {}).set_bytes([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7e])
     nb.lsh(nb, 128)
@@ -448,7 +448,7 @@ export function test_trailing_zero_bits(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_right_shift crypto/internal/fips140/bigmod.TestRightShift
+//x:linkname test_right_shift crypto/internal/fips140/bigmod.TestRightShift
 export function test_right_shift(mutable t: &testing::T) {
     let (nb, err) = cryptorand::int_val(cryptorand::reader, (&big::Int {}).lsh(big::new_int(1), 1024))
     if err != nil {
@@ -479,25 +479,25 @@ export function test_right_shift(mutable t: &testing::T) {
     }
 }
 
-//go:linkname nat_bytes crypto/internal/fips140/bigmod.natBytes
+//x:linkname nat_bytes crypto/internal/fips140/bigmod.natBytes
 function nat_bytes(mutable n: &Nat) -> [byte] {
     return n.bytes(max_modulus(n.limbs.length() as uint))
 }
 
-//go:linkname nat_from_bytes crypto/internal/fips140/bigmod.natFromBytes
+//x:linkname nat_from_bytes crypto/internal/fips140/bigmod.natFromBytes
 function nat_from_bytes(b: [byte]) -> &Nat {
     let bb = (&big::Int {}).set_bytes(b)
     return new_nat().set_big(bb)
 }
 
-//go:linkname modulus_from_bytes crypto/internal/fips140/bigmod.modulusFromBytes
+//x:linkname modulus_from_bytes crypto/internal/fips140/bigmod.modulusFromBytes
 function modulus_from_bytes(b: [byte]) -> &Modulus {
     let mutable bb = (&big::Int {}).set_bytes(b)
     let (m, _) = new_modulus(bb.bytes())
     return m
 }
 
-//go:linkname max_modulus crypto/internal/fips140/bigmod.maxModulus
+//x:linkname max_modulus crypto/internal/fips140/bigmod.maxModulus
 // max_modulus returns the biggest modulus that can fit in n limbs.
 function max_modulus(n: uint) -> &Modulus {
     let mutable b = big::new_int(1)
@@ -507,12 +507,12 @@ function max_modulus(n: uint) -> &Modulus {
     return m
 }
 
-//go:linkname make_benchmark_modulus crypto/internal/fips140/bigmod.makeBenchmarkModulus
+//x:linkname make_benchmark_modulus crypto/internal/fips140/bigmod.makeBenchmarkModulus
 function make_benchmark_modulus() -> &Modulus {
     return max_modulus(32)
 }
 
-//go:linkname make_benchmark_value crypto/internal/fips140/bigmod.makeBenchmarkValue
+//x:linkname make_benchmark_value crypto/internal/fips140/bigmod.makeBenchmarkValue
 function make_benchmark_value() -> &Nat {
     let mutable x = ([uint])::with_length(32)
     {
@@ -525,7 +525,7 @@ function make_benchmark_value() -> &Nat {
     return &Nat { limbs: x }
 }
 
-//go:linkname make_benchmark_exponent crypto/internal/fips140/bigmod.makeBenchmarkExponent
+//x:linkname make_benchmark_exponent crypto/internal/fips140/bigmod.makeBenchmarkExponent
 function make_benchmark_exponent() -> [byte] {
     let mutable e = ([byte])::with_length(256)
     {
@@ -538,7 +538,7 @@ function make_benchmark_exponent() -> [byte] {
     return e
 }
 
-//go:linkname benchmark_mod_add crypto/internal/fips140/bigmod.BenchmarkModAdd
+//x:linkname benchmark_mod_add crypto/internal/fips140/bigmod.BenchmarkModAdd
 export function benchmark_mod_add(mutable b: &testing::B) {
     let mutable x = make_benchmark_value()
     let y = make_benchmark_value()
@@ -553,7 +553,7 @@ export function benchmark_mod_add(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mod_sub crypto/internal/fips140/bigmod.BenchmarkModSub
+//x:linkname benchmark_mod_sub crypto/internal/fips140/bigmod.BenchmarkModSub
 export function benchmark_mod_sub(mutable b: &testing::B) {
     let mutable x = make_benchmark_value()
     let y = make_benchmark_value()
@@ -568,7 +568,7 @@ export function benchmark_mod_sub(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_montgomery_repr crypto/internal/fips140/bigmod.BenchmarkMontgomeryRepr
+//x:linkname benchmark_montgomery_repr crypto/internal/fips140/bigmod.BenchmarkMontgomeryRepr
 export function benchmark_montgomery_repr(mutable b: &testing::B) {
     let mutable x = make_benchmark_value()
     let m = make_benchmark_modulus()
@@ -582,7 +582,7 @@ export function benchmark_montgomery_repr(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_montgomery_mul crypto/internal/fips140/bigmod.BenchmarkMontgomeryMul
+//x:linkname benchmark_montgomery_mul crypto/internal/fips140/bigmod.BenchmarkMontgomeryMul
 export function benchmark_montgomery_mul(mutable b: &testing::B) {
     let x = make_benchmark_value()
     let y = make_benchmark_value()
@@ -598,7 +598,7 @@ export function benchmark_montgomery_mul(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mod_mul crypto/internal/fips140/bigmod.BenchmarkModMul
+//x:linkname benchmark_mod_mul crypto/internal/fips140/bigmod.BenchmarkModMul
 export function benchmark_mod_mul(mutable b: &testing::B) {
     let mutable x = make_benchmark_value()
     let y = make_benchmark_value()
@@ -613,7 +613,7 @@ export function benchmark_mod_mul(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_exp_big crypto/internal/fips140/bigmod.BenchmarkExpBig
+//x:linkname benchmark_exp_big crypto/internal/fips140/bigmod.BenchmarkExpBig
 export function benchmark_exp_big(mutable b: &testing::B) {
     let mutable out = &big::Int {}
     let exponent_bytes = make_benchmark_exponent()
@@ -632,7 +632,7 @@ export function benchmark_exp_big(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_exp crypto/internal/fips140/bigmod.BenchmarkExp
+//x:linkname benchmark_exp crypto/internal/fips140/bigmod.BenchmarkExp
 export function benchmark_exp(mutable b: &testing::B) {
     let x = make_benchmark_value()
     let e = make_benchmark_exponent()
@@ -648,7 +648,7 @@ export function benchmark_exp(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_new_modulus crypto/internal/fips140/bigmod.TestNewModulus
+//x:linkname test_new_modulus crypto/internal/fips140/bigmod.TestNewModulus
 export function test_new_modulus(mutable t: &testing::T) {
     let expected = "modulus must be > 1"
     let (_, mutable err) = new_modulus([])
@@ -673,7 +673,7 @@ export function test_new_modulus(mutable t: &testing::T) {
     }
 }
 
-//go:linkname make_test_value crypto/internal/fips140/bigmod.makeTestValue
+//x:linkname make_test_value crypto/internal/fips140/bigmod.makeTestValue
 function make_test_value(nbits: integer) -> [uint] {
     let n = nbits / W
     let mutable x = ([uint])::with_length(n)
@@ -683,7 +683,7 @@ function make_test_value(nbits: integer) -> [uint] {
     return x
 }
 
-//go:linkname test_add_mul_vvw_sized crypto/internal/fips140/bigmod.TestAddMulVVWSized
+//x:linkname test_add_mul_vvw_sized crypto/internal/fips140/bigmod.TestAddMulVVWSized
 export function test_add_mul_vvw_sized(mutable t: &testing::T) {
     let tests: [struct { n: integer, f: (&uint, &uint, uint) -> uint }] = [struct { n: integer, f: (&uint, &uint, uint) -> uint } { n: 1024, f: add_mul_vvw1024 }, struct { n: integer, f: (&uint, &uint, uint) -> uint } { n: 1536, f: add_mul_vvw1536 }, struct { n: integer, f: (&uint, &uint, uint) -> uint } { n: 2048, f: add_mul_vvw2048 }]
     for test in tests {
@@ -702,7 +702,7 @@ export function test_add_mul_vvw_sized(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_inverse crypto/internal/fips140/bigmod.TestInverse
+//x:linkname test_inverse crypto/internal/fips140/bigmod.TestInverse
 export function test_inverse(mutable t: &testing::T) {
     let (f, err) = os::open("testdata/mod_inv_tests.txt")
     if err != nil {
@@ -766,7 +766,7 @@ export function test_inverse(mutable t: &testing::T) {
     }
 }
 
-//go:linkname decode_hex crypto/internal/fips140/bigmod.decodeHex
+//x:linkname decode_hex crypto/internal/fips140/bigmod.decodeHex
 function decode_hex(mutable t: &testing::T, mutable s: string) -> [byte] {
     t.helper()
     if s.length() % 2 != 0 {

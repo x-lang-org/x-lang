@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mem_linux.go
+// X 0.0.1 — src/runtime/mem_linux.x
 module runtime
 
 import internal.runtime.atomic
@@ -12,10 +12,10 @@ const EACCES = 13
 
 const EINVAL = 22
 
-//go:linkname sys_alloc_os runtime.sysAllocOS
+//x:linkname sys_alloc_os runtime.sysAllocOS
 // Don't split the stack as this method may be invoked without a valid G, which
 // prevents us from allocating more stack.
-//go:nosplit
+//x:nosplit
 function sys_alloc_os(n: uintptr, vma_name: string) -> unsafe::Pointer {
     let (p, err) = mmap(nil, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
     if err != 0 {
@@ -33,12 +33,12 @@ function sys_alloc_os(n: uintptr, vma_name: string) -> unsafe::Pointer {
     return p
 }
 
-//go:linkname advise_unused runtime.adviseUnused
+//x:linkname advise_unused runtime.adviseUnused
 let mutable advise_unused = MADV_FREE as uint32
 
 const MADVISE_UNSUPPORTED = 0
 
-//go:linkname sys_unused_os runtime.sysUnusedOS
+//x:linkname sys_unused_os runtime.sysUnusedOS
 function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
     if (v as uintptr) & (phys_page_size - 1) != 0 or n & (phys_page_size - 1) != 0 {
         throw("unaligned sysUnused")
@@ -94,7 +94,7 @@ function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
     }
 }
 
-//go:linkname sys_used_os runtime.sysUsedOS
+//x:linkname sys_used_os runtime.sysUsedOS
 function sys_used_os(v: unsafe::Pointer, n: uintptr) {
     if debug.harddecommit > 0 {
         let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
@@ -109,7 +109,7 @@ function sys_used_os(v: unsafe::Pointer, n: uintptr) {
     }
 }
 
-//go:linkname sys_huge_page_os runtime.sysHugePageOS
+//x:linkname sys_huge_page_os runtime.sysHugePageOS
 function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
     if phys_huge_page_size != 0 {
         let beg = align_up(v as uintptr, phys_huge_page_size)
@@ -120,7 +120,7 @@ function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
     }
 }
 
-//go:linkname sys_no_huge_page_os runtime.sysNoHugePageOS
+//x:linkname sys_no_huge_page_os runtime.sysNoHugePageOS
 function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
     if (v as uintptr) & (phys_page_size - 1) != 0 {
         throw("unaligned sysNoHugePageOS")
@@ -128,7 +128,7 @@ function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
     madvise(v, n, MADV_NOHUGEPAGE)
 }
 
-//go:linkname sys_huge_page_collapse_os runtime.sysHugePageCollapseOS
+//x:linkname sys_huge_page_collapse_os runtime.sysHugePageCollapseOS
 function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
     if (v as uintptr) & (phys_page_size - 1) != 0 {
         throw("unaligned sysHugePageCollapseOS")
@@ -139,21 +139,21 @@ function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
     madvise(v, n, MADV_COLLAPSE)
 }
 
-//go:linkname sys_free_os runtime.sysFreeOS
+//x:linkname sys_free_os runtime.sysFreeOS
 // Don't split the stack as this function may be invoked without a valid G,
 // which prevents us from allocating more stack.
-//go:nosplit
+//x:nosplit
 function sys_free_os(v: unsafe::Pointer, n: uintptr) {
     munmap(v, n)
 }
 
-//go:linkname sys_fault_os runtime.sysFaultOS
+//x:linkname sys_fault_os runtime.sysFaultOS
 function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
     mprotect(v, n, PROT_NONE)
     madvise(v, n, MADV_DONTNEED)
 }
 
-//go:linkname sys_reserve_os runtime.sysReserveOS
+//x:linkname sys_reserve_os runtime.sysReserveOS
 function sys_reserve_os(v: unsafe::Pointer, n: uintptr, vma_name: string) -> unsafe::Pointer {
     let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0)
     if err != 0 {
@@ -163,7 +163,7 @@ function sys_reserve_os(v: unsafe::Pointer, n: uintptr, vma_name: string) -> uns
     return p
 }
 
-//go:linkname sys_map_os runtime.sysMapOS
+//x:linkname sys_map_os runtime.sysMapOS
 function sys_map_os(v: unsafe::Pointer, n: uintptr, vma_name: string) {
     let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
     if err == ENOMEM {
@@ -179,7 +179,7 @@ function sys_map_os(v: unsafe::Pointer, n: uintptr, vma_name: string) {
     }
 }
 
-//go:linkname need_zero_after_sys_unused_os runtime.needZeroAfterSysUnusedOS
+//x:linkname need_zero_after_sys_unused_os runtime.needZeroAfterSysUnusedOS
 function need_zero_after_sys_unused_os() -> boolean {
     return debug.madvdontneed == 0
 }

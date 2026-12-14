@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/dir_darwin.go
+// X 0.0.1 — src/os/dir_darwin.x
 module os
 
 import errors
@@ -109,7 +109,7 @@ function (mutable f: &File).readdir_inner(mutable n: integer, mode: ReaddirMode)
     return (names, dirents, infos, nil)
 }
 
-//go:linkname dt_to_type os.dtToType
+//x:linkname dt_to_type os.dtToType
 function dt_to_type(typ: uint8) -> FileMode {
     when typ is {
         syscall::DT_BLK => {
@@ -137,8 +137,8 @@ function dt_to_type(typ: uint8) -> FileMode {
     return ~(0 as FileMode)
 }
 
-//go:linkname closedir syscall.closedir
+//x:linkname closedir syscall.closedir
 extern function closedir(dir: uintptr) -> Error
 
-//go:linkname readdir_r syscall.readdir_r
+//x:linkname readdir_r syscall.readdir_r
 extern function readdir_r(dir: uintptr, entry: &syscall::Dirent, result: &&syscall::Dirent) -> syscall::Errno

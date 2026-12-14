@@ -5,7 +5,7 @@
 // based on ChaCha8. It is used by both runtime and math/rand/v2
 // and must have minimal dependencies.
 
-// Translated from go1.27.5 src/internal/chacha8rand/chacha8.go
+// X 0.0.1 — src/internal/chacha8rand/chacha8.x
 module chacha8rand
 
 import internal.byteorder
@@ -46,7 +46,7 @@ export struct State {
 // and then repeat the call to Next.
 // Next is //go:nosplit to allow its use in the runtime
 // with per-m data without holding the per-m lock.
-//go:nosplit
+//x:nosplit
 export function (mutable s: &State).next() -> (uint64, boolean) {
     let i = s.i
     if i >= s.n {
@@ -109,7 +109,7 @@ export function (mutable s: &State).reseed() {
     s.init64(seed)
 }
 
-//go:linkname marshal internal/chacha8rand.Marshal
+//x:linkname marshal internal/chacha8rand.Marshal
 // marshal marshals the state into a byte slice.
 // Marshal and Unmarshal are functions, not methods,
 // so that they will not be linked into the runtime
@@ -132,7 +132,7 @@ export function (&ErrUnmarshalChaCha8).error() -> string {
     return "invalid ChaCha8 encoding"
 }
 
-//go:linkname unmarshal internal/chacha8rand.Unmarshal
+//x:linkname unmarshal internal/chacha8rand.Unmarshal
 // unmarshal unmarshals the state from a byte slice.
 export function unmarshal(mutable s: &State, data: [byte]) -> Error {
     if data.length() != 6 * 8 or data[..<8] as string != "chacha8:" {

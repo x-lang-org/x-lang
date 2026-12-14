@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // NOTE: This currently only supports the advsimd (NEON) instruction class.
 
-// Translated from go1.27.5 src/simd/archsimd/_gen/simdgen/arm64/load.go
+// X 0.0.1 — src/simd/archsimd/_gen/simdgen/arm64/load.x
 module arm64
 
 import sort

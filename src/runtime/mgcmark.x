@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Garbage collector: marking and scanning
 
-// Translated from go1.27.5 src/runtime/mgcmark.go
+// X 0.0.1 — src/runtime/mgcmark.x
 module runtime
 
 import internal.abi
@@ -52,13 +52,13 @@ const PAGES_PER_SPAN_ROOT = min(512, PAGES_PER_ARENA)
 // G.internal_blocked returns true if the task is blocked due to an
 // internal (non-leaking) waitReason, e.g. waiting for the netpoller or garbage collector.
 // Such tasks are never leak detection candidates according to the GC.
-//go:nosplit
+//x:nosplit
 function (gp: &G).internal_blocked() -> boolean {
     let reason = gp.waitreason
     return reason < WAIT_REASON_CHAN_RECEIVE_NIL_CHAN or WAIT_REASON_SYNC_WAIT_GROUP_WAIT < reason
 }
 
-//go:linkname all_gs_snapshot_sorted_for_gc runtime.allGsSnapshotSortedForGC
+//x:linkname all_gs_snapshot_sorted_for_gc runtime.allGsSnapshotSortedForGC
 // all_gs_snapshot_sorted_for_gc takes a snapshot of allgs and returns a sorted
 // array of Gs. The array is sorted by the G's status, with running Gs
 // first, followed by blocked Gs. The returned index indicates the cutoff
@@ -87,7 +87,7 @@ function all_gs_snapshot_sorted_for_gc() -> ([&G], integer) {
     return (allgs_sorted, blocked_index + 1)
 }
 
-//go:linkname gc_prepare_mark_roots runtime.gcPrepareMarkRoots
+//x:linkname gc_prepare_mark_roots runtime.gcPrepareMarkRoots
 // gc_prepare_mark_roots queues root scanning jobs (stacks, globals, and
 // some miscellany) and initializes scanning-related state.
 // The world must be stopped.
@@ -126,7 +126,7 @@ function gc_prepare_mark_roots() {
     work.base_end = work.base_stacks + (work.n_stack_roots as uint32)
 }
 
-//go:linkname gc_mark_root_check runtime.gcMarkRootCheck
+//x:linkname gc_mark_root_check runtime.gcMarkRootCheck
 // gc_mark_root_check checks that all roots have been scanned. It is
 // purely for debugging.
 function gc_mark_root_check() {
@@ -160,7 +160,7 @@ let mutable oneptrmask = ([byte; 1]) { 1 }
 // If flushBgCredit is true, then that credit is also flushed
 // to the background credit pool.
 // nowritebarrier is only advisory here.
-//go:nowritebarrier
+//x:nowritebarrier
 function markroot(gcw: &GcWork, i: uint32, flush_bg_credit: boolean) -> int64 {
     let mutable work_done: int64 = 0
     let mutable work_counter: &atomic::Int64 = nil
@@ -247,11 +247,11 @@ function markroot(gcw: &GcWork, i: uint32, flush_bg_credit: boolean) -> int64 {
     return work_done
 }
 
-//go:linkname markroot_block runtime.markrootBlock
+//x:linkname markroot_block runtime.markrootBlock
 // markroot_block scans the shard'th shard of the block of memory [b0,
 // b0+n0), with the given pointer mask.
 // Returns the amount of work done.
-//go:nowritebarrier
+//x:nowritebarrier
 function markroot_block(b0: uintptr, n0: uintptr, ptrmask0: &uint8, gcw: &GcWork, shard: integer) -> int64 {
     if ROOT_BLOCK_BYTES % (8 * goarch::PTR_SIZE) != 0 {
         throw("rootBlockBytes must be a multiple of 8*ptrSize")
@@ -270,7 +270,7 @@ function markroot_block(b0: uintptr, n0: uintptr, ptrmask0: &uint8, gcw: &GcWork
     return n as int64
 }
 
-//go:linkname markroot_free_g_stacks runtime.markrootFreeGStacks
+//x:linkname markroot_free_g_stacks runtime.markrootFreeGStacks
 // markroot_free_g_stacks frees stacks of dead Gs.
 // This does not free stacks of dead Gs cached on Ps, but having a few
 // cached stacks around isn't a problem.
@@ -303,9 +303,9 @@ function markroot_free_g_stacks() {
     unlock(&sched.g_free.lock)
 }
 
-//go:linkname markroot_spans runtime.markrootSpans
+//x:linkname markroot_spans runtime.markrootSpans
 // markroot_spans marks roots for one shard of markArenas.
-//go:nowritebarrier
+//x:nowritebarrier
 function markroot_spans(gcw: &GcWork, shard: integer) {
     let sg = mheap_.sweepgen
     let ai = mheap_.mark_arenas[shard / (PAGES_PER_ARENA / PAGES_PER_SPAN_ROOT)]
@@ -363,7 +363,7 @@ function markroot_spans(gcw: &GcWork, shard: integer) {
     }
 }
 
-//go:linkname gc_scan_finalizer runtime.gcScanFinalizer
+//x:linkname gc_scan_finalizer runtime.gcScanFinalizer
 // gc_scan_finalizer scans the relevant parts of a finalizer special as a root.
 function gc_scan_finalizer(mutable spf: &Specialfinalizer, mutable s: &Mspan, gcw: &GcWork) {
     let p = s.base() + spf.special.offset / s.elemsize * s.elemsize
@@ -373,13 +373,13 @@ function gc_scan_finalizer(mutable spf: &Specialfinalizer, mutable s: &Mspan, gc
     scanblock((&spf.fn) as unsafe::Pointer as uintptr, goarch::PTR_SIZE, &oneptrmask[0], gcw, nil)
 }
 
-//go:linkname gc_scan_cleanup runtime.gcScanCleanup
+//x:linkname gc_scan_cleanup runtime.gcScanCleanup
 // gc_scan_cleanup scans the relevant parts of a cleanup special as a root.
 function gc_scan_cleanup(mutable spc: &SpecialCleanup, gcw: &GcWork) {
     scanblock((&spc.cleanup) as unsafe::Pointer as uintptr, unsafe::sizeof(CleanupFn {}), &cleanup_fn_ptr_mask[0], gcw, nil)
 }
 
-//go:linkname gc_assist_alloc runtime.gcAssistAlloc
+//x:linkname gc_assist_alloc runtime.gcAssistAlloc
 // gc_assist_alloc performs GC work to make gp's assist debt positive.
 // gp must be the calling user task.
 // This must be called with preemption enabled.
@@ -492,7 +492,7 @@ function gc_assist_alloc(mutable gp: &G) {
     }
 }
 
-//go:linkname gc_assist_alloc1 runtime.gcAssistAlloc1
+//x:linkname gc_assist_alloc1 runtime.gcAssistAlloc1
 // gc_assist_alloc1 is the part of gcAssistAlloc that runs on the system
 // stack. This is a separate function to make it easier to see that
 // we're not capturing anything from the user stack, since the user
@@ -500,7 +500,7 @@ function gc_assist_alloc(mutable gp: &G) {
 // gcAssistAlloc1 indicates whether this assist completed the mark
 // phase by setting gp.param to non-nil. This can't be communicated on
 // the stack since it may move.
-//go:systemstack
+//x:systemstack
 function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
     gp.param = nil
     if atomic::load(&gc_blacken_enabled) == 0 {
@@ -533,7 +533,7 @@ function gc_assist_alloc1(mutable gp: &G, scan_work: int64) {
     }
 }
 
-//go:linkname gc_wake_all_assists runtime.gcWakeAllAssists
+//x:linkname gc_wake_all_assists runtime.gcWakeAllAssists
 // gc_wake_all_assists wakes all currently blocked assists. This is used
 // at the end of a GC cycle. gcBlackenEnabled must be false to prevent
 // new assists from going to sleep after this point.
@@ -544,7 +544,7 @@ function gc_wake_all_assists() {
     unlock(&work.assist_queue.lock)
 }
 
-//go:linkname gc_park_assist runtime.gcParkAssist
+//x:linkname gc_park_assist runtime.gcParkAssist
 // gc_park_assist puts the current task on the assist queue and parks.
 // gcParkAssist reports whether the assist is now satisfied. If it
 // returns false, the caller must retry the assist.
@@ -569,7 +569,7 @@ function gc_park_assist() -> boolean {
     return true
 }
 
-//go:linkname gc_flush_bg_credit runtime.gcFlushBgCredit
+//x:linkname gc_flush_bg_credit runtime.gcFlushBgCredit
 // gc_flush_bg_credit flushes scanWork units of background scan work
 // credit. This first satisfies blocked assists on the
 // work.assistQueue and then flushes any remaining credit to
@@ -577,7 +577,7 @@ function gc_park_assist() -> boolean {
 // Write barriers are disallowed because this is used by gcDrain after
 // it has ensured that all work is drained and this must preserve that
 // condition.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function gc_flush_bg_credit(mutable scan_work: int64) {
     if work.assist_queue.q.empty() {
         gc_controller.bg_scan_credit.add(scan_work)
@@ -618,8 +618,8 @@ function gc_flush_bg_credit(mutable scan_work: int64) {
 // point.
 // scanstack is marked go:systemstack because it must not be preempted
 // while using a workbuf.
-//go:nowritebarrier
-//go:systemstack
+//x:nowritebarrier
+//x:systemstack
 function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
     if readgstatus(gp) & GSCAN == 0 {
         print("runtime:scanstack: gp=", gp, ", goid=", gp.goid, ", gp->atomicstatus=", readgstatus(gp) as Hex, "\n")
@@ -757,7 +757,7 @@ function scanstack(mutable gp: &G, gcw: &GcWork) -> int64 {
 }
 
 // Scan a stack frame: local variables and function arguments/results.
-//go:nowritebarrier
+//x:nowritebarrier
 function scanframeworker(mutable frame: &Stkframe, mutable state: &StackScanState, gcw: &GcWork) {
     if DEBUG_GC > 1 and frame.continpc != 0 {
         print("scanframe ", funcname(frame.fn), "\n")
@@ -829,14 +829,14 @@ const GC_DRAIN_IDLE: GcDrainFlags = 4
 
 const GC_DRAIN_FRACTIONAL: GcDrainFlags = 8
 
-//go:linkname gc_drain_mark_worker_idle runtime.gcDrainMarkWorkerIdle
+//x:linkname gc_drain_mark_worker_idle runtime.gcDrainMarkWorkerIdle
 // gc_drain_mark_worker_idle is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_idle(gcw: &GcWork) {
     gc_drain(gcw, GC_DRAIN_IDLE | GC_DRAIN_UNTIL_PREEMPT | GC_DRAIN_FLUSH_BG_CREDIT)
 }
 
-//go:linkname gc_drain_mark_worker_dedicated runtime.gcDrainMarkWorkerDedicated
+//x:linkname gc_drain_mark_worker_dedicated runtime.gcDrainMarkWorkerDedicated
 // gc_drain_mark_worker_dedicated is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_dedicated(gcw: &GcWork, until_preempt: boolean) {
@@ -847,14 +847,14 @@ function gc_drain_mark_worker_dedicated(gcw: &GcWork, until_preempt: boolean) {
     gc_drain(gcw, flags)
 }
 
-//go:linkname gc_drain_mark_worker_fractional runtime.gcDrainMarkWorkerFractional
+//x:linkname gc_drain_mark_worker_fractional runtime.gcDrainMarkWorkerFractional
 // gc_drain_mark_worker_fractional is a wrapper for gcDrain that exists to better account
 // mark time in profiles.
 function gc_drain_mark_worker_fractional(gcw: &GcWork) {
     gc_drain(gcw, GC_DRAIN_FRACTIONAL | GC_DRAIN_UNTIL_PREEMPT | GC_DRAIN_FLUSH_BG_CREDIT)
 }
 
-//go:linkname gc_next_mark_root runtime.gcNextMarkRoot
+//x:linkname gc_next_mark_root runtime.gcNextMarkRoot
 // gc_next_mark_root safely increments work.markrootNext and returns the
 // index of the next root job. The returned boolean is true if the root job
 // is valid, and false if there are no more root jobs to be claimed,
@@ -877,7 +877,7 @@ function gc_next_mark_root() -> (uint32, boolean) {
     return (0, false)
 }
 
-//go:linkname gc_drain runtime.gcDrain
+//x:linkname gc_drain runtime.gcDrain
 // gc_drain scans roots and objects in work buffers, blackening grey
 // objects until it is unable to get more work. It may return before
 // GC is done; it's the caller's responsibility to balance work from
@@ -899,7 +899,7 @@ function gc_next_mark_root() -> (uint32, boolean) {
 // of a write barrier buffer flush.
 // Don't set nowritebarrierrec because it's safe for some callees to
 // have write barriers enabled.
-//go:nowritebarrier
+//x:nowritebarrier
 function gc_drain(mutable gcw: &GcWork, flags: GcDrainFlags) {
     if not write_barrier.enabled {
         throw("gcDrain phase incorrect")
@@ -1015,7 +1015,7 @@ function gc_drain(mutable gcw: &GcWork, flags: GcDrainFlags) {
     }
 }
 
-//go:linkname gc_drain_n runtime.gcDrainN
+//x:linkname gc_drain_n runtime.gcDrainN
 // gc_drain_n blackens grey objects until it has performed roughly
 // scanWork units of scan work or the G is preempted. This is
 // best-effort, so it may perform less work if it fails to get a work
@@ -1025,8 +1025,8 @@ function gc_drain(mutable gcw: &GcWork, flags: GcDrainFlags) {
 // The caller task must be in a preemptible state (e.g.,
 // _Gwaiting) to prevent deadlocks during stack scanning. As a
 // consequence, this must be called on the system stack.
-//go:nowritebarrier
-//go:systemstack
+//x:nowritebarrier
+//x:systemstack
 function gc_drain_n(mutable gcw: &GcWork, scan_work: int64) -> int64 {
     if not write_barrier.enabled {
         throw("gcDrainN phase incorrect")
@@ -1105,7 +1105,7 @@ function gc_drain_n(mutable gcw: &GcWork, scan_work: int64) -> int64 {
 // This is used to scan non-heap roots, so it does not update
 // gcw.bytesMarked or gcw.heapScanWork.
 // If stk != nil, possible stack pointers are also reported to stk.putPtr.
-//go:nowritebarrier
+//x:nowritebarrier
 function scanblock(b0: uintptr, n0: uintptr, ptrmask: &uint8, gcw: &GcWork, mutable stk: &StackScanState) {
     let b = b0
     let n = n0
@@ -1146,7 +1146,7 @@ function scanblock(b0: uintptr, n0: uintptr, ptrmask: &uint8, gcw: &GcWork, muta
     }
 }
 
-//go:linkname scan_conservative runtime.scanConservative
+//x:linkname scan_conservative runtime.scanConservative
 // scan_conservative scans block [b, b+n) conservatively, treating any
 // pointer-like value in the block as a pointer.
 // If ptrmask != nil, only words that are marked in ptrmask are
@@ -1231,7 +1231,7 @@ function scan_conservative(b: uintptr, n: uintptr, ptrmask: &uint8, gcw: &GcWork
 // Shade the object if it isn't already.
 // The object is not nil and known to be in the heap.
 // Preemption must be disabled.
-//go:nowritebarrier
+//x:nowritebarrier
 function shade(b: uintptr) {
     let gcw = &getg().m.p.ptr().gcw
     if not try_defer_to_span_scan(b, gcw) {
@@ -1248,7 +1248,7 @@ function shade(b: uintptr) {
 // If it isn't already marked, mark it and enqueue into gcw.
 // base and off are for debugging only and could be removed.
 // See also wbBufFlush1, which partially duplicates this logic.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Mspan, mutable gcw: &GcWork, obj_index: uintptr) {
     if obj & (goarch::PTR_SIZE - 1) != 0 {
         throw("greyobject: obj not pointer-aligned")
@@ -1288,7 +1288,7 @@ function greyobject(obj: uintptr, base: uintptr, off: uintptr, mutable span: &Ms
     }
 }
 
-//go:linkname gc_dump_object runtime.gcDumpObject
+//x:linkname gc_dump_object runtime.gcDumpObject
 // gc_dump_object dumps the contents of obj for debugging and marks the
 // field at byte offset off in obj.
 function gc_dump_object(label: string, obj: uintptr, off: uintptr) {
@@ -1340,8 +1340,8 @@ function gc_dump_object(label: string, obj: uintptr, off: uintptr) {
 // gcmarknewobject marks a newly allocated object black. obj must
 // not contain any non-nil pointers.
 // This is nosplit so it can manipulate a gcWork without preemption.
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function gcmarknewobject(mutable span: &Mspan, obj: uintptr) {
     if use_checkmark {
         throw("gcmarknewobject called while doing checkmark")
@@ -1362,7 +1362,7 @@ function gcmarknewobject(mutable span: &Mspan, obj: uintptr) {
     gcw.bytes_marked += span.elemsize as uint64
 }
 
-//go:linkname gc_mark_tiny_allocs runtime.gcMarkTinyAllocs
+//x:linkname gc_mark_tiny_allocs runtime.gcMarkTinyAllocs
 // gc_mark_tiny_allocs greys all active tiny alloc blocks.
 // The world must be stopped.
 function gc_mark_tiny_allocs() {

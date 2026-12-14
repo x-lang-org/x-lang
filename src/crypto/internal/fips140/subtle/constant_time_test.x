@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/subtle/constant_time_test.go
+// X 0.0.1 — src/crypto/internal/fips140/subtle/constant_time_test.x
 module subtle
 
 import bytes
@@ -12,7 +12,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_constant_time_less_or_eq_bytes crypto/internal/fips140/subtle.TestConstantTimeLessOrEqBytes
+//x:linkname test_constant_time_less_or_eq_bytes crypto/internal/fips140/subtle.TestConstantTimeLessOrEqBytes
 export function test_constant_time_less_or_eq_bytes(mutable t: &testing::T) {
     let seed = ([byte])::with_length(32)
     byteorder::be_put_uint64(seed, time::now().unix_nano() as uint64)

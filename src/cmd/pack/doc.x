@@ -37,5 +37,5 @@
 // For the x command, names are printed as files are extracted.
 // 
 
-// Translated from go1.27.5 src/cmd/pack/doc.go
+// X 0.0.1 — src/cmd/pack/doc.x
 module main

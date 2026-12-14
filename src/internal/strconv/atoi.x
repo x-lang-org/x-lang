@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/strconv/atoi.go
+// X 0.0.1 — src/internal/strconv/atoi.x
 module strconv
 
 // lower(c) is a lower-case letter if and only if

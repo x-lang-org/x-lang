@@ -7,7 +7,7 @@
 // This package allows packages that cannot import "reflect" to use types that
 // are tested to be equivalent to reflect.SliceHeader and reflect.StringHeader.
 
-// Translated from go1.27.5 src/internal/unsafeheader/unsafeheader.go
+// X 0.0.1 — src/internal/unsafeheader/unsafeheader.x
 module unsafeheader
 
 import unsafe

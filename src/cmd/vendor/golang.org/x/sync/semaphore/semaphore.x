@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package semaphore provides a weighted semaphore implementation.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sync/semaphore/semaphore.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sync/semaphore/semaphore.x
 module semaphore
 
 import container.list

@@ -2,5 +2,5 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/interface_test.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/interface_test.x
 module aes_test

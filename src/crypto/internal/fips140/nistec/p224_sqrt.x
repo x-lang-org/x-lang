@@ -2,20 +2,20 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/p224_sqrt.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/p224_sqrt.x
 module nistec
 
 import crypto.internal.fips140.nistec.fiat
 import sync
 import unsafe as _
 
-//go:linkname p224_gg crypto/internal/fips140/nistec.p224GG
+//x:linkname p224_gg crypto/internal/fips140/nistec.p224GG
 let mutable p224_gg: &[fiat::P224Element; 96]
 
-//go:linkname p224_gg_once crypto/internal/fips140/nistec.p224GGOnce
+//x:linkname p224_gg_once crypto/internal/fips140/nistec.p224GGOnce
 let mutable p224_gg_once: sync::Once
 
-//go:linkname p224_sqrt_candidate crypto/internal/fips140/nistec.p224SqrtCandidate
+//x:linkname p224_sqrt_candidate crypto/internal/fips140/nistec.p224SqrtCandidate
 // p224_sqrt_candidate sets r to a square root candidate for x. r and x must not overlap.
 function p224_sqrt_candidate(mutable r: &fiat::P224Element, x: &fiat::P224Element) {
     p224_gg_once.do(function() {

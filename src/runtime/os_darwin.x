@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_darwin.go
+// X 0.0.1 — src/runtime/os_darwin.x
 module runtime
 
 import internal.abi
@@ -21,7 +21,7 @@ function unimplemented(name: string) {
     *(1231 as uintptr as unsafe::Pointer as &integer) = 1231
 }
 
-//go:nosplit
+//x:nosplit
 function semacreate(mutable mp: &M) {
     if mp.m_os.initialized {
         return
@@ -41,7 +41,7 @@ function semacreate(mutable mp: &M) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function semasleep(ns: int64) -> int32 {
     let mutable start: int64 = 0
     if ns >= 0 {
@@ -78,7 +78,7 @@ function semasleep(ns: int64) -> int32 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function semawakeup(mutable mp: &M) {
     {
         let g = getg()
@@ -94,14 +94,14 @@ function semawakeup(mutable mp: &M) {
     pthread_mutex_unlock(&mp.m_os.mutex)
 }
 
-//go:linkname sig_note_read runtime.sigNoteRead
+//x:linkname sig_note_read runtime.sigNoteRead
 // The read and write file descriptors used by the sigNote functions.
 let mutable sig_note_read: int32
 
-//go:linkname sig_note_write runtime.sigNoteWrite
+//x:linkname sig_note_write runtime.sigNoteWrite
 let mutable sig_note_write: int32
 
-//go:linkname sig_note_setup runtime.sigNoteSetup
+//x:linkname sig_note_setup runtime.sigNoteSetup
 // sig_note_setup initializes a single, there-can-only-be-one, async-signal-safe note.
 // The current implementation of notes on Darwin is not async-signal-safe,
 // because the functions pthread_mutex_lock, pthread_cond_signal, and
@@ -125,14 +125,14 @@ function sig_note_setup(_: &Note) {
     set_nonblock(sig_note_write)
 }
 
-//go:linkname sig_note_wakeup runtime.sigNoteWakeup
+//x:linkname sig_note_wakeup runtime.sigNoteWakeup
 // sig_note_wakeup wakes up a thread sleeping on a note created by sigNoteSetup.
 function sig_note_wakeup(_: &Note) {
     let mutable b: byte = 0
     write(sig_note_write as uintptr, (&b) as unsafe::Pointer, 1)
 }
 
-//go:linkname sig_note_sleep runtime.sigNoteSleep
+//x:linkname sig_note_sleep runtime.sigNoteSleep
 // sig_note_sleep waits for a note created by sigNoteSetup to be woken.
 function sig_note_sleep(_: &Note) {
     loop {
@@ -154,7 +154,7 @@ function osinit() {
     init_working_dir()
 }
 
-//go:linkname sysctlbyname_int32 runtime.sysctlbynameInt32
+//x:linkname sysctlbyname_int32 runtime.sysctlbynameInt32
 function sysctlbyname_int32(mutable name: [byte]) -> (int32, int32) {
     let mutable out = 0 as int32
     let mutable nout = unsafe::sizeof(out)
@@ -162,19 +162,19 @@ function sysctlbyname_int32(mutable name: [byte]) -> (int32, int32) {
     return (ret, out)
 }
 
-//go:linkname sysctlbyname_bytes runtime.sysctlbynameBytes
+//x:linkname sysctlbyname_bytes runtime.sysctlbynameBytes
 function sysctlbyname_bytes(mutable name: [byte], mutable out: [byte]) -> int32 {
     let mutable nout = out.length() as uintptr
     let ret = sysctlbyname(&name[0], &out[0], &nout, nil, 0)
     return ret
 }
 
-//go:linkname internal_cpu_sysctlbyname_int32 internal/cpu.sysctlbynameInt32
+//x:linkname internal_cpu_sysctlbyname_int32 internal/cpu.sysctlbynameInt32
 function internal_cpu_sysctlbyname_int32(name: [byte]) -> (int32, int32) {
     return sysctlbyname_int32(name)
 }
 
-//go:linkname internal_cpu_sysctlbyname_bytes internal/cpu.sysctlbynameBytes
+//x:linkname internal_cpu_sysctlbyname_bytes internal/cpu.sysctlbynameBytes
 function internal_cpu_sysctlbyname_bytes(name: [byte], out: [byte]) -> int32 {
     return sysctlbyname_bytes(name, out)
 }
@@ -185,7 +185,7 @@ const HW_NCPU = 3
 
 const HW_PAGESIZE = 7
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable mib = ([uint32; 2]) { CTL_HW, HW_NCPU }
     let mutable out = 0 as uint32
@@ -197,7 +197,7 @@ function get_cpu_count() -> int32 {
     return 1
 }
 
-//go:linkname get_page_size runtime.getPageSize
+//x:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let mutable mib = ([uint32; 2]) { CTL_HW, HW_PAGESIZE }
     let mutable out = 0 as uint32
@@ -209,8 +209,8 @@ function get_page_size() -> uintptr {
     return 0
 }
 
-//go:linkname read_random runtime.readRandom
-//go:nosplit
+//x:linkname read_random runtime.readRandom
+//x:nosplit
 function read_random(mutable r: [byte]) -> integer {
     arc4random_buf((&r[0]) as unsafe::Pointer, r.length() as int32)
     return r.length()
@@ -221,7 +221,7 @@ function goenvs() {
 }
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function newosproc(mutable mp: &M) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
@@ -262,7 +262,7 @@ extern function mstart_stub()
 // newosproc0 is a version of newosproc that can be called before the runtime
 // is initialized.
 // This function is not safe to use after initialization as it does not pass an M as fnarg.
-//go:nosplit
+//x:nosplit
 function newosproc0(mutable stacksize: uintptr, fn: unsafe::Pointer) {
     let mutable attr = Pthreadattr {}
     let mutable err: int32 = 0
@@ -294,8 +294,8 @@ function newosproc0(mutable stacksize: uintptr, fn: unsafe::Pointer) {
 // Called to do synchronous initialization of Go code built with
 // -buildmode=c-archive or -buildmode=c-shared.
 // None of the Go runtime is initialized.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function libpreinit() {
     initsig(true)
 }
@@ -321,7 +321,7 @@ function minit() {
 }
 
 // Called from dropm to undo the effect of an minit.
-//go:nosplit
+//x:nosplit
 function unminit() {
     if not (GOOS == "ios" and GOARCH == "arm64") {
         unminit_signals()
@@ -332,16 +332,16 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function mdestroy(mp: &M) {
 }
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     usleep_no_g(1)
 }
 
-//go:nosplit
+//x:nosplit
 function osyield() {
     usleep(1)
 }
@@ -362,8 +362,8 @@ type Sigset = uint32
 
 let mutable sigset_all = ~(0 as Sigset)
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Usigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART
@@ -383,11 +383,11 @@ function setsig(i: uint32, mutable fn: uintptr) {
 // It is called with the C calling convention.
 extern function sigtramp()
 
-//go:linkname cgo_sigtramp runtime.cgoSigtramp
+//x:linkname cgo_sigtramp runtime.cgoSigtramp
 extern function cgo_sigtramp()
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsigstack(i: uint32) {
     let mutable osa = Usigactiont {}
     sigaction(i, nil, &osa)
@@ -402,23 +402,23 @@ function setsigstack(i: uint32) {
     sigaction(i, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function getsig(i: uint32) -> uintptr {
     let mutable sa = Usigactiont {}
     sigaction(i, nil, &sa)
     return *((&sa.sigaction_u) as unsafe::Pointer as &uintptr)
 }
 
-//go:linkname set_signalstack_sp runtime.setSignalstackSP
+//x:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
-//go:nosplit
+//x:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
     *((&s.ss_sp) as unsafe::Pointer as &uintptr) = sp
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaddset(mutable mask: &Sigset, i: integer) {
     *mask |= 1 << ((i as uint32) - 1)
 }
@@ -427,23 +427,23 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     *mask &= ~(1 << ((i as uint32) - 1))
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
-//go:linkname valid_sigprof runtime.validSIGPROF
-//go:nosplit
+//x:linkname valid_sigprof runtime.validSIGPROF
+//x:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
 }
 
-//go:linkname executable_path os.executablePath
+//x:linkname executable_path os.executablePath
 let mutable executable_path: string
 
 function sysargs(argc: int32, argv: &&byte) {
@@ -455,7 +455,7 @@ function sysargs(argc: int32, argv: &&byte) {
     executable_path = stringslite::trim_prefix(executable_path, "executable_path=")
 }
 
-//go:linkname signal_m runtime.signalM
+//x:linkname signal_m runtime.signalM
 function signal_m(mp: &M, sig: integer) {
     pthread_kill(mp.procid as Pthread, sig as uint32)
 }
@@ -464,8 +464,8 @@ function signal_m(mp: &M, sig: integer) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
-//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
-//go:nosplit
+//x:linkname run_per_thread_syscall runtime.runPerThreadSyscall
+//x:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")
 }

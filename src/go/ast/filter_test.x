@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // To avoid a cyclic dependency with go/parser, this file is in a separate package.
 
-// Translated from go1.27.5 src/go/ast/filter_test.go
+// X 0.0.1 — src/go/ast/filter_test.x
 module ast_test
 
 import go.ast

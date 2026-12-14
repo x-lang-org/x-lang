@@ -9,7 +9,7 @@
 // should migrate to the more efficient and safer [crypto/ecdh], or to
 // third-party modules for lower-level functionality.
 
-// Translated from go1.27.5 src/crypto/elliptic/elliptic.go
+// X 0.0.1 — src/crypto/elliptic/elliptic.x
 module elliptic
 
 import io

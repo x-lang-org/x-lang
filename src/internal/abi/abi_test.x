@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/abi/abi_test.go
+// X 0.0.1 — src/internal/abi/abi_test.x
 module abi_test
 
 import internal.abi
@@ -12,7 +12,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_func_pc internal/abi.TestFuncPC
+//x:linkname test_func_pc internal/abi.TestFuncPC
 export function test_func_pc(mutable t: &testing::T) {
     let pc_from_asm = abi::func_pc_test_fn_addr
     let mutable pc_from_go = abi::func_pc_test()
@@ -25,7 +25,7 @@ export function test_func_pc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_func_pc_compile_error internal/abi.TestFuncPCCompileError
+//x:linkname test_func_pc_compile_error internal/abi.TestFuncPCCompileError
 export function test_func_pc_compile_error(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let tmpdir = t.temp_dir()

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_windows.go
+// X 0.0.1 — src/runtime/os_windows.x
 module runtime
 
 import internal.abi
@@ -16,189 +16,189 @@ const NSIG = 65
 
 type StdFunction = unsafe::Pointer
 
-//go:linkname add_vectored_continue_handler runtime._AddVectoredContinueHandler
+//x:linkname add_vectored_continue_handler runtime._AddVectoredContinueHandler
 // Following syscalls are available on every Windows PC.
 // All these variables are set by the Windows executable
 // loader before the Go program starts.
 let mutable add_vectored_continue_handler: StdFunction
 
-//go:linkname add_vectored_exception_handler runtime._AddVectoredExceptionHandler
+//x:linkname add_vectored_exception_handler runtime._AddVectoredExceptionHandler
 let mutable add_vectored_exception_handler: StdFunction
 
-//go:linkname close_handle runtime._CloseHandle
+//x:linkname close_handle runtime._CloseHandle
 let mutable close_handle: StdFunction
 
-//go:linkname create_event_a runtime._CreateEventA
+//x:linkname create_event_a runtime._CreateEventA
 let mutable create_event_a: StdFunction
 
-//go:linkname create_io_completion_port runtime._CreateIoCompletionPort
+//x:linkname create_io_completion_port runtime._CreateIoCompletionPort
 let mutable create_io_completion_port: StdFunction
 
-//go:linkname create_thread runtime._CreateThread
+//x:linkname create_thread runtime._CreateThread
 let mutable create_thread: StdFunction
 
-//go:linkname create_waitable_timer_a runtime._CreateWaitableTimerA
+//x:linkname create_waitable_timer_a runtime._CreateWaitableTimerA
 let mutable create_waitable_timer_a: StdFunction
 
-//go:linkname create_waitable_timer_ex_w runtime._CreateWaitableTimerExW
+//x:linkname create_waitable_timer_ex_w runtime._CreateWaitableTimerExW
 let mutable create_waitable_timer_ex_w: StdFunction
 
-//go:linkname duplicate_handle runtime._DuplicateHandle
+//x:linkname duplicate_handle runtime._DuplicateHandle
 let mutable duplicate_handle: StdFunction
 
-//go:linkname exit_process runtime._ExitProcess
+//x:linkname exit_process runtime._ExitProcess
 let mutable exit_process: StdFunction
 
-//go:linkname free_environment_strings_w runtime._FreeEnvironmentStringsW
+//x:linkname free_environment_strings_w runtime._FreeEnvironmentStringsW
 let mutable free_environment_strings_w: StdFunction
 
-//go:linkname get_console_mode runtime._GetConsoleMode
+//x:linkname get_console_mode runtime._GetConsoleMode
 let mutable get_console_mode: StdFunction
 
-//go:linkname get_current_thread_id runtime._GetCurrentThreadId
+//x:linkname get_current_thread_id runtime._GetCurrentThreadId
 let mutable get_current_thread_id: StdFunction
 
-//go:linkname get_environment_strings_w runtime._GetEnvironmentStringsW
+//x:linkname get_environment_strings_w runtime._GetEnvironmentStringsW
 let mutable get_environment_strings_w: StdFunction
 
-//go:linkname get_error_mode runtime._GetErrorMode
+//x:linkname get_error_mode runtime._GetErrorMode
 let mutable get_error_mode: StdFunction
 
-//go:linkname get_proc_address runtime._GetProcAddress
+//x:linkname get_proc_address runtime._GetProcAddress
 let mutable get_proc_address: StdFunction
 
-//go:linkname get_process_affinity_mask runtime._GetProcessAffinityMask
+//x:linkname get_process_affinity_mask runtime._GetProcessAffinityMask
 let mutable get_process_affinity_mask: StdFunction
 
-//go:linkname get_queued_completion_status_ex runtime._GetQueuedCompletionStatusEx
+//x:linkname get_queued_completion_status_ex runtime._GetQueuedCompletionStatusEx
 let mutable get_queued_completion_status_ex: StdFunction
 
-//go:linkname get_std_handle runtime._GetStdHandle
+//x:linkname get_std_handle runtime._GetStdHandle
 let mutable get_std_handle: StdFunction
 
-//go:linkname get_system_directory_a runtime._GetSystemDirectoryA
+//x:linkname get_system_directory_a runtime._GetSystemDirectoryA
 let mutable get_system_directory_a: StdFunction
 
-//go:linkname get_system_info runtime._GetSystemInfo
+//x:linkname get_system_info runtime._GetSystemInfo
 let mutable get_system_info: StdFunction
 
-//go:linkname get_thread_context runtime._GetThreadContext
+//x:linkname get_thread_context runtime._GetThreadContext
 let mutable get_thread_context: StdFunction
 
-//go:linkname is_processor_feature_present runtime._IsProcessorFeaturePresent
+//x:linkname is_processor_feature_present runtime._IsProcessorFeaturePresent
 let mutable is_processor_feature_present: StdFunction
 
-//go:linkname set_thread_context runtime._SetThreadContext
+//x:linkname set_thread_context runtime._SetThreadContext
 let mutable set_thread_context: StdFunction
 
-//go:linkname load_library_ex_w runtime._LoadLibraryExW
+//x:linkname load_library_ex_w runtime._LoadLibraryExW
 let mutable load_library_ex_w: StdFunction
 
-//go:linkname post_queued_completion_status runtime._PostQueuedCompletionStatus
+//x:linkname post_queued_completion_status runtime._PostQueuedCompletionStatus
 let mutable post_queued_completion_status: StdFunction
 
-//go:linkname query_performance_counter runtime._QueryPerformanceCounter
+//x:linkname query_performance_counter runtime._QueryPerformanceCounter
 let mutable query_performance_counter: StdFunction
 
-//go:linkname query_performance_frequency runtime._QueryPerformanceFrequency
+//x:linkname query_performance_frequency runtime._QueryPerformanceFrequency
 let mutable query_performance_frequency: StdFunction
 
-//go:linkname raise_fail_fast_exception runtime._RaiseFailFastException
+//x:linkname raise_fail_fast_exception runtime._RaiseFailFastException
 let mutable raise_fail_fast_exception: StdFunction
 
-//go:linkname resume_thread runtime._ResumeThread
+//x:linkname resume_thread runtime._ResumeThread
 let mutable resume_thread: StdFunction
 
-//go:linkname rtl_lookup_function_entry runtime._RtlLookupFunctionEntry
+//x:linkname rtl_lookup_function_entry runtime._RtlLookupFunctionEntry
 let mutable rtl_lookup_function_entry: StdFunction
 
-//go:linkname rtl_virtual_unwind runtime._RtlVirtualUnwind
+//x:linkname rtl_virtual_unwind runtime._RtlVirtualUnwind
 let mutable rtl_virtual_unwind: StdFunction
 
-//go:linkname set_console_ctrl_handler runtime._SetConsoleCtrlHandler
+//x:linkname set_console_ctrl_handler runtime._SetConsoleCtrlHandler
 let mutable set_console_ctrl_handler: StdFunction
 
-//go:linkname set_error_mode runtime._SetErrorMode
+//x:linkname set_error_mode runtime._SetErrorMode
 let mutable set_error_mode: StdFunction
 
-//go:linkname set_event runtime._SetEvent
+//x:linkname set_event runtime._SetEvent
 let mutable set_event: StdFunction
 
-//go:linkname set_process_priority_boost runtime._SetProcessPriorityBoost
+//x:linkname set_process_priority_boost runtime._SetProcessPriorityBoost
 let mutable set_process_priority_boost: StdFunction
 
-//go:linkname set_thread_priority runtime._SetThreadPriority
+//x:linkname set_thread_priority runtime._SetThreadPriority
 let mutable set_thread_priority: StdFunction
 
-//go:linkname set_unhandled_exception_filter runtime._SetUnhandledExceptionFilter
+//x:linkname set_unhandled_exception_filter runtime._SetUnhandledExceptionFilter
 let mutable set_unhandled_exception_filter: StdFunction
 
-//go:linkname set_waitable_timer runtime._SetWaitableTimer
+//x:linkname set_waitable_timer runtime._SetWaitableTimer
 let mutable set_waitable_timer: StdFunction
 
-//go:linkname suspend_thread runtime._SuspendThread
+//x:linkname suspend_thread runtime._SuspendThread
 let mutable suspend_thread: StdFunction
 
-//go:linkname switch_to_thread runtime._SwitchToThread
+//x:linkname switch_to_thread runtime._SwitchToThread
 let mutable switch_to_thread: StdFunction
 
-//go:linkname tls_alloc runtime._TlsAlloc
+//x:linkname tls_alloc runtime._TlsAlloc
 let mutable tls_alloc: StdFunction
 
-//go:linkname virtual_alloc runtime._VirtualAlloc
+//x:linkname virtual_alloc runtime._VirtualAlloc
 let mutable virtual_alloc: StdFunction
 
-//go:linkname virtual_free runtime._VirtualFree
+//x:linkname virtual_free runtime._VirtualFree
 let mutable virtual_free: StdFunction
 
-//go:linkname virtual_query runtime._VirtualQuery
+//x:linkname virtual_query runtime._VirtualQuery
 let mutable virtual_query: StdFunction
 
-//go:linkname wait_for_single_object runtime._WaitForSingleObject
+//x:linkname wait_for_single_object runtime._WaitForSingleObject
 let mutable wait_for_single_object: StdFunction
 
-//go:linkname wait_for_multiple_objects runtime._WaitForMultipleObjects
+//x:linkname wait_for_multiple_objects runtime._WaitForMultipleObjects
 let mutable wait_for_multiple_objects: StdFunction
 
-//go:linkname wer_get_flags runtime._WerGetFlags
+//x:linkname wer_get_flags runtime._WerGetFlags
 let mutable wer_get_flags: StdFunction
 
-//go:linkname wer_set_flags runtime._WerSetFlags
+//x:linkname wer_set_flags runtime._WerSetFlags
 let mutable wer_set_flags: StdFunction
 
-//go:linkname write_console_w runtime._WriteConsoleW
+//x:linkname write_console_w runtime._WriteConsoleW
 let mutable write_console_w: StdFunction
 
-//go:linkname write_file runtime._WriteFile
+//x:linkname write_file runtime._WriteFile
 let mutable write_file: StdFunction
 
-//go:linkname process_prng runtime._ProcessPrng
+//x:linkname process_prng runtime._ProcessPrng
 // Use ProcessPrng to generate cryptographically random data.
 let mutable process_prng: StdFunction
 
-//go:linkname nt_create_wait_completion_packet runtime._NtCreateWaitCompletionPacket
+//x:linkname nt_create_wait_completion_packet runtime._NtCreateWaitCompletionPacket
 // Load ntdll.dll manually during startup, otherwise Mingw
 // links wrong printf function to cgo executable (see issue
 // 12030 for details).
 let mutable nt_create_wait_completion_packet: StdFunction
 
-//go:linkname nt_associate_wait_completion_packet runtime._NtAssociateWaitCompletionPacket
+//x:linkname nt_associate_wait_completion_packet runtime._NtAssociateWaitCompletionPacket
 let mutable nt_associate_wait_completion_packet: StdFunction
 
-//go:linkname nt_cancel_wait_completion_packet runtime._NtCancelWaitCompletionPacket
+//x:linkname nt_cancel_wait_completion_packet runtime._NtCancelWaitCompletionPacket
 let mutable nt_cancel_wait_completion_packet: StdFunction
 
-//go:linkname rtl_get_current_peb runtime._RtlGetCurrentPeb
+//x:linkname rtl_get_current_peb runtime._RtlGetCurrentPeb
 let mutable rtl_get_current_peb: StdFunction
 
-//go:linkname rtl_get_version runtime._RtlGetVersion
+//x:linkname rtl_get_version runtime._RtlGetVersion
 let mutable rtl_get_version: StdFunction
 
-//go:linkname time_begin_period runtime._timeBeginPeriod
+//x:linkname time_begin_period runtime._timeBeginPeriod
 // These are from non-kernel32.dll, so we prefer to LoadLibraryEx them.
 let mutable time_begin_period: StdFunction
 
-//go:linkname time_end_period runtime._timeEndPeriod
+//x:linkname time_end_period runtime._timeEndPeriod
 let mutable time_end_period: StdFunction
 
 let bcryptprimitivesdll = ([uint16; 21]) { 'b', 'c', 'r', 'y', 'p', 't', 'p', 'r', 'i', 'm', 'i', 't', 'i', 'v', 'e', 's', '.', 'd', 'l', 'l', 0 }
@@ -246,12 +246,12 @@ function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
 
 struct Sigset {}
 
-//go:linkname asmstdcall_addr runtime.asmstdcallAddr
+//x:linkname asmstdcall_addr runtime.asmstdcallAddr
 let mutable asmstdcall_addr: unsafe::Pointer
 
 type Winlibcall = windows::StdCallInfo
 
-//go:linkname windows_findfunc runtime.windowsFindfunc
+//x:linkname windows_findfunc runtime.windowsFindfunc
 function windows_findfunc(lib: uintptr, mutable name: [byte]) -> StdFunction {
     if name[name.length() - 1] != 0 {
         throw("usage")
@@ -262,13 +262,13 @@ function windows_findfunc(lib: uintptr, mutable name: [byte]) -> StdFunction {
 
 const MAX_PATH = 260
 
-//go:linkname sys_directory runtime.sysDirectory
+//x:linkname sys_directory runtime.sysDirectory
 let mutable sys_directory: [byte; MAX_PATH + 1]
 
-//go:linkname sys_directory_len runtime.sysDirectoryLen
+//x:linkname sys_directory_len runtime.sysDirectoryLen
 let mutable sys_directory_len: uintptr
 
-//go:linkname init_sys_directory runtime.initSysDirectory
+//x:linkname init_sys_directory runtime.initSysDirectory
 function init_sys_directory() {
     let l = stdcall(get_system_directory_a, (&sys_directory[0]) as unsafe::Pointer as uintptr, (sys_directory.length() - 1) as uintptr)
     if l == 0 or l > (sys_directory.length() - 1) as uintptr {
@@ -278,38 +278,38 @@ function init_sys_directory() {
     sys_directory_len = l + 1
 }
 
-//go:linkname windows_get_system_directory internal/syscall/windows.GetSystemDirectory
+//x:linkname windows_get_system_directory internal/syscall/windows.GetSystemDirectory
 function windows_get_system_directory() -> string {
     return unsafe::string(&sys_directory[0], sys_directory_len)
 }
 
-//go:linkname windows_load_system_lib runtime.windowsLoadSystemLib
+//x:linkname windows_load_system_lib runtime.windowsLoadSystemLib
 function windows_load_system_lib(mutable name: [uint16]) -> uintptr {
     const LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x00000800
     return stdcall(load_library_ex_w, (&name[0]) as unsafe::Pointer as uintptr, 0, LOAD_LIBRARY_SEARCH_SYSTEM32)
 }
 
-//go:linkname windows_query_performance_counter internal/syscall/windows.QueryPerformanceCounter
+//x:linkname windows_query_performance_counter internal/syscall/windows.QueryPerformanceCounter
 function windows_query_performance_counter() -> int64 {
     let mutable counter: int64 = 0
     stdcall(query_performance_counter, (&counter) as unsafe::Pointer as uintptr)
     return counter
 }
 
-//go:linkname windows_query_performance_frequency internal/syscall/windows.QueryPerformanceFrequency
+//x:linkname windows_query_performance_frequency internal/syscall/windows.QueryPerformanceFrequency
 function windows_query_performance_frequency() -> int64 {
     let mutable frequency: int64 = 0
     stdcall(query_performance_frequency, (&frequency) as unsafe::Pointer as uintptr)
     return frequency
 }
 
-//go:linknamestd cpu_is_processor_feature_present internal/cpu.isProcessorFeaturePresent
+//x:linknamestd cpu_is_processor_feature_present internal/cpu.isProcessorFeaturePresent
 function cpu_is_processor_feature_present(processor_feature: uint32) -> boolean {
     let ret = stdcall(is_processor_feature_present, processor_feature as uintptr)
     return ret != 0
 }
 
-//go:linkname load_optional_syscalls runtime.loadOptionalSyscalls
+//x:linkname load_optional_syscalls runtime.loadOptionalSyscalls
 function load_optional_syscalls() {
     let bcrypt_primitives = windows_load_system_lib(bcryptprimitivesdll[..])
     if bcrypt_primitives == 0 {
@@ -335,7 +335,7 @@ function load_optional_syscalls() {
     rtl_get_version = windows_findfunc(n32, "RtlGetVersion\000" as [byte])
 }
 
-//go:linkname monitor_suspend_resume runtime.monitorSuspendResume
+//x:linkname monitor_suspend_resume runtime.monitorSuspendResume
 function monitor_suspend_resume() {
     const DEVICE_NOTIFY_CALLBACK = 2
     struct DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {
@@ -367,7 +367,7 @@ function monitor_suspend_resume() {
     stdcall(power_register_suspend_resume_notification, DEVICE_NOTIFY_CALLBACK, (&params) as unsafe::Pointer as uintptr, (&handle) as unsafe::Pointer as uintptr)
 }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable mask: uintptr = 0
     let mutable sysmask: uintptr = 0
@@ -393,7 +393,7 @@ function get_cpu_count() -> int32 {
     return info.number_of_processors as int32
 }
 
-//go:linkname get_page_size runtime.getPageSize
+//x:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let mutable info = windows::SystemInfo {}
     stdcall(get_system_info, (&info) as unsafe::Pointer as uintptr)
@@ -403,7 +403,7 @@ function get_page_size() -> uintptr {
 // in sys_windows_386.s and sys_windows_amd64.s:
 extern function getlasterror() -> uint32
 
-//go:linkname time_begin_period_ret_value runtime.timeBeginPeriodRetValue
+//x:linkname time_begin_period_ret_value runtime.timeBeginPeriodRetValue
 let mutable time_begin_period_ret_value: uint32
 
 // OS_RELAX_MIN_NS indicates that sysmon shouldn't osRelax if the next
@@ -412,7 +412,7 @@ let mutable time_begin_period_ret_value: uint32
 // part in 4.
 const OS_RELAX_MIN_NS = 60 * 1e6
 
-//go:linkname os_relax runtime.osRelax
+//x:linkname os_relax runtime.osRelax
 // os_relax is called by the scheduler when transitioning to and from
 // all Ps being idle.
 // Some versions of Windows have high resolution timer. For those
@@ -433,7 +433,7 @@ function os_relax(relax: boolean) -> uint32 {
     }
 }
 
-//go:linkname have_high_res_timer runtime.haveHighResTimer
+//x:linkname have_high_res_timer runtime.haveHighResTimer
 // have_high_res_timer indicates that the CreateWaitableTimerEx
 // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION flag is available.
 let mutable have_high_res_timer = false
@@ -445,7 +445,7 @@ let mutable have_high_res_timer = false
 // doesn't support it yet.
 let mutable have_high_res_sleep = false
 
-//go:linkname create_high_res_timer runtime.createHighResTimer
+//x:linkname create_high_res_timer runtime.createHighResTimer
 // create_high_res_timer calls CreateWaitableTimerEx with
 // CREATE_WAITABLE_TIMER_HIGH_RESOLUTION flag to create high
 // resolution timer. createHighResTimer returns new timer
@@ -454,7 +454,7 @@ function create_high_res_timer() -> uintptr {
     return stdcall(create_waitable_timer_ex_w, 0, 0, windows::CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, windows::SYNCHRONIZE | windows::TIMER_QUERY_STATE | windows::TIMER_MODIFY_STATE)
 }
 
-//go:linkname init_high_res_timer runtime.initHighResTimer
+//x:linkname init_high_res_timer runtime.initHighResTimer
 function init_high_res_timer() {
     let h = create_high_res_timer()
     if h != 0 {
@@ -476,10 +476,10 @@ function init_high_res_timer() {
     }
 }
 
-//go:linkname can_use_long_paths internal/syscall/windows.CanUseLongPaths
+//x:linkname can_use_long_paths internal/syscall/windows.CanUseLongPaths
 let mutable can_use_long_paths: boolean
 
-//go:linkname init_long_path_support runtime.initLongPathSupport
+//x:linkname init_long_path_support runtime.initLongPathSupport
 // init_long_path_support enables long path support.
 function init_long_path_support() {
     const IS_LONG_PATH_AWARE_PROCESS = 0x80
@@ -509,8 +509,8 @@ function osinit() {
     stdcall(set_process_priority_boost, windows::CURRENT_PROCESS, 1)
 }
 
-//go:linkname read_random runtime.readRandom
-//go:nosplit
+//x:linkname read_random runtime.readRandom
+//x:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let mutable n = 0
     if stdcall(process_prng, (&r[0]) as unsafe::Pointer as uintptr, r.length() as uintptr) & 0xff != 0 {
@@ -555,7 +555,7 @@ function goenvs() {
 // exiting is set to non-zero when the process is exiting.
 let mutable exiting: uint32
 
-//go:nosplit
+//x:nosplit
 function exit(code: int32) {
     lock(&suspend_lock)
     atomic::store(&exiting, 1)
@@ -565,7 +565,7 @@ function exit(code: int32) {
 // write1 must be nosplit because it's used as a last resort in
 // functions like badmorestackg0. In such cases, we'll always take the
 // ASCII path.
-//go:nosplit
+//x:nosplit
 function write1(fd: uintptr, buf: unsafe::Pointer, n: int32) -> int32 {
     const STD_OUTPUT_HANDLE = ~(10 as uintptr)
     const STD_ERROR_HANDLE = ~(11 as uintptr)
@@ -601,13 +601,13 @@ function write1(fd: uintptr, buf: unsafe::Pointer, n: int32) -> int32 {
     return written as int32
 }
 
-//go:linkname utf16_console_back runtime.utf16ConsoleBack
+//x:linkname utf16_console_back runtime.utf16ConsoleBack
 let mutable utf16_console_back: [uint16; 1000]
 
-//go:linkname utf16_console_back_lock runtime.utf16ConsoleBackLock
+//x:linkname utf16_console_back_lock runtime.utf16ConsoleBackLock
 let mutable utf16_console_back_lock: Mutex
 
-//go:linkname write_console runtime.writeConsole
+//x:linkname write_console runtime.writeConsole
 // write_console writes bufLen bytes from buf to the console File.
 // It returns the number of bytes written.
 function write_console(handle: uintptr, buf: unsafe::Pointer, buf_len: int32) -> integer {
@@ -638,7 +638,7 @@ function write_console(handle: uintptr, buf: unsafe::Pointer, buf_len: int32) ->
     return total
 }
 
-//go:linkname write_console_utf16 runtime.writeConsoleUTF16
+//x:linkname write_console_utf16 runtime.writeConsoleUTF16
 // write_console_utf16 is the dedicated windows calls that correctly prints
 // to the console regardless of the current code page. Input is utf-16 code points.
 // The handle must be a console handle.
@@ -652,7 +652,7 @@ function write_console_utf16(handle: uintptr, mutable b: [uint16]) {
     return
 }
 
-//go:nosplit
+//x:nosplit
 function semasleep(ns: int64) -> int32 {
     const WAIT_ABANDONED = 0x00000080
     const WAIT_OBJECT_0 = 0x00000000
@@ -707,7 +707,7 @@ function semasleep(ns: int64) -> int32 {
     return -1
 }
 
-//go:nosplit
+//x:nosplit
 function semawakeup(mp: &M) {
     if stdcall(set_event, mp.m_os.waitsema) == 0 {
         systemstack(function() {
@@ -717,7 +717,7 @@ function semawakeup(mp: &M) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function semacreate(mutable mp: &M) {
     if mp.m_os.waitsema != 0 {
         return
@@ -741,7 +741,7 @@ function semacreate(mutable mp: &M) {
 }
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function newosproc(mp: &M) {
     let mutable thandle: uintptr = 0
     let mutable err: uint32 = 0
@@ -762,8 +762,8 @@ function newosproc(mp: &M) {
 // Used by the C library build mode. On Linux this function would allocate a
 // stack, but that's not necessary for Windows. No stack guards are present
 // and the GC has not been initialized, so write barriers will fail.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     let (thandle, err) = create_thread_inner(stacksize, fn, nil)
     if thandle == 0 {
@@ -773,10 +773,10 @@ function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     stdcall_no_g(close_handle, thandle)
 }
 
-//go:linkname create_thread_inner runtime.createThread
+//x:linkname create_thread_inner runtime.createThread
 // create_thread_inner calls CreateThread to create a new thread.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function create_thread_inner(stack_size: uintptr, fn: unsafe::Pointer, arg: unsafe::Pointer) -> (uintptr, uint32) {
     let mutable handle: uintptr = 0
     let mutable err: uint32 = 0
@@ -794,12 +794,12 @@ function create_thread_inner(stack_size: uintptr, fn: unsafe::Pointer, arg: unsa
     return (handle, err)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function libpreinit() {
 }
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
@@ -809,21 +809,21 @@ function exit_thread(wait: &atomic::Uint32) {
 function mpreinit(mp: &M) {
 }
 
-//go:nosplit
+//x:nosplit
 function sigsave(p: &Sigset) {
 }
 
-//go:nosplit
+//x:nosplit
 function msigrestore(sigmask: Sigset) {
 }
 
-//go:linkname clear_signal_handlers runtime.clearSignalHandlers
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname clear_signal_handlers runtime.clearSignalHandlers
+//x:nosplit
+//x:nowritebarrierrec
 function clear_signal_handlers() {
 }
 
-//go:nosplit
+//x:nosplit
 function sigblock(exiting: boolean) {
 }
 
@@ -879,7 +879,7 @@ function minit() {
 }
 
 // Called from dropm to undo the effect of an minit.
-//go:nosplit
+//x:nosplit
 function unminit() {
     let mutable mp = getg().m
     lock(&mp.m_os.thread_lock)
@@ -894,8 +894,8 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function mdestroy(mutable mp: &M) {
     if mp.m_os.high_res_timer != 0 {
         stdcall(close_handle, mp.m_os.high_res_timer)
@@ -920,9 +920,9 @@ function mdestroy(mutable mp: &M) {
 }
 
 // stdcall_no_g is like `stdcall` but can be called without a G.
-//go:nowritebarrier
-//go:nosplit
-//go:uintptrkeepalive
+//x:nowritebarrier
+//x:nosplit
+//x:uintptrkeepalive
 function stdcall_no_g(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
     let mutable call = windows::StdCallInfo { fn: fn as unsafe::Pointer as uintptr, n: args.length() as uintptr }
     if args.length() > 0 {
@@ -935,9 +935,9 @@ function stdcall_no_g(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
 // stdcall calls fn with the given arguments using the stdcall calling convention.
 // Must be called from the system stack.
 // May run during STW, so write barriers are not allowed.
-//go:nowritebarrier
-//go:nosplit
-//go:uintptrkeepalive
+//x:nowritebarrier
+//x:nosplit
+//x:uintptrkeepalive
 function stdcall(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
     let gp = getg()
     let mutable mp = gp.m
@@ -960,25 +960,25 @@ function stdcall(fn: StdFunction, mutable args: [uintptr]...) -> uintptr {
     return mp.m_os.std_call_info.r1
 }
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     stdcall_no_g(switch_to_thread)
 }
 
-//go:nosplit
+//x:nosplit
 function osyield() {
     systemstack(function() {
         stdcall(switch_to_thread)
     })
 }
 
-//go:nosplit
+//x:nosplit
 function usleep_no_g(us: uint32) {
     let timeout = (us as uintptr) / 1000
     stdcall_no_g(wait_for_single_object, windows::INVALID_HANDLE_VALUE, timeout)
 }
 
-//go:nosplit
+//x:nosplit
 function usleep(us: uint32) {
     systemstack(function() {
         let mutable h: uintptr = 0
@@ -996,7 +996,7 @@ function usleep(us: uint32) {
     })
 }
 
-//go:linkname ctrl_handler runtime.ctrlHandler
+//x:linkname ctrl_handler runtime.ctrlHandler
 function ctrl_handler(type_val: uint32) -> uintptr {
     let mutable s: uint32 = 0
     when type_val is {
@@ -1034,7 +1034,7 @@ function profilem(mp: &M, thread: uintptr) {
     sigprof(c.pc(), c.sp(), c.lr(), gp, mp)
 }
 
-//go:linkname g_from_sp runtime.gFromSP
+//x:linkname g_from_sp runtime.gFromSP
 function g_from_sp(mp: &M, sp: uintptr) -> &G {
     {
         let gp = mp.g0
@@ -1057,7 +1057,7 @@ function g_from_sp(mp: &M, sp: uintptr) -> &G {
     return nil
 }
 
-//go:linkname profile_loop runtime.profileLoop
+//x:linkname profile_loop runtime.profileLoop
 function profile_loop() {
     stdcall(set_thread_priority, windows::CURRENT_THREAD, windows::THREAD_PRIORITY_HIGHEST)
     loop {
@@ -1098,7 +1098,7 @@ function profile_loop() {
     }
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     if profiletimer == 0 {
         let mutable timer: uintptr = 0
@@ -1112,7 +1112,7 @@ function set_process_cpu_profiler(hz: int32) {
     }
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     let mutable ms = 0 as int32
     let mutable due = ~((~((1 << 63) as uint64)) as int64)
@@ -1129,7 +1129,7 @@ function set_thread_cpu_profiler(hz: int32) {
 
 const PREEMPT_M_SUPPORTED = true
 
-//go:linkname suspend_lock runtime.suspendLock
+//x:linkname suspend_lock runtime.suspendLock
 // suspend_lock protects simultaneous SuspendThread operations from
 // suspending each other.
 let mutable suspend_lock: Mutex
@@ -1149,7 +1149,7 @@ let mutable suspend_lock: Mutex
 // themselves from acquiring new locks.
 const THREAD_PAUSED_LOCK_RANK = LOCK_RANK_LEAF_RANK
 
-//go:linkname preempt_m runtime.preemptM
+//x:linkname preempt_m runtime.preemptM
 function preempt_m(mutable mp: &M) {
     if mp == getg().m {
         throw("self-preempt")
@@ -1205,75 +1205,75 @@ function preempt_m(mutable mp: &M) {
     release_lock_rank_and_m(THREAD_PAUSED_LOCK_RANK)
 }
 
-//go:linkname os_preempt_ext_enter runtime.osPreemptExtEnter
+//x:linkname os_preempt_ext_enter runtime.osPreemptExtEnter
 // os_preempt_ext_enter is called before entering external code that may
 // call ExitProcess.
 // This must be nosplit because it may be called from a syscall with
 // untyped stack slots, so the stack must not be grown or scanned.
-//go:nosplit
+//x:nosplit
 function os_preempt_ext_enter(mutable mp: &M) {
     while not atomic::cas(&mp.m_os.preempt_ext_lock, 0, 1) {
         osyield()
     }
 }
 
-//go:linkname os_preempt_ext_exit runtime.osPreemptExtExit
+//x:linkname os_preempt_ext_exit runtime.osPreemptExtExit
 // os_preempt_ext_exit is called after returning from external code that
 // may call ExitProcess.
 // See osPreemptExtEnter for why this is nosplit.
-//go:nosplit
+//x:nosplit
 function os_preempt_ext_exit(mutable mp: &M) {
     atomic::store(&mp.m_os.preempt_ext_lock, 0)
 }
 
-//go:cgo_import_dynamic runtime._AddVectoredContinueHandler AddVectoredContinueHandler%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._AddVectoredExceptionHandler AddVectoredExceptionHandler%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CloseHandle CloseHandle%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CreateEventA CreateEventA%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CreateIoCompletionPort CreateIoCompletionPort%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CreateThread CreateThread%6 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CreateWaitableTimerA CreateWaitableTimerA%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._CreateWaitableTimerExW CreateWaitableTimerExW%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._DuplicateHandle DuplicateHandle%7 "kernel32.dll"
-//go:cgo_import_dynamic runtime._ExitProcess ExitProcess%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._FreeEnvironmentStringsW FreeEnvironmentStringsW%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetConsoleMode GetConsoleMode%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetCurrentThreadId GetCurrentThreadId%0 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetEnvironmentStringsW GetEnvironmentStringsW%0 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetErrorMode GetErrorMode%0 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetProcAddress GetProcAddress%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetProcessAffinityMask GetProcessAffinityMask%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetQueuedCompletionStatusEx GetQueuedCompletionStatusEx%6 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetStdHandle GetStdHandle%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetSystemDirectoryA GetSystemDirectoryA%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetSystemInfo GetSystemInfo%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._GetThreadContext GetThreadContext%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._IsProcessorFeaturePresent IsProcessorFeaturePresent%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetThreadContext SetThreadContext%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._PostQueuedCompletionStatus PostQueuedCompletionStatus%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._QueryPerformanceCounter QueryPerformanceCounter%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._QueryPerformanceFrequency QueryPerformanceFrequency%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._RaiseFailFastException RaiseFailFastException%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._ResumeThread ResumeThread%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._RtlLookupFunctionEntry RtlLookupFunctionEntry%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._RtlVirtualUnwind  RtlVirtualUnwind%8 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetConsoleCtrlHandler SetConsoleCtrlHandler%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetErrorMode SetErrorMode%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetEvent SetEvent%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetProcessPriorityBoost SetProcessPriorityBoost%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetThreadPriority SetThreadPriority%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetUnhandledExceptionFilter SetUnhandledExceptionFilter%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SetWaitableTimer SetWaitableTimer%6 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SuspendThread SuspendThread%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._SwitchToThread SwitchToThread%0 "kernel32.dll"
-//go:cgo_import_dynamic runtime._TlsAlloc TlsAlloc%0 "kernel32.dll"
-//go:cgo_import_dynamic runtime._VirtualAlloc VirtualAlloc%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._VirtualFree VirtualFree%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._VirtualQuery VirtualQuery%3 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WaitForSingleObject WaitForSingleObject%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WaitForMultipleObjects WaitForMultipleObjects%4 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WerGetFlags WerGetFlags%2 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WerSetFlags WerSetFlags%1 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WriteConsoleW WriteConsoleW%5 "kernel32.dll"
-//go:cgo_import_dynamic runtime._WriteFile WriteFile%5 "kernel32.dll"
+//x:cgo_import_dynamic runtime._AddVectoredContinueHandler AddVectoredContinueHandler%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._AddVectoredExceptionHandler AddVectoredExceptionHandler%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CloseHandle CloseHandle%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CreateEventA CreateEventA%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CreateIoCompletionPort CreateIoCompletionPort%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CreateThread CreateThread%6 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CreateWaitableTimerA CreateWaitableTimerA%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._CreateWaitableTimerExW CreateWaitableTimerExW%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._DuplicateHandle DuplicateHandle%7 "kernel32.dll"
+//x:cgo_import_dynamic runtime._ExitProcess ExitProcess%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._FreeEnvironmentStringsW FreeEnvironmentStringsW%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetConsoleMode GetConsoleMode%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetCurrentThreadId GetCurrentThreadId%0 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetEnvironmentStringsW GetEnvironmentStringsW%0 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetErrorMode GetErrorMode%0 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetProcAddress GetProcAddress%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetProcessAffinityMask GetProcessAffinityMask%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetQueuedCompletionStatusEx GetQueuedCompletionStatusEx%6 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetStdHandle GetStdHandle%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetSystemDirectoryA GetSystemDirectoryA%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetSystemInfo GetSystemInfo%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._GetThreadContext GetThreadContext%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._IsProcessorFeaturePresent IsProcessorFeaturePresent%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetThreadContext SetThreadContext%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._LoadLibraryExW LoadLibraryExW%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._PostQueuedCompletionStatus PostQueuedCompletionStatus%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._QueryPerformanceCounter QueryPerformanceCounter%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._QueryPerformanceFrequency QueryPerformanceFrequency%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._RaiseFailFastException RaiseFailFastException%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._ResumeThread ResumeThread%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._RtlLookupFunctionEntry RtlLookupFunctionEntry%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._RtlVirtualUnwind  RtlVirtualUnwind%8 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetConsoleCtrlHandler SetConsoleCtrlHandler%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetErrorMode SetErrorMode%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetEvent SetEvent%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetProcessPriorityBoost SetProcessPriorityBoost%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetThreadPriority SetThreadPriority%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetUnhandledExceptionFilter SetUnhandledExceptionFilter%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SetWaitableTimer SetWaitableTimer%6 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SuspendThread SuspendThread%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._SwitchToThread SwitchToThread%0 "kernel32.dll"
+//x:cgo_import_dynamic runtime._TlsAlloc TlsAlloc%0 "kernel32.dll"
+//x:cgo_import_dynamic runtime._VirtualAlloc VirtualAlloc%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._VirtualFree VirtualFree%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._VirtualQuery VirtualQuery%3 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WaitForSingleObject WaitForSingleObject%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WaitForMultipleObjects WaitForMultipleObjects%4 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WerGetFlags WerGetFlags%2 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WerSetFlags WerSetFlags%1 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WriteConsoleW WriteConsoleW%5 "kernel32.dll"
+//x:cgo_import_dynamic runtime._WriteFile WriteFile%5 "kernel32.dll"

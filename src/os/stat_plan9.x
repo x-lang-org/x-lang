@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/stat_plan9.go
+// X 0.0.1 — src/os/stat_plan9.x
 module os
 
 import syscall
@@ -11,7 +11,7 @@ import unsafe as _
 
 const BIT_SIZE16 = 2
 
-//go:linkname file_info_from_stat os.fileInfoFromStat
+//x:linkname file_info_from_stat os.fileInfoFromStat
 function file_info_from_stat(d: &syscall::Dir) -> &FileStat {
     let mutable fs = &FileStat { name_field: d.name, size_field: d.length, mod_time_field: time::unix(d.mtime as int64, 0), sys_field: d }
     fs.mode_field = (d.mode & 0o777) as FileMode
@@ -86,7 +86,7 @@ function dirstat(arg: any) -> (&syscall::Dir, Error) {
     return (nil, &PathError { op: "stat", path: name, err: err })
 }
 
-//go:linkname stat_nolog os.statNolog
+//x:linkname stat_nolog os.statNolog
 // stat_nolog implements Stat for Plan 9.
 function stat_nolog(name: string) -> (FileInfo, Error) {
     let (d, err) = dirstat(name)
@@ -96,7 +96,7 @@ function stat_nolog(name: string) -> (FileInfo, Error) {
     return (file_info_from_stat(d), nil)
 }
 
-//go:linkname lstat_nolog os.lstatNolog
+//x:linkname lstat_nolog os.lstatNolog
 // lstat_nolog implements Lstat for Plan 9.
 function lstat_nolog(name: string) -> (FileInfo, Error) {
     return stat_nolog(name)

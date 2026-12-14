@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/ecdsa/ecdsa.go
+// X 0.0.1 — src/crypto/internal/fips140/ecdsa/ecdsa.x
 module ecdsa
 
 import bytes
@@ -78,56 +78,56 @@ function precompute_params<P: Point<P>>(mutable c: &Curve<P>, order: [byte]) {
     c.n_minus2 = bigmod::new_nat().expand_for(c.n).sub(two, c.n).bytes(c.n)
 }
 
-//go:linkname p224 crypto/internal/fips140/ecdsa.P224
+//x:linkname p224 crypto/internal/fips140/ecdsa.P224
 export function p224() -> &Curve<&nistec::P224Point> {
     return p224_inner()
 }
 
-//go:linkname p224_inner crypto/internal/fips140/ecdsa._P224
+//x:linkname p224_inner crypto/internal/fips140/ecdsa._P224
 let p224_inner = sync::once_value(function() -> &Curve<&nistec::P224Point> {
     let c = &Curve<&nistec::P224Point> { curve: P224, new_point: nistec::new_p224_point }
     precompute_params(c, p224_order)
     return c
 })
 
-//go:linkname p224_order crypto/internal/fips140/ecdsa.p224Order
+//x:linkname p224_order crypto/internal/fips140/ecdsa.p224Order
 let p224_order: [byte] = [
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x16,
     0xa2, 0xe0, 0xb8, 0xf0, 0x3e, 0x13, 0xdd, 0x29, 0x45, 0x5c, 0x5c, 0x2a, 0x3d
 ]
 
-//go:linkname p256 crypto/internal/fips140/ecdsa.P256
+//x:linkname p256 crypto/internal/fips140/ecdsa.P256
 export function p256() -> &Curve<&nistec::P256Point> {
     return p256_inner()
 }
 
-//go:linkname p256_inner crypto/internal/fips140/ecdsa._P256
+//x:linkname p256_inner crypto/internal/fips140/ecdsa._P256
 let p256_inner = sync::once_value(function() -> &Curve<&nistec::P256Point> {
     let c = &Curve<&nistec::P256Point> { curve: P256, new_point: nistec::new_p256_point, ord_inverse: nistec::p256_ord_inverse }
     precompute_params(c, p256_order)
     return c
 })
 
-//go:linkname p256_order crypto/internal/fips140/ecdsa.p256Order
+//x:linkname p256_order crypto/internal/fips140/ecdsa.p256Order
 let p256_order: [byte] = [
     0xff, 0xff, 0xff, 0xff, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xbc, 0xe6, 0xfa, 0xad, 0xa7, 0x17, 0x9e, 0x84, 0xf3, 0xb9, 0xca, 0xc2, 0xfc, 0x63,
     0x25, 0x51
 ]
 
-//go:linkname p384 crypto/internal/fips140/ecdsa.P384
+//x:linkname p384 crypto/internal/fips140/ecdsa.P384
 export function p384() -> &Curve<&nistec::P384Point> {
     return p384_inner()
 }
 
-//go:linkname p384_inner crypto/internal/fips140/ecdsa._P384
+//x:linkname p384_inner crypto/internal/fips140/ecdsa._P384
 let p384_inner = sync::once_value(function() -> &Curve<&nistec::P384Point> {
     let c = &Curve<&nistec::P384Point> { curve: P384, new_point: nistec::new_p384_point }
     precompute_params(c, p384_order)
     return c
 })
 
-//go:linkname p384_order crypto/internal/fips140/ecdsa.p384Order
+//x:linkname p384_order crypto/internal/fips140/ecdsa.p384Order
 let p384_order: [byte] = [
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xc7, 0x63, 0x4d, 0x81, 0xf4, 0x37,
@@ -135,19 +135,19 @@ let p384_order: [byte] = [
     0xc5, 0x29, 0x73
 ]
 
-//go:linkname p521 crypto/internal/fips140/ecdsa.P521
+//x:linkname p521 crypto/internal/fips140/ecdsa.P521
 export function p521() -> &Curve<&nistec::P521Point> {
     return p521_inner()
 }
 
-//go:linkname p521_inner crypto/internal/fips140/ecdsa._P521
+//x:linkname p521_inner crypto/internal/fips140/ecdsa._P521
 let p521_inner = sync::once_value(function() -> &Curve<&nistec::P521Point> {
     let c = &Curve<&nistec::P521Point> { curve: P521, new_point: nistec::new_p521_point }
     precompute_params(c, p521_order)
     return c
 })
 
-//go:linkname p521_order crypto/internal/fips140/ecdsa.p521Order
+//x:linkname p521_order crypto/internal/fips140/ecdsa.p521Order
 let p521_order: [byte] = [
     0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
@@ -246,7 +246,7 @@ function random_point<P: Point<P>>(mutable c: &Curve<P>, generate: ([byte]) -> E
     }
 }
 
-//go:linkname testing_only_rejection_sampling_looped crypto/internal/fips140/ecdsa.testingOnlyRejectionSamplingLooped
+//x:linkname testing_only_rejection_sampling_looped crypto/internal/fips140/ecdsa.testingOnlyRejectionSamplingLooped
 // testing_only_rejection_sampling_looped is called when rejection sampling in
 // randomPoint rejects a candidate for being higher than the modulus.
 let mutable testing_only_rejection_sampling_looped: () -> unit
@@ -384,7 +384,7 @@ function hash_to_nat<P: Point<P>>(mutable c: &Curve<P>, mutable e: &bigmod::Nat,
     }
 }
 
-//go:linkname right_shift crypto/internal/fips140/ecdsa.rightShift
+//x:linkname right_shift crypto/internal/fips140/ecdsa.rightShift
 // right_shift implements the right shift necessary for bits2int, which takes the
 // leftmost bits of either the hash or HMAC_DRBG output.
 // Note how taking the rightmost bits would have been as easy as masking the

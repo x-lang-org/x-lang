@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/synctest.go
+// X 0.0.1 — src/runtime/synctest.x
 module runtime
 
 import internal.runtime.atomic
@@ -129,10 +129,10 @@ function (bubble: &SynctestBubble).raceaddr() -> unsafe::Pointer {
     return bubble as unsafe::Pointer
 }
 
-//go:linkname bubble_gen runtime.bubbleGen
+//x:linkname bubble_gen runtime.bubbleGen
 let mutable bubble_gen: atomic::Uint64
 
-//go:linkname synctest_run internal/synctest.Run
+//x:linkname synctest_run internal/synctest.Run
 function synctest_run(mutable f: () -> unit) {
     let mutable gp = getg()
     if gp.bubble != nil {
@@ -222,7 +222,7 @@ function synctestidle_c(mutable gp: &G, _: unsafe::Pointer) -> boolean {
     return can_idle
 }
 
-//go:linkname synctest_wait internal/synctest.Wait
+//x:linkname synctest_wait internal/synctest.Wait
 function synctest_wait() {
     let mutable gp = getg()
     if gp.bubble == nil {
@@ -259,12 +259,12 @@ function synctestwait_c(mutable gp: &G, _: unsafe::Pointer) -> boolean {
     return true
 }
 
-//go:linkname synctest_is_in_bubble internal/synctest.IsInBubble
+//x:linkname synctest_is_in_bubble internal/synctest.IsInBubble
 function synctest_is_in_bubble() -> boolean {
     return getg().bubble != nil
 }
 
-//go:linkname synctest_acquire internal/synctest.acquire
+//x:linkname synctest_acquire internal/synctest.acquire
 function synctest_acquire() -> any {
     {
         let mutable bubble = getg().bubble
@@ -276,12 +276,12 @@ function synctest_acquire() -> any {
     return nil
 }
 
-//go:linkname synctest_release internal/synctest.release
+//x:linkname synctest_release internal/synctest.release
 function synctest_release(bubble: any) {
     (assert_as<&SynctestBubble>(bubble)).dec_active()
 }
 
-//go:linkname synctest_in_bubble internal/synctest.inBubble
+//x:linkname synctest_in_bubble internal/synctest.inBubble
 function synctest_in_bubble(bubble: any, f: () -> unit) {
     let mutable gp = getg()
     if gp.bubble != nil {
@@ -307,7 +307,7 @@ const BUBBLE_ASSOC_CURRENT_BUBBLE = 1
 
 const BUBBLE_ASSOC_OTHER_BUBBLE = 2
 
-//go:linkname get_or_set_bubble_special runtime.getOrSetBubbleSpecial
+//x:linkname get_or_set_bubble_special runtime.getOrSetBubbleSpecial
 // get_or_set_bubble_special checks the special record for p's bubble membership.
 // If add is true and p is not associated with any bubble,
 // it adds a special record for p associating it with bubbleid.
@@ -353,19 +353,19 @@ function get_or_set_bubble_special(p: unsafe::Pointer, bubbleid: uint64, add: bo
 
 // synctest_associate associates p with the current bubble.
 // It returns false if p is already associated with a different bubble.
-//go:linkname synctest_associate internal/synctest.associate
+//x:linkname synctest_associate internal/synctest.associate
 function synctest_associate(p: unsafe::Pointer) -> integer {
     return get_or_set_bubble_special(p, getg().bubble.id, true)
 }
 
 // synctest_disassociate disassociates p from its bubble.
-//go:linkname synctest_disassociate internal/synctest.disassociate
+//x:linkname synctest_disassociate internal/synctest.disassociate
 function synctest_disassociate(p: unsafe::Pointer) {
     removespecial(p, KIND_SPECIAL_BUBBLE)
 }
 
 // synctest_is_associated reports whether p is associated with the current bubble.
-//go:linkname synctest_is_associated internal/synctest.isAssociated
+//x:linkname synctest_is_associated internal/synctest.isAssociated
 function synctest_is_associated(p: unsafe::Pointer) -> boolean {
     return get_or_set_bubble_special(p, getg().bubble.id, false) == BUBBLE_ASSOC_CURRENT_BUBBLE
 }

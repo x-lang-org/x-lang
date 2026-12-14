@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cgo/callbacks_aix.go
+// X 0.0.1 — src/runtime/cgo/callbacks_aix.x
 module cgo
 
 import unsafe as _
 
-//go:cgo_export_static __cgo_topofstack
-//go:cgo_export_static runtime.rt0_go
-//go:cgo_export_static _rt0_ppc64_aix_lib
+//x:cgo_export_static __cgo_topofstack
+//x:cgo_export_static runtime.rt0_go
+//x:cgo_export_static _rt0_ppc64_aix_lib

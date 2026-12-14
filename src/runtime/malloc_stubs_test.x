@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/malloc_stubs_test.go
+// X 0.0.1 — src/runtime/malloc_stubs_test.x
 module runtime_test
 
 import internal.abi
@@ -12,7 +12,7 @@ import unsafe as _
 
 const SIZE_ = 0
 
-//go:linkname benchmark_stub_tiny runtime.benchmarkStubTiny
+//x:linkname benchmark_stub_tiny runtime.benchmarkStubTiny
 function benchmark_stub_tiny(mutable b: &testing::B) {
     const SIZE = SIZE_
     struct S {
@@ -33,7 +33,7 @@ function benchmark_stub_tiny(mutable b: &testing::B) {
 
 const NOSCAN_ = false
 
-//go:linkname benchmark_stub runtime.benchmarkStub
+//x:linkname benchmark_stub runtime.benchmarkStub
 function benchmark_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     b.run("kind=new", function(mutable b: &testing::B) {
@@ -60,7 +60,7 @@ function benchmark_stub(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_scan_slice_stub runtime.benchmarkScanSliceStub
+//x:linkname benchmark_scan_slice_stub runtime.benchmarkScanSliceStub
 function benchmark_scan_slice_stub(mutable b: &testing::B) {
     const SIZE = SIZE_
     while b.loop() {

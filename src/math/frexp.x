@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/frexp.go
+// X 0.0.1 — src/math/frexp.x
 module math
 
 import unsafe as _
 
-//go:linkname frexp math.Frexp
+//x:linkname frexp math.Frexp
 // frexp breaks f into a normalized fraction
 // and an integral power of two.
 // It returns frac and exp satisfying f == frac × 2**exp,
@@ -23,7 +23,7 @@ export function frexp(f: float) -> (float, integer) {
     return frexp_inner(f)
 }
 
-//go:linkname frexp_inner math.frexp
+//x:linkname frexp_inner math.frexp
 function frexp_inner(mutable f: float) -> (float, integer) {
     let mutable frac: float = 0.0
     let mutable exp: integer = 0

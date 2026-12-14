@@ -6,7 +6,7 @@
 //
 // Tests are defined in package [sync].
 
-// Translated from go1.27.5 src/internal/sync/mutex.go
+// X 0.0.1 — src/internal/sync/mutex.x
 module sync
 
 import internal.race

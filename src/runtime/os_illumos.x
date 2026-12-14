@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_illumos.go
+// X 0.0.1 — src/runtime/os_illumos.x
 module runtime
 
 import unsafe
@@ -54,7 +54,7 @@ function getcpucap() -> uint64 {
     return capval
 }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let n = sysconf(SC_NPROCESSORS_ONLN) as int32
     if n < 1 {
@@ -72,38 +72,38 @@ function get_cpu_count() -> int32 {
     return n
 }
 
-//go:nosplit
+//x:nosplit
 function getrctl(controlname: unsafe::Pointer, oldbuf: unsafe::Pointer, newbuf: unsafe::Pointer, flags: uint32) -> uintptr {
     return sysvicall4(&libc_getrctl, controlname as uintptr, oldbuf as uintptr, newbuf as uintptr, flags as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function rctlblk_get_local_action(buf: unsafe::Pointer) -> uintptr {
     return sysvicall2(&libc_rctlblk_get_local_action, buf as uintptr, 0 as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function rctlblk_get_local_flags(buf: unsafe::Pointer) -> uintptr {
     return sysvicall1(&libc_rctlblk_get_local_flags, buf as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function rctlblk_get_value(buf: unsafe::Pointer) -> uint64 {
     return sysvicall1(&libc_rctlblk_get_value, buf as uintptr) as uint64
 }
 
-//go:nosplit
+//x:nosplit
 function rctlblk_size() -> uintptr {
     return sysvicall0(&libc_rctlblk_size)
 }
 
-//go:cgo_import_dynamic libc_getrctl getrctl "libc.so"
-//go:cgo_import_dynamic libc_rctlblk_get_local_action rctlblk_get_local_action "libc.so"
-//go:cgo_import_dynamic libc_rctlblk_get_local_flags rctlblk_get_local_flags "libc.so"
-//go:cgo_import_dynamic libc_rctlblk_get_value rctlblk_get_value "libc.so"
-//go:cgo_import_dynamic libc_rctlblk_size rctlblk_size "libc.so"
-//go:linkname libc_getrctl libc_getrctl
-//go:linkname libc_rctlblk_get_local_action libc_rctlblk_get_local_action
-//go:linkname libc_rctlblk_get_local_flags libc_rctlblk_get_local_flags
-//go:linkname libc_rctlblk_get_value libc_rctlblk_get_value
-//go:linkname libc_rctlblk_size libc_rctlblk_size
+//x:cgo_import_dynamic libc_getrctl getrctl "libc.so"
+//x:cgo_import_dynamic libc_rctlblk_get_local_action rctlblk_get_local_action "libc.so"
+//x:cgo_import_dynamic libc_rctlblk_get_local_flags rctlblk_get_local_flags "libc.so"
+//x:cgo_import_dynamic libc_rctlblk_get_value rctlblk_get_value "libc.so"
+//x:cgo_import_dynamic libc_rctlblk_size rctlblk_size "libc.so"
+//x:linkname libc_getrctl libc_getrctl
+//x:linkname libc_rctlblk_get_local_action libc_rctlblk_get_local_action
+//x:linkname libc_rctlblk_get_local_flags libc_rctlblk_get_local_flags
+//x:linkname libc_rctlblk_get_value libc_rctlblk_get_value
+//x:linkname libc_rctlblk_size libc_rctlblk_size

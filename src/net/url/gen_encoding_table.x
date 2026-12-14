@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/net/url/gen_encoding_table.go
+// X 0.0.1 — src/net/url/gen_encoding_table.x
 module main
 
 import bytes
@@ -21,7 +21,7 @@ import strings
 // We embed this source file in the resulting code-generation program in order
 // to extract the definitions of the encoding type and constants from it and
 // include them in the generated file.
-//go:embed gen_encoding_table.go
+//x:embed gen_encoding_table.go
 let mutable gen_source: string
 
 const FILENAME = "encoding_table.go"

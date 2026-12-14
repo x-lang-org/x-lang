@@ -4,7 +4,7 @@
 // This program can be used as go_ios_$GOARCH_exec by the Go tool. It executes
 // binaries on the iOS Simulator using the XCode toolchain.
 
-// Translated from go1.27.5 misc/ios/go_ios_exec.go
+// X 0.0.1 — misc/ios/go_ios_exec.x
 module main
 
 import fmt

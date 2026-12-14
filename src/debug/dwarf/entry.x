@@ -7,7 +7,7 @@
 // calls the ``abbreviation table.''  An abbreviation is really
 // just a type descriptor: it's an array of attribute tag/value format pairs.
 
-// Translated from go1.27.5 src/debug/dwarf/entry.go
+// X 0.0.1 — src/debug/dwarf/entry.x
 module dwarf
 
 import encoding.binary

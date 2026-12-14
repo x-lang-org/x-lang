@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/all_test.go
+// X 0.0.1 — src/reflect/all_test.x
 module reflect_test
 
 import bytes
@@ -37,7 +37,7 @@ import iter
 
 let mutable sink: any
 
-//go:linkname test_bool reflect.TestBool
+//x:linkname test_bool reflect.TestBool
 export function test_bool(mutable t: &testing::T) {
     let v = value_of(true)
     if v.bool() != true {
@@ -65,7 +65,7 @@ function assert(mutable t: &testing::T, s: string, want: string) {
     }
 }
 
-//go:linkname type_tests reflect.typeTests
+//x:linkname type_tests reflect.typeTests
 let type_tests: [Pair] = [
     Pair { i: struct { x: integer } {}, s: "int" },
     Pair { i: struct { x: int8 } {}, s: "int8" },
@@ -105,7 +105,7 @@ let type_tests: [Pair] = [
     Pair { i: struct { x: struct { int32: int32, int64: int64 } } {}, s: "struct { int32; int64 }" }
 ]
 
-//go:linkname value_tests reflect.valueTests
+//x:linkname value_tests reflect.valueTests
 let mutable value_tests: [Pair] = [
     Pair { i: &integer::zero(), s: "132" }, Pair { i: &int8::zero(), s: "8" },
     Pair { i: &int16::zero(), s: "16" }, Pair { i: &int32::zero(), s: "32" },
@@ -128,7 +128,7 @@ let mutable value_tests: [Pair] = [
     Pair { i: &struct { a: int8, b: int8, c: int32 } {}, s: "struct { a int8; b int8; c int32 }{0, 0, 0}" }
 ]
 
-//go:linkname test_type reflect.testType
+//x:linkname test_type reflect.testType
 function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) {
     let s = typ.string()
     if s != want {
@@ -136,14 +136,14 @@ function test_type(mutable t: &testing::T, i: integer, typ: Type, want: string) 
     }
 }
 
-//go:linkname test_types reflect.TestTypes
+//x:linkname test_types reflect.TestTypes
 export function test_types(t: &testing::T) {
     for (i, tt) in type_tests {
         test_type(t, i, value_of(tt.i).field(0).type(), tt.s)
     }
 }
 
-//go:linkname test_set reflect.TestSet
+//x:linkname test_set reflect.TestSet
 export function test_set(mutable t: &testing::T) {
     for (i, tt) in value_tests {
         let mutable v = value_of(tt.i)
@@ -205,7 +205,7 @@ export function test_set(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_value reflect.TestSetValue
+//x:linkname test_set_value reflect.TestSetValue
 export function test_set_value(mutable t: &testing::T) {
     for (i, tt) in value_tests {
         let v = value_of(tt.i).elem()
@@ -266,7 +266,7 @@ export function test_set_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_set reflect.TestMapIterSet
+//x:linkname test_map_iter_set reflect.TestMapIterSet
 export function test_map_iter_set(mutable t: &testing::T) {
     let mutable m = ({string: any})::with_capacity(value_tests.length())
     for tt in value_tests {
@@ -315,7 +315,7 @@ export function test_map_iter_set(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_can_int_uint_float_complex reflect.TestCanIntUintFloatComplex
+//x:linkname test_can_int_uint_float_complex reflect.TestCanIntUintFloatComplex
 export function test_can_int_uint_float_complex(mutable t: &testing::T) {
     type IntegerValue = integer
     type Uinteger = uint
@@ -365,7 +365,7 @@ export function test_can_int_uint_float_complex(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_can_set_field reflect.TestCanSetField
+//x:linkname test_can_set_field reflect.TestCanSetField
 export function test_can_set_field(mutable t: &testing::T) {
     struct Embed {
         x: integer,
@@ -462,10 +462,10 @@ export function test_can_set_field(mutable t: &testing::T) {
     }
 }
 
-//go:linkname i reflect._i
+//x:linkname i reflect._i
 let mutable i = 7
 
-//go:linkname value_to_string_tests reflect.valueToStringTests
+//x:linkname value_to_string_tests reflect.valueToStringTests
 let value_to_string_tests: [Pair] = [
     Pair { i: 123, s: "123" }, Pair { i: 123.5, s: "123.5" },
     Pair { i: 123 as byte, s: "123" }, Pair { i: "abc", s: "abc" },
@@ -477,7 +477,7 @@ let value_to_string_tests: [Pair] = [
     Pair { i: &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], s: "*[]int(&[]int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})" }
 ]
 
-//go:linkname test_value_to_string reflect.TestValueToString
+//x:linkname test_value_to_string reflect.TestValueToString
 export function test_value_to_string(mutable t: &testing::T) {
     for (i, test) in value_to_string_tests {
         let s = value_to_string(value_of(test.i))
@@ -487,7 +487,7 @@ export function test_value_to_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_array_elem_set reflect.TestArrayElemSet
+//x:linkname test_array_elem_set reflect.TestArrayElemSet
 export function test_array_elem_set(mutable t: &testing::T) {
     let mutable v = value_of(&([integer; 10]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }).elem()
     v.index(4).set_int(123)
@@ -505,7 +505,7 @@ export function test_array_elem_set(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ptr_point_to reflect.TestPtrPointTo
+//x:linkname test_ptr_point_to reflect.TestPtrPointTo
 export function test_ptr_point_to(mutable t: &testing::T) {
     let mutable ip: &int32 = nil
     let mutable i: int32 = 1234
@@ -523,7 +523,7 @@ export function test_ptr_point_to(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ptr_set_nil reflect.TestPtrSetNil
+//x:linkname test_ptr_set_nil reflect.TestPtrSetNil
 export function test_ptr_set_nil(mutable t: &testing::T) {
     let mutable i: int32 = 1234
     let mutable ip = &i
@@ -534,7 +534,7 @@ export function test_ptr_set_nil(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_set_nil reflect.TestMapSetNil
+//x:linkname test_map_set_nil reflect.TestMapSetNil
 export function test_map_set_nil(mutable t: &testing::T) {
     let mutable m = ({string: integer})::new()
     let vm = value_of(&m)
@@ -544,7 +544,7 @@ export function test_map_set_nil(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_all reflect.TestAll
+//x:linkname test_all reflect.TestAll
 export function test_all(mutable t: &testing::T) {
     test_type(t, 1, type_of(0 as int8), "int8")
     test_type(t, 2, type_of(nil as &int8).elem(), "int8")
@@ -580,7 +580,7 @@ export function test_all(mutable t: &testing::T) {
     test_type(t, 14, typ, "[]uint32")
 }
 
-//go:linkname test_interface_get reflect.TestInterfaceGet
+//x:linkname test_interface_get reflect.TestInterfaceGet
 export function test_interface_get(t: &testing::T) {
     let mutable inter = struct { export e: any } {}
     inter.e = 123.456
@@ -592,7 +592,7 @@ export function test_interface_get(t: &testing::T) {
     assert(t, v3.type().string(), "float64")
 }
 
-//go:linkname test_interface_value reflect.TestInterfaceValue
+//x:linkname test_interface_value reflect.TestInterfaceValue
 export function test_interface_value(mutable t: &testing::T) {
     let mutable inter = struct { export e: any } {}
     inter.e = 123.456
@@ -610,7 +610,7 @@ export function test_interface_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_function_value reflect.TestFunctionValue
+//x:linkname test_function_value reflect.TestFunctionValue
 export function test_function_value(mutable t: &testing::T) {
     let x: any = function() {
     }
@@ -621,7 +621,7 @@ export function test_function_value(mutable t: &testing::T) {
     assert(t, v.type().string(), "func()")
 }
 
-//go:linkname test_grow reflect.TestGrow
+//x:linkname test_grow reflect.TestGrow
 export function test_grow(mutable t: &testing::T) {
     let mutable v = value_of(nil as [integer])
     should_panic("reflect.Value.Grow using unaddressable value", function() {
@@ -701,7 +701,7 @@ export function test_grow(mutable t: &testing::T) {
     })
 }
 
-//go:linkname append_tests reflect.appendTests
+//x:linkname append_tests reflect.appendTests
 let append_tests: [struct { orig: [integer], extra: [integer] }] = [
     struct { orig: [integer], extra: [integer] } { orig: nil, extra: nil },
     struct { orig: [integer], extra: [integer] } { orig: [], extra: nil },
@@ -715,7 +715,7 @@ let append_tests: [struct { orig: [integer], extra: [integer] }] = [
     struct { orig: [integer], extra: [integer] } { orig: ([integer])::with_length_and_capacity(2, 4), extra: [22, 33, 44] }
 ]
 
-//go:linkname test_append reflect.TestAppend
+//x:linkname test_append reflect.TestAppend
 export function test_append(mutable t: &testing::T) {
     for (i, test) in append_tests {
         let orig_len = test.orig.length()
@@ -770,7 +770,7 @@ export function test_append(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copy reflect.TestCopy
+//x:linkname test_copy reflect.TestCopy
 export function test_copy(mutable t: &testing::T) {
     let a = [1, 2, 3, 4, 10, 9, 8, 7]
     let b = [11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44]
@@ -823,7 +823,7 @@ export function test_copy(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copy_string reflect.TestCopyString
+//x:linkname test_copy_string reflect.TestCopyString
 export function test_copy_string(mutable t: &testing::T) {
     t.run("Slice", function(mutable t: &testing::T) {
         let s = bytes::repeat(['_'], 8)
@@ -877,7 +877,7 @@ export function test_copy_string(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_copy_array reflect.TestCopyArray
+//x:linkname test_copy_array reflect.TestCopyArray
 export function test_copy_array(mutable t: &testing::T) {
     let mutable a = ([integer; 8]) { 1, 2, 3, 4, 10, 9, 8, 7 }
     let mutable b = ([integer; 11]) { 11, 22, 33, 44, 1010, 99, 88, 77, 66, 55, 44 }
@@ -907,7 +907,7 @@ export function test_copy_array(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_big_unnamed_struct reflect.TestBigUnnamedStruct
+//x:linkname test_big_unnamed_struct reflect.TestBigUnnamedStruct
 export function test_big_unnamed_struct(mutable t: &testing::T) {
     let b = struct { a: int64, b: int64, c: int64, d: int64 } { a: 1, b: 2, c: 3, d: 4 }
     let v = value_of(b)
@@ -925,7 +925,7 @@ struct Big {
     e: int64,
 }
 
-//go:linkname test_big_struct reflect.TestBigStruct
+//x:linkname test_big_struct reflect.TestBigStruct
 export function test_big_struct(mutable t: &testing::T) {
     let b = Big { a: 1, b: 2, c: 3, d: 4, e: 5 }
     let v = value_of(b)
@@ -970,13 +970,13 @@ let mutable loopy1: Loopy
 
 let mutable loopy2: Loopy
 
-//go:linkname cycle_map1 reflect.cycleMap1
+//x:linkname cycle_map1 reflect.cycleMap1
 let mutable cycle_map1: {string: any}
 
-//go:linkname cycle_map2 reflect.cycleMap2
+//x:linkname cycle_map2 reflect.cycleMap2
 let mutable cycle_map2: {string: any}
 
-//go:linkname cycle_map3 reflect.cycleMap3
+//x:linkname cycle_map3 reflect.cycleMap3
 let mutable cycle_map3: {string: any}
 
 struct StructWithSelfPtr {
@@ -997,7 +997,7 @@ function init() {
     cycle_map3["different"] = cycle_map3
 }
 
-//go:linkname deep_equal_tests reflect.deepEqualTests
+//x:linkname deep_equal_tests reflect.deepEqualTests
 let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: nil, b: nil, eq: true }, DeepEqualTest { a: 1, b: 1, eq: true },
     DeepEqualTest { a: 1 as int32, b: 1 as int32, eq: true },
@@ -1061,7 +1061,7 @@ let deep_equal_tests: [DeepEqualTest] = [
     DeepEqualTest { a: &cycle_map1, b: &cycle_map3, eq: false }
 ]
 
-//go:linkname test_deep_equal reflect.TestDeepEqual
+//x:linkname test_deep_equal reflect.TestDeepEqual
 export function test_deep_equal(mutable t: &testing::T) {
     for (i, test) in deep_equal_tests {
         t.run(fmt::sprint(i), function(mutable t: &testing::T) {
@@ -1078,7 +1078,7 @@ export function test_deep_equal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_of reflect.TestTypeOf
+//x:linkname test_type_of reflect.TestTypeOf
 export function test_type_of(mutable t: &testing::T) {
     {
         let typ = type_of(nil)
@@ -1103,7 +1103,7 @@ export struct Recursive {
     r: &Recursive,
 }
 
-//go:linkname test_deep_equal_recursive_struct reflect.TestDeepEqualRecursiveStruct
+//x:linkname test_deep_equal_recursive_struct reflect.TestDeepEqualRecursiveStruct
 export function test_deep_equal_recursive_struct(mutable t: &testing::T) {
     let mutable a = &Recursive {}
     let mutable b = &Recursive {}
@@ -1121,7 +1121,7 @@ struct Complex {
     d: {float: float},
 }
 
-//go:linkname test_deep_equal_complex_struct reflect.TestDeepEqualComplexStruct
+//x:linkname test_deep_equal_complex_struct reflect.TestDeepEqualComplexStruct
 export function test_deep_equal_complex_struct(mutable t: &testing::T) {
     let m = ({float: float})::new()
     let mutable stra = "hello"
@@ -1135,7 +1135,7 @@ export function test_deep_equal_complex_struct(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_deep_equal_complex_struct_inequality reflect.TestDeepEqualComplexStructInequality
+//x:linkname test_deep_equal_complex_struct_inequality reflect.TestDeepEqualComplexStructInequality
 export function test_deep_equal_complex_struct_inequality(mutable t: &testing::T) {
     let m = ({float: float})::new()
     let mutable stra = "hello"
@@ -1153,7 +1153,7 @@ export struct UnexpT {
     m: {integer: integer},
 }
 
-//go:linkname test_deep_equal_unexported_map reflect.TestDeepEqualUnexportedMap
+//x:linkname test_deep_equal_unexported_map reflect.TestDeepEqualUnexportedMap
 export function test_deep_equal_unexported_map(mutable t: &testing::T) {
     let mutable x1 = UnexpT { m: { 1: 2 } }
     let mutable x2 = UnexpT { m: { 1: 2 } }
@@ -1166,7 +1166,7 @@ export function test_deep_equal_unexported_map(mutable t: &testing::T) {
     }
 }
 
-//go:linkname deep_equal_perf_tests reflect.deepEqualPerfTests
+//x:linkname deep_equal_perf_tests reflect.deepEqualPerfTests
 let deep_equal_perf_tests: [struct { x: any, y: any }] = [
     struct { x: any, y: any } { x: 99 as int8, y: 99 as int8 },
     struct { x: any, y: any } { x: ([int8]) { 99 }, y: ([int8]) { 99 } },
@@ -1208,7 +1208,7 @@ let deep_equal_perf_tests: [struct { x: any, y: any }] = [
     struct { x: any, y: any } { x: ([[byte; 6]]) { ([byte; 6]) { 'a', 'b', 'c', 'a', 'b', 'c' } }, y: ([[byte; 6]]) { ([byte; 6]) { 'a', 'b', 'c', 'a', 'b', 'c' } } }
 ]
 
-//go:linkname test_deep_equal_allocs reflect.TestDeepEqualAllocs
+//x:linkname test_deep_equal_allocs reflect.TestDeepEqualAllocs
 export function test_deep_equal_allocs(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -1227,7 +1227,7 @@ export function test_deep_equal_allocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check2nd_field reflect.check2ndField
+//x:linkname check2nd_field reflect.check2ndField
 function check2nd_field(x: any, offs: uintptr, mutable t: &testing::T) {
     let s = value_of(x)
     let f = s.type().field(1)
@@ -1236,7 +1236,7 @@ function check2nd_field(x: any, offs: uintptr, mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_alignment reflect.TestAlignment
+//x:linkname test_alignment reflect.TestAlignment
 // Check that structure alignment & offsets viewed through reflect agree with those
 // from the compiler itself.
 export function test_alignment(t: &testing::T) {
@@ -1261,7 +1261,7 @@ export function test_alignment(t: &testing::T) {
     check2nd_field(x1, ((&x1.f) as unsafe::Pointer as uintptr) - ((&x1) as unsafe::Pointer as uintptr), t)
 }
 
-//go:linkname nil_val reflect.Nil
+//x:linkname nil_val reflect.Nil
 export function nil_val(a: any, mutable t: &testing::T) {
     let n = value_of(a).field(0)
     if not n.is_nil() {
@@ -1269,7 +1269,7 @@ export function nil_val(a: any, mutable t: &testing::T) {
     }
 }
 
-//go:linkname not_nil reflect.NotNil
+//x:linkname not_nil reflect.NotNil
 export function not_nil(a: any, mutable t: &testing::T) {
     let n = value_of(a).field(0)
     if n.is_nil() {
@@ -1277,7 +1277,7 @@ export function not_nil(a: any, mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_is_nil reflect.TestIsNil
+//x:linkname test_is_nil reflect.TestIsNil
 export function test_is_nil(t: &testing::T) {
     let do_nil: [any] = [
         struct { x: &integer } {}, struct { x: any } {}, struct { x: {string: integer} } {},
@@ -1320,7 +1320,7 @@ function set_field<S, V>(mutable in: S, offset: uintptr, value: V) -> S {
     return in
 }
 
-//go:linkname test_is_zero reflect.TestIsZero
+//x:linkname test_is_zero reflect.TestIsZero
 export function test_is_zero(mutable t: &testing::T) {
     for (i_1, tt) in [struct { x: any, want: boolean } { x: true, want: false }, struct { x: any, want: boolean } { x: false, want: true }, struct { x: any, want: boolean } { x: 0 as integer, want: true }, struct { x: any, want: boolean } { x: 1 as integer, want: false }, struct { x: any, want: boolean } { x: 0 as int8, want: true }, struct { x: any, want: boolean } { x: 1 as int8, want: false }, struct { x: any, want: boolean } { x: 0 as int16, want: true }, struct { x: any, want: boolean } { x: 1 as int16, want: false }, struct { x: any, want: boolean } { x: 0 as int32, want: true }, struct { x: any, want: boolean } { x: 1 as int32, want: false }, struct { x: any, want: boolean } { x: 0 as int64, want: true }, struct { x: any, want: boolean } { x: 1 as int64, want: false }, struct { x: any, want: boolean } { x: 0 as uint, want: true }, struct { x: any, want: boolean } { x: 1 as uint, want: false }, struct { x: any, want: boolean } { x: 0 as uint8, want: true }, struct { x: any, want: boolean } { x: 1 as uint8, want: false }, struct { x: any, want: boolean } { x: 0 as uint16, want: true }, struct { x: any, want: boolean } { x: 1 as uint16, want: false }, struct { x: any, want: boolean } { x: 0 as uint32, want: true }, struct { x: any, want: boolean } { x: 1 as uint32, want: false }, struct { x: any, want: boolean } { x: 0 as uint64, want: true }, struct { x: any, want: boolean } { x: 1 as uint64, want: false }, struct { x: any, want: boolean } { x: 0 as float32, want: true }, struct { x: any, want: boolean } { x: 1.2 as float32, want: false }, struct { x: any, want: boolean } { x: 0 as float, want: true }, struct { x: any, want: boolean } { x: 1.2 as float, want: false }, struct { x: any, want: boolean } { x: math::copysign(0, -1), want: true }, struct { x: any, want: boolean } { x: 0 as complex32, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex32, want: false }, struct { x: any, want: boolean } { x: 0 as complex64, want: true }, struct { x: any, want: boolean } { x: 1.2 as complex64, want: false }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), 0), want: true }, struct { x: any, want: boolean } { x: complex(0, math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: complex(math::copysign(0, -1), math::copysign(0, -1)), want: true }, struct { x: any, want: boolean } { x: 0 as uintptr, want: true }, struct { x: any, want: boolean } { x: 128 as uintptr, want: false }, struct { x: any, want: boolean } { x: zero(type_of(([string; 5])::zero())).interface(), want: true }, struct { x: any, want: boolean } { x: ([string; 5])::zero(), want: true }, struct { x: any, want: boolean } { x: ([string; 5]) { "", "", "", "a", "" }, want: false }, struct { x: any, want: boolean } { x: ([&integer; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([&integer; 1]) { &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: ([[integer]; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([[integer]; 3]) { [1] }, want: false }, struct { x: any, want: boolean } { x: ([byte; 1 << 12])::zero(), want: true }, struct { x: any, want: boolean } { x: ([byte; 1 << 12]) { 1 }, want: false }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1])::zero(), want: true }, struct { x: any, want: boolean } { x: ([struct { p: &integer }; 1]) { struct { p: &integer } { p: &integer::zero() } }, want: false }, struct { x: any, want: boolean } { x: ([Value; 3])::zero(), want: true }, struct { x: any, want: boolean } { x: ([Value; 3]) { reflect::Value {}, value_of(0), reflect::Value {} }, want: false }, struct { x: any, want: boolean } { x: nil as Channel<string>, want: true }, struct { x: any, want: boolean } { x: Channel<string>::new(), want: false }, struct { x: any, want: boolean } { x: time::after(1), want: false }, struct { x: any, want: boolean } { x: nil as () -> unit, want: true }, struct { x: any, want: boolean } { x: new, want: false }, struct { x: any, want: boolean } { x: new(type_of(&Error::zero()).elem()).elem(), want: true }, struct { x: any, want: boolean } { x: strings::new_reader("") as io::Reader, want: false }, struct { x: any, want: boolean } { x: nil as {string: string}, want: true }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: ({string: string})::new(), want: false }, struct { x: any, want: boolean } { x: nil as &() -> unit, want: true }, struct { x: any, want: boolean } { x: nil as &integer, want: true }, struct { x: any, want: boolean } { x: &integer::zero(), want: false }, struct { x: any, want: boolean } { x: nil as [string], want: false }, struct { x: any, want: boolean } { x: nil as [string], want: true }, struct { x: any, want: boolean } { x: ([string])::with_length(0), want: false }, struct { x: any, want: boolean } { x: "", want: true }, struct { x: any, want: boolean } { x: "not-zero", want: false }, struct { x: any, want: boolean } { x: T {}, want: true }, struct { x: any, want: boolean } { x: T { a: 123, b: 456.75, c: "hello", d: &i }, want: false }, struct { x: any, want: boolean } { x: struct { p: &integer } {}, want: true }, struct { x: any, want: boolean } { x: struct { p: &integer } { p: &integer::zero() }, want: false }, struct { x: any, want: boolean } { x: struct { s: [integer] } {}, want: true }, struct { x: any, want: boolean } { x: struct { s: [integer] } { s: [1] }, want: false }, struct { x: any, want: boolean } { x: Anon_all_test_0 {}, want: true }, struct { x: any, want: boolean } { x: Anon_all_test_1 { value: value_of(0) }, want: false }, struct { x: any, want: boolean } { x: struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 0 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 1 * unsafe::sizeof(0 as uintptr), 1), want: false }, struct { x: any, want: boolean } { x: set_field(struct { _uintptr: uintptr, a: uintptr, _uintptr_1: uintptr } {}, 2 * unsafe::sizeof(0 as uintptr), 1), want: true }, struct { x: any, want: boolean } { x: struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, want: true }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, 0 * unsafe::sizeof(nil as () -> unit), function() {
     }), want: true }, struct { x: any, want: boolean } { x: set_field(struct { _pad0: () -> unit, a: () -> unit, _pad1: () -> unit } {}, 1 * unsafe::sizeof(nil as () -> unit), function() {
@@ -1362,7 +1362,7 @@ export function test_is_zero(mutable t: &testing::T) {
     }()
 }
 
-//go:linkname test_internal_is_zero reflect.TestInternalIsZero
+//x:linkname test_internal_is_zero reflect.TestInternalIsZero
 export function test_internal_is_zero(t: &testing::T) {
     let b = ([byte])::with_length(512)
     {
@@ -1380,7 +1380,7 @@ export function test_internal_is_zero(t: &testing::T) {
     }
 }
 
-//go:linkname test_interface_extraction reflect.TestInterfaceExtraction
+//x:linkname test_interface_extraction reflect.TestInterfaceExtraction
 export function test_interface_extraction(mutable t: &testing::T) {
     let mutable s = struct { export w: io::Writer } {}
     s.w = os::stdout
@@ -1390,7 +1390,7 @@ export function test_interface_extraction(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nil_ptr_value_sub reflect.TestNilPtrValueSub
+//x:linkname test_nil_ptr_value_sub reflect.TestNilPtrValueSub
 export function test_nil_ptr_value_sub(mutable t: &testing::T) {
     let pi: &integer = nil
     {
@@ -1401,7 +1401,7 @@ export function test_nil_ptr_value_sub(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map reflect.TestMap
+//x:linkname test_map reflect.TestMap
 export function test_map(mutable t: &testing::T) {
     let mutable m = { "a": 1, "b": 2 }
     let mutable mv = value_of(m)
@@ -1466,7 +1466,7 @@ export function test_map(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_nil_map reflect.TestNilMap
+//x:linkname test_nil_map reflect.TestNilMap
 export function test_nil_map(mutable t: &testing::T) {
     let m: {string: integer} = nil
     let mv = value_of(m)
@@ -1486,7 +1486,7 @@ export function test_nil_map(mutable t: &testing::T) {
     mv.set_map_index(value_of("hi"), Value {})
 }
 
-//go:linkname test_chan reflect.TestChan
+//x:linkname test_chan reflect.TestChan
 export function test_chan(mutable t: &testing::T) {
     {
         let mutable loop_count = 0
@@ -1621,7 +1621,7 @@ struct CaseInfo {
 
 let allselect = flag::bool_val("allselect", false, "exhaustive select test")
 
-//go:linkname test_select reflect.TestSelect
+//x:linkname test_select reflect.TestSelect
 export function test_select(mutable t: &testing::T) {
     select_watch.once.do(function() {
         concurrently { select_watcher() }
@@ -1816,7 +1816,7 @@ export function test_select(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_select_max_cases reflect.TestSelectMaxCases
+//x:linkname test_select_max_cases reflect.TestSelectMaxCases
 export function test_select_max_cases(mutable t: &testing::T) {
     let mutable s_cases: [SelectCase] = nil
     let channel = Channel<integer>::new()
@@ -1845,7 +1845,7 @@ export function test_select_max_cases(mutable t: &testing::T) {
     (_, _, _) = select(s_cases)
 }
 
-//go:linkname test_select_nop reflect.TestSelectNop
+//x:linkname test_select_nop reflect.TestSelectNop
 export function test_select_nop(mutable t: &testing::T) {
     let (chosen, _, _) = select([reflect::SelectCase { dir: SELECT_DEFAULT }])
     if chosen != 0 {
@@ -1853,13 +1853,13 @@ export function test_select_nop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname select_watch reflect.selectWatch
+//x:linkname select_watch reflect.selectWatch
 // select_watch and the selectWatcher are a watchdog mechanism for running Select.
 // If the selectWatcher notices that the select has been blocked for >1 second, it prints
 // an error describing the select and panics the entire test binary.
 let mutable select_watch: struct { export mutex: sync::Mutex, once: sync::Once, now: time::Time, info: [CaseInfo] }
 
-//go:linkname select_watcher reflect.selectWatcher
+//x:linkname select_watcher reflect.selectWatcher
 function select_watcher() {
     loop {
         time::sleep(1 * time::SECOND)
@@ -1872,7 +1872,7 @@ function select_watcher() {
     }
 }
 
-//go:linkname run_select reflect.runSelect
+//x:linkname run_select reflect.runSelect
 // run_select runs a single select test.
 // It returns the values returned by Select but also returns
 // a panic value if the Select panics.
@@ -1895,7 +1895,7 @@ function run_select(cases: [SelectCase], info: [CaseInfo]) -> (integer, Value, b
     return (chosen, recv, recv_ok, panic_err)
 }
 
-//go:linkname fmt_select reflect.fmtSelect
+//x:linkname fmt_select reflect.fmtSelect
 // fmt_select formats the information about a single select test.
 function fmt_select(info: [CaseInfo]) -> string {
     let mutable buf = strings::Builder {}
@@ -1925,7 +1925,7 @@ function dummy(b: byte, c: integer, d: byte, e: Two, f: byte, g: float32, h: byt
     return (b, c, d, e, f, g, h)
 }
 
-//go:linkname test_func reflect.TestFunc
+//x:linkname test_func reflect.TestFunc
 export function test_func(mutable t: &testing::T) {
     let ret = value_of(dummy).call([
         value_of(10 as byte), value_of(20), value_of(30 as byte), value_of(Two { 40, 50 }),
@@ -1951,7 +1951,7 @@ export function test_func(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_call_convert reflect.TestCallConvert
+//x:linkname test_call_convert reflect.TestCallConvert
 export function test_call_convert(mutable t: &testing::T) {
     let v = value_of(&io::ReadWriter::zero()).elem()
     let f = value_of(function(r: io::Reader) -> io::Reader {
@@ -1969,26 +1969,26 @@ struct NonEmptyStruct {
     member: integer,
 }
 
-//go:linkname return_empty reflect.returnEmpty
+//x:linkname return_empty reflect.returnEmpty
 function return_empty() -> EmptyStruct {
     return EmptyStruct {}
 }
 
-//go:linkname takes_empty reflect.takesEmpty
+//x:linkname takes_empty reflect.takesEmpty
 function takes_empty(e: EmptyStruct) {
 }
 
-//go:linkname return_non_empty reflect.returnNonEmpty
+//x:linkname return_non_empty reflect.returnNonEmpty
 function return_non_empty(i: integer) -> NonEmptyStruct {
     return NonEmptyStruct { member: i }
 }
 
-//go:linkname takes_non_empty reflect.takesNonEmpty
+//x:linkname takes_non_empty reflect.takesNonEmpty
 function takes_non_empty(n: NonEmptyStruct) -> integer {
     return n.member
 }
 
-//go:linkname test_call_with_struct reflect.TestCallWithStruct
+//x:linkname test_call_with_struct reflect.TestCallWithStruct
 export function test_call_with_struct(mutable t: &testing::T) {
     let mutable r = value_of(return_empty).call(nil)
     if r.length() != 1 or r[0].type() != type_of(EmptyStruct {}) {
@@ -2008,7 +2008,7 @@ export function test_call_with_struct(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_call_returns_empty reflect.TestCallReturnsEmpty
+//x:linkname test_call_returns_empty reflect.TestCallReturnsEmpty
 export function test_call_returns_empty(mutable t: &testing::T) {
     runtime::gc()
     let mutable cleaned_up = atomic::Uint32 {}
@@ -2035,7 +2035,7 @@ export function test_call_returns_empty(mutable t: &testing::T) {
     runtime::keep_alive(v)
 }
 
-//go:linkname test_make_func reflect.TestMakeFunc
+//x:linkname test_make_func reflect.TestMakeFunc
 export function test_make_func(mutable t: &testing::T) {
     let mutable f = dummy
     let fv = make_func(type_of(f), function(in: [Value]) -> [Value] {
@@ -2050,7 +2050,7 @@ export function test_make_func(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_make_func_interface reflect.TestMakeFuncInterface
+//x:linkname test_make_func_interface reflect.TestMakeFuncInterface
 export function test_make_func_interface(mutable t: &testing::T) {
     let mutable fn = function(i: integer) -> integer {
         return i
@@ -2080,7 +2080,7 @@ export function test_make_func_interface(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_make_func_variadic reflect.TestMakeFuncVariadic
+//x:linkname test_make_func_variadic reflect.TestMakeFuncVariadic
 export function test_make_func_variadic(mutable t: &testing::T) {
     let mutable fn = function(_: integer, is: [integer]...) -> [integer] {
         return nil
@@ -2127,7 +2127,7 @@ export function (w: &WC).close() -> Error {
     return nil
 }
 
-//go:linkname test_make_func_valid_return_assignments reflect.TestMakeFuncValidReturnAssignments
+//x:linkname test_make_func_valid_return_assignments reflect.TestMakeFuncValidReturnAssignments
 export function test_make_func_valid_return_assignments(t: &testing::T) {
     let mutable f: () -> Error = nil
     f = assert_as<() -> Error>(make_func(type_of(f), function(_: [Value]) -> [Value] {
@@ -2158,7 +2158,7 @@ export function test_make_func_valid_return_assignments(t: &testing::T) {
     i()
 }
 
-//go:linkname test_make_func_invalid_return_assignments reflect.TestMakeFuncInvalidReturnAssignments
+//x:linkname test_make_func_invalid_return_assignments reflect.TestMakeFuncInvalidReturnAssignments
 export function test_make_func_invalid_return_assignments(t: &testing::T) {
     should_panic("", function() {
         let mutable f: () -> Error = nil
@@ -2248,7 +2248,7 @@ export function (p: &Point).int32_method(x: int32) -> int32 {
     return x
 }
 
-//go:linkname test_method reflect.TestMethod
+//x:linkname test_method reflect.TestMethod
 export function test_method(mutable t: &testing::T) {
     let mutable p = Point { x: 3, y: 4 }
     let mutable i = type_of(p).method(1).func.call([value_of(p), value_of(10)])[0].int()
@@ -2374,7 +2374,7 @@ export function test_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_method_value reflect.TestMethodValue
+//x:linkname test_method_value reflect.TestMethodValue
 export function test_method_value(mutable t: &testing::T) {
     let mutable p = Point { x: 3, y: 4 }
     let mutable i: int64 = 0
@@ -2499,7 +2499,7 @@ export function test_method_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_variadic_method_value reflect.TestVariadicMethodValue
+//x:linkname test_variadic_method_value reflect.TestVariadicMethodValue
 export function test_variadic_method_value(mutable t: &testing::T) {
     let p = Point { x: 3, y: 4 }
     let points: [Point] = [Point { x: 20, y: 21 }, Point { x: 22, y: 23 }, Point { x: 24, y: 25 }]
@@ -2546,7 +2546,7 @@ export function (d: DirectIfaceT).m() -> integer {
     return *d.p
 }
 
-//go:linkname test_direct_iface_method reflect.TestDirectIfaceMethod
+//x:linkname test_direct_iface_method reflect.TestDirectIfaceMethod
 export function test_direct_iface_method(mutable t: &testing::T) {
     let mutable x = 42
     let mutable v = DirectIfaceT { p: &x }
@@ -2653,7 +2653,7 @@ export function (t4: Tm4).m(x: integer, b: byte) -> (byte, integer) {
     return (b, x + 40)
 }
 
-//go:linkname test_method5 reflect.TestMethod5
+//x:linkname test_method5 reflect.TestMethod5
 export function test_method5(mutable t: &testing::T) {
     let check_f = function(name: string, f: (integer, byte) -> (byte, integer), inc: integer) {
         let (b, x) = f(1000, 99)
@@ -2710,7 +2710,7 @@ export function test_method5(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_interface_set reflect.TestInterfaceSet
+//x:linkname test_interface_set reflect.TestInterfaceSet
 export function test_interface_set(mutable t: &testing::T) {
     let p = &Point { x: 3, y: 4 }
     let mutable s = struct { export i: any, export p: interface { function dist(_: integer) -> integer } } {}
@@ -2741,7 +2741,7 @@ export struct T1 {
     int: integer,
 }
 
-//go:linkname test_anonymous_fields reflect.TestAnonymousFields
+//x:linkname test_anonymous_fields reflect.TestAnonymousFields
 export function test_anonymous_fields(mutable t: &testing::T) {
     let mutable field: StructField = reflect::StructField {}
     let mutable ok: boolean = false
@@ -2867,7 +2867,7 @@ export struct S16 {
     export s11: S11,
 }
 
-//go:linkname field_tests reflect.fieldTests
+//x:linkname field_tests reflect.fieldTests
 let field_tests: [FTest] = [
     FTest { s: struct {}, name: "", index: nil, value: 0 },
     FTest { s: struct {}, name: "Foo", index: nil, value: 0 },
@@ -2896,7 +2896,7 @@ let field_tests: [FTest] = [
     FTest { s: S14 {}, name: "X", index: nil, value: 0 }
 ]
 
-//go:linkname test_field_by_index reflect.TestFieldByIndex
+//x:linkname test_field_by_index reflect.TestFieldByIndex
 export function test_field_by_index(mutable t: &testing::T) {
     for test in field_tests {
         let s = type_of(test.s)
@@ -2932,7 +2932,7 @@ export function test_field_by_index(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_field_by_name reflect.TestFieldByName
+//x:linkname test_field_by_name reflect.TestFieldByName
 export function test_field_by_name(mutable t: &testing::T) {
     for test in field_tests {
         let s = type_of(test.s)
@@ -2974,7 +2974,7 @@ export function test_field_by_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_import_path reflect.TestImportPath
+//x:linkname test_import_path reflect.TestImportPath
 export function test_import_path(mutable t: &testing::T) {
     let tests: [struct { t: Type, path: string }] = [
         struct { t: reflect::Type, path: string } { t: type_of(&base64::Encoding {}).elem(), path: "encoding/base64" },
@@ -3017,7 +3017,7 @@ export function test_import_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_field_pkg_path reflect.TestFieldPkgPath
+//x:linkname test_field_pkg_path reflect.TestFieldPkgPath
 export function test_field_pkg_path(mutable t: &testing::T) {
     type X = integer
     let mutable typ = type_of(struct { export exported: string, unexported: string, export other_pkg_fields: OtherPkgFields, int: integer, x: &X } {})
@@ -3067,7 +3067,7 @@ export function test_field_pkg_path(mutable t: &testing::T) {
     check_pkg_path("localOtherPkgFields", [PkgpathTest { index: [0], pkg_path: "", embedded: false, exported: true }, PkgpathTest { index: [1], pkg_path: "reflect", embedded: false, exported: false }])
 }
 
-//go:linkname test_method_pkg_path reflect.TestMethodPkgPath
+//x:linkname test_method_pkg_path reflect.TestMethodPkgPath
 export function test_method_pkg_path(mutable t: &testing::T) {
     interface I {
         private function x()
@@ -3094,7 +3094,7 @@ export function test_method_pkg_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_variadic_type reflect.TestVariadicType
+//x:linkname test_variadic_type reflect.TestVariadicType
 export function test_variadic_type(mutable t: &testing::T) {
     let f: (integer, [float]) -> unit = nil
     let typ = type_of(f)
@@ -3133,7 +3133,7 @@ export function (&Inner_inner).m() {
 export function (&Outer_inner).m() {
 }
 
-//go:linkname test_nested_methods reflect.TestNestedMethods
+//x:linkname test_nested_methods reflect.TestNestedMethods
 export function test_nested_methods(mutable t: &testing::T) {
     let typ = type_of(nil as &Outer_inner)
     if typ.num_method() != 1 or typ.method(0).func.unsafe_pointer() != value_of((&Outer_inner)::m).unsafe_pointer() {
@@ -3163,7 +3163,7 @@ interface UnexpI {
     private function f() -> (int32, int8)
 }
 
-//go:linkname test_unexported_methods reflect.TestUnexportedMethods
+//x:linkname test_unexported_methods reflect.TestUnexportedMethods
 export function test_unexported_methods(mutable t: &testing::T) {
     let mutable typ = type_of(&Unexp {})
     {
@@ -3198,7 +3198,7 @@ export function (i: &InnerInt).m() -> integer {
     return i.x
 }
 
-//go:linkname test_embedded_methods reflect.TestEmbeddedMethods
+//x:linkname test_embedded_methods reflect.TestEmbeddedMethods
 export function test_embedded_methods(mutable t: &testing::T) {
     let typ = type_of(nil as &OuterInt)
     if typ.num_method() != 1 or typ.method(0).func.unsafe_pointer() != value_of((&OuterInt)::m).unsafe_pointer() {
@@ -3240,7 +3240,7 @@ export type FuncDDD = ([any]) -> Error
 export function (f: FuncDDD).m() {
 }
 
-//go:linkname test_num_method_on_ddd reflect.TestNumMethodOnDDD
+//x:linkname test_num_method_on_ddd reflect.TestNumMethodOnDDD
 export function test_num_method_on_ddd(mutable t: &testing::T) {
     let rv = value_of(nil as FuncDDD)
     {
@@ -3251,7 +3251,7 @@ export function test_num_method_on_ddd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ptr_to reflect.TestPtrTo
+//x:linkname test_ptr_to reflect.TestPtrTo
 export function test_ptr_to(mutable t: &testing::T) {
     let mutable x: unsafe::Pointer = nil
     let mutable y = &x
@@ -3277,7 +3277,7 @@ export function test_ptr_to(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ptr_to_gc reflect.TestPtrToGC
+//x:linkname test_ptr_to_gc reflect.TestPtrToGC
 export function test_ptr_to_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -3305,7 +3305,7 @@ export function test_ptr_to_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_addr reflect.TestAddr
+//x:linkname test_addr reflect.TestAddr
 export function test_addr(mutable t: &testing::T) {
     let mutable p = struct { export x: integer, export y: integer } {}
     let mutable v = value_of(&p)
@@ -3351,7 +3351,7 @@ export function test_addr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname no_alloc reflect.noAlloc
+//x:linkname no_alloc reflect.noAlloc
 function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -3369,7 +3369,7 @@ function no_alloc(mutable t: &testing::T, n: integer, f: (integer) -> unit) {
     }
 }
 
-//go:linkname test_allocations reflect.TestAllocations
+//x:linkname test_allocations reflect.TestAllocations
 export function test_allocations(t: &testing::T) {
     no_alloc(t, 100, function(j: integer) {
         let mutable i: any = nil
@@ -3410,7 +3410,7 @@ export function test_allocations(t: &testing::T) {
     }
 }
 
-//go:linkname test_small_negative_int reflect.TestSmallNegativeInt
+//x:linkname test_small_negative_int reflect.TestSmallNegativeInt
 export function test_small_negative_int(mutable t: &testing::T) {
     let i = (-1) as int16
     let v = value_of(i)
@@ -3419,7 +3419,7 @@ export function test_small_negative_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_index reflect.TestIndex
+//x:linkname test_index reflect.TestIndex
 export function test_index(mutable t: &testing::T) {
     let xs: [byte] = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<byte>(value_of(xs).index(3).interface())
@@ -3438,7 +3438,7 @@ export function test_index(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_slice reflect.TestSlice
+//x:linkname test_slice reflect.TestSlice
 export function test_slice(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<[integer]>(value_of(xs).slice(3, 5).interface())
@@ -3477,7 +3477,7 @@ export function test_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_slice3 reflect.TestSlice3
+//x:linkname test_slice3 reflect.TestSlice3
 export function test_slice3(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable v = assert_as<[integer]>(value_of(xs).slice3(3, 5, 7).interface())
@@ -3536,7 +3536,7 @@ export function test_slice3(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_len_cap reflect.TestSetLenCap
+//x:linkname test_set_len_cap reflect.TestSetLenCap
 export function test_set_len_cap(mutable t: &testing::T) {
     let mutable xs = [1, 2, 3, 4, 5, 6, 7, 8]
     let mutable xa = ([integer; 8]) { 10, 20, 30, 40, 50, 60, 70, 80 }
@@ -3583,7 +3583,7 @@ export function test_set_len_cap(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_variadic reflect.TestVariadic
+//x:linkname test_variadic reflect.TestVariadic
 export function test_variadic(mutable t: &testing::T) {
     let mutable b = strings::Builder {}
     let v = value_of
@@ -3599,7 +3599,7 @@ export function test_variadic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_func_arg reflect.TestFuncArg
+//x:linkname test_func_arg reflect.TestFuncArg
 export function test_func_arg(mutable t: &testing::T) {
     let f1 = function(i: integer, f: (integer) -> integer) -> integer {
         return f(i)
@@ -3613,7 +3613,7 @@ export function test_func_arg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_arg reflect.TestStructArg
+//x:linkname test_struct_arg reflect.TestStructArg
 export function test_struct_arg(mutable t: &testing::T) {
     struct Padded {
         export b: string,
@@ -3632,7 +3632,7 @@ export function test_struct_arg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname tag_get_tests reflect.tagGetTests
+//x:linkname tag_get_tests reflect.tagGetTests
 let tag_get_tests: [struct { export tag: StructTag, export key: string, export value: string }] = [
     struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "protobuf", value: "PB(1,2)" },
     struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "protobuf:\"PB(1,2)\"", key: "foo", value: "" },
@@ -3643,7 +3643,7 @@ let tag_get_tests: [struct { export tag: StructTag, export key: string, export v
     struct { export tag: reflect::StructTag, export key: string, export value: string } { tag: "k0:\"values contain spaces\" k1:\"and\\ttabs\"", key: "k1", value: "and\ttabs" }
 ]
 
-//go:linkname test_tag_get reflect.TestTagGet
+//x:linkname test_tag_get reflect.TestTagGet
 export function test_tag_get(mutable t: &testing::T) {
     for tt in tag_get_tests {
         {
@@ -3655,7 +3655,7 @@ export function test_tag_get(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_bytes reflect.TestBytes
+//x:linkname test_bytes reflect.TestBytes
 export function test_bytes(mutable t: &testing::T) {
     should_panic("on int Value", function() {
         value_of(0).bytes()
@@ -3698,7 +3698,7 @@ export function test_bytes(mutable t: &testing::T) {
     value_of(&AB::zero()).elem().bytes()
 }
 
-//go:linkname test_set_bytes reflect.TestSetBytes
+//x:linkname test_set_bytes reflect.TestSetBytes
 export function test_set_bytes(mutable t: &testing::T) {
     type B = [byte]
     let mutable x: B = nil
@@ -3745,7 +3745,7 @@ export function (self_recv: &Public).p() {
 export function (p: &Public).m() {
 }
 
-//go:linkname test_unexported reflect.TestUnexported
+//x:linkname test_unexported reflect.TestUnexported
 export function test_unexported(t: &testing::T) {
     let mutable pub = Public {}
     pub.private.s = "S"
@@ -3795,7 +3795,7 @@ export function test_unexported(t: &testing::T) {
     })
 }
 
-//go:linkname test_set_panic reflect.TestSetPanic
+//x:linkname test_set_panic reflect.TestSetPanic
 export function test_set_panic(t: &testing::T) {
     let ok = function(f: () -> unit) {
         f()
@@ -3994,7 +3994,7 @@ function (t: Timp).w_inner() {
 function (t: Timp).y_inner() {
 }
 
-//go:linkname test_call_panic reflect.TestCallPanic
+//x:linkname test_call_panic reflect.TestCallPanic
 export function test_call_panic(t: &testing::T) {
     interface T0 {
         function w()
@@ -4139,7 +4139,7 @@ export function test_call_panic(t: &testing::T) {
     })
 }
 
-//go:linkname test_value_panic reflect.TestValuePanic
+//x:linkname test_value_panic reflect.TestValuePanic
 export function test_value_panic(t: &testing::T) {
     let vo = value_of
     should_panic("reflect.Value.Addr of unaddressable value", function() {
@@ -4267,7 +4267,7 @@ export function test_value_panic(t: &testing::T) {
     })
 }
 
-//go:linkname should_panic reflect.shouldPanic
+//x:linkname should_panic reflect.shouldPanic
 function should_panic(expect: string, f: () -> unit) {
     defer function() {
         let r = recover()
@@ -4301,21 +4301,21 @@ function should_panic(expect: string, f: () -> unit) {
     f()
 }
 
-//go:linkname is_non_nil reflect.isNonNil
+//x:linkname is_non_nil reflect.isNonNil
 function is_non_nil(x: any) {
     if x == nil {
         panic("nil interface")
     }
 }
 
-//go:linkname is_valid reflect.isValid
+//x:linkname is_valid reflect.isValid
 function is_valid(v: Value) {
     if not v.is_valid() {
         panic("zero Value")
     }
 }
 
-//go:linkname test_alias reflect.TestAlias
+//x:linkname test_alias reflect.TestAlias
 export function test_alias(mutable t: &testing::T) {
     let mutable x = "hello" as string
     let v = value_of(&x).elem()
@@ -4327,20 +4327,20 @@ export function test_alias(mutable t: &testing::T) {
     }
 }
 
-//go:linkname v reflect.V
+//x:linkname v reflect.V
 export let v = value_of
 
-//go:linkname empty_interface_v reflect.EmptyInterfaceV
+//x:linkname empty_interface_v reflect.EmptyInterfaceV
 export function empty_interface_v(mutable x: any) -> Value {
     return value_of(&x).elem()
 }
 
-//go:linkname reader_v reflect.ReaderV
+//x:linkname reader_v reflect.ReaderV
 export function reader_v(mutable x: io::Reader) -> Value {
     return value_of(&x).elem()
 }
 
-//go:linkname read_writer_v reflect.ReadWriterV
+//x:linkname read_writer_v reflect.ReadWriterV
 export function read_writer_v(mutable x: io::ReadWriter) -> Value {
     return value_of(&x).elem()
 }
@@ -4395,7 +4395,7 @@ export type BytesChanRecv = Channel<[byte]>
 
 export type BytesChanSend = Channel<[byte]>
 
-//go:linkname convert_tests reflect.convertTests
+//x:linkname convert_tests reflect.convertTests
 let convert_tests: [struct { in: Value, out: Value }] = [
     struct { in: reflect::Value, out: reflect::Value } { in: v(1 as int8), out: v(1 as int8) },
     struct { in: reflect::Value, out: reflect::Value } { in: v(2 as int8), out: v(2 as uint8) },
@@ -4791,7 +4791,7 @@ let convert_tests: [struct { in: Value, out: Value }] = [
     struct { in: reflect::Value, out: reflect::Value } { in: v(&bytes::Buffer {}), out: read_writer_v(&bytes::Buffer {}) }
 ]
 
-//go:linkname test_convert reflect.TestConvert
+//x:linkname test_convert reflect.TestConvert
 export function test_convert(mutable t: &testing::T) {
     let mutable can_convert = ({[Type; 2]: boolean})::new()
     let mutable all = ({Type: boolean})::new()
@@ -4871,7 +4871,7 @@ export function test_convert(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_convert_panic reflect.TestConvertPanic
+//x:linkname test_convert_panic reflect.TestConvertPanic
 export function test_convert_panic(mutable t: &testing::T) {
     let s = ([byte])::with_length(4)
     let p = &([byte; 8])::zero()
@@ -5054,7 +5054,7 @@ export function (z: Issue80332ZeroLen).len() -> integer {
     return 0
 }
 
-//go:linkname test_issue80332 reflect.TestIssue80332
+//x:linkname test_issue80332 reflect.TestIssue80332
 export function test_issue80332(t: &testing::T) {
     struct Helper {
         x: [integer; 1],
@@ -5388,7 +5388,7 @@ export function (m: Issue80332FakeMap).kind() -> Kind {
     return MAP
 }
 
-//go:linkname test_issue80332_others reflect.TestIssue80332Others
+//x:linkname test_issue80332_others reflect.TestIssue80332Others
 export function test_issue80332_others(t: &testing::T) {
     let fake_chan = Issue80332FakeChan { type: type_of(0) }
     should_panic("reflect.MakeChan of non-chan type", function() {
@@ -5400,7 +5400,7 @@ export function test_issue80332_others(t: &testing::T) {
     })
 }
 
-//go:linkname test_convert_slice2_array reflect.TestConvertSlice2Array
+//x:linkname test_convert_slice2_array reflect.TestConvertSlice2Array
 export function test_convert_slice2_array(mutable t: &testing::T) {
     let s = ([integer])::with_length(4)
     let p = ([integer; 4])::zero()
@@ -5420,12 +5420,12 @@ export function test_convert_slice2_array(mutable t: &testing::T) {
     }
 }
 
-//go:linkname g_float32 reflect.gFloat32
+//x:linkname g_float32 reflect.gFloat32
 let mutable g_float32: float32
 
 const SNAN: uint32 = 0x7f800001
 
-//go:linkname test_convert_na_ns reflect.TestConvertNaNs
+//x:linkname test_convert_na_ns reflect.TestConvertNaNs
 export function test_convert_na_ns(mutable t: &testing::T) {
     g_float32 = math::float32frombits(SNAN)
     runtime::gosched()
@@ -5457,7 +5457,7 @@ export struct NonComparableStruct {
     export y: {string: integer},
 }
 
-//go:linkname comparable_tests reflect.comparableTests
+//x:linkname comparable_tests reflect.comparableTests
 let comparable_tests: [struct { typ: Type, ok: boolean }] = [
     struct { typ: reflect::Type, ok: boolean } { typ: type_of(1), ok: true },
     struct { typ: reflect::Type, ok: boolean } { typ: type_of("hello"), ok: true },
@@ -5476,7 +5476,7 @@ let comparable_tests: [struct { typ: Type, ok: boolean }] = [
     struct { typ: reflect::Type, ok: boolean } { typ: type_of(&any::zero()).elem(), ok: true }
 ]
 
-//go:linkname test_comparable reflect.TestComparable
+//x:linkname test_comparable reflect.TestComparable
 export function test_comparable(mutable t: &testing::T) {
     for tt in comparable_tests {
         {
@@ -5488,7 +5488,7 @@ export function test_comparable(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_value_overflow reflect.TestValueOverflow
+//x:linkname test_value_overflow reflect.TestValueOverflow
 export function test_value_overflow(mutable t: &testing::T) {
     {
         let ovf = v(0 as float).overflow_float(1e300)
@@ -5552,7 +5552,7 @@ export function test_value_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_overflow reflect.TestTypeOverflow
+//x:linkname test_type_overflow reflect.TestTypeOverflow
 export function test_type_overflow(mutable t: &testing::T) {
     {
         let ovf = type_for<float>().overflow_float(1e300)
@@ -5616,14 +5616,14 @@ export function test_type_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_same_type reflect.checkSameType
+//x:linkname check_same_type reflect.checkSameType
 function check_same_type(mutable t: &testing::T, x: Type, y: any) {
     if x != type_of(y) or type_of(zero(x).interface()) != type_of(y) {
         t.errorf("did not find preexisting type for %s (vs %s)", type_of(x), type_of(y))
     }
 }
 
-//go:linkname test_array_of reflect.TestArrayOf
+//x:linkname test_array_of reflect.TestArrayOf
 export function test_array_of(mutable t: &testing::T) {
     let tests: [struct { n: integer, value: (integer) -> any, comparable: boolean, want: string }] = [struct { n: integer, value: (integer) -> any, comparable: boolean, want: string } {
         n: 0,
@@ -5767,7 +5767,7 @@ export function test_array_of(mutable t: &testing::T) {
     check_same_type(t, array_of(5, type_of(1 as T)), ([T; 5])::zero())
 }
 
-//go:linkname test_array_of_gc reflect.TestArrayOfGC
+//x:linkname test_array_of_gc reflect.TestArrayOfGC
 export function test_array_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -5806,7 +5806,7 @@ export function test_array_of_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_array_of_alg reflect.TestArrayOfAlg
+//x:linkname test_array_of_alg reflect.TestArrayOfAlg
 export function test_array_of_alg(mutable t: &testing::T) {
     let mutable at = array_of(6, type_of(0 as byte))
     let mutable v1 = new(at).elem()
@@ -5829,7 +5829,7 @@ export function test_array_of_alg(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_array_of_generic_alg reflect.TestArrayOfGenericAlg
+//x:linkname test_array_of_generic_alg reflect.TestArrayOfGenericAlg
 export function test_array_of_generic_alg(mutable t: &testing::T) {
     let at1 = array_of(5, type_of("" as string))
     let at = array_of(6, at1)
@@ -5867,7 +5867,7 @@ export function test_array_of_generic_alg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_array_of_direct_iface reflect.TestArrayOfDirectIface
+//x:linkname test_array_of_direct_iface reflect.TestArrayOfDirectIface
 export function test_array_of_direct_iface(mutable t: &testing::T) {
     {
         type T = [&byte; 1]
@@ -5901,7 +5901,7 @@ export function test_array_of_direct_iface(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_array_of_panic_on_negative_length reflect.TestArrayOfPanicOnNegativeLength
+//x:linkname test_array_of_panic_on_negative_length reflect.TestArrayOfPanicOnNegativeLength
 // Ensure passing in negative lengths panics.
 // See https://golang.org/issue/43603
 export function test_array_of_panic_on_negative_length(t: &testing::T) {
@@ -5910,7 +5910,7 @@ export function test_array_of_panic_on_negative_length(t: &testing::T) {
     })
 }
 
-//go:linkname test_slice_of reflect.TestSliceOf
+//x:linkname test_slice_of reflect.TestSliceOf
 export function test_slice_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = integer
@@ -5942,7 +5942,7 @@ export function test_slice_of(mutable t: &testing::T) {
     check_same_type(t, slice_of(type_of(1 as T1)), nil as [T1])
 }
 
-//go:linkname test_slice_overflow reflect.TestSliceOverflow
+//x:linkname test_slice_overflow reflect.TestSliceOverflow
 export function test_slice_overflow(mutable t: &testing::T) {
     // check that MakeSlice panics when size of slice overflows uint
     const S = 1e6
@@ -5962,7 +5962,7 @@ export function test_slice_overflow(mutable t: &testing::T) {
     make_slice(st, l as integer, l as integer)
 }
 
-//go:linkname test_slice_of_gc reflect.TestSliceOfGC
+//x:linkname test_slice_of_gc reflect.TestSliceOfGC
 export function test_slice_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6002,7 +6002,7 @@ export function test_slice_of_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_field_name reflect.TestStructOfFieldName
+//x:linkname test_struct_of_field_name reflect.TestStructOfFieldName
 export function test_struct_of_field_name(mutable t: &testing::T) {
     should_panic("has invalid name", function() {
         struct_of([reflect::StructField { name: "Valid", type: type_of("") }, reflect::StructField { name: "1nvalid", type: type_of("") }])
@@ -6025,7 +6025,7 @@ export function test_struct_of_field_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of reflect.TestStructOf
+//x:linkname test_struct_of reflect.TestStructOf
 export function test_struct_of(mutable t: &testing::T) {
     let fields: [StructField] = [reflect::StructField { name: "S", tag: "s", type: type_of("") }, reflect::StructField { name: "X", tag: "x", type: type_of(0 as byte) }, reflect::StructField { name: "Y", type: type_of(0 as uint64) }, reflect::StructField { name: "Z", type: type_of(([uint16; 3])::zero()) }]
     let mutable st = struct_of(fields)
@@ -6105,7 +6105,7 @@ export function test_struct_of(mutable t: &testing::T) {
     check_same_type(t, struct_of([reflect::StructField { name: "F", type: type_of(nil as &StructFieldType).elem() }]), struct { export f: StructFieldType } {})
 }
 
-//go:linkname test_struct_of_export_rules reflect.TestStructOfExportRules
+//x:linkname test_struct_of_export_rules reflect.TestStructOfExportRules
 export function test_struct_of_export_rules(mutable t: &testing::T) {
     struct S1 {}
     struct S2 {}
@@ -6176,7 +6176,7 @@ export function test_struct_of_export_rules(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_gc reflect.TestStructOfGC
+//x:linkname test_struct_of_gc reflect.TestStructOfGC
 export function test_struct_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6217,7 +6217,7 @@ export function test_struct_of_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_alg reflect.TestStructOfAlg
+//x:linkname test_struct_of_alg reflect.TestStructOfAlg
 export function test_struct_of_alg(mutable t: &testing::T) {
     let mutable st = struct_of([reflect::StructField { name: "X", tag: "x", type: type_of(0 as integer) }])
     let mutable v1 = new(st).elem()
@@ -6240,7 +6240,7 @@ export function test_struct_of_alg(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_struct_of_generic_alg reflect.TestStructOfGenericAlg
+//x:linkname test_struct_of_generic_alg reflect.TestStructOfGenericAlg
 export function test_struct_of_generic_alg(mutable t: &testing::T) {
     let st1 = struct_of([reflect::StructField { name: "X", tag: "x", type: type_of(0 as int64) }, reflect::StructField { name: "Y", type: type_of("" as string) }])
     let st = struct_of([reflect::StructField { name: "S0", type: st1 }, reflect::StructField { name: "S1", type: st1 }])
@@ -6308,7 +6308,7 @@ export function test_struct_of_generic_alg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_direct_iface reflect.TestStructOfDirectIface
+//x:linkname test_struct_of_direct_iface reflect.TestStructOfDirectIface
 export function test_struct_of_direct_iface(mutable t: &testing::T) {
     {
         struct T {
@@ -6378,7 +6378,7 @@ export function (mutable p: &SettablePointer).set(v: integer) {
     *p.settable_field = v
 }
 
-//go:linkname test_struct_of_with_interface reflect.TestStructOfWithInterface
+//x:linkname test_struct_of_with_interface reflect.TestStructOfWithInterface
 export function test_struct_of_with_interface(mutable t: &testing::T) {
     const WANT = 42
     interface Iface {
@@ -6492,7 +6492,7 @@ export function test_struct_of_with_interface(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_struct_of_too_many_fields reflect.TestStructOfTooManyFields
+//x:linkname test_struct_of_too_many_fields reflect.TestStructOfTooManyFields
 export function test_struct_of_too_many_fields(mutable t: &testing::T) {
     let tt = struct_of([reflect::StructField { name: "Time", type: type_of(time::Time {}), anonymous: true }])
     {
@@ -6503,7 +6503,7 @@ export function test_struct_of_too_many_fields(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_different_pkg_path reflect.TestStructOfDifferentPkgPath
+//x:linkname test_struct_of_different_pkg_path reflect.TestStructOfDifferentPkgPath
 export function test_struct_of_different_pkg_path(t: &testing::T) {
     let fields: [StructField] = [reflect::StructField { name: "f1", pkg_path: "p1", type: type_of(0 as integer) }, reflect::StructField { name: "f2", pkg_path: "p2", type: type_of(0 as integer) }]
     should_panic("different PkgPath", function() {
@@ -6511,7 +6511,7 @@ export function test_struct_of_different_pkg_path(t: &testing::T) {
     })
 }
 
-//go:linkname test_struct_of_too_large reflect.TestStructOfTooLarge
+//x:linkname test_struct_of_too_large reflect.TestStructOfTooLarge
 export function test_struct_of_too_large(mutable t: &testing::T) {
     let t1 = type_of(0 as byte)
     let t2 = type_of(0 as int16)
@@ -6548,7 +6548,7 @@ export function test_struct_of_too_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_struct_of_anonymous reflect.TestStructOfAnonymous
+//x:linkname test_struct_of_anonymous reflect.TestStructOfAnonymous
 export function test_struct_of_anonymous(mutable t: &testing::T) {
     let s: any = struct { export d1: D1 } {}
     let f = type_of(s).field(0)
@@ -6561,7 +6561,7 @@ export function test_struct_of_anonymous(mutable t: &testing::T) {
     _ = assert_as<struct { export d1: D1 }>(dt.interface())
 }
 
-//go:linkname test_chan_of reflect.TestChanOf
+//x:linkname test_chan_of reflect.TestChanOf
 export function test_chan_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = string
@@ -6594,7 +6594,7 @@ export function test_chan_of(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_chan_of_dir reflect.TestChanOfDir
+//x:linkname test_chan_of_dir reflect.TestChanOfDir
 export function test_chan_of_dir(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type T = string
@@ -6612,7 +6612,7 @@ export function test_chan_of_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_chan_of_gc reflect.TestChanOfGC
+//x:linkname test_chan_of_gc reflect.TestChanOfGC
 export function test_chan_of_gc(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6658,7 +6658,7 @@ export function test_chan_of_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_of reflect.TestMapOf
+//x:linkname test_map_of reflect.TestMapOf
 export function test_map_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type K = string
@@ -6678,7 +6678,7 @@ export function test_map_of(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_map_of_gc_keys reflect.TestMapOfGCKeys
+//x:linkname test_map_of_gc_keys reflect.TestMapOfGCKeys
 export function test_map_of_gc_keys(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6723,7 +6723,7 @@ export function test_map_of_gc_keys(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_of_gc_big_key reflect.TestMapOfGCBigKey
+//x:linkname test_map_of_gc_big_key reflect.TestMapOfGCBigKey
 // Test assignment and access to a map with keys larger than word size.
 export function test_map_of_gc_big_key(mutable t: &testing::T) {
     struct KV {
@@ -6755,7 +6755,7 @@ export function test_map_of_gc_big_key(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_of_gc_values reflect.TestMapOfGCValues
+//x:linkname test_map_of_gc_values reflect.TestMapOfGCValues
 export function test_map_of_gc_values(mutable t: &testing::T) {
     type T = &uintptr
     let tt = type_of(nil as T)
@@ -6800,7 +6800,7 @@ export function test_map_of_gc_values(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_typelinks_sorted reflect.TestTypelinksSorted
+//x:linkname test_typelinks_sorted reflect.TestTypelinksSorted
 export function test_typelinks_sorted(mutable t: &testing::T) {
     let mutable last: string = ""
     for (i, n) in type_links() {
@@ -6811,7 +6811,7 @@ export function test_typelinks_sorted(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_func_of reflect.TestFuncOf
+//x:linkname test_func_of reflect.TestFuncOf
 export function test_func_of(mutable t: &testing::T) {
     // check construction and use of type not in binary
     type K = string
@@ -6949,7 +6949,7 @@ export type R23 = R21
 
 export type R24 = R21
 
-//go:linkname test_embed reflect.TestEmbed
+//x:linkname test_embed reflect.TestEmbed
 export function test_embed(mutable t: &testing::T) {
     let typ = type_of(R0 {})
     let (f, ok) = typ.field_by_name("X")
@@ -6958,7 +6958,7 @@ export function test_embed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_allocs_interface_big reflect.TestAllocsInterfaceBig
+//x:linkname test_allocs_interface_big reflect.TestAllocsInterfaceBig
 export function test_allocs_interface_big(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -6974,7 +6974,7 @@ export function test_allocs_interface_big(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_allocs_interface_small reflect.TestAllocsInterfaceSmall
+//x:linkname test_allocs_interface_small reflect.TestAllocsInterfaceSmall
 export function test_allocs_interface_small(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -7077,20 +7077,20 @@ export function (mutable x: &Exhaustive).maybe() -> boolean {
     return x.choose(2) == 1
 }
 
-//go:linkname gc_func reflect.GCFunc
+//x:linkname gc_func reflect.GCFunc
 export function gc_func(args: [Value]) -> [Value] {
     runtime::gc()
     return []
 }
 
-//go:linkname test_reflect_func_traceback reflect.TestReflectFuncTraceback
+//x:linkname test_reflect_func_traceback reflect.TestReflectFuncTraceback
 export function test_reflect_func_traceback(t: &testing::T) {
     let f = make_func(type_of(function() {
     }), gc_func)
     f.call([])
 }
 
-//go:linkname test_reflect_method_traceback reflect.TestReflectMethodTraceback
+//x:linkname test_reflect_method_traceback reflect.TestReflectMethodTraceback
 export function test_reflect_method_traceback(mutable t: &testing::T) {
     let p = Point { x: 3, y: 4 }
     let m = value_of(p).method_by_name("GCMethod")
@@ -7100,7 +7100,7 @@ export function test_reflect_method_traceback(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_small_zero reflect.TestSmallZero
+//x:linkname test_small_zero reflect.TestSmallZero
 export function test_small_zero(mutable t: &testing::T) {
     type T = [byte; 10]
     let typ = type_of(T::zero())
@@ -7114,7 +7114,7 @@ export function test_small_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_big_zero reflect.TestBigZero
+//x:linkname test_big_zero reflect.TestBigZero
 export function test_big_zero(mutable t: &testing::T) {
     const SIZE = 1 << 10
     let v: [byte; SIZE] = ([byte; 1024])::zero()
@@ -7130,7 +7130,7 @@ export function test_big_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zero_set reflect.TestZeroSet
+//x:linkname test_zero_set reflect.TestZeroSet
 export function test_zero_set(mutable t: &testing::T) {
     type T = [byte; 16]
     struct S {
@@ -7145,7 +7145,7 @@ export function test_zero_set(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_field_by_index_nil reflect.TestFieldByIndexNil
+//x:linkname test_field_by_index_nil reflect.TestFieldByIndexNil
 export function test_field_by_index_nil(mutable t: &testing::T) {
     struct P {
         export f: integer,
@@ -7190,7 +7190,7 @@ export function (mutable pi: &Inner).m() {
     pi.p2 = pi as unsafe::Pointer as uintptr
 }
 
-//go:linkname test_call_method_jump reflect.TestCallMethodJump
+//x:linkname test_call_method_jump reflect.TestCallMethodJump
 export function test_call_method_jump(t: &testing::T) {
     *call_gc = true
     let mutable p = &Outer { inner: &Inner {} }
@@ -7199,7 +7199,7 @@ export function test_call_method_jump(t: &testing::T) {
     *call_gc = false
 }
 
-//go:linkname test_call_arg_live reflect.TestCallArgLive
+//x:linkname test_call_arg_live reflect.TestCallArgLive
 export function test_call_arg_live(mutable t: &testing::T) {
     struct T {
         export x: &string,
@@ -7220,7 +7220,7 @@ export function test_call_arg_live(mutable t: &testing::T) {
     *call_gc = false
 }
 
-//go:linkname test_make_func_stack_copy reflect.TestMakeFuncStackCopy
+//x:linkname test_make_func_stack_copy reflect.TestMakeFuncStackCopy
 export function test_make_func_stack_copy(mutable t: &testing::T) {
     let target = function(in: [Value]) -> [Value] {
         runtime::gc()
@@ -7236,7 +7236,7 @@ export function test_make_func_stack_copy(mutable t: &testing::T) {
     }
 }
 
-//go:linkname use_stack reflect.useStack
+//x:linkname use_stack reflect.useStack
 // use about n KB of stack
 function use_stack(n: integer) {
     if n == 0 {
@@ -7251,7 +7251,7 @@ export struct Impl {}
 export function (Impl).f() {
 }
 
-//go:linkname test_value_string reflect.TestValueString
+//x:linkname test_value_string reflect.TestValueString
 export function test_value_string(mutable t: &testing::T) {
     let rv = value_of(Impl {})
     if rv.string() != "<reflect_test.Impl Value>" {
@@ -7263,7 +7263,7 @@ export function test_value_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invalid reflect.TestInvalid
+//x:linkname test_invalid reflect.TestInvalid
 export function test_invalid(mutable t: &testing::T) {
     // Used to have inconsistency between IsValid() and Kind() != Invalid.
     struct T {
@@ -7279,7 +7279,7 @@ export function test_invalid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large reflect.TestLarge
+//x:linkname test_large reflect.TestLarge
 // Issue 8917.
 export function test_large(t: &testing::T) {
     let fv = value_of(function(_: [&byte; 256]) {
@@ -7287,7 +7287,7 @@ export function test_large(t: &testing::T) {
     fv.call([value_of(([&byte; 256])::zero())])
 }
 
-//go:linkname field_index_recover reflect.fieldIndexRecover
+//x:linkname field_index_recover reflect.fieldIndexRecover
 function field_index_recover(t: Type, i: integer) -> any {
     let mutable recovered: any = nil
     defer function() {
@@ -7297,7 +7297,7 @@ function field_index_recover(t: Type, i: integer) -> any {
     return recovered
 }
 
-//go:linkname test_type_field_out_of_range_panic reflect.TestTypeFieldOutOfRangePanic
+//x:linkname test_type_field_out_of_range_panic reflect.TestTypeFieldOutOfRangePanic
 // Issue 15046.
 export function test_type_field_out_of_range_panic(mutable t: &testing::T) {
     let typ = type_of(struct { export x: integer } { x: 10 })
@@ -7316,7 +7316,7 @@ export function test_type_field_out_of_range_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_field_read_only reflect.TestTypeFieldReadOnly
+//x:linkname test_type_field_read_only reflect.TestTypeFieldReadOnly
 export function test_type_field_read_only(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
         t.skip("test does not fault on GOOS=js")
@@ -7329,7 +7329,7 @@ export function test_type_field_read_only(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_call_gc reflect.TestCallGC
+//x:linkname test_call_gc reflect.TestCallGC
 // Issue 9179.
 export function test_call_gc(t: &testing::T) {
     let f = function(a: string, b: string, c: string, d: string, e: string) {
@@ -7343,7 +7343,7 @@ export function test_call_gc(t: &testing::T) {
     f2("four", "five5", "six666", "seven77", "eight888")
 }
 
-//go:linkname test_keep_func_live reflect.TestKeepFuncLive
+//x:linkname test_keep_func_live reflect.TestKeepFuncLive
 // Issue 18635 (function version).
 export function test_keep_func_live(t: &testing::T) {
     let typ = type_of(function(i: integer) {
@@ -7375,7 +7375,7 @@ export function (i: UnExportedFirst).φ_exported() {
 function (i: UnExportedFirst).unexported() {
 }
 
-//go:linkname test_method_by_name_un_exported_first reflect.TestMethodByNameUnExportedFirst
+//x:linkname test_method_by_name_un_exported_first reflect.TestMethodByNameUnExportedFirst
 // Issue 21177
 export function test_method_by_name_un_exported_first(mutable t: &testing::T) {
     defer function() {
@@ -7405,7 +7405,7 @@ export function (k: KeepMethodLive).method2(i: integer) {
     (assert_as<(integer) -> unit>(value_of(k).method_by_name("Method1").interface()))(i)
 }
 
-//go:linkname test_keep_method_live reflect.TestKeepMethodLive
+//x:linkname test_keep_method_live reflect.TestKeepMethodLive
 export function test_keep_method_live(t: &testing::T) {
     KeepMethodLive {}.method1(10)
 }
@@ -7430,7 +7430,7 @@ function clobber() {
     runtime::gc()
 }
 
-//go:linkname test_func_layout reflect.TestFuncLayout
+//x:linkname test_func_layout reflect.TestFuncLayout
 export function test_func_layout(mutable t: &testing::T) {
     let align = function(x: uintptr) -> uintptr {
         return (x + goarch::PTR_SIZE - 1) & ~((goarch::PTR_SIZE - 1) as uintptr)
@@ -7566,7 +7566,7 @@ export function test_func_layout(mutable t: &testing::T) {
     }
 }
 
-//go:linkname trim_bitmap reflect.trimBitmap
+//x:linkname trim_bitmap reflect.trimBitmap
 // trim_bitmap removes trailing 0 elements from b and returns the result.
 function trim_bitmap(mutable b: [byte]) -> [byte] {
     while b.length() > 0 and b[b.length() - 1] == 0 {
@@ -7575,7 +7575,7 @@ function trim_bitmap(mutable b: [byte]) -> [byte] {
     return b
 }
 
-//go:linkname verify_gc_bits reflect.verifyGCBits
+//x:linkname verify_gc_bits reflect.verifyGCBits
 function verify_gc_bits(mutable t: &testing::T, typ: Type, mutable bits: [byte]) {
     let heap_bits = gc_bits(new(typ).interface())
     bits = trim_bitmap(bits)
@@ -7586,7 +7586,7 @@ function verify_gc_bits(mutable t: &testing::T, typ: Type, mutable bits: [byte])
     t.errorf("line %d: heapBits incorrect for %v\nhave %v\nwant %v", line, typ, heap_bits, bits)
 }
 
-//go:linkname verify_gc_bits_slice reflect.verifyGCBitsSlice
+//x:linkname verify_gc_bits_slice reflect.verifyGCBitsSlice
 function verify_gc_bits_slice(mutable t: &testing::T, typ: Type, cap: integer, mutable bits: [byte]) {
     let val = make_slice(typ, 0, cap)
     let data = new_at(typ.elem(), val.unsafe_pointer())
@@ -7628,22 +7628,22 @@ export struct Xbigptrscalar {
     _pad1: [uintptr; 100],
 }
 
-//go:linkname tscalar reflect.Tscalar
+//x:linkname tscalar reflect.Tscalar
 export let mutable tscalar: Type
 
-//go:linkname tint64 reflect.Tint64
+//x:linkname tint64 reflect.Tint64
 export let mutable tint64: Type
 
-//go:linkname tptr reflect.Tptr
+//x:linkname tptr reflect.Tptr
 export let mutable tptr: Type
 
-//go:linkname tscalarptr reflect.Tscalarptr
+//x:linkname tscalarptr reflect.Tscalarptr
 export let mutable tscalarptr: Type
 
-//go:linkname tptrscalar reflect.Tptrscalar
+//x:linkname tptrscalar reflect.Tptrscalar
 export let mutable tptrscalar: Type
 
-//go:linkname tbigptrscalar reflect.Tbigptrscalar
+//x:linkname tbigptrscalar reflect.Tbigptrscalar
 export let mutable tbigptrscalar: Type
 
 function init() {
@@ -7683,7 +7683,7 @@ function init() {
 
 let empty: [byte] = []
 
-//go:linkname test_gc_bits reflect.TestGCBits
+//x:linkname test_gc_bits reflect.TestGCBits
 export function test_gc_bits(t: &testing::T) {
     verify_gc_bits(t, type_of(nil as &byte), [1])
     verify_gc_bits(t, type_of(Xscalar {}), empty)
@@ -7770,7 +7770,7 @@ function lit(x: [byte]...) -> [byte] {
     return x
 }
 
-//go:linkname test_type_of_type_of reflect.TestTypeOfTypeOf
+//x:linkname test_type_of_type_of reflect.TestTypeOfTypeOf
 export function test_type_of_type_of(mutable t: &testing::T) {
     let check = function(name: string, typ: Type) {
         {
@@ -7800,7 +7800,7 @@ export function (&XM).string() -> string {
     return ""
 }
 
-//go:linkname test_ptr_to_methods reflect.TestPtrToMethods
+//x:linkname test_ptr_to_methods reflect.TestPtrToMethods
 export function test_ptr_to_methods(mutable t: &testing::T) {
     let y = struct { export xm: XM } {}
     let yp = new(type_of(y)).interface()
@@ -7810,7 +7810,7 @@ export function test_ptr_to_methods(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_alloc reflect.TestMapAlloc
+//x:linkname test_map_alloc reflect.TestMapAlloc
 export function test_map_alloc(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -7843,7 +7843,7 @@ export function test_map_alloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_chan_alloc reflect.TestChanAlloc
+//x:linkname test_chan_alloc reflect.TestChanAlloc
 export function test_chan_alloc(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("test allocates more with -asan; see #70079")
@@ -7866,7 +7866,7 @@ struct NameTest {
     want: string,
 }
 
-//go:linkname name_tests reflect.nameTests
+//x:linkname name_tests reflect.nameTests
 let name_tests: [NameTest] = [
     NameTest { v: nil as &int32, want: "int32" }, NameTest { v: nil as &D1, want: "D1" },
     NameTest { v: nil as &[D1], want: "" }, NameTest { v: nil as &Channel<D1>, want: "" },
@@ -7876,7 +7876,7 @@ let name_tests: [NameTest] = [
     NameTest { v: nil as &TheNameOfThisTypeIsExactly255BytesLongSoWhenTheCompilerPrependsTheReflectTestPackageNameAndExtraStarTheLinkerRuntimeAndReflectPackagesWillHaveToCorrectlyDecodeTheSecondLengthByte0123456789_0123456789_0123456789_0123456789_0123456789_012345678, want: "TheNameOfThisTypeIsExactly255BytesLongSoWhenTheCompilerPrependsTheReflectTestPackageNameAndExtraStarTheLinkerRuntimeAndReflectPackagesWillHaveToCorrectlyDecodeTheSecondLengthByte0123456789_0123456789_0123456789_0123456789_0123456789_012345678" }
 ]
 
-//go:linkname test_names reflect.TestNames
+//x:linkname test_names reflect.TestNames
 export function test_names(mutable t: &testing::T) {
     for test in name_tests {
         let typ = type_of(test.v).elem()
@@ -7889,7 +7889,7 @@ export function test_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exported reflect.TestExported
+//x:linkname test_exported reflect.TestExported
 export function test_exported(mutable t: &testing::T) {
     struct ΦExported {}
     struct ΦUnexported {}
@@ -7922,7 +7922,7 @@ export function test_exported(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_strings reflect.TestTypeStrings
+//x:linkname test_type_strings reflect.TestTypeStrings
 export function test_type_strings(mutable t: &testing::T) {
     struct StringTest {
         typ: Type,
@@ -7941,7 +7941,7 @@ export function test_type_strings(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_offset_lock reflect.TestOffsetLock
+//x:linkname test_offset_lock reflect.TestOffsetLock
 export function test_offset_lock(t: &testing::T) {
     let mutable wg = sync::WaitGroup {}
     {
@@ -7964,7 +7964,7 @@ export function test_offset_lock(t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_swapper reflect.TestSwapper
+//x:linkname test_swapper reflect.TestSwapper
 export function test_swapper(mutable t: &testing::T) {
     type I = integer
     let mutable a: I = 0
@@ -8035,7 +8035,7 @@ export function test_swapper(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unaddressable_field reflect.TestUnaddressableField
+//x:linkname test_unaddressable_field reflect.TestUnaddressableField
 // test_unaddressable_field tests that the reflect package will not allow
 // a type from another package to be used as a named type with an
 // unexported field.
@@ -8067,7 +8067,7 @@ export struct Talias2 {
     export tint2: Tint2,
 }
 
-//go:linkname test_alias_names reflect.TestAliasNames
+//x:linkname test_alias_names reflect.TestAliasNames
 export function test_alias_names(mutable t: &testing::T) {
     let t1 = Talias1 { byte: 1, uint8: 2, int: 3, int32: 4, rune: 5 }
     let mutable out = fmt::sprintf("%#v", t1)
@@ -8083,7 +8083,7 @@ export function test_alias_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue22031 reflect.TestIssue22031
+//x:linkname test_issue22031 reflect.TestIssue22031
 export function test_issue22031(mutable t: &testing::T) {
     type S = [struct { export c: integer }]
     struct T1 {
@@ -8109,7 +8109,7 @@ function (i: NonExportedFirst).nonexported() -> integer {
     panic("wrong")
 }
 
-//go:linkname test_issue22073 reflect.TestIssue22073
+//x:linkname test_issue22073 reflect.TestIssue22073
 export function test_issue22073(mutable t: &testing::T) {
     let m = value_of(0 as NonExportedFirst).method(0)
     {
@@ -8121,7 +8121,7 @@ export function test_issue22073(mutable t: &testing::T) {
     m.call(nil)
 }
 
-//go:linkname test_map_iter_non_empty_map reflect.TestMapIterNonEmptyMap
+//x:linkname test_map_iter_non_empty_map reflect.TestMapIterNonEmptyMap
 export function test_map_iter_non_empty_map(mutable t: &testing::T) {
     let m = { "one": 1, "two": 2, "three": 3 }
     let iter = value_of(m).map_range()
@@ -8134,7 +8134,7 @@ export function test_map_iter_non_empty_map(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_nil_map reflect.TestMapIterNilMap
+//x:linkname test_map_iter_nil_map reflect.TestMapIterNilMap
 export function test_map_iter_nil_map(mutable t: &testing::T) {
     let m: {string: integer} = nil
     let iter = value_of(m).map_range()
@@ -8147,7 +8147,7 @@ export function test_map_iter_nil_map(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_reset reflect.TestMapIterReset
+//x:linkname test_map_iter_reset reflect.TestMapIterReset
 export function test_map_iter_reset(mutable t: &testing::T) {
     let mutable iter = &MapIter {}
     function() {
@@ -8215,7 +8215,7 @@ export function test_map_iter_reset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_safety reflect.TestMapIterSafety
+//x:linkname test_map_iter_safety reflect.TestMapIterSafety
 export function test_map_iter_safety(mutable t: &testing::T) {
     function() {
         defer function() {
@@ -8278,7 +8278,7 @@ export function test_map_iter_safety(mutable t: &testing::T) {
     }()
 }
 
-//go:linkname test_map_iter_next reflect.TestMapIterNext
+//x:linkname test_map_iter_next reflect.TestMapIterNext
 export function test_map_iter_next(mutable t: &testing::T) {
     let mutable m = ({string: integer})::new()
     let iter = value_of(m).map_range()
@@ -8292,7 +8292,7 @@ export function test_map_iter_next(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_delete0 reflect.TestMapIterDelete0
+//x:linkname test_map_iter_delete0 reflect.TestMapIterDelete0
 export function test_map_iter_delete0(mutable t: &testing::T) {
     let m = { "one": 1, "two": 2, "three": 3 }
     let iter = value_of(m).map_range()
@@ -8308,7 +8308,7 @@ export function test_map_iter_delete0(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_iter_delete1 reflect.TestMapIterDelete1
+//x:linkname test_map_iter_delete1 reflect.TestMapIterDelete1
 export function test_map_iter_delete1(mutable t: &testing::T) {
     let m = { "one": 1, "two": 2, "three": 3 }
     let mutable iter = value_of(m).map_range()
@@ -8324,7 +8324,7 @@ export function test_map_iter_delete1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname iterate_to_string reflect.iterateToString
+//x:linkname iterate_to_string reflect.iterateToString
 // iterate_to_string returns the set of elements
 // returned by an iterator in readable form.
 function iterate_to_string(mutable it: &MapIter) -> string {
@@ -8337,7 +8337,7 @@ function iterate_to_string(mutable it: &MapIter) -> string {
     return "[" + strings::join(got, ", ") + "]"
 }
 
-//go:linkname test_convertible_to reflect.TestConvertibleTo
+//x:linkname test_convertible_to reflect.TestConvertibleTo
 export function test_convertible_to(mutable t: &testing::T) {
     let t1 = value_of(example1::MyStruct {}).type()
     let t2 = value_of(example2::MyStruct {}).type()
@@ -8351,7 +8351,7 @@ export function test_convertible_to(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_iter reflect.TestSetIter
+//x:linkname test_set_iter reflect.TestSetIter
 export function test_set_iter(mutable t: &testing::T) {
     let data = { "foo": 1, "bar": 2, "baz": 3 }
     let mutable m = value_of(data)
@@ -8439,7 +8439,7 @@ export function test_set_iter(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_method_call_value_code_ptr reflect.TestMethodCallValueCodePtr
+//x:linkname test_method_call_value_code_ptr reflect.TestMethodCallValueCodePtr
 export function test_method_call_value_code_ptr(mutable t: &testing::T) {
     let m = value_of(Point {}).method(1)
     let want = method_value_call_code_ptr()
@@ -8461,7 +8461,7 @@ export struct A {}
 
 export struct B<T> {}
 
-//go:linkname test_issue50208 reflect.TestIssue50208
+//x:linkname test_issue50208 reflect.TestIssue50208
 export function test_issue50208(mutable t: &testing::T) {
     let want1 = "B[reflect_test.A]"
     {
@@ -8479,7 +8479,7 @@ export function test_issue50208(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_negative_kind_string reflect.TestNegativeKindString
+//x:linkname test_negative_kind_string reflect.TestNegativeKindString
 export function test_negative_kind_string(mutable t: &testing::T) {
     let x = -1
     let s = (x as Kind).string()
@@ -8493,7 +8493,7 @@ type NamedBool = boolean
 
 type NamedBytes = [byte]
 
-//go:linkname test_value_cap reflect.TestValue_Cap
+//x:linkname test_value_cap reflect.TestValue_Cap
 export function test_value_cap(mutable t: &testing::T) {
     let mutable a = &([integer; 3]) { 1, 2, 3 }
     let mutable v = value_of(a)
@@ -8529,7 +8529,7 @@ export function test_value_cap(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_value_len reflect.TestValue_Len
+//x:linkname test_value_len reflect.TestValue_Len
 export function test_value_len(mutable t: &testing::T) {
     let mutable a = &([integer; 3]) { 1, 2, 3 }
     let mutable v = value_of(a)
@@ -8565,7 +8565,7 @@ export function test_value_len(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_value_comparable reflect.TestValue_Comparable
+//x:linkname test_value_comparable reflect.TestValue_Comparable
 export function test_value_comparable(mutable t: &testing::T) {
     let mutable a: integer = 0
     let mutable s: [integer] = nil
@@ -8628,19 +8628,19 @@ export struct ValueEqualTest {
     u_deref: boolean,
 }
 
-//go:linkname equal_i reflect.equalI
+//x:linkname equal_i reflect.equalI
 let mutable equal_i: any = 1
 
-//go:linkname equal_slice reflect.equalSlice
+//x:linkname equal_slice reflect.equalSlice
 let equal_slice: any = ([integer]) { 1 }
 
-//go:linkname nil_interface reflect.nilInterface
+//x:linkname nil_interface reflect.nilInterface
 let mutable nil_interface: any
 
-//go:linkname map_interface reflect.mapInterface
+//x:linkname map_interface reflect.mapInterface
 let map_interface: any = ({integer: integer})::new()
 
-//go:linkname value_equal_tests reflect.valueEqualTests
+//x:linkname value_equal_tests reflect.valueEqualTests
 let value_equal_tests: [ValueEqualTest] = [ValueEqualTest { v: Value {}, u: Value {}, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: true, u: true, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1, u: 1, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int8, u: 1 as int8, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int16, u: 1 as int16, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int32, u: 1 as int32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as int64, u: 1 as int64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint, u: 1 as uint, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint8, u: 1 as uint8, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint16, u: 1 as uint16, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint32, u: 1 as uint32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as uint64, u: 1 as uint64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as float32, u: 1 as float32, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: 1 as float, u: 1 as float, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: complex(1, 1), u: complex(1, 1), eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: (1 + 1i) as complex64, u: (1 + 1i) as complex64, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: function() {
 }, u: nil, eq: false, v_deref: false, u_deref: false }, ValueEqualTest { v: &equal_i, u: 1, eq: true, v_deref: true, u_deref: false }, ValueEqualTest { v: nil as Channel<integer>, u: nil, eq: false, v_deref: false, u_deref: false }, ValueEqualTest { v: nil as Channel<integer>, u: nil as Channel<integer>, eq: true, v_deref: false, u_deref: false }, ValueEqualTest { v: &equal_i, u: &equal_i, eq: true, v_deref: false, u_deref: false }, ValueEqualTest {
     v: struct { i: integer } { i: 1 },
@@ -8656,7 +8656,7 @@ let value_equal_tests: [ValueEqualTest] = [ValueEqualTest { v: Value {}, u: Valu
     u_deref: false,
 }, ValueEqualTest { v: &nil_interface, u: &nil_interface, eq: true, v_deref: true, u_deref: true }, ValueEqualTest { v: 1, u: value_of(struct { i: integer } { i: 1 }).field(0), eq: true, v_deref: false, u_deref: false }]
 
-//go:linkname test_value_equal reflect.TestValue_Equal
+//x:linkname test_value_equal reflect.TestValue_Equal
 export function test_value_equal(mutable t: &testing::T) {
     for test in value_equal_tests {
         let mutable v: Value = reflect::Value {}
@@ -8692,7 +8692,7 @@ export function test_value_equal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_value_equal_non_comparable reflect.TestValue_EqualNonComparable
+//x:linkname test_value_equal_non_comparable reflect.TestValue_EqualNonComparable
 export function test_value_equal_non_comparable(mutable t: &testing::T) {
     let invalid = Value {}
     let values: [Value] = [value_of(nil as [integer]), value_of(nil as [integer]), value_of(nil as {integer: integer}), value_of(({integer: integer})::new()), value_of(nil as () -> unit), value_of(function() {
@@ -8710,7 +8710,7 @@ export function test_value_equal_non_comparable(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_init_func_types reflect.TestInitFuncTypes
+//x:linkname test_init_func_types reflect.TestInitFuncTypes
 export function test_init_func_types(t: &testing::T) {
     let n = 100
     let mutable wg = sync::WaitGroup {}
@@ -8730,7 +8730,7 @@ export function test_init_func_types(t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_clear reflect.TestClear
+//x:linkname test_clear reflect.TestClear
 export function test_clear(mutable t: &testing::T) {
     let mutable m = ({string: any})::with_capacity(value_tests.length())
     for tt in value_tests {
@@ -8774,7 +8774,7 @@ export function test_clear(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_value_pointer_and_unsafe_pointer reflect.TestValuePointerAndUnsafePointer
+//x:linkname test_value_pointer_and_unsafe_pointer reflect.TestValuePointerAndUnsafePointer
 export function test_value_pointer_and_unsafe_pointer(mutable t: &testing::T) {
     let ptr = &integer::zero()
     let mutable ch = Channel<integer>::new()
@@ -8811,7 +8811,7 @@ export function test_value_pointer_and_unsafe_pointer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_slice_at reflect.TestSliceAt
+//x:linkname test_slice_at reflect.TestSliceAt
 // Test cases copied from ../../test/unsafebuiltins.go
 export function test_slice_at(mutable t: &testing::T) {
     const MAX_UINTPTR = 1 << (8 * unsafe::sizeof(0 as uintptr))
@@ -8848,7 +8848,7 @@ export function test_slice_at(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_map_of_key_update reflect.TestMapOfKeyUpdate
+//x:linkname test_map_of_key_update reflect.TestMapOfKeyUpdate
 // Test that maps created with MapOf properly updates keys on overwrite as
 // expected (i.e., it sets the key update flag in the map).
 // This test is based on runtime.TestNegativeZero.
@@ -8870,7 +8870,7 @@ export function test_map_of_key_update(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_of_key_panic reflect.TestMapOfKeyPanic
+//x:linkname test_map_of_key_panic reflect.TestMapOfKeyPanic
 // Test that maps created with MapOf properly panic on unhashable keys, even if
 // the map is empty. (i.e., it sets the hash might panic flag in the map).
 // This test is a simplified version of runtime.TestEmptyMapWithInterfaceKey
@@ -8887,7 +8887,7 @@ export function test_map_of_key_panic(mutable t: &testing::T) {
     m.map_index(value_of(slice))
 }
 
-//go:linkname test_type_assert reflect.TestTypeAssert
+//x:linkname test_type_assert reflect.TestTypeAssert
 export function test_type_assert(t: &testing::T) {
     test_type_assert_inner(t, 123456789 as integer, 123456789 as integer, true)
     test_type_assert_inner(t, (-123456789) as integer, (-123456789) as integer, true)
@@ -8946,7 +8946,7 @@ export function (v: TestTypeWithMethod).string() -> string {
 export function (v: TestTypeWithMethod).m() {
 }
 
-//go:linkname test_type_assert_method reflect.TestTypeAssertMethod
+//x:linkname test_type_assert_method reflect.TestTypeAssertMethod
 export function test_type_assert_method(mutable t: &testing::T) {
     let method = value_of(&TestTypeWithMethod { val: "test value" }).method_by_name("String")
     let (f, ok) = type_assert<() -> string>(method)
@@ -8959,7 +8959,7 @@ export function test_type_assert_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type_assert_panic reflect.TestTypeAssertPanic
+//x:linkname test_type_assert_panic reflect.TestTypeAssertPanic
 export function test_type_assert_panic(mutable t: &testing::T) {
     t.run("zero val", function(mutable t: &testing::T) {
         defer function() {
@@ -8977,7 +8977,7 @@ export function test_type_assert_panic(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_type_assert_allocs reflect.TestTypeAssertAllocs
+//x:linkname test_type_assert_allocs reflect.TestTypeAssertAllocs
 export function test_type_assert_allocs(mutable t: &testing::T) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
         t.skip("instrumentation breaks this optimization")
@@ -9007,7 +9007,7 @@ function type_assert_allocs<T>(mutable t: &testing::T, val: Value, want_allocs: 
     }
 }
 
-//go:linkname benchmark_type_assert reflect.BenchmarkTypeAssert
+//x:linkname benchmark_type_assert reflect.BenchmarkTypeAssert
 export function benchmark_type_assert(b: &testing::B) {
     benchmark_type_assert_inner<integer>(b, value_of(1 as integer))
     benchmark_type_assert_inner<byte>(b, value_of(1 as integer))

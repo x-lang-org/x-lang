@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/debug/heapdump_test.go
+// X 0.0.1 — src/runtime/debug/heapdump_test.x
 module debug_test
 
 import os
@@ -11,7 +11,7 @@ import runtime.debug as .
 import testing
 import unsafe as _
 
-//go:linkname test_write_heap_dump_nonempty runtime/debug.TestWriteHeapDumpNonempty
+//x:linkname test_write_heap_dump_nonempty runtime/debug.TestWriteHeapDumpNonempty
 export function test_write_heap_dump_nonempty(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)
@@ -45,7 +45,7 @@ export struct Obj {
 function objfin(x: &Obj) {
 }
 
-//go:linkname test_write_heap_dump_finalizers runtime/debug.TestWriteHeapDumpFinalizers
+//x:linkname test_write_heap_dump_finalizers runtime/debug.TestWriteHeapDumpFinalizers
 export function test_write_heap_dump_finalizers(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)
@@ -74,7 +74,7 @@ export interface I {
     function m()
 }
 
-//go:noinline
+//x:noinline
 export function (g: G<T>).m() {
 }
 
@@ -82,7 +82,7 @@ let dummy: I = G<integer> {}
 
 let dummy2: I = G<G<integer>> {}
 
-//go:linkname test_write_heap_dump_type_name runtime/debug.TestWriteHeapDumpTypeName
+//x:linkname test_write_heap_dump_type_name runtime/debug.TestWriteHeapDumpTypeName
 export function test_write_heap_dump_type_name(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skipf("WriteHeapDump is not available on %s.", runtime::GOOS)

@@ -26,7 +26,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/riscv/cpu.go
+// X 0.0.1 — src/cmd/internal/obj/riscv/cpu.x
 module riscv
 
 import errors

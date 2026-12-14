@@ -3,14 +3,14 @@
 // license that can be found in the LICENSE file.
 // Hashing algorithm inspired by
 // wyhash: https://github.com/wangyi-fudan/wyhash/blob/ceb019b530e2c1c14d70b79bfa2bc49de7d95bc1/Modern%20Non-Cryptographic%20Hash%20Function%20and%20Pseudorandom%20Number%20Generator.pdf
-//go:build 386 || arm || mips || mipsle || wasm || (gccgo && (ppc || s390))
+//x:build 386 || arm || mips || mipsle || wasm || (gccgo && (ppc || s390))
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_hash32.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_hash32.x
 module maps
 
 import unsafe
 
-//go:linkname mem_hash32_fallback internal/runtime/maps.memHash32Fallback
+//x:linkname mem_hash32_fallback internal/runtime/maps.memHash32Fallback
 function mem_hash32_fallback(k: uint32, seed: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (4 ^ hashkey[0]) as uint32)
     a ^= k
@@ -20,7 +20,7 @@ function mem_hash32_fallback(k: uint32, seed: uintptr) -> uintptr {
     return (a ^ b) as uintptr
 }
 
-//go:linkname mem_hash64_fallback internal/runtime/maps.memHash64Fallback
+//x:linkname mem_hash64_fallback internal/runtime/maps.memHash64Fallback
 function mem_hash64_fallback(k: uint64, seed: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (8 ^ hashkey[0]) as uint32)
     a ^= k as uint32
@@ -30,7 +30,7 @@ function mem_hash64_fallback(k: uint64, seed: uintptr) -> uintptr {
     return (a ^ b) as uintptr
 }
 
-//go:linkname mem_hash_fallback internal/runtime/maps.memHashFallback
+//x:linkname mem_hash_fallback internal/runtime/maps.memHashFallback
 function mem_hash_fallback(mutable p: unsafe::Pointer, seed: uintptr, mutable s: uintptr) -> uintptr {
     let (mutable a, mutable b) = mix32(seed as uint32, (s ^ hashkey[0]) as uint32)
     if s == 0 {

@@ -47,7 +47,7 @@
 // for example, '[linux] [amd64] skip'. The command will run if all conditions
 // are satisfied.
 
-// Translated from go1.27.5 src/cmd/internal/script/engine.go
+// X 0.0.1 — src/cmd/internal/script/engine.x
 module script
 
 import bufio

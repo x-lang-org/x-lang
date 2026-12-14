@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/example_test.go
+// X 0.0.1 — src/runtime/example_test.x
 module runtime_test
 
 import fmt
@@ -11,7 +11,7 @@ import runtime
 import strings
 import unsafe as _
 
-//go:linkname example_frames runtime.ExampleFrames
+//x:linkname example_frames runtime.ExampleFrames
 export function example_frames() {
     let c = function() {
         let mutable pc = ([uintptr])::with_length(10)
@@ -42,7 +42,7 @@ export function example_frames() {
     a()
 }
 
-//go:linkname example_add_cleanup runtime.ExampleAddCleanup
+//x:linkname example_add_cleanup runtime.ExampleAddCleanup
 export function example_add_cleanup() {
     let (mutable temp_file, err) = os::create_temp(os::temp_dir(), "file.*")
     if err != nil {

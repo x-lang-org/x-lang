@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements isTerminating.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/return.go
+// X 0.0.1 — src/cmd/compile/internal/types2/return.x
 module types2
 
 import cmd.compile.internal.syntax

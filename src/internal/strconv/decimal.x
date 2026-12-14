@@ -8,7 +8,7 @@
 // because 2 divides 10; cannot do decimal floating point
 // in multiprecision binary precisely.
 
-// Translated from go1.27.5 src/internal/strconv/decimal.go
+// X 0.0.1 — src/internal/strconv/decimal.x
 module strconv
 
 struct Decimal {

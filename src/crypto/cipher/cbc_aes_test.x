@@ -6,7 +6,7 @@
 // Special Publication 800-38A, ``Recommendation for Block Cipher
 // Modes of Operation,'' 2001 Edition, pp. 24-29.
 
-// Translated from go1.27.5 src/crypto/cipher/cbc_aes_test.go
+// X 0.0.1 — src/crypto/cipher/cbc_aes_test.x
 module cipher_test
 
 import bytes

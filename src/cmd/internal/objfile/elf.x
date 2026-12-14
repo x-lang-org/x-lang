@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parsing of ELF executables (Linux, FreeBSD, and so on).
 
-// Translated from go1.27.5 src/cmd/internal/objfile/elf.go
+// X 0.0.1 — src/cmd/internal/objfile/elf.x
 module objfile
 
 import debug.dwarf

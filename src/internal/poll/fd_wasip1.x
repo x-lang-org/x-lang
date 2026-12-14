@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_wasip1.go
+// X 0.0.1 — src/internal/poll/fd_wasip1.x
 module poll
 
 import internal.byteorder
@@ -52,7 +52,7 @@ export function (mutable fd: &FD).copy() -> FD {
     }
 }
 
-//go:linkname dup_close_on_exec_old internal/poll.dupCloseOnExecOld
+//x:linkname dup_close_on_exec_old internal/poll.dupCloseOnExecOld
 // dup_close_on_exec_old always errors on wasip1 because there is no mechanism to
 // duplicate file descriptors.
 function dup_close_on_exec_old(fd: integer) -> (integer, string, Error) {
@@ -162,23 +162,23 @@ export function (mutable fd: &FD).seek(offset: int64, whence: integer) -> (int64
 // https://github.com/WebAssembly/WASI/blob/main/legacy/preview1/docs.md#-dirent-record
 const SIZE_OF_DIRENT = 24
 
-//go:linkname dirent_reclen internal/poll.direntReclen
+//x:linkname dirent_reclen internal/poll.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     let (namelen, ok) = dirent_namlen(buf)
     return (SIZE_OF_DIRENT + namelen, ok)
 }
 
-//go:linkname dirent_namlen internal/poll.direntNamlen
+//x:linkname dirent_namlen internal/poll.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.namlen), unsafe::sizeof(syscall::Dirent {}.namlen))
 }
 
-//go:linkname dirent_next internal/poll.direntNext
+//x:linkname dirent_next internal/poll.direntNext
 function dirent_next(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.next), unsafe::sizeof(syscall::Dirent {}.next))
 }
 
-//go:linkname read_int internal/poll.readInt
+//x:linkname read_int internal/poll.readInt
 // read_int returns the size-bytes unsigned integer in native byte order at offset off.
 function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     if b.length() < (off + size) as integer {
@@ -187,7 +187,7 @@ function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     return (read_int_le(b[off..], size), true)
 }
 
-//go:linkname read_int_le internal/poll.readIntLE
+//x:linkname read_int_le internal/poll.readIntLE
 function read_int_le(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {

@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !s390x || purego
+//x:build !s390x || purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/ecdsa/ecdsa_noasm.go
+// X 0.0.1 — src/crypto/internal/fips140/ecdsa/ecdsa_noasm.x
 module ecdsa
 
 function sign_inner<P: Point<P>>(c: &Curve<P>, priv: &PrivateKey, drbg: &HmacDRBG, hash: [byte]) -> (&Signature, Error) {

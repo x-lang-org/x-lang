@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/internal/syscall/windows/exec_windows_test.go
+// X 0.0.1 — src/internal/syscall/windows/exec_windows_test.x
 module windows_test
 
 import fmt
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_run_at_low_integrity internal/syscall/windows.TestRunAtLowIntegrity
+//x:linkname test_run_at_low_integrity internal/syscall/windows.TestRunAtLowIntegrity
 export function test_run_at_low_integrity(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") == "1" {
         let (wil, err) = get_process_integrity_level()
@@ -48,7 +48,7 @@ export function test_run_at_low_integrity(mutable t: &testing::T) {
 
 const SID_WIL_LOW = "S-1-16-4096"
 
-//go:linkname get_process_integrity_level internal/syscall/windows.getProcessIntegrityLevel
+//x:linkname get_process_integrity_level internal/syscall/windows.getProcessIntegrityLevel
 function get_process_integrity_level() -> (string, Error) {
     let (proc_token, mutable err) = syscall::open_current_process_token()
     if err != nil {
@@ -65,7 +65,7 @@ function get_process_integrity_level() -> (string, Error) {
     return sid.string()
 }
 
-//go:linkname token_get_info internal/syscall/windows.tokenGetInfo
+//x:linkname token_get_info internal/syscall/windows.tokenGetInfo
 function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer) -> (unsafe::Pointer, Error) {
     let mutable n = init_size as uint32
     loop {
@@ -83,7 +83,7 @@ function token_get_info(t: syscall::Token, class_val: uint32, init_size: integer
     }
 }
 
-//go:linkname get_integrity_level_token internal/syscall/windows.getIntegrityLevelToken
+//x:linkname get_integrity_level_token internal/syscall/windows.getIntegrityLevelToken
 function get_integrity_level_token(wns: string) -> (syscall::Token, Error) {
     let mutable proc_token: syscall::Token = 0
     let mutable token: syscall::Token = 0

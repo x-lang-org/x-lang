@@ -5,7 +5,7 @@
 //
 // The testing/quick package is frozen and is not accepting new features.
 
-// Translated from go1.27.5 src/testing/quick/quick.go
+// X 0.0.1 — src/testing/quick/quick.x
 module quick
 
 import flag

@@ -4,7 +4,7 @@
 // Package sha256 implements the SHA224 and SHA256 hash algorithms as defined
 // in FIPS 180-4.
 
-// Translated from go1.27.5 src/crypto/sha256/sha256.go
+// X 0.0.1 — src/crypto/sha256/sha256.x
 module sha256
 
 import crypto

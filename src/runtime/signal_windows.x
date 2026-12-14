@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_windows.go
+// X 0.0.1 — src/runtime/signal_windows.x
 module runtime
 
 import internal.abi
@@ -10,7 +10,7 @@ import internal.runtime.sys
 import internal.runtime.syscall.windows
 import unsafe
 
-//go:linkname prevent_error_dialogs runtime.preventErrorDialogs
+//x:linkname prevent_error_dialogs runtime.preventErrorDialogs
 function prevent_error_dialogs() {
     let errormode = stdcall(get_error_mode)
     stdcall(set_error_mode, errormode | windows::SEM_FAILCRITICALERRORS | windows::SEM_NOGPFAULTERRORBOX | windows::SEM_NOOPENFILEERRORBOX)
@@ -19,7 +19,7 @@ function prevent_error_dialogs() {
     stdcall(wer_set_flags, werflags | windows::WER_FAULT_REPORTING_NO_UI)
 }
 
-//go:linkname enable_wer runtime.enableWER
+//x:linkname enable_wer runtime.enableWER
 // enable_wer re-enables Windows error reporting without fault reporting UI.
 function enable_wer() {
     let errormode = stdcall(get_error_mode)
@@ -39,7 +39,7 @@ extern function sehtramp()
 
 extern function sigresume()
 
-//go:linkname init_exception_handler runtime.initExceptionHandler
+//x:linkname init_exception_handler runtime.initExceptionHandler
 function init_exception_handler() {
     stdcall(add_vectored_exception_handler, 1, abi::func_pcabi0(exceptiontramp))
     if GOARCH == "386" {
@@ -50,10 +50,10 @@ function init_exception_handler() {
     }
 }
 
-//go:linkname is_abort runtime.isAbort
+//x:linkname is_abort runtime.isAbort
 // is_abort returns true, if context r describes exception raised
 // by calling runtime.abort function.
-//go:nosplit
+//x:nosplit
 function is_abort(mutable r: &windows::Context) -> boolean {
     let mutable pc = r.pc()
     if GOARCH == "386" or GOARCH == "amd64" {
@@ -66,7 +66,7 @@ function is_abort(mutable r: &windows::Context) -> boolean {
 // into a Go panic or throw.
 // It is nosplit to avoid growing the stack in case we're aborting
 // because of a stack overflow.
-//go:nosplit
+//x:nosplit
 function isgoexception(info: &windows::ExceptionRecord, mutable r: &windows::Context) -> boolean {
     if r.pc() < firstmoduledata.text or firstmoduledata.etext < r.pc() {
         return false
@@ -107,7 +107,7 @@ const CALLBACK_FIRST_VCH = 1
 
 const CALLBACK_LAST_VCH = 2
 
-//go:linkname sig_fetch_g_safe runtime.sigFetchGSafe
+//x:linkname sig_fetch_g_safe runtime.sigFetchGSafe
 // sig_fetch_g_safe is like getg() but without panicking
 // when TLS is not set.
 // Only implemented on windows/386, which is the only
@@ -115,7 +115,7 @@ const CALLBACK_LAST_VCH = 2
 // use a dedicated register.
 extern function sig_fetch_g_safe() -> &G
 
-//go:linkname sig_fetch_g runtime.sigFetchG
+//x:linkname sig_fetch_g runtime.sigFetchG
 function sig_fetch_g() -> &G {
     if GOARCH == "386" {
         return sig_fetch_g_safe()
@@ -128,7 +128,7 @@ function sig_fetch_g() -> &G {
 // Return EXCEPTION_CONTINUE_EXECUTION if the exception is handled,
 // else return EXCEPTION_CONTINUE_SEARCH.
 // It is nosplit for the same reason as exceptionhandler.
-//go:nosplit
+//x:nosplit
 function sigtrampgo(mutable ep: &windows::ExceptionPointers, kind: integer) -> int32 {
     let gp = sig_fetch_g()
     if gp == nil {
@@ -177,7 +177,7 @@ function sigtrampgo(mutable ep: &windows::ExceptionPointers, kind: integer) -> i
 // or should be made available to other handlers in the chain (EXCEPTION_CONTINUE_SEARCH).
 // This is nosplit to avoid growing the stack until we've checked for
 // _EXCEPTION_BREAKPOINT, which is raised by abort() if we overflow the g0 stack.
-//go:nosplit
+//x:nosplit
 function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G) -> int32 {
     if not isgoexception(info, r) {
         return windows::EXCEPTION_CONTINUE_SEARCH
@@ -199,7 +199,7 @@ function exceptionhandler(info: &windows::ExceptionRecord, mutable r: &windows::
 
 // sehhandler is reached as part of the SEH chain.
 // It is nosplit for the same reason as exceptionhandler.
-//go:nosplit
+//x:nosplit
 function sehhandler(_: &windows::ExceptionRecord, _: uint64, _: &windows::Context, mutable dctxt: &windows::DISPATCHER_CONTEXT) -> int32 {
     let g0 = getg()
     if g0 == nil or g0.m.curg == nil {
@@ -227,7 +227,7 @@ function sehhandler(_: &windows::ExceptionRecord, _: uint64, _: &windows::Contex
 // firstcontinuehandler will stop that search,
 // if exceptionhandler did the same earlier.
 // It is nosplit for the same reason as exceptionhandler.
-//go:nosplit
+//x:nosplit
 function firstcontinuehandler(info: &windows::ExceptionRecord, r: &windows::Context, gp: &G) -> int32 {
     if not isgoexception(info, r) {
         return windows::EXCEPTION_CONTINUE_SEARCH
@@ -238,7 +238,7 @@ function firstcontinuehandler(info: &windows::ExceptionRecord, r: &windows::Cont
 // lastcontinuehandler is reached, because runtime cannot handle
 // current exception. lastcontinuehandler will print crash info and exit.
 // It is nosplit for the same reason as exceptionhandler.
-//go:nosplit
+//x:nosplit
 function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &windows::Context, gp: &G) -> int32 {
     if islibrary or isarchive {
         return windows::EXCEPTION_CONTINUE_SEARCH
@@ -251,7 +251,7 @@ function lastcontinuehandler(info: &windows::ExceptionRecord, mutable r: &window
 }
 
 // Always called on g0. gp is the G where the exception occurred.
-//go:nosplit
+//x:nosplit
 function winthrow(info: &windows::ExceptionRecord, mutable r: &windows::Context, mutable gp: &G) {
     let mutable g0 = getg()
     if panicking.load() != 0 {
@@ -333,15 +333,15 @@ function signame(sig: uint32) -> string {
     return ""
 }
 
-//go:nosplit
+//x:nosplit
 function crash() {
     die_from_exception(nil, nil)
 }
 
-//go:linkname die_from_exception runtime.dieFromException
+//x:linkname die_from_exception runtime.dieFromException
 // die_from_exception raises an exception that bypasses all exception handlers.
 // This provides the expected exit status for the shell.
-//go:nosplit
+//x:nosplit
 function die_from_exception(mutable info: &windows::ExceptionRecord, r: &windows::Context) {
     if info == nil {
         let gp = getg()

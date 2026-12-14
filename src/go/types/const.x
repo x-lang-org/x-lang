@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements functions for untyped constant operands.
 
-// Translated from go1.27.5 src/go/types/const.go
+// X 0.0.1 — src/go/types/const.x
 module types
 
 import go.constant

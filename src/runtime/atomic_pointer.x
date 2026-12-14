@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/atomic_pointer.go
+// X 0.0.1 — src/runtime/atomic_pointer.x
 module runtime
 
 import internal.goexperiment
@@ -18,8 +18,8 @@ import unsafe
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname atomicwb runtime.atomicwb
-//go:nosplit
+//x:linkname atomicwb runtime.atomicwb
+//x:nosplit
 function atomicwb(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     let slot = ptr as unsafe::Pointer as &uintptr
     let mutable buf = getg().m.p.ptr().wb_buf.get2()
@@ -28,7 +28,7 @@ function atomicwb(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
 }
 
 // atomicstorep performs *ptr = new atomically and invokes a write barrier.
-//go:nosplit
+//x:nosplit
 function atomicstorep(ptr: unsafe::Pointer, new: unsafe::Pointer) {
     if write_barrier.enabled {
         atomicwb(ptr as &unsafe::Pointer, new)
@@ -41,16 +41,16 @@ function atomicstorep(ptr: unsafe::Pointer, new: unsafe::Pointer) {
 
 // atomic_store_pointer is the implementation of internal/runtime/atomic.UnsafePointer.Store
 // (like StoreNoWB but with the write barrier).
-//go:nosplit
-//go:linkname atomic_store_pointer internal/runtime/atomic.storePointer
+//x:nosplit
+//x:linkname atomic_store_pointer internal/runtime/atomic.storePointer
 function atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     atomicstorep(ptr as unsafe::Pointer, new)
 }
 
 // atomic_cas_pointer is the implementation of internal/runtime/atomic.UnsafePointer.CompareAndSwap
 // (like CompareAndSwapNoWB but with the write barrier).
-//go:nosplit
-//go:linkname atomic_cas_pointer internal/runtime/atomic.casPointer
+//x:nosplit
+//x:linkname atomic_cas_pointer internal/runtime/atomic.casPointer
 function atomic_cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean {
     if write_barrier.enabled {
         atomicwb(ptr, new)
@@ -61,11 +61,11 @@ function atomic_cas_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: un
     return atomic::casp1(ptr, old, new)
 }
 
-//go:linkname sync_atomic_store_uintptr sync/atomic.StoreUintptr
+//x:linkname sync_atomic_store_uintptr sync/atomic.StoreUintptr
 extern function sync_atomic_store_uintptr(ptr: &uintptr, new: uintptr)
 
-//go:linkname sync_atomic_store_pointer sync/atomic.StorePointer
-//go:nosplit
+//x:linkname sync_atomic_store_pointer sync/atomic.StorePointer
+//x:nosplit
 function sync_atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) {
     if write_barrier.enabled {
         atomicwb(ptr, new)
@@ -76,11 +76,11 @@ function sync_atomic_store_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) 
     sync_atomic_store_uintptr(ptr as unsafe::Pointer as &uintptr, new as uintptr)
 }
 
-//go:linkname sync_atomic_swap_uintptr sync/atomic.SwapUintptr
+//x:linkname sync_atomic_swap_uintptr sync/atomic.SwapUintptr
 extern function sync_atomic_swap_uintptr(ptr: &uintptr, new: uintptr) -> uintptr
 
-//go:linkname sync_atomic_swap_pointer sync/atomic.SwapPointer
-//go:nosplit
+//x:linkname sync_atomic_swap_pointer sync/atomic.SwapPointer
+//x:nosplit
 function sync_atomic_swap_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) -> unsafe::Pointer {
     if write_barrier.enabled {
         atomicwb(ptr, new)
@@ -92,11 +92,11 @@ function sync_atomic_swap_pointer(ptr: &unsafe::Pointer, new: unsafe::Pointer) -
     return old
 }
 
-//go:linkname sync_atomic_compare_and_swap_uintptr sync/atomic.CompareAndSwapUintptr
+//x:linkname sync_atomic_compare_and_swap_uintptr sync/atomic.CompareAndSwapUintptr
 extern function sync_atomic_compare_and_swap_uintptr(ptr: &uintptr, old: uintptr, new: uintptr) -> boolean
 
-//go:linkname sync_atomic_compare_and_swap_pointer sync/atomic.CompareAndSwapPointer
-//go:nosplit
+//x:linkname sync_atomic_compare_and_swap_pointer sync/atomic.CompareAndSwapPointer
+//x:nosplit
 function sync_atomic_compare_and_swap_pointer(ptr: &unsafe::Pointer, old: unsafe::Pointer, new: unsafe::Pointer) -> boolean {
     if write_barrier.enabled {
         atomicwb(ptr, new)

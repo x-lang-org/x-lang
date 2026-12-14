@@ -1,16 +1,16 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 || amd64
+//x:build 386 || amd64
 
-// Translated from go1.27.5 src/internal/cpu/datacache_x86_test.go
+// X 0.0.1 — src/internal/cpu/datacache_x86_test.x
 module cpu_test
 
 import internal.cpu
 import testing
 import unsafe as _
 
-//go:linkname test_data_cache_sizes internal/cpu.TestDataCacheSizes
+//x:linkname test_data_cache_sizes internal/cpu.TestDataCacheSizes
 // Tests fetching data cache sizes. This test only checks that DataCacheSizes
 // won't explode. Otherwise it's just informational, and dumps the current
 // data cache sizes.

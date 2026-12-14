@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_windows_test.go
+// X 0.0.1 — src/runtime/signal_windows_test.x
 module runtime_test
 
 import bufio
@@ -18,7 +18,7 @@ import testing
 import io
 import unsafe as _
 
-//go:linkname test_vectored_handler_exception_in_non_go_thread runtime.TestVectoredHandlerExceptionInNonGoThread
+//x:linkname test_vectored_handler_exception_in_non_go_thread runtime.TestVectoredHandlerExceptionInNonGoThread
 export function test_vectored_handler_exception_in_non_go_thread(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -76,7 +76,7 @@ export function test_vectored_handler_exception_in_non_go_thread(mutable t: &tes
     }
 }
 
-//go:linkname test_vectored_handler_dont_crash_on_library runtime.TestVectoredHandlerDontCrashOnLibrary
+//x:linkname test_vectored_handler_dont_crash_on_library runtime.TestVectoredHandlerDontCrashOnLibrary
 export function test_vectored_handler_dont_crash_on_library(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -116,7 +116,7 @@ export function test_vectored_handler_dont_crash_on_library(mutable t: &testing:
     }
 }
 
-//go:linkname send_ctrl_break runtime.sendCtrlBreak
+//x:linkname send_ctrl_break runtime.sendCtrlBreak
 function send_ctrl_break(pid: integer) -> Error {
     let (mutable kernel32, mutable err) = syscall::load_dll("kernel32.dll")
     if err != nil {
@@ -135,7 +135,7 @@ function send_ctrl_break(pid: integer) -> Error {
     return nil
 }
 
-//go:linkname test_ctrl_handler runtime.TestCtrlHandler
+//x:linkname test_ctrl_handler runtime.TestCtrlHandler
 // test_ctrl_handler tests that Go can gracefully handle closing the console window.
 // See https://golang.org/issues/41884.
 export function test_ctrl_handler(mutable t: &testing::T) {
@@ -186,7 +186,7 @@ export function test_ctrl_handler(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_library_ctrl_handler runtime.TestLibraryCtrlHandler
+//x:linkname test_library_ctrl_handler runtime.TestLibraryCtrlHandler
 // test_library_ctrl_handler tests that Go DLL allows calling program to handle console control events.
 // See https://golang.org/issues/35965.
 export function test_library_ctrl_handler(mutable t: &testing::T) {
@@ -257,7 +257,7 @@ export function test_library_ctrl_handler(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue59213 runtime.TestIssue59213
+//x:linkname test_issue59213 runtime.TestIssue59213
 export function test_issue59213(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping windows only test")

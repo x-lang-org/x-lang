@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/asm_arm64_test.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/asm_arm64_test.x
 module arm64
 
 import testing
@@ -14,7 +14,7 @@ extern function testvmovd() -> (uint64, uint64)
 
 extern function testvmovq() -> (uint64, uint64)
 
-//go:linkname test_vmov cmd/internal/obj/arm64.TestVMOV
+//x:linkname test_vmov cmd/internal/obj/arm64.TestVMOV
 export function test_vmov(mutable t: &testing::T) {
     let tests: [struct { op: string, vmov_func: () -> (uint64, uint64), want_a: uint64, want_b: uint64 }] = [struct { op: string, vmov_func: () -> (uint64, uint64), want_a: uint64, want_b: uint64 } {
         op: "VMOVS",
@@ -42,7 +42,7 @@ export function test_vmov(mutable t: &testing::T) {
 
 extern function testmovk() -> uint64
 
-//go:linkname test_movk cmd/internal/obj/arm64.TestMOVK
+//x:linkname test_movk cmd/internal/obj/arm64.TestMOVK
 // test_movk makes sure MOVK with a very large constant works. See issue 52261.
 export function test_movk(mutable t: &testing::T) {
     let x = testmovk()
@@ -52,10 +52,10 @@ export function test_movk(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_combined_inner cmd/internal/obj/arm64.testCombined
+//x:linkname test_combined_inner cmd/internal/obj/arm64.testCombined
 extern function test_combined_inner() -> (uint64, uint64)
 
-//go:linkname test_combined cmd/internal/obj/arm64.TestCombined
+//x:linkname test_combined cmd/internal/obj/arm64.TestCombined
 export function test_combined(mutable t: &testing::T) {
     let (got1, got2) = test_combined_inner()
     let want1 = 0xaaaaaaaaaaaaaaab as uint64

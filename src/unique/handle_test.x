@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/unique/handle_test.go
+// X 0.0.1 — src/unique/handle_test.x
 module unique
 
 import fmt
@@ -50,7 +50,7 @@ struct TestNestedHandle {
     arr: [integer; 6],
 }
 
-//go:linkname test_handle unique.TestHandle
+//x:linkname test_handle unique.TestHandle
 export function test_handle(t: &testing::T) {
     test_handle_inner(t, "foo" as TestString)
     test_handle_inner(t, "bar" as TestString)
@@ -93,7 +93,7 @@ function drain_maps<T: Comparable>(mutable t: &testing::T) {
     drain_cleanup_queue(t)
 }
 
-//go:linkname drain_cleanup_queue unique.drainCleanupQueue
+//x:linkname drain_cleanup_queue unique.drainCleanupQueue
 function drain_cleanup_queue(mutable t: &testing::T) {
     t.helper()
     runtime::gc()
@@ -113,7 +113,7 @@ function check_maps_for<T: Comparable>(mutable t: &testing::T, value: T) {
     }
 }
 
-//go:linkname test_make_clones_strings unique.TestMakeClonesStrings
+//x:linkname test_make_clones_strings unique.TestMakeClonesStrings
 export function test_make_clones_strings(mutable t: &testing::T) {
     let s = strings::clone("abcdefghijklmnopqrstuvwxyz")
     let ran = Channel<boolean>::new()
@@ -132,7 +132,7 @@ export function test_make_clones_strings(mutable t: &testing::T) {
     runtime::keep_alive(h)
 }
 
-//go:linkname test_handle_unsafe_string unique.TestHandleUnsafeString
+//x:linkname test_handle_unsafe_string unique.TestHandleUnsafeString
 export function test_handle_unsafe_string(mutable t: &testing::T) {
     let mutable test_data: [string] = nil
     for i in 0..<1024 {
@@ -156,12 +156,12 @@ export function test_handle_unsafe_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname nest_handle unique.nestHandle
+//x:linkname nest_handle unique.nestHandle
 function nest_handle(n: TestNestedHandle) -> TestNestedHandle {
     return TestNestedHandle { next: make(n), arr: n.arr }
 }
 
-//go:linkname test_nested_handle unique.TestNestedHandle
+//x:linkname test_nested_handle unique.TestNestedHandle
 export function test_nested_handle(mutable t: &testing::T) {
     let n0 = TestNestedHandle { arr: ([integer; 6]) { 1, 2, 3, 4, 5, 6 } }
     let n1 = nest_handle(n0)
@@ -191,31 +191,31 @@ export function test_nested_handle(mutable t: &testing::T) {
 
 // Implemented in runtime.
 // Used only by tests.
-//go:linkname runtime_block_until_empty_cleanup_queue unique.runtime_blockUntilEmptyCleanupQueue
+//x:linkname runtime_block_until_empty_cleanup_queue unique.runtime_blockUntilEmptyCleanupQueue
 extern function runtime_block_until_empty_cleanup_queue(timeout: int64) -> boolean
 
-//go:linkname random_number unique.randomNumber
+//x:linkname random_number unique.randomNumber
 let random_number = rand::int_n(1000000) + 1000000
 
-//go:linkname heap_bytes unique.heapBytes
+//x:linkname heap_bytes unique.heapBytes
 let mutable heap_bytes = new_heap_bytes()
 
-//go:linkname heap_string unique.heapString
+//x:linkname heap_string unique.heapString
 let mutable heap_string = new_heap_string()
 
-//go:linkname string_handle unique.stringHandle
+//x:linkname string_handle unique.stringHandle
 let mutable string_handle: Handle<string>
 
-//go:linkname int_handle unique.intHandle
+//x:linkname int_handle unique.intHandle
 let mutable int_handle: Handle<integer>
 
-//go:linkname any_handle unique.anyHandle
+//x:linkname any_handle unique.anyHandle
 let mutable any_handle: Handle<any>
 
-//go:linkname pair_handle unique.pairHandle
+//x:linkname pair_handle unique.pairHandle
 let mutable pair_handle: Handle<[string; 2]>
 
-//go:linkname test_make_allocs unique.TestMakeAllocs
+//x:linkname test_make_allocs unique.TestMakeAllocs
 export function test_make_allocs(t: &testing::T) {
     let mutable errorf = t.errorf
     if race::ENABLED or msan::ENABLED or asan::ENABLED or testenv::optimization_off() {
@@ -262,8 +262,8 @@ export function test_make_allocs(t: &testing::T) {
     }
 }
 
-//go:linkname new_heap_bytes unique.newHeapBytes
-//go:noinline
+//x:linkname new_heap_bytes unique.newHeapBytes
+//x:noinline
 function new_heap_bytes() -> [byte] {
     const N = 100
     let mutable b = ([byte])::with_length(N)
@@ -273,8 +273,8 @@ function new_heap_bytes() -> [byte] {
     return b
 }
 
-//go:linkname new_heap_string unique.newHeapString
-//go:noinline
+//x:linkname new_heap_string unique.newHeapString
+//x:noinline
 function new_heap_string() -> string {
     return new_heap_bytes() as string
 }

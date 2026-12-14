@@ -1,17 +1,17 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/lif/binary.go
+// X 0.0.1 — src/vendor/golang.org/x/net/lif/binary.x
 module lif
 
 import unsafe as _
 
-//go:linkname little_endian golang.org/x/net/lif.littleEndian
+//x:linkname little_endian golang.org/x/net/lif.littleEndian
 let mutable little_endian: BinaryLittleEndian
 
-//go:linkname big_endian golang.org/x/net/lif.bigEndian
+//x:linkname big_endian golang.org/x/net/lif.bigEndian
 let mutable big_endian: BinaryBigEndian
 
 interface BinaryByteOrder {

@@ -4,7 +4,7 @@
 // Package sysinfo implements high level hardware information gathering
 // that can be used for debugging or information purposes.
 
-// Translated from go1.27.5 src/internal/sysinfo/sysinfo.go
+// X 0.0.1 — src/internal/sysinfo/sysinfo.x
 module sysinfo
 
 import internal.cpu

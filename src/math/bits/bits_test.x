@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/bits/bits_test.go
+// X 0.0.1 — src/math/bits/bits_test.x
 module bits_test
 
 import math.bits as .
@@ -10,7 +10,7 @@ import runtime
 import testing
 import unsafe
 
-//go:linkname test_uint_size math/bits.TestUintSize
+//x:linkname test_uint_size math/bits.TestUintSize
 export function test_uint_size(mutable t: &testing::T) {
     let x: uint = 0
     {
@@ -21,7 +21,7 @@ export function test_uint_size(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_leading_zeros math/bits.TestLeadingZeros
+//x:linkname test_leading_zeros math/bits.TestLeadingZeros
 export function test_leading_zeros(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -91,19 +91,19 @@ export function test_leading_zeros(mutable t: &testing::T) {
     }
 }
 
-//go:linkname input math/bits.Input
+//x:linkname input math/bits.Input
 // Exported (global) variable serving as input for some
 // of the benchmarks to ensure side-effect free calls
 // are not optimized away.
 export let input: uint64 = de_bruijn64
 
-//go:linkname output math/bits.Output
+//x:linkname output math/bits.Output
 // Exported (global) variable to store function results
 // during benchmarking to ensure side-effect free calls
 // are not optimized away.
 export let mutable output: integer
 
-//go:linkname benchmark_leading_zeros math/bits.BenchmarkLeadingZeros
+//x:linkname benchmark_leading_zeros math/bits.BenchmarkLeadingZeros
 export function benchmark_leading_zeros(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -116,7 +116,7 @@ export function benchmark_leading_zeros(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_leading_zeros8 math/bits.BenchmarkLeadingZeros8
+//x:linkname benchmark_leading_zeros8 math/bits.BenchmarkLeadingZeros8
 export function benchmark_leading_zeros8(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -129,7 +129,7 @@ export function benchmark_leading_zeros8(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_leading_zeros16 math/bits.BenchmarkLeadingZeros16
+//x:linkname benchmark_leading_zeros16 math/bits.BenchmarkLeadingZeros16
 export function benchmark_leading_zeros16(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -142,7 +142,7 @@ export function benchmark_leading_zeros16(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_leading_zeros32 math/bits.BenchmarkLeadingZeros32
+//x:linkname benchmark_leading_zeros32 math/bits.BenchmarkLeadingZeros32
 export function benchmark_leading_zeros32(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -155,7 +155,7 @@ export function benchmark_leading_zeros32(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_leading_zeros64 math/bits.BenchmarkLeadingZeros64
+//x:linkname benchmark_leading_zeros64 math/bits.BenchmarkLeadingZeros64
 export function benchmark_leading_zeros64(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -168,7 +168,7 @@ export function benchmark_leading_zeros64(b: &testing::B) {
     output = s
 }
 
-//go:linkname test_trailing_zeros math/bits.TestTrailingZeros
+//x:linkname test_trailing_zeros math/bits.TestTrailingZeros
 export function test_trailing_zeros(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -235,7 +235,7 @@ export function test_trailing_zeros(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_trailing_zeros math/bits.BenchmarkTrailingZeros
+//x:linkname benchmark_trailing_zeros math/bits.BenchmarkTrailingZeros
 export function benchmark_trailing_zeros(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -248,7 +248,7 @@ export function benchmark_trailing_zeros(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_trailing_zeros8 math/bits.BenchmarkTrailingZeros8
+//x:linkname benchmark_trailing_zeros8 math/bits.BenchmarkTrailingZeros8
 export function benchmark_trailing_zeros8(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -261,7 +261,7 @@ export function benchmark_trailing_zeros8(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_trailing_zeros16 math/bits.BenchmarkTrailingZeros16
+//x:linkname benchmark_trailing_zeros16 math/bits.BenchmarkTrailingZeros16
 export function benchmark_trailing_zeros16(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -274,7 +274,7 @@ export function benchmark_trailing_zeros16(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_trailing_zeros32 math/bits.BenchmarkTrailingZeros32
+//x:linkname benchmark_trailing_zeros32 math/bits.BenchmarkTrailingZeros32
 export function benchmark_trailing_zeros32(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -287,7 +287,7 @@ export function benchmark_trailing_zeros32(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_trailing_zeros64 math/bits.BenchmarkTrailingZeros64
+//x:linkname benchmark_trailing_zeros64 math/bits.BenchmarkTrailingZeros64
 export function benchmark_trailing_zeros64(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -300,7 +300,7 @@ export function benchmark_trailing_zeros64(b: &testing::B) {
     output = s
 }
 
-//go:linkname test_ones_count math/bits.TestOnesCount
+//x:linkname test_ones_count math/bits.TestOnesCount
 export function test_ones_count(t: &testing::T) {
     let mutable x: uint64 = 0
     {
@@ -334,7 +334,7 @@ export function test_ones_count(t: &testing::T) {
     }
 }
 
-//go:linkname test_ones_count_inner math/bits.testOnesCount
+//x:linkname test_ones_count_inner math/bits.testOnesCount
 function test_ones_count_inner(mutable t: &testing::T, x: uint64, want: integer) {
     if x <= (1 << 8) - 1 {
         let got = ones_count8(x as uint8)
@@ -374,7 +374,7 @@ function test_ones_count_inner(mutable t: &testing::T, x: uint64, want: integer)
     }
 }
 
-//go:linkname benchmark_ones_count math/bits.BenchmarkOnesCount
+//x:linkname benchmark_ones_count math/bits.BenchmarkOnesCount
 export function benchmark_ones_count(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -387,7 +387,7 @@ export function benchmark_ones_count(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_ones_count8 math/bits.BenchmarkOnesCount8
+//x:linkname benchmark_ones_count8 math/bits.BenchmarkOnesCount8
 export function benchmark_ones_count8(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -400,7 +400,7 @@ export function benchmark_ones_count8(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_ones_count16 math/bits.BenchmarkOnesCount16
+//x:linkname benchmark_ones_count16 math/bits.BenchmarkOnesCount16
 export function benchmark_ones_count16(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -413,7 +413,7 @@ export function benchmark_ones_count16(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_ones_count32 math/bits.BenchmarkOnesCount32
+//x:linkname benchmark_ones_count32 math/bits.BenchmarkOnesCount32
 export function benchmark_ones_count32(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -426,7 +426,7 @@ export function benchmark_ones_count32(b: &testing::B) {
     output = s
 }
 
-//go:linkname benchmark_ones_count64 math/bits.BenchmarkOnesCount64
+//x:linkname benchmark_ones_count64 math/bits.BenchmarkOnesCount64
 export function benchmark_ones_count64(b: &testing::B) {
     let mutable s: integer = 0
     {
@@ -439,7 +439,7 @@ export function benchmark_ones_count64(b: &testing::B) {
     output = s
 }
 
-//go:linkname test_rotate_left math/bits.TestRotateLeft
+//x:linkname test_rotate_left math/bits.TestRotateLeft
 export function test_rotate_left(mutable t: &testing::T) {
     let m: uint64 = de_bruijn64
     {
@@ -514,7 +514,7 @@ export function test_rotate_left(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_rotate_left math/bits.BenchmarkRotateLeft
+//x:linkname benchmark_rotate_left math/bits.BenchmarkRotateLeft
 export function benchmark_rotate_left(b: &testing::B) {
     let mutable s: uint = 0
     {
@@ -527,7 +527,7 @@ export function benchmark_rotate_left(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_rotate_left8 math/bits.BenchmarkRotateLeft8
+//x:linkname benchmark_rotate_left8 math/bits.BenchmarkRotateLeft8
 export function benchmark_rotate_left8(b: &testing::B) {
     let mutable s: uint8 = 0
     {
@@ -540,7 +540,7 @@ export function benchmark_rotate_left8(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_rotate_left16 math/bits.BenchmarkRotateLeft16
+//x:linkname benchmark_rotate_left16 math/bits.BenchmarkRotateLeft16
 export function benchmark_rotate_left16(b: &testing::B) {
     let mutable s: uint16 = 0
     {
@@ -553,7 +553,7 @@ export function benchmark_rotate_left16(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_rotate_left32 math/bits.BenchmarkRotateLeft32
+//x:linkname benchmark_rotate_left32 math/bits.BenchmarkRotateLeft32
 export function benchmark_rotate_left32(b: &testing::B) {
     let mutable s: uint32 = 0
     {
@@ -566,7 +566,7 @@ export function benchmark_rotate_left32(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_rotate_left64 math/bits.BenchmarkRotateLeft64
+//x:linkname benchmark_rotate_left64 math/bits.BenchmarkRotateLeft64
 export function benchmark_rotate_left64(b: &testing::B) {
     let mutable s: uint64 = 0
     {
@@ -579,7 +579,7 @@ export function benchmark_rotate_left64(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname test_reverse math/bits.TestReverse
+//x:linkname test_reverse math/bits.TestReverse
 export function test_reverse(t: &testing::T) {
     {
         let mutable i = 0 as uint
@@ -613,7 +613,7 @@ export function test_reverse(t: &testing::T) {
     }
 }
 
-//go:linkname test_reverse_inner math/bits.testReverse
+//x:linkname test_reverse_inner math/bits.testReverse
 function test_reverse_inner(mutable t: &testing::T, x64: uint64, want64: uint64) {
     let x8 = x64 as uint8
     let got8 = reverse8(x8)
@@ -655,7 +655,7 @@ function test_reverse_inner(mutable t: &testing::T, x64: uint64, want64: uint64)
     }
 }
 
-//go:linkname benchmark_reverse math/bits.BenchmarkReverse
+//x:linkname benchmark_reverse math/bits.BenchmarkReverse
 export function benchmark_reverse(b: &testing::B) {
     let mutable s: uint = 0
     {
@@ -668,7 +668,7 @@ export function benchmark_reverse(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse8 math/bits.BenchmarkReverse8
+//x:linkname benchmark_reverse8 math/bits.BenchmarkReverse8
 export function benchmark_reverse8(b: &testing::B) {
     let mutable s: uint8 = 0
     {
@@ -681,7 +681,7 @@ export function benchmark_reverse8(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse16 math/bits.BenchmarkReverse16
+//x:linkname benchmark_reverse16 math/bits.BenchmarkReverse16
 export function benchmark_reverse16(b: &testing::B) {
     let mutable s: uint16 = 0
     {
@@ -694,7 +694,7 @@ export function benchmark_reverse16(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse32 math/bits.BenchmarkReverse32
+//x:linkname benchmark_reverse32 math/bits.BenchmarkReverse32
 export function benchmark_reverse32(b: &testing::B) {
     let mutable s: uint32 = 0
     {
@@ -707,7 +707,7 @@ export function benchmark_reverse32(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse64 math/bits.BenchmarkReverse64
+//x:linkname benchmark_reverse64 math/bits.BenchmarkReverse64
 export function benchmark_reverse64(b: &testing::B) {
     let mutable s: uint64 = 0
     {
@@ -720,7 +720,7 @@ export function benchmark_reverse64(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname test_reverse_bytes math/bits.TestReverseBytes
+//x:linkname test_reverse_bytes math/bits.TestReverseBytes
 export function test_reverse_bytes(t: &testing::T) {
     for test in [
         struct { x: uint64, r: uint64 } { x: 0, r: 0 },
@@ -738,7 +738,7 @@ export function test_reverse_bytes(t: &testing::T) {
     }
 }
 
-//go:linkname test_reverse_bytes_inner math/bits.testReverseBytes
+//x:linkname test_reverse_bytes_inner math/bits.testReverseBytes
 function test_reverse_bytes_inner(mutable t: &testing::T, x64: uint64, want64: uint64) {
     let x16 = x64 as uint16
     let got16 = reverse_bytes16(x16)
@@ -774,7 +774,7 @@ function test_reverse_bytes_inner(mutable t: &testing::T, x64: uint64, want64: u
     }
 }
 
-//go:linkname benchmark_reverse_bytes math/bits.BenchmarkReverseBytes
+//x:linkname benchmark_reverse_bytes math/bits.BenchmarkReverseBytes
 export function benchmark_reverse_bytes(b: &testing::B) {
     let mutable s: uint = 0
     {
@@ -787,7 +787,7 @@ export function benchmark_reverse_bytes(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse_bytes16 math/bits.BenchmarkReverseBytes16
+//x:linkname benchmark_reverse_bytes16 math/bits.BenchmarkReverseBytes16
 export function benchmark_reverse_bytes16(b: &testing::B) {
     let mutable s: uint16 = 0
     {
@@ -800,7 +800,7 @@ export function benchmark_reverse_bytes16(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse_bytes32 math/bits.BenchmarkReverseBytes32
+//x:linkname benchmark_reverse_bytes32 math/bits.BenchmarkReverseBytes32
 export function benchmark_reverse_bytes32(b: &testing::B) {
     let mutable s: uint32 = 0
     {
@@ -813,7 +813,7 @@ export function benchmark_reverse_bytes32(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname benchmark_reverse_bytes64 math/bits.BenchmarkReverseBytes64
+//x:linkname benchmark_reverse_bytes64 math/bits.BenchmarkReverseBytes64
 export function benchmark_reverse_bytes64(b: &testing::B) {
     let mutable s: uint64 = 0
     {
@@ -826,7 +826,7 @@ export function benchmark_reverse_bytes64(b: &testing::B) {
     output = s as integer
 }
 
-//go:linkname test_len math/bits.TestLen
+//x:linkname test_len math/bits.TestLen
 export function test_len(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -890,7 +890,7 @@ const M32 = (1 << 32) - 1
 
 const M64 = (1 << 64) - 1
 
-//go:linkname test_add_sub_uint math/bits.TestAddSubUint
+//x:linkname test_add_sub_uint math/bits.TestAddSubUint
 export function test_add_sub_uint(mutable t: &testing::T) {
     let test = function(msg: string, f: (uint, uint, uint) -> (uint, uint), x: uint, y: uint, c: uint, z: uint, cout: uint) {
         let (z1, cout1) = f(x, y, c)
@@ -930,7 +930,7 @@ export function test_add_sub_uint(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_sub_uint32 math/bits.TestAddSubUint32
+//x:linkname test_add_sub_uint32 math/bits.TestAddSubUint32
 export function test_add_sub_uint32(mutable t: &testing::T) {
     let test = function(msg: string, f: (uint32, uint32, uint32) -> (uint32, uint32), x: uint32, y: uint32, c: uint32, z: uint32, cout: uint32) {
         let (z1, cout1) = f(x, y, c)
@@ -958,7 +958,7 @@ export function test_add_sub_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_sub_uint64 math/bits.TestAddSubUint64
+//x:linkname test_add_sub_uint64 math/bits.TestAddSubUint64
 export function test_add_sub_uint64(mutable t: &testing::T) {
     let test = function(msg: string, f: (uint64, uint64, uint64) -> (uint64, uint64), x: uint64, y: uint64, c: uint64, z: uint64, cout: uint64) {
         let (z1, cout1) = f(x, y, c)
@@ -998,7 +998,7 @@ export function test_add_sub_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add64_overflow_panic math/bits.TestAdd64OverflowPanic
+//x:linkname test_add64_overflow_panic math/bits.TestAdd64OverflowPanic
 export function test_add64_overflow_panic(mutable t: &testing::T) {
     let tests: [(uint64, uint64) -> uint64] = [function(a: uint64, b: uint64) -> uint64 {
         let (x, c) = add64(a, b, 0)
@@ -1058,7 +1058,7 @@ export function test_add64_overflow_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sub64_overflow_panic math/bits.TestSub64OverflowPanic
+//x:linkname test_sub64_overflow_panic math/bits.TestSub64OverflowPanic
 export function test_sub64_overflow_panic(mutable t: &testing::T) {
     let tests: [(uint64, uint64) -> uint64] = [function(a: uint64, b: uint64) -> uint64 {
         let (x, c) = sub64(a, b, 0)
@@ -1118,7 +1118,7 @@ export function test_sub64_overflow_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul_div math/bits.TestMulDiv
+//x:linkname test_mul_div math/bits.TestMulDiv
 export function test_mul_div(mutable t: &testing::T) {
     let test_mul = function(msg: string, f: (uint, uint) -> (uint, uint), x: uint, y: uint, hi: uint, lo: uint) {
         let (hi1, lo1) = f(x, y)
@@ -1152,7 +1152,7 @@ export function test_mul_div(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul_div32 math/bits.TestMulDiv32
+//x:linkname test_mul_div32 math/bits.TestMulDiv32
 export function test_mul_div32(mutable t: &testing::T) {
     let test_mul = function(msg: string, f: (uint32, uint32) -> (uint32, uint32), x: uint32, y: uint32, hi: uint32, lo: uint32) {
         let (hi1, lo1) = f(x, y)
@@ -1180,7 +1180,7 @@ export function test_mul_div32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mul_div64 math/bits.TestMulDiv64
+//x:linkname test_mul_div64 math/bits.TestMulDiv64
 export function test_mul_div64(mutable t: &testing::T) {
     let test_mul = function(msg: string, f: (uint64, uint64) -> (uint64, uint64), x: uint64, y: uint64, hi: uint64, lo: uint64) {
         let (hi1, lo1) = f(x, y)
@@ -1224,7 +1224,7 @@ const DIV_ZERO_ERROR = "runtime error: integer divide by zero"
 
 const OVERFLOW_ERROR = "runtime error: integer overflow"
 
-//go:linkname test_div_panic_overflow math/bits.TestDivPanicOverflow
+//x:linkname test_div_panic_overflow math/bits.TestDivPanicOverflow
 export function test_div_panic_overflow(mutable t: &testing::T) {
     defer function() {
         {
@@ -1245,7 +1245,7 @@ export function test_div_panic_overflow(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r)
 }
 
-//go:linkname test_div32_panic_overflow math/bits.TestDiv32PanicOverflow
+//x:linkname test_div32_panic_overflow math/bits.TestDiv32PanicOverflow
 export function test_div32_panic_overflow(mutable t: &testing::T) {
     defer function() {
         {
@@ -1266,7 +1266,7 @@ export function test_div32_panic_overflow(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r)
 }
 
-//go:linkname test_div64_panic_overflow math/bits.TestDiv64PanicOverflow
+//x:linkname test_div64_panic_overflow math/bits.TestDiv64PanicOverflow
 export function test_div64_panic_overflow(mutable t: &testing::T) {
     defer function() {
         {
@@ -1287,7 +1287,7 @@ export function test_div64_panic_overflow(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r)
 }
 
-//go:linkname test_div_panic_zero math/bits.TestDivPanicZero
+//x:linkname test_div_panic_zero math/bits.TestDivPanicZero
 export function test_div_panic_zero(mutable t: &testing::T) {
     defer function() {
         {
@@ -1308,7 +1308,7 @@ export function test_div_panic_zero(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div should have panicked", q, r)
 }
 
-//go:linkname test_div32_panic_zero math/bits.TestDiv32PanicZero
+//x:linkname test_div32_panic_zero math/bits.TestDiv32PanicZero
 export function test_div32_panic_zero(mutable t: &testing::T) {
     defer function() {
         {
@@ -1329,7 +1329,7 @@ export function test_div32_panic_zero(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div32 should have panicked", q, r)
 }
 
-//go:linkname test_div64_panic_zero math/bits.TestDiv64PanicZero
+//x:linkname test_div64_panic_zero math/bits.TestDiv64PanicZero
 export function test_div64_panic_zero(mutable t: &testing::T) {
     defer function() {
         {
@@ -1350,7 +1350,7 @@ export function test_div64_panic_zero(mutable t: &testing::T) {
     t.errorf("undefined q, r = %v, %v calculated when Div64 should have panicked", q, r)
 }
 
-//go:linkname test_rem32 math/bits.TestRem32
+//x:linkname test_rem32 math/bits.TestRem32
 export function test_rem32(mutable t: &testing::T) {
     let hi = 510510 as uint32
     let lo = 9699690 as uint32
@@ -1369,7 +1369,7 @@ export function test_rem32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rem32_overflow math/bits.TestRem32Overflow
+//x:linkname test_rem32_overflow math/bits.TestRem32Overflow
 export function test_rem32_overflow(mutable t: &testing::T) {
     let hi = 510510 as uint32
     let lo = 9699690 as uint32
@@ -1388,7 +1388,7 @@ export function test_rem32_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rem64 math/bits.TestRem64
+//x:linkname test_rem64 math/bits.TestRem64
 export function test_rem64(mutable t: &testing::T) {
     let hi = 510510 as uint64
     let lo = 9699690 as uint64
@@ -1407,7 +1407,7 @@ export function test_rem64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rem64_overflow math/bits.TestRem64Overflow
+//x:linkname test_rem64_overflow math/bits.TestRem64Overflow
 export function test_rem64_overflow(mutable t: &testing::T) {
     let rem64_tests: [struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 }] = [struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 42, lo: 1119, y: 42, rem: 27 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 42, lo: 1119, y: 38, rem: 9 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 42, lo: 1119, y: 26, rem: 23 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 469, lo: 0, y: 467, rem: 271 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 469, lo: 0, y: 113, rem: 58 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } { hi: 111111, lo: 111111, y: 1171, rem: 803 }, struct { hi: uint64, lo: uint64, y: uint64, rem: uint64 } {
         hi: 3968194946088682615,
@@ -1426,7 +1426,7 @@ export function test_rem64_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_add math/bits.BenchmarkAdd
+//x:linkname benchmark_add math/bits.BenchmarkAdd
 export function benchmark_add(b: &testing::B) {
     let mutable z: uint = 0
     let mutable c: uint = 0
@@ -1440,7 +1440,7 @@ export function benchmark_add(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_add32 math/bits.BenchmarkAdd32
+//x:linkname benchmark_add32 math/bits.BenchmarkAdd32
 export function benchmark_add32(b: &testing::B) {
     let mutable z: uint32 = 0
     let mutable c: uint32 = 0
@@ -1454,7 +1454,7 @@ export function benchmark_add32(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_add64 math/bits.BenchmarkAdd64
+//x:linkname benchmark_add64 math/bits.BenchmarkAdd64
 export function benchmark_add64(b: &testing::B) {
     let mutable z: uint64 = 0
     let mutable c: uint64 = 0
@@ -1468,7 +1468,7 @@ export function benchmark_add64(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_add64multiple math/bits.BenchmarkAdd64multiple
+//x:linkname benchmark_add64multiple math/bits.BenchmarkAdd64multiple
 export function benchmark_add64multiple(b: &testing::B) {
     let mutable z0 = input as uint64
     let mutable z1 = input as uint64
@@ -1488,7 +1488,7 @@ export function benchmark_add64multiple(b: &testing::B) {
     output = (z0 + z1 + z2 + z3) as integer
 }
 
-//go:linkname benchmark_sub math/bits.BenchmarkSub
+//x:linkname benchmark_sub math/bits.BenchmarkSub
 export function benchmark_sub(b: &testing::B) {
     let mutable z: uint = 0
     let mutable c: uint = 0
@@ -1502,7 +1502,7 @@ export function benchmark_sub(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_sub32 math/bits.BenchmarkSub32
+//x:linkname benchmark_sub32 math/bits.BenchmarkSub32
 export function benchmark_sub32(b: &testing::B) {
     let mutable z: uint32 = 0
     let mutable c: uint32 = 0
@@ -1516,7 +1516,7 @@ export function benchmark_sub32(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_sub64 math/bits.BenchmarkSub64
+//x:linkname benchmark_sub64 math/bits.BenchmarkSub64
 export function benchmark_sub64(b: &testing::B) {
     let mutable z: uint64 = 0
     let mutable c: uint64 = 0
@@ -1530,7 +1530,7 @@ export function benchmark_sub64(b: &testing::B) {
     output = (z + c) as integer
 }
 
-//go:linkname benchmark_sub64multiple math/bits.BenchmarkSub64multiple
+//x:linkname benchmark_sub64multiple math/bits.BenchmarkSub64multiple
 export function benchmark_sub64multiple(b: &testing::B) {
     let mutable z0 = input as uint64
     let mutable z1 = input as uint64
@@ -1550,7 +1550,7 @@ export function benchmark_sub64multiple(b: &testing::B) {
     output = (z0 + z1 + z2 + z3) as integer
 }
 
-//go:linkname benchmark_mul math/bits.BenchmarkMul
+//x:linkname benchmark_mul math/bits.BenchmarkMul
 export function benchmark_mul(b: &testing::B) {
     let mutable hi: uint = 0
     let mutable lo: uint = 0
@@ -1564,7 +1564,7 @@ export function benchmark_mul(b: &testing::B) {
     output = (hi + lo) as integer
 }
 
-//go:linkname benchmark_mul32 math/bits.BenchmarkMul32
+//x:linkname benchmark_mul32 math/bits.BenchmarkMul32
 export function benchmark_mul32(b: &testing::B) {
     let mutable hi: uint32 = 0
     let mutable lo: uint32 = 0
@@ -1578,7 +1578,7 @@ export function benchmark_mul32(b: &testing::B) {
     output = (hi + lo) as integer
 }
 
-//go:linkname benchmark_mul64 math/bits.BenchmarkMul64
+//x:linkname benchmark_mul64 math/bits.BenchmarkMul64
 export function benchmark_mul64(b: &testing::B) {
     let mutable hi: uint64 = 0
     let mutable lo: uint64 = 0
@@ -1592,7 +1592,7 @@ export function benchmark_mul64(b: &testing::B) {
     output = (hi + lo) as integer
 }
 
-//go:linkname benchmark_div math/bits.BenchmarkDiv
+//x:linkname benchmark_div math/bits.BenchmarkDiv
 export function benchmark_div(b: &testing::B) {
     let mutable q: uint = 0
     let mutable r: uint = 0
@@ -1606,7 +1606,7 @@ export function benchmark_div(b: &testing::B) {
     output = (q + r) as integer
 }
 
-//go:linkname benchmark_div32 math/bits.BenchmarkDiv32
+//x:linkname benchmark_div32 math/bits.BenchmarkDiv32
 export function benchmark_div32(b: &testing::B) {
     let mutable q: uint32 = 0
     let mutable r: uint32 = 0
@@ -1620,7 +1620,7 @@ export function benchmark_div32(b: &testing::B) {
     output = (q + r) as integer
 }
 
-//go:linkname benchmark_div64 math/bits.BenchmarkDiv64
+//x:linkname benchmark_div64 math/bits.BenchmarkDiv64
 export function benchmark_div64(b: &testing::B) {
     let mutable q: uint64 = 0
     let mutable r: uint64 = 0

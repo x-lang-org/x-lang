@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build cgo
+//x:build cgo
 
-// Translated from go1.27.5 src/runtime/metrics_cgo_test.go
+// X 0.0.1 — src/runtime/metrics_cgo_test.x
 module runtime_test
 
 import internal.race
@@ -11,7 +11,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_not_in_go_metric runtime.TestNotInGoMetric
+//x:linkname test_not_in_go_metric runtime.TestNotInGoMetric
 export function test_not_in_go_metric(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {

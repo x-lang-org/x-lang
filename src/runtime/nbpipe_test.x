@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/nbpipe_test.go
+// X 0.0.1 — src/runtime/nbpipe_test.x
 module runtime_test
 
 import runtime
@@ -11,7 +11,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_nonblocking_pipe runtime.TestNonblockingPipe
+//x:linkname test_nonblocking_pipe runtime.TestNonblockingPipe
 export function test_nonblocking_pipe(mutable t: &testing::T) {
     let (r, w, mutable errno) = runtime::nonblocking_pipe()
     if errno != 0 {
@@ -35,7 +35,7 @@ export function test_nonblocking_pipe(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_is_pipe runtime.checkIsPipe
+//x:linkname check_is_pipe runtime.checkIsPipe
 function check_is_pipe(mutable t: &testing::T, r: int32, w: int32) {
     let mutable bw = 42 as byte
     {
@@ -56,7 +56,7 @@ function check_is_pipe(mutable t: &testing::T, r: int32, w: int32) {
     }
 }
 
-//go:linkname check_nonblocking runtime.checkNonblocking
+//x:linkname check_nonblocking runtime.checkNonblocking
 function check_nonblocking(mutable t: &testing::T, fd: int32, name: string) {
     t.helper()
     let (flags, errno) = runtime::fcntl(fd, syscall::F_GETFL, 0)
@@ -67,7 +67,7 @@ function check_nonblocking(mutable t: &testing::T, fd: int32, name: string) {
     }
 }
 
-//go:linkname check_closeonexec runtime.checkCloseonexec
+//x:linkname check_closeonexec runtime.checkCloseonexec
 function check_closeonexec(mutable t: &testing::T, fd: int32, name: string) {
     t.helper()
     let (flags, errno) = runtime::fcntl(fd, syscall::F_GETFD, 0)

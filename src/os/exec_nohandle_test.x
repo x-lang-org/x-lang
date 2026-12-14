@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !linux && !windows
+//x:build !linux && !windows
 
-// Translated from go1.27.5 src/os/exec_nohandle_test.go
+// X 0.0.1 — src/os/exec_nohandle_test.x
 module os_test
 
 import internal.testenv
@@ -12,7 +12,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_process_with_handle_unsupported os.TestProcessWithHandleUnsupported
+//x:linkname test_process_with_handle_unsupported os.TestProcessWithHandleUnsupported
 export function test_process_with_handle_unsupported(mutable t: &testing::T) {
     const ENV_VAR = "OSTEST_PROCESS_WITH_HANDLE"
     if getenv(ENV_VAR) != "" {

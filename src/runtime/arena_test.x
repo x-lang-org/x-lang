@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/arena_test.go
+// X 0.0.1 — src/runtime/arena_test.x
 module runtime_test
 
 import internal.goarch
@@ -41,7 +41,7 @@ type LargeScalar = [byte; user_arena_chunk_bytes + 1]
 
 type LargePointer = [&SmallPointer; user_arena_chunk_bytes / unsafe::sizeof(&SmallPointer {}) + 1]
 
-//go:linkname test_user_arena runtime.TestUserArena
+//x:linkname test_user_arena runtime.TestUserArena
 export function test_user_arena(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -209,7 +209,7 @@ function run_sub_test_user_arena_slice<S: Comparable>(mutable t: &testing::T, va
     })
 }
 
-//go:linkname test_user_arena_liveness runtime.TestUserArenaLiveness
+//x:linkname test_user_arena_liveness runtime.TestUserArenaLiveness
 export function test_user_arena_liveness(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -222,7 +222,7 @@ export function test_user_arena_liveness(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_user_arena_liveness_inner runtime.testUserArenaLiveness
+//x:linkname test_user_arena_liveness_inner runtime.testUserArenaLiveness
 function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finalizer: boolean) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     gc()
@@ -285,7 +285,7 @@ function test_user_arena_liveness_inner(mutable t: &testing::T, use_arena_finali
     }
 }
 
-//go:linkname test_user_arena_clears_pointer_bits runtime.TestUserArenaClearsPointerBits
+//x:linkname test_user_arena_clears_pointer_bits runtime.TestUserArenaClearsPointerBits
 export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     if clobberfree() {
         t.skip("triggers SEGV with GODEBUG=clobberfree=1")
@@ -336,7 +336,7 @@ export function test_user_arena_clears_pointer_bits(mutable t: &testing::T) {
     gc()
 }
 
-//go:linkname test_user_arena_clone_string runtime.TestUserArenaCloneString
+//x:linkname test_user_arena_clone_string runtime.TestUserArenaCloneString
 export function test_user_arena_clone_string(mutable t: &testing::T) {
     let a = new_user_arena()
     let s = "abcdefghij"
@@ -374,7 +374,7 @@ export function test_user_arena_clone_string(mutable t: &testing::T) {
     a.free()
 }
 
-//go:linkname test_user_arena_clone_pointer runtime.TestUserArenaClonePointer
+//x:linkname test_user_arena_clone_pointer runtime.TestUserArenaClonePointer
 export function test_user_arena_clone_pointer(mutable t: &testing::T) {
     let a = new_user_arena()
     let x = escape(&SmallScalar {})
@@ -396,7 +396,7 @@ export function test_user_arena_clone_pointer(mutable t: &testing::T) {
     a.free()
 }
 
-//go:linkname test_user_arena_clone_slice runtime.TestUserArenaCloneSlice
+//x:linkname test_user_arena_clone_slice runtime.TestUserArenaCloneSlice
 export function test_user_arena_clone_slice(mutable t: &testing::T) {
     let a = new_user_arena()
     let s = "klmnopqrstuv"
@@ -439,7 +439,7 @@ export function test_user_arena_clone_slice(mutable t: &testing::T) {
     a.free()
 }
 
-//go:linkname test_user_arena_clone_panic runtime.TestUserArenaClonePanic
+//x:linkname test_user_arena_clone_panic runtime.TestUserArenaClonePanic
 export function test_user_arena_clone_panic(mutable t: &testing::T) {
     let mutable s: string = ""
     function() {

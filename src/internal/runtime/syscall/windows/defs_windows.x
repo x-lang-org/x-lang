@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Architecture-independent definitions.
 
-// Translated from go1.27.5 src/internal/runtime/syscall/windows/defs_windows.go
+// X 0.0.1 — src/internal/runtime/syscall/windows/defs_windows.x
 module windows
 
 export const CURRENT_PROCESS = ~(0 as uintptr)

@@ -6,5 +6,5 @@
 // For details about the race detector see
 // https://golang.org/doc/articles/race_detector.html
 
-// Translated from go1.27.5 src/runtime/race/doc.go
+// X 0.0.1 — src/runtime/race/doc.x
 module race

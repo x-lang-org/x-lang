@@ -1,7 +1,7 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.jsonv2
+//x:build goexperiment.jsonv2
 // Package jsontext implements syntactic processing of JSON
 // as specified in RFC 4627, RFC 7159, RFC 7493, RFC 8259, and RFC 8785.
 // JSON is a simple data interchange format that can represent
@@ -101,7 +101,7 @@
 //
 // See the "Security Considerations" section in [encoding/json/v2].
 
-// Translated from go1.27.5 src/encoding/json/jsontext/doc.go
+// X 0.0.1 — src/encoding/json/jsontext/doc.x
 module jsontext
 
 // RequireKeyedLiterals can be embedded in a struct to require keyed literals.

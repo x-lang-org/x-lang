@@ -22,7 +22,7 @@
 // enabling us to achieve good test coverage of the real debuglog implementation
 // even when the debuglog build tag is not set.
 
-// Translated from go1.27.5 src/runtime/debuglog.go
+// X 0.0.1 — src/runtime/debuglog.x
 module runtime
 
 import internal.abi
@@ -52,22 +52,22 @@ const DEBUG_LOG_STRING_LIMIT = DEBUG_LOG_BYTES / 8
 // However, argument construction may not be. If any of the arguments
 // are not literals or trivial expressions, consider protecting the
 // call with "if dlogEnabled".
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function dlog() -> Dlogger {
     return dlog1()
 }
 
-//go:linkname dlog_fake runtime.dlogFake
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname dlog_fake runtime.dlogFake
+//x:nosplit
+//x:nowritebarrierrec
 function dlog_fake() -> DloggerFake {
     return DloggerFake {}
 }
 
-//go:linkname dlog_impl runtime.dlogImpl
-//go:nosplit
-//go:nowritebarrierrec
+//x:linkname dlog_impl runtime.dlogImpl
+//x:nosplit
+//x:nowritebarrierrec
 function dlog_impl() -> &DloggerImpl {
     let tick = cputicks() as uint64
     let nano = nanotime() as uint64
@@ -132,7 +132,7 @@ struct DloggerImpl {
     owned: atomic::Uint32,
 }
 
-//go:linkname all_dloggers runtime.allDloggers
+//x:linkname all_dloggers runtime.allDloggers
 // all_dloggers is a list of all dloggers, linked through
 // dlogger.allLink. This is accessed atomically. This is prepend only,
 // so it doesn't need to protect against ABA races.
@@ -141,11 +141,11 @@ let mutable all_dloggers: &DloggerImpl
 // A dloggerFake is a no-op implementation of dlogger.
 struct DloggerFake {}
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).end() {
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).end() {
     let size = l.w.write - l.w.r.end
     if not l.w.write_frame_at(l.w.r.end, size) {
@@ -184,12 +184,12 @@ const DEBUG_LOG_PC = 12
 
 const DEBUG_LOG_TRACEBACK = 13
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).b(x: boolean) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).b(x: boolean) -> &DloggerImpl {
     if x {
         l.w.byte(DEBUG_LOG_BOOL_TRUE)
@@ -199,138 +199,138 @@ function (mutable l: &DloggerImpl).b(x: boolean) -> &DloggerImpl {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).i(x: integer) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).i(x: integer) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).i8(x: int8) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).i8(x: int8) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).i16(x: int16) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).i16(x: int16) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).i32(x: int32) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).i32(x: int32) -> &DloggerImpl {
     return l.i64(x as int64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).i64(x: int64) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).i64(x: int64) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_INT)
     l.w.varint(x)
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).u(x: uint) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).u(x: uint) -> &DloggerImpl {
     return l.u64(x as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).uptr(x: uintptr) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).uptr(x: uintptr) -> &DloggerImpl {
     return l.u64(x as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).u8(x: uint8) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).u8(x: uint8) -> &DloggerImpl {
     return l.u64(x as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).u16(x: uint16) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).u16(x: uint16) -> &DloggerImpl {
     return l.u64(x as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).u32(x: uint32) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).u32(x: uint32) -> &DloggerImpl {
     return l.u64(x as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).u64(x: uint64) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).u64(x: uint64) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_UINT)
     l.w.uvarint(x)
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).hex(x: uint64) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).hex(x: uint64) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_HEX)
     l.w.uvarint(x)
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).p(x: any) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).p(mutable x: any) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_PTR)
     if x == nil {
@@ -349,12 +349,12 @@ function (mutable l: &DloggerImpl).p(mutable x: any) -> &DloggerImpl {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).s(x: string) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).s(x: string) -> &DloggerImpl {
     let str_data = unsafe::string_data(x)
     let datap = &firstmoduledata
@@ -381,12 +381,12 @@ function (mutable l: &DloggerImpl).s(x: string) -> &DloggerImpl {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).hexdump(p: unsafe::Pointer, bytes: uintptr) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).hexdump(p: unsafe::Pointer, bytes: uintptr) -> &DloggerImpl {
     let mutable b: [byte] = nil
     let mutable bb = (&b) as unsafe::Pointer as &Slice
@@ -406,24 +406,24 @@ function (mutable l: &DloggerImpl).hexdump(p: unsafe::Pointer, bytes: uintptr) -
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).pc(x: uintptr) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).pc(x: uintptr) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_PC)
     l.w.uvarint(x as uint64)
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (l: DloggerFake).traceback(x: [uintptr]) -> DloggerFake {
     return l
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DloggerImpl).traceback(x: [uintptr]) -> &DloggerImpl {
     l.w.byte(DEBUG_LOG_TRACEBACK)
     l.w.uvarint(x.length() as uint64)
@@ -466,7 +466,7 @@ const DEBUG_LOG_HEADER_SIZE = 2
 // DEBUG_LOG_SYNC_SIZE is the number of bytes in a sync record.
 const DEBUG_LOG_SYNC_SIZE = DEBUG_LOG_HEADER_SIZE + 2 * 8
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).ensure(n: uint64) {
     while l.write + n >= l.r.begin + (l.data.b.length() as uint64) {
         if l.r.skip() == ~(0 as uint64) {
@@ -475,14 +475,14 @@ function (mutable l: &DebugLogWriter).ensure(n: uint64) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).write_frame_at(pos: uint64, size: uint64) -> boolean {
     l.data.b[pos % (l.data.b.length() as uint64)] = size as uint8
     l.data.b[(pos + 1) % (l.data.b.length() as uint64)] = (size >> 8) as uint8
     return size <= 0xFFFF
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).write_sync(tick: uint64, nano: uint64) {
     (l.tick, l.nano) = (tick, nano)
     l.ensure(DEBUG_LOG_HEADER_SIZE)
@@ -493,14 +493,14 @@ function (mutable l: &DebugLogWriter).write_sync(tick: uint64, nano: uint64) {
     l.r.end = l.write
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).write_uint64_le(x: uint64) {
     let b: [byte; 8] = ([byte; 8])::zero()
     byteorder::le_put_uint64(b[..], x)
     l.bytes(b[..])
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).byte(x: byte) {
     l.ensure(1)
     let pos = l.write
@@ -508,7 +508,7 @@ function (mutable l: &DebugLogWriter).byte(x: byte) {
     l.data.b[pos % (l.data.b.length() as uint64)] = x
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).bytes(mutable x: [byte]) {
     l.ensure(x.length() as uint64)
     let mutable pos = l.write
@@ -520,7 +520,7 @@ function (mutable l: &DebugLogWriter).bytes(mutable x: [byte]) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).varint(x: int64) {
     let mutable u: uint64 = 0
     if x < 0 {
@@ -531,7 +531,7 @@ function (mutable l: &DebugLogWriter).varint(x: int64) {
     l.uvarint(u)
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable l: &DebugLogWriter).uvarint(mutable u: uint64) {
     let mutable i = 0
     while u >= 0x80 {
@@ -552,7 +552,7 @@ struct DebugLogReader {
     nano: uint64,
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable r: &DebugLogReader).skip() -> uint64 {
     if r.begin + DEBUG_LOG_HEADER_SIZE > r.end {
         return ~(0 as uint64)
@@ -570,12 +570,12 @@ function (mutable r: &DebugLogReader).skip() -> uint64 {
     return size
 }
 
-//go:nosplit
+//x:nosplit
 function (r: &DebugLogReader).read_uint16_le_at(pos: uint64) -> uint16 {
     return (r.data.b[pos % (r.data.b.length() as uint64)] as uint16) | ((r.data.b[(pos + 1) % (r.data.b.length() as uint64)] as uint16) << 8)
 }
 
-//go:nosplit
+//x:nosplit
 function (r: &DebugLogReader).read_uint64_le_at(mutable pos: uint64) -> uint64 {
     let mutable b: [byte; 8] = ([byte; 8])::zero()
     for i in 0..<b.length() {
@@ -760,7 +760,7 @@ function (mutable r: &DebugLogReader).print_val() -> boolean {
     return true
 }
 
-//go:linkname print_debug_log runtime.printDebugLog
+//x:linkname print_debug_log runtime.printDebugLog
 // print_debug_log prints the debug log.
 function print_debug_log() {
     if DLOG_ENABLED {
@@ -768,7 +768,7 @@ function print_debug_log() {
     }
 }
 
-//go:linkname print_debug_log_impl runtime.printDebugLogImpl
+//x:linkname print_debug_log_impl runtime.printDebugLogImpl
 function print_debug_log_impl() {
     printlock()
     let allp = (&all_dloggers) as unsafe::Pointer as &uintptr
@@ -865,7 +865,7 @@ function print_debug_log_impl() {
     printunlock()
 }
 
-//go:linkname print_debug_log_pc runtime.printDebugLogPC
+//x:linkname print_debug_log_pc runtime.printDebugLogPC
 // print_debug_log_pc prints a single symbolized PC. If returnPC is true,
 // pc is a return PC that must first be converted to a call PC.
 function print_debug_log_pc(mutable pc: uintptr, return_pc: boolean) {

@@ -4,7 +4,7 @@
 // Package sha256 implements the SHA-224 and SHA-256 hash algorithms as defined
 // in FIPS 180-4.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha256/sha256.go
+// X 0.0.1 — src/crypto/internal/fips140/sha256/sha256.x
 module sha256
 
 import crypto.internal.fips140
@@ -123,12 +123,12 @@ export function (mutable d: &Digest).unmarshal_binary(mutable b: [byte]) -> Erro
     return nil
 }
 
-//go:linkname consume_uint64 crypto/internal/fips140/sha256.consumeUint64
+//x:linkname consume_uint64 crypto/internal/fips140/sha256.consumeUint64
 function consume_uint64(b: [byte]) -> ([byte], uint64) {
     return (b[8..], byteorder::be_uint64(b))
 }
 
-//go:linkname consume_uint32 crypto/internal/fips140/sha256.consumeUint32
+//x:linkname consume_uint32 crypto/internal/fips140/sha256.consumeUint32
 function consume_uint32(b: [byte]) -> ([byte], uint32) {
     return (b[4..], byteorder::be_uint32(b))
 }
@@ -162,7 +162,7 @@ export function (mutable d: &Digest).reset() {
     d.len = 0
 }
 
-//go:linkname new crypto/internal/fips140/sha256.New
+//x:linkname new crypto/internal/fips140/sha256.New
 // new returns a new Digest computing the SHA-256 hash.
 export function new() -> &Digest {
     let mutable d = &Digest {}
@@ -170,7 +170,7 @@ export function new() -> &Digest {
     return d
 }
 
-//go:linkname new224 crypto/internal/fips140/sha256.New224
+//x:linkname new224 crypto/internal/fips140/sha256.New224
 // new224 returns a new Digest computing the SHA-224 hash.
 export function new224() -> &Digest {
     let mutable d = &Digest {}

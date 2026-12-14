@@ -6,7 +6,7 @@
 //
 // [NIST FIPS 203]: https://doi.org/10.6028/NIST.FIPS.203
 
-// Translated from go1.27.5 src/crypto/internal/fips140/mlkem/mlkem768.go
+// X 0.0.1 — src/crypto/internal/fips140/mlkem/mlkem768.x
 module mlkem
 
 import bytes

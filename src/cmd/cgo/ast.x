@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Parse input AST and prepare Prog structure.
 
-// Translated from go1.27.5 src/cmd/cgo/ast.go
+// X 0.0.1 — src/cmd/cgo/ast.x
 module main
 
 import fmt

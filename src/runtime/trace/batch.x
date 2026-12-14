@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/batch.go
+// X 0.0.1 — src/runtime/trace/batch.x
 module trace
 
 import fmt
@@ -18,7 +18,7 @@ struct Batch {
     data: [byte],
 }
 
-//go:linkname read_batch runtime/trace.readBatch
+//x:linkname read_batch runtime/trace.readBatch
 // read_batch copies b and parses the trace batch header inside.
 // Returns the batch, bytes read, and an error.
 function read_batch(mutable b: [byte]) -> (Batch, uint64, Error) {

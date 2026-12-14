@@ -4,7 +4,7 @@
 // Package packagepath provides metadata operations on package path
 // strings.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/packagepath/packagepath.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/packagepath/packagepath.x
 module packagepath
 
 import strings

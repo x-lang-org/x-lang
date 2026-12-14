@@ -95,7 +95,7 @@
 // attempts to keep arenas contiguous so that large spans (and hence
 // large objects) can cross arenas.
 
-// Translated from go1.27.5 src/runtime/malloc.go
+// X 0.0.1 — src/runtime/malloc.x
 module runtime
 
 import internal.goarch
@@ -325,7 +325,7 @@ const RANDOMIZE_HEAP_BASE = goexperiment::RANDOMIZED_HEAP_BASE64 and goarch::PTR
 // heap base address.
 const RAND_HEAP_BASE_PREFIX_MASK = ~((0xff << (HEAP_ADDR_BITS - 8)) as uintptr)
 
-//go:linkname phys_page_size runtime.physPageSize
+//x:linkname phys_page_size runtime.physPageSize
 // phys_page_size is the size in bytes of the OS's physical pages.
 // Mapping and unmapping operations must be done at multiples of
 // physPageSize.
@@ -333,22 +333,22 @@ const RAND_HEAP_BASE_PREFIX_MASK = ~((0xff << (HEAP_ADDR_BITS - 8)) as uintptr)
 // mallocinit.
 let mutable phys_page_size: uintptr
 
-//go:linkname phys_huge_page_size runtime.physHugePageSize
+//x:linkname phys_huge_page_size runtime.physHugePageSize
 let mutable phys_huge_page_size: uintptr
 
-//go:linkname phys_huge_page_shift runtime.physHugePageShift
+//x:linkname phys_huge_page_shift runtime.physHugePageShift
 let mutable phys_huge_page_shift: uint
 
-//go:linkname heap_rand_seed runtime.heapRandSeed
+//x:linkname heap_rand_seed runtime.heapRandSeed
 // heap_rand_seed is a random value that is populated in mallocinit if
 // randomizeHeapBase is set. It is used in mallocinit, and mheap.grow, to
 // randomize the base heap address.
 let mutable heap_rand_seed: uintptr
 
-//go:linkname heap_rand_seed_bits_remaining runtime.heapRandSeedBitsRemaining
+//x:linkname heap_rand_seed_bits_remaining runtime.heapRandSeedBitsRemaining
 let mutable heap_rand_seed_bits_remaining: integer
 
-//go:linkname next_heap_rand_bits runtime.nextHeapRandBits
+//x:linkname next_heap_rand_bits runtime.nextHeapRandBits
 function next_heap_rand_bits(bits: integer) -> uintptr {
     if bits > heap_rand_seed_bits_remaining {
         throw("not enough heapRandSeed bits remaining")
@@ -692,7 +692,7 @@ function (mutable h: &Mheap).sys_alloc(mutable n: uintptr, mutable hint_list: &&
 // The heap lock must not be held over this operation, since it will briefly acquire
 // the heap lock.
 // Must be called on the system stack because it acquires the heap lock.
-//go:systemstack
+//x:systemstack
 function (mutable h: &Mheap).enable_metadata_huge_pages() {
     h.pages.enable_chunk_huge_pages()
     lock(&h.lock)
@@ -714,7 +714,7 @@ function (mutable h: &Mheap).enable_metadata_huge_pages() {
 // base address for all 0-byte allocations
 let mutable zerobase: uintptr
 
-//go:linkname next_free_fast runtime.nextFreeFast
+//x:linkname next_free_fast runtime.nextFreeFast
 // next_free_fast returns the next free object if one is quickly available.
 // Otherwise it returns 0.
 function next_free_fast(mutable s: &Mspan) -> Gclinkptr {
@@ -808,7 +808,7 @@ const RUNTIME_FREEGC_ENABLED = goexperiment::RUNTIME_FREEGC and not ASANENABLED 
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mallocgc runtime.mallocgc
+//x:linkname mallocgc runtime.mallocgc
 function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> unsafe::Pointer {
     if DOUBLE_CHECK_MALLOC {
         if gcphase == G_CMARKTERMINATION {
@@ -925,7 +925,7 @@ function mallocgc(mutable size: uintptr, mutable typ: &Type, needzero: boolean) 
     return x
 }
 
-//go:linkname mallocgc_tiny runtime.mallocgcTiny
+//x:linkname mallocgc_tiny runtime.mallocgcTiny
 function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -998,7 +998,7 @@ function mallocgc_tiny(size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, u
     return (x, span.elemsize)
 }
 
-//go:linkname mallocgc_small_noscan runtime.mallocgcSmallNoscan
+//x:linkname mallocgc_small_noscan runtime.mallocgcSmallNoscan
 function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1061,7 +1061,7 @@ function mallocgc_small_noscan(mutable size: uintptr, mutable typ: &Type, needze
     return (x, size)
 }
 
-//go:linkname mallocgc_small_noscan_reuse runtime.mallocgcSmallNoscanReuse
+//x:linkname mallocgc_small_noscan_reuse runtime.mallocgcSmallNoscanReuse
 // mallocgc_small_noscan_reuse returns a previously freed noscan object after preparing it for reuse.
 // It must only be called if hasReusableNoscan returned true.
 function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, spc: SpanClass, size: uintptr, needzero: boolean) -> unsafe::Pointer {
@@ -1081,7 +1081,7 @@ function mallocgc_small_noscan_reuse(mutable c: &Mcache, mutable span: &Mspan, s
     return x
 }
 
-//go:linkname mallocgc_small_scan_no_header runtime.mallocgcSmallScanNoHeader
+//x:linkname mallocgc_small_scan_no_header runtime.mallocgcSmallScanNoHeader
 function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1141,7 +1141,7 @@ function mallocgc_small_scan_no_header(mutable size: uintptr, mutable typ: &Type
     return (x, size)
 }
 
-//go:linkname mallocgc_small_scan_header runtime.mallocgcSmallScanHeader
+//x:linkname mallocgc_small_scan_header runtime.mallocgcSmallScanHeader
 function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1205,7 +1205,7 @@ function mallocgc_small_scan_header(mutable size: uintptr, mutable typ: &Type) -
     return (x, size)
 }
 
-//go:linkname mallocgc_large runtime.mallocgcLarge
+//x:linkname mallocgc_large runtime.mallocgcLarge
 function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boolean) -> (unsafe::Pointer, uintptr) {
     let mutable mp = acquirem()
     if DOUBLE_CHECK_MALLOC {
@@ -1254,7 +1254,7 @@ function mallocgc_large(mutable size: uintptr, mutable typ: &Type, needzero: boo
     return (x, size)
 }
 
-//go:linkname pre_mallocgc_debug runtime.preMallocgcDebug
+//x:linkname pre_mallocgc_debug runtime.preMallocgcDebug
 function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
     if debug.sbrk != 0 {
         let mutable align = 16 as uintptr
@@ -1277,7 +1277,7 @@ function pre_mallocgc_debug(size: uintptr, typ: &Type) -> unsafe::Pointer {
     return nil
 }
 
-//go:linkname post_mallocgc_debug runtime.postMallocgcDebug
+//x:linkname post_mallocgc_debug runtime.postMallocgcDebug
 function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) {
     if inittrace.active and inittrace.id == getg().goid {
         inittrace.bytes += elemsize as uint64
@@ -1294,7 +1294,7 @@ function post_mallocgc_debug(x: unsafe::Pointer, elemsize: uintptr, typ: &Type) 
     }
 }
 
-//go:linkname add_assist_credit runtime.addAssistCredit
+//x:linkname add_assist_credit runtime.addAssistCredit
 // add_assist_credit is like deductAssistCredit,
 // but adds credit rather than removes,
 // and never calls gcAssistAlloc.
@@ -1449,7 +1449,7 @@ function (mutable c: &Mcache).next_reusable_no_scan(mutable s: &Mspan, spc: Span
     return (v, span)
 }
 
-//go:linkname double_check_next_reusable runtime.doubleCheckNextReusable
+//x:linkname double_check_next_reusable runtime.doubleCheckNextReusable
 // double_check_next_reusable checks some invariants.
 // TODO(thepudds): will probably delete some of this. Can mostly be ignored for review.
 function double_check_next_reusable(v: Gclinkptr) {
@@ -1482,7 +1482,7 @@ function double_check_next_reusable(v: Gclinkptr) {
     }
 }
 
-//go:linkname reusable_size runtime.reusableSize
+//x:linkname reusable_size runtime.reusableSize
 // reusable_size reports if size is a currently supported size for a reusable object.
 function reusable_size(size: uintptr) -> boolean {
     if size < MAX_TINY_SIZE or size > MAX_SMALL_SIZE - MALLOC_HEADER_SIZE {
@@ -1491,7 +1491,7 @@ function reusable_size(size: uintptr) -> boolean {
     return true
 }
 
-//go:linkname memclr_no_heap_pointers_chunked runtime.memclrNoHeapPointersChunked
+//x:linkname memclr_no_heap_pointers_chunked runtime.memclrNoHeapPointersChunked
 // memclr_no_heap_pointers_chunked repeatedly calls memclrNoHeapPointers
 // on chunks of the buffer to be zeroed, with opportunities for preemption
 // along the way.  memclrNoHeapPointers contains no safepoints and also
@@ -1527,7 +1527,7 @@ function newobject(typ: &Type) -> unsafe::Pointer {
     return mallocgc(typ.size_, typ, true)
 }
 
-//go:linkname maps_newobject internal/runtime/maps.newobject
+//x:linkname maps_newobject internal/runtime/maps.newobject
 function maps_newobject(typ: &Type) -> unsafe::Pointer {
     return newobject(typ)
 }
@@ -1541,12 +1541,12 @@ function maps_newobject(typ: &Type) -> unsafe::Pointer {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_unsafe_new reflect.unsafe_New
+//x:linkname reflect_unsafe_new reflect.unsafe_New
 function reflect_unsafe_new(typ: &Type) -> unsafe::Pointer {
     return mallocgc(typ.size_, typ, true)
 }
 
-//go:linkname reflectlite_unsafe_new internal/reflectlite.unsafe_New
+//x:linkname reflectlite_unsafe_new internal/reflectlite.unsafe_New
 function reflectlite_unsafe_new(typ: &Type) -> unsafe::Pointer {
     return mallocgc(typ.size_, typ, true)
 }
@@ -1560,7 +1560,7 @@ function reflectlite_unsafe_new(typ: &Type) -> unsafe::Pointer {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname newarray runtime.newarray
+//x:linkname newarray runtime.newarray
 function newarray(typ: &Type, n: integer) -> unsafe::Pointer {
     if n == 1 {
         return mallocgc(typ.size_, typ, true)
@@ -1584,12 +1584,12 @@ function newarray(typ: &Type, n: integer) -> unsafe::Pointer {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_unsafe_new_array reflect.unsafe_NewArray
+//x:linkname reflect_unsafe_new_array reflect.unsafe_NewArray
 function reflect_unsafe_new_array(typ: &Type, n: integer) -> unsafe::Pointer {
     return newarray(typ, n)
 }
 
-//go:linkname maps_newarray internal/runtime/maps.newarray
+//x:linkname maps_newarray internal/runtime/maps.newarray
 function maps_newarray(typ: &Type, n: integer) -> unsafe::Pointer {
     return newarray(typ, n)
 }
@@ -1607,7 +1607,7 @@ function profilealloc(mp: &M, x: unsafe::Pointer, size: uintptr) {
     m_prof_malloc(mp, x, size)
 }
 
-//go:linkname next_sample runtime.nextSample
+//x:linkname next_sample runtime.nextSample
 // next_sample returns the next sampling point for heap profiling. The goal is
 // to sample allocations on average every MemProfileRate bytes, but with a
 // completely random distribution over the allocation timeline; this
@@ -1659,14 +1659,14 @@ struct PersistentAlloc {
     off: uintptr,
 }
 
-//go:linkname global_alloc runtime.globalAlloc
+//x:linkname global_alloc runtime.globalAlloc
 let mutable global_alloc: struct { mutex: Mutex, persistent_alloc: PersistentAlloc }
 
 // PERSISTENT_CHUNK_SIZE is the number of bytes we allocate when we grow
 // a persistentAlloc.
 const PERSISTENT_CHUNK_SIZE = 256 << 10
 
-//go:linkname persistent_chunks runtime.persistentChunks
+//x:linkname persistent_chunks runtime.persistentChunks
 // persistent_chunks is a list of all the persistent chunks we have
 // allocated. The list is maintained through the first word in the
 // persistent chunk. This is updated atomically.
@@ -1681,7 +1681,7 @@ let mutable persistent_chunks: &NotInHeap
 // Consider marking persistentalloc'd types not in heap by embedding
 // internal/runtime/sys.NotInHeap.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function persistentalloc(size: uintptr, align: uintptr, sys_stat: &SysMemStat) -> unsafe::Pointer {
     let mutable p: &NotInHeap = nil
     systemstack(function() {
@@ -1692,7 +1692,7 @@ function persistentalloc(size: uintptr, align: uintptr, sys_stat: &SysMemStat) -
 
 // Must run on system stack because stack growth can (re)invoke it.
 // See issue 9174.
-//go:systemstack
+//x:systemstack
 function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_stat: &SysMemStat) -> &NotInHeap {
     const MAX_BLOCK = 64 << 10
     if size == 0 {
@@ -1750,11 +1750,11 @@ function persistentalloc1(size: uintptr, mutable align: uintptr, mutable sys_sta
     return p
 }
 
-//go:linkname in_persistent_alloc runtime.inPersistentAlloc
+//x:linkname in_persistent_alloc runtime.inPersistentAlloc
 // in_persistent_alloc reports whether p points to memory allocated by
 // persistentalloc. This must be nosplit because it is called by the
 // cgo checker code, which is called by the write barrier code.
-//go:nosplit
+//x:nosplit
 function in_persistent_alloc(p: uintptr) -> boolean {
     let mutable chunk = atomic::loaduintptr((&persistent_chunks) as unsafe::Pointer as &uintptr)
     while chunk != 0 {
@@ -1820,7 +1820,7 @@ function (p: &NotInHeap).add(bytes: uintptr) -> &NotInHeap {
     return ((p as unsafe::Pointer as uintptr) + bytes) as unsafe::Pointer as &NotInHeap
 }
 
-//go:linkname red_zone_size runtime.redZoneSize
+//x:linkname red_zone_size runtime.redZoneSize
 // red_zone_size computes the size of the redzone for a given allocation.
 // Refer to the implementation of the compiler-rt.
 function red_zone_size(user_size: uintptr) -> uintptr {

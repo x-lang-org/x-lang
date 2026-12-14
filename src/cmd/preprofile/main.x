@@ -9,7 +9,7 @@
 //
 //	go tool preprofile [-V] [-o output] -i input
 
-// Translated from go1.27.5 src/cmd/preprofile/main.go
+// X 0.0.1 — src/cmd/preprofile/main.x
 module main
 
 import bufio

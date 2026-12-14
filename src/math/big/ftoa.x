@@ -5,7 +5,7 @@
 // It is closely following the corresponding implementation
 // in internal/strconv/ftoa.go, but modified and simplified for Float.
 
-// Translated from go1.27.5 src/math/big/ftoa.go
+// X 0.0.1 — src/math/big/ftoa.x
 module big
 
 import bytes
@@ -146,7 +146,7 @@ export function (mutable x: &FloatValue).append(mutable buf: [byte], fmt: byte, 
     return buf.appending_all(['%', fmt])
 }
 
-//go:linkname round_shortest math/big.roundShortest
+//x:linkname round_shortest math/big.roundShortest
 function round_shortest(mutable d: &Decimal, x: &FloatValue) {
     if d.mant.length() == 0 {
         return
@@ -191,7 +191,7 @@ function round_shortest(mutable d: &Decimal, x: &FloatValue) {
     }
 }
 
-//go:linkname fmt_e math/big.fmtE
+//x:linkname fmt_e math/big.fmtE
 // %e: d.ddddde±dd
 function fmt_e(mutable buf: [byte], fmt: byte, prec: integer, d: Decimal) -> [byte] {
     let mutable ch = '0' as byte
@@ -230,7 +230,7 @@ function fmt_e(mutable buf: [byte], fmt: byte, prec: integer, d: Decimal) -> [by
     return strconv::append_int(buf, exp, 10)
 }
 
-//go:linkname fmt_f math/big.fmtF
+//x:linkname fmt_f math/big.fmtF
 // %f: ddddddd.ddddd
 function fmt_f(mutable buf: [byte], prec: integer, mutable d: Decimal) -> [byte] {
     if d.exp > 0 {

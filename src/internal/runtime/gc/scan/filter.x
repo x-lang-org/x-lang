@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/filter.go
+// X 0.0.1 — src/internal/runtime/gc/scan/filter.x
 module scan
 
 import unsafe
 
-//go:linkname filter_nil internal/runtime/gc/scan.FilterNil
+//x:linkname filter_nil internal/runtime/gc/scan.FilterNil
 // filter_nil packs non-nil (non-zero) values in bufp together
 // at the beginning of bufp, returning the length of the
 // packed buffer. It treats bufp as an array of size n.

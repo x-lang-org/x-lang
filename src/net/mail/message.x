@@ -15,7 +15,7 @@
 // - A leading From line is permitted, as in mbox format (RFC 4155).
 // 
 
-// Translated from go1.27.5 src/net/mail/message.go
+// X 0.0.1 — src/net/mail/message.x
 module mail
 
 import bufio

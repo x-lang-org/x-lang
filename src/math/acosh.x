@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/acosh.go
+// X 0.0.1 — src/math/acosh.x
 module math
 
 import unsafe as _
 
-//go:linkname acosh math.Acosh
+//x:linkname acosh math.Acosh
 // acosh returns the inverse hyperbolic cosine of x.
 // Special cases are:
 // Acosh(+Inf) = +Inf
@@ -20,7 +20,7 @@ export function acosh(x: float) -> float {
     return acosh_inner(x)
 }
 
-//go:linkname acosh_inner math.acosh
+//x:linkname acosh_inner math.acosh
 function acosh_inner(x: float) -> float {
     const LARGE = 1 << 28
     when {

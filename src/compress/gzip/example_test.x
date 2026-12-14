@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/compress/gzip/example_test.go
+// X 0.0.1 — src/compress/gzip/example_test.x
 module gzip_test
 
 import bytes

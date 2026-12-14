@@ -5,7 +5,7 @@
 // for debugging purposes. The code is customized for Node graphs
 // and may be used for an alternative view of the node structure.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ir/dump.go
+// X 0.0.1 — src/cmd/compile/internal/ir/dump.x
 module ir
 
 import crypto.sha256
@@ -74,7 +74,7 @@ export function match_ast_dump(fn: &Func, where: string) -> boolean {
 // match_for_dump is marked noinline to ensure that the exported
 // function MatchAstDump IS inlineable and is also small, because
 // common case is AstDump is not set.
-//go:noinline
+//x:noinline
 function match_for_dump(fn: &Func, pkg_path: string, where: string) -> boolean {
     return match_pkg_fn(pkg_path, func_name(fn), base::debug.ast_dump)
 }

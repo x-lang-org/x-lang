@@ -5,7 +5,7 @@
 // The format is heavily biased toward C, but for simplicity
 // the String methods use a pseudo-Go syntax.
 
-// Translated from go1.27.5 src/debug/dwarf/type.go
+// X 0.0.1 — src/debug/dwarf/type.x
 module dwarf
 
 import strconv

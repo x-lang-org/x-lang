@@ -1,11 +1,11 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Generate a self-signed X.509 certificate for a TLS server. Outputs to
 // 'cert.pem' and 'key.pem' and will overwrite existing files.
 
-// Translated from go1.27.5 src/crypto/tls/generate_cert.go
+// X 0.0.1 — src/crypto/tls/generate_cert.x
 module main
 
 import crypto.ecdsa

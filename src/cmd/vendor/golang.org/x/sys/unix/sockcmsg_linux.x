@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // Socket control messages
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/sockcmsg_linux.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/sockcmsg_linux.x
 module unix
 
 import unsafe
 
-//go:linkname unix_credentials golang.org/x/sys/unix.UnixCredentials
+//x:linkname unix_credentials golang.org/x/sys/unix.UnixCredentials
 // unix_credentials encodes credentials into a socket control message
 // for sending to another process. This can be used for
 // authentication.
@@ -22,7 +22,7 @@ export function unix_credentials(ucred: &Ucred) -> [byte] {
     return b
 }
 
-//go:linkname parse_unix_credentials golang.org/x/sys/unix.ParseUnixCredentials
+//x:linkname parse_unix_credentials golang.org/x/sys/unix.ParseUnixCredentials
 // parse_unix_credentials decodes a socket control message that contains
 // credentials in a Ucred structure. To receive such a message, the
 // SO_PASSCRED option must be enabled on the socket.
@@ -37,7 +37,7 @@ export function parse_unix_credentials(mutable m: &SocketControlMessage) -> (&Uc
     return (&ucred, nil)
 }
 
-//go:linkname pkt_info4 golang.org/x/sys/unix.PktInfo4
+//x:linkname pkt_info4 golang.org/x/sys/unix.PktInfo4
 // pkt_info4 encodes Inet4Pktinfo into a socket control message of type IP_PKTINFO.
 export function pkt_info4(info: &Inet4Pktinfo) -> [byte] {
     let mutable b = ([byte])::with_length(cmsg_space(SIZEOF_INET4_PKTINFO))
@@ -49,7 +49,7 @@ export function pkt_info4(info: &Inet4Pktinfo) -> [byte] {
     return b
 }
 
-//go:linkname pkt_info6 golang.org/x/sys/unix.PktInfo6
+//x:linkname pkt_info6 golang.org/x/sys/unix.PktInfo6
 // pkt_info6 encodes Inet6Pktinfo into a socket control message of type IPV6_PKTINFO.
 export function pkt_info6(info: &Inet6Pktinfo) -> [byte] {
     let mutable b = ([byte])::with_length(cmsg_space(SIZEOF_INET6_PKTINFO))
@@ -61,7 +61,7 @@ export function pkt_info6(info: &Inet6Pktinfo) -> [byte] {
     return b
 }
 
-//go:linkname parse_orig_dst_addr golang.org/x/sys/unix.ParseOrigDstAddr
+//x:linkname parse_orig_dst_addr golang.org/x/sys/unix.ParseOrigDstAddr
 // parse_orig_dst_addr decodes a socket control message containing the original
 // destination address. To receive such a message the IP_RECVORIGDSTADDR or
 // IPV6_RECVORIGDSTADDR option must be enabled on the socket.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/lca.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/lca.x
 module ssa
 
 import math.bits
@@ -24,7 +24,7 @@ struct LcaRangeBlock {
     depth: int32,
 }
 
-//go:linkname make_lc_arange cmd/compile/internal/ssa.makeLCArange
+//x:linkname make_lc_arange cmd/compile/internal/ssa.makeLCArange
 function make_lc_arange(mutable f: &Func) -> &LcaRange {
     let dom = f.idom()
     let mutable blocks = ([LcaRangeBlock])::with_length(f.num_blocks())

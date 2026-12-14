@@ -1,10 +1,10 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 // Fork, exec, wait, etc.
 
-// Translated from go1.27.5 src/syscall/exec_unix.go
+// X 0.0.1 — src/syscall/exec_unix.x
 module syscall
 
 import errors as errorspkg
@@ -13,7 +13,7 @@ import runtime
 import sync as sync_pkg
 import unsafe
 
-//go:linkname fork_lock syscall.ForkLock
+//x:linkname fork_lock syscall.ForkLock
 // fork_lock is used to synchronize creation of new file descriptors
 // with fork.
 // We want the child in a fork/exec sequence to inherit only the
@@ -56,7 +56,7 @@ import unsafe
 // does not block, so use ForkLock.
 export let mutable fork_lock: sync_pkg::RWMutex
 
-//go:linkname string_slice_ptr syscall.StringSlicePtr
+//x:linkname string_slice_ptr syscall.StringSlicePtr
 // string_slice_ptr converts a slice of strings to a slice of pointers
 // to NUL-terminated byte arrays. If any string contains a NUL byte
 // this function panics instead of returning an error.
@@ -74,7 +74,7 @@ export function string_slice_ptr(ss: [string]) -> [&byte] {
     return bb
 }
 
-//go:linkname slice_ptr_from_strings syscall.SlicePtrFromStrings
+//x:linkname slice_ptr_from_strings syscall.SlicePtrFromStrings
 // slice_ptr_from_strings converts a slice of strings to a slice of
 // pointers to NUL-terminated byte arrays. If any string contains
 // a NUL byte, it returns (nil, `EINVAL`).
@@ -97,12 +97,12 @@ export function slice_ptr_from_strings(ss: [string]) -> ([&byte], Error) {
     return (bb, nil)
 }
 
-//go:linkname close_on_exec syscall.CloseOnExec
+//x:linkname close_on_exec syscall.CloseOnExec
 export function close_on_exec(fd: integer) {
     fcntl(fd, F_SETFD, FD_CLOEXEC)
 }
 
-//go:linkname set_nonblock syscall.SetNonblock
+//x:linkname set_nonblock syscall.SetNonblock
 export function set_nonblock(fd: integer, nonblocking: boolean) -> Error {
     let mutable err: Error = nil
     let mutable flag: integer = 0
@@ -140,13 +140,13 @@ export struct ProcAttr {
     export sys: &SysProcAttr,
 }
 
-//go:linkname zero_proc_attr syscall.zeroProcAttr
+//x:linkname zero_proc_attr syscall.zeroProcAttr
 let mutable zero_proc_attr: ProcAttr
 
-//go:linkname zero_sys_proc_attr syscall.zeroSysProcAttr
+//x:linkname zero_sys_proc_attr syscall.zeroSysProcAttr
 let mutable zero_sys_proc_attr: SysProcAttr
 
-//go:linkname fork_exec_inner syscall.forkExec
+//x:linkname fork_exec_inner syscall.forkExec
 function fork_exec_inner(argv0: string, argv: [string], mutable attr: &ProcAttr) -> (integer, Error) {
     let mutable pid: integer = 0
     let mutable err: Error = nil
@@ -240,13 +240,13 @@ function fork_exec_inner(argv0: string, argv: [string], mutable attr: &ProcAttr)
     return (pid, nil)
 }
 
-//go:linkname fork_exec syscall.ForkExec
+//x:linkname fork_exec syscall.ForkExec
 // Combination of fork and exec, careful to be thread safe.
 export function fork_exec(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, Error) {
     return fork_exec_inner(argv0, argv, attr)
 }
 
-//go:linkname start_process syscall.StartProcess
+//x:linkname start_process syscall.StartProcess
 // start_process wraps `fork_exec` for package os.
 export function start_process(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, uintptr, Error) {
     let mutable pid: integer = 0
@@ -255,19 +255,19 @@ export function start_process(argv0: string, argv: [string], attr: &ProcAttr) ->
     return (pid, 0, err)
 }
 
-//go:linkname runtime_before_exec syscall.runtime_BeforeExec
+//x:linkname runtime_before_exec syscall.runtime_BeforeExec
 // Implemented in runtime package.
 extern function runtime_before_exec()
 
-//go:linkname runtime_after_exec syscall.runtime_AfterExec
+//x:linkname runtime_after_exec syscall.runtime_AfterExec
 extern function runtime_after_exec()
 
-//go:linkname execve_libc syscall.execveLibc
+//x:linkname execve_libc syscall.execveLibc
 // execve_libc is non-nil on OS using libc syscall, set to execve in exec_libc.go; this
 // avoids a build dependency for other platforms.
 let mutable execve_libc: (&byte, &&byte, &&byte) -> Error
 
-//go:linkname exec syscall.Exec
+//x:linkname exec syscall.Exec
 // exec invokes the execve(2) system call.
 export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     let mutable err: Error = nil

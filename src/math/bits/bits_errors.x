@@ -1,15 +1,15 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !compiler_bootstrap
+//x:build !compiler_bootstrap
 
-// Translated from go1.27.5 src/math/bits/bits_errors.go
+// X 0.0.1 — src/math/bits/bits_errors.x
 module bits
 
 import unsafe as _
 
-//go:linkname overflow_error runtime.overflowError
+//x:linkname overflow_error runtime.overflowError
 let mutable overflow_error: Error
 
-//go:linkname divide_error runtime.divideError
+//x:linkname divide_error runtime.divideError
 let mutable divide_error: Error

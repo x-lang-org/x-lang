@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // SHA-1 hash algorithm. See RFC 3174.
 
-// Translated from go1.27.5 src/crypto/sha1/sha1_test.go
+// X 0.0.1 — src/crypto/sha1/sha1_test.x
 module sha1
 
 import bytes
@@ -57,12 +57,12 @@ let golden: [Sha1Test] = [
     Sha1Test { out: "6627d6904d71420b0bf3886ab629623538689f45", in: "How can you write a big system without C++?  -Paul Glick", half_state: "sha\x01gE#\x01\xef\u036b\x89\x98\xba\xdc\xfe\x102Tv\xc3\xd2\xe1\xf0How can you write a big syst\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x1c" }
 ]
 
-//go:linkname test_golden crypto/sha1.TestGolden
+//x:linkname test_golden crypto/sha1.TestGolden
 export function test_golden(t: &testing::T) {
     cryptotest::test_all_implementations(t, "sha1", test_golden_inner)
 }
 
-//go:linkname test_golden_inner crypto/sha1.testGolden
+//x:linkname test_golden_inner crypto/sha1.testGolden
 function test_golden_inner(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -112,12 +112,12 @@ function test_golden_inner(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_golden_marshal crypto/sha1.TestGoldenMarshal
+//x:linkname test_golden_marshal crypto/sha1.TestGoldenMarshal
 export function test_golden_marshal(t: &testing::T) {
     cryptotest::test_all_implementations(t, "sha1", test_golden_marshal_inner)
 }
 
-//go:linkname test_golden_marshal_inner crypto/sha1.testGoldenMarshal
+//x:linkname test_golden_marshal_inner crypto/sha1.testGoldenMarshal
 function test_golden_marshal_inner(mutable t: &testing::T) {
     let h = new()
     let h2 = new()
@@ -164,7 +164,7 @@ function test_golden_marshal_inner(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_size crypto/sha1.TestSize
+//x:linkname test_size crypto/sha1.TestSize
 export function test_size(mutable t: &testing::T) {
     let c = new()
     {
@@ -175,7 +175,7 @@ export function test_size(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_block_size crypto/sha1.TestBlockSize
+//x:linkname test_block_size crypto/sha1.TestBlockSize
 export function test_block_size(mutable t: &testing::T) {
     let c = new()
     {
@@ -199,10 +199,10 @@ struct UnmarshalTest {
     sum: string,
 }
 
-//go:linkname large_unmarshal_tests crypto/sha1.largeUnmarshalTests
+//x:linkname large_unmarshal_tests crypto/sha1.largeUnmarshalTests
 let large_unmarshal_tests: [UnmarshalTest] = [UnmarshalTest { state: "sha\x01\x13\xbc\xfe\x83\x8c\xbd\xdfP\x1f\xd8ڿ<\x9eji8t\xe1\xa5@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\xa7VCw", sum: "bc6245c9959cc33e1c2592e5c9ea9b5d0431246c" }, UnmarshalTest { state: "sha\x01m;\x16\xa6R\xbe@\xa9nĈ\xf9S\x03\x00B\xc2\xdcv\xcf@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuv\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x87VCw", sum: "8f2d1c0e4271768f35feb918bfe21ea1387a2072" }]
 
-//go:linkname safe_sum crypto/sha1.safeSum
+//x:linkname safe_sum crypto/sha1.safeSum
 function safe_sum(h: hash::Hash) -> ([byte], Error) {
     let mutable err: Error = nil
     _ = err
@@ -217,12 +217,12 @@ function safe_sum(h: hash::Hash) -> ([byte], Error) {
     return (h.sum(nil), nil)
 }
 
-//go:linkname test_large_hashes crypto/sha1.TestLargeHashes
+//x:linkname test_large_hashes crypto/sha1.TestLargeHashes
 export function test_large_hashes(t: &testing::T) {
     cryptotest::test_all_implementations(t, "sha1", test_large_hashes_inner)
 }
 
-//go:linkname test_large_hashes_inner crypto/sha1.testLargeHashes
+//x:linkname test_large_hashes_inner crypto/sha1.testLargeHashes
 function test_large_hashes_inner(mutable t: &testing::T) {
     for (i, test) in large_unmarshal_tests {
         let h = new()
@@ -244,7 +244,7 @@ function test_large_hashes_inner(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_allocations crypto/sha1.TestAllocations
+//x:linkname test_allocations crypto/sha1.TestAllocations
 export function test_allocations(mutable t: &testing::T) {
     cryptotest::skip_test_allocations(t)
     let in = "hello, world!" as [byte]
@@ -260,20 +260,20 @@ export function test_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sha1_hash crypto/sha1.TestSHA1Hash
+//x:linkname test_sha1_hash crypto/sha1.TestSHA1Hash
 export function test_sha1_hash(t: &testing::T) {
     cryptotest::test_all_implementations(t, "sha1", function(t: &testing::T) {
         cryptotest::test_hash(t, new)
     })
 }
 
-//go:linkname test_extra_methods crypto/sha1.TestExtraMethods
+//x:linkname test_extra_methods crypto/sha1.TestExtraMethods
 export function test_extra_methods(t: &testing::T) {
     let mutable h = maybe_cloner(new())
     cryptotest::no_extra_methods(t, &h, "ConstantTimeSum", "MarshalBinary", "UnmarshalBinary", "AppendBinary")
 }
 
-//go:linkname maybe_cloner crypto/sha1.maybeCloner
+//x:linkname maybe_cloner crypto/sha1.maybeCloner
 function maybe_cloner(mutable h: hash::Hash) -> any {
     {
         let (mutable c, ok) = try_as<hash::Cloner>(h)
@@ -284,7 +284,7 @@ function maybe_cloner(mutable h: hash::Hash) -> any {
     return &h
 }
 
-//go:linkname test_out_of_bounds_read crypto/sha1.TestOutOfBoundsRead
+//x:linkname test_out_of_bounds_read crypto/sha1.TestOutOfBoundsRead
 export function test_out_of_bounds_read(t: &testing::T) {
     cryptotest::test_all_implementations(t, "sha1", function(t: &testing::T) {
         let (start, end) = cryptotest::boundary_slices(t, 1000)
@@ -301,7 +301,7 @@ let bench = new()
 
 let buf = ([byte])::with_length(8192)
 
-//go:linkname benchmark_size crypto/sha1.benchmarkSize
+//x:linkname benchmark_size crypto/sha1.benchmarkSize
 function benchmark_size(mutable b: &testing::B, size: integer) {
     let sum_1 = ([byte])::with_length(bench.size())
     b.run("New", function(mutable b: &testing::B) {
@@ -330,22 +330,22 @@ function benchmark_size(mutable b: &testing::B, size: integer) {
     })
 }
 
-//go:linkname benchmark_hash8_bytes crypto/sha1.BenchmarkHash8Bytes
+//x:linkname benchmark_hash8_bytes crypto/sha1.BenchmarkHash8Bytes
 export function benchmark_hash8_bytes(b: &testing::B) {
     benchmark_size(b, 8)
 }
 
-//go:linkname benchmark_hash320_bytes crypto/sha1.BenchmarkHash320Bytes
+//x:linkname benchmark_hash320_bytes crypto/sha1.BenchmarkHash320Bytes
 export function benchmark_hash320_bytes(b: &testing::B) {
     benchmark_size(b, 320)
 }
 
-//go:linkname benchmark_hash1_k crypto/sha1.BenchmarkHash1K
+//x:linkname benchmark_hash1_k crypto/sha1.BenchmarkHash1K
 export function benchmark_hash1_k(b: &testing::B) {
     benchmark_size(b, 1024)
 }
 
-//go:linkname benchmark_hash8_k crypto/sha1.BenchmarkHash8K
+//x:linkname benchmark_hash8_k crypto/sha1.BenchmarkHash8K
 export function benchmark_hash8_k(b: &testing::B) {
     benchmark_size(b, 8192)
 }

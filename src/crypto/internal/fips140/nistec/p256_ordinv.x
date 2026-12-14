@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/p256_ordinv.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/p256_ordinv.x
 module nistec
 
 import math.bits
 import unsafe as _
 
-//go:linkname p256_ord_inverse crypto/internal/fips140/nistec.P256OrdInverse
+//x:linkname p256_ord_inverse crypto/internal/fips140/nistec.P256OrdInverse
 // p256_ord_inverse sets k to the inverse of k modulo ord(G). k is encoded as four
 // uint64 limbs in little-endian order, and must be reduced. If k is zero, the
 // result is zero.
@@ -62,7 +62,7 @@ export function p256_ord_inverse(k: &[uint64; 4]) {
 // ord(G) and in Montgomery form (with R 2²⁵⁶).
 type P256OrdMontElement = [uint64; 4]
 
-//go:linkname p256_ord_mul crypto/internal/fips140/nistec.p256OrdMul
+//x:linkname p256_ord_mul crypto/internal/fips140/nistec.p256OrdMul
 // p256_ord_mul multiplies two field elements in the Montgomery domain.
 function p256_ord_mul(mutable out1: &P256OrdMontElement, arg1: &P256OrdMontElement, arg2: &P256OrdMontElement) {
     let x1 = arg1[1]
@@ -195,7 +195,7 @@ function p256_ord_mul(mutable out1: &P256OrdMontElement, arg1: &P256OrdMontEleme
     out1[3] = (x212 & ~mask) | (x203 & mask)
 }
 
-//go:linkname p256_ord_sqr crypto/internal/fips140/nistec.p256OrdSqr
+//x:linkname p256_ord_sqr crypto/internal/fips140/nistec.p256OrdSqr
 // p256_ord_sqr squares n times a field element in the Montgomery domain.
 function p256_ord_sqr(mutable out1: &P256OrdMontElement, arg1: &P256OrdMontElement, n: integer) {
     let mutable x1 = arg1[1]
@@ -334,7 +334,7 @@ function p256_ord_sqr(mutable out1: &P256OrdMontElement, arg1: &P256OrdMontEleme
     out1[3] = x3
 }
 
-//go:linkname p256_ord_from_montgomery crypto/internal/fips140/nistec.p256OrdFromMontgomery
+//x:linkname p256_ord_from_montgomery crypto/internal/fips140/nistec.p256OrdFromMontgomery
 // p256_ord_from_montgomery translates a field element out of the Montgomery domain.
 function p256_ord_from_montgomery(mutable out1: &P256OrdElement, arg1: &P256OrdMontElement) {
     let x1 = arg1[0]
@@ -407,7 +407,7 @@ function p256_ord_from_montgomery(mutable out1: &P256OrdElement, arg1: &P256OrdM
     out1[3] = (x123 & ~mask) | (x116 & mask)
 }
 
-//go:linkname p256_ord_to_montgomery crypto/internal/fips140/nistec.p256OrdToMontgomery
+//x:linkname p256_ord_to_montgomery crypto/internal/fips140/nistec.p256OrdToMontgomery
 // p256_ord_to_montgomery translates a field element into the Montgomery domain.
 function p256_ord_to_montgomery(mutable out1: &P256OrdMontElement, arg1: &P256OrdElement) {
     let x1 = arg1[1]

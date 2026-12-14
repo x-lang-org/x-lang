@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/syscall/dirent.go
+// X 0.0.1 — src/syscall/dirent.x
 module syscall
 
 import internal.byteorder
@@ -11,7 +11,7 @@ import internal.goarch
 import runtime
 import unsafe
 
-//go:linkname read_int syscall.readInt
+//x:linkname read_int syscall.readInt
 // read_int returns the size-bytes unsigned integer in native byte order at offset off.
 function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     if b.length() < (off + size) as integer {
@@ -23,7 +23,7 @@ function read_int(b: [byte], off: uintptr, size: uintptr) -> (uint64, boolean) {
     return (read_int_le(b[off..], size), true)
 }
 
-//go:linkname read_int_be syscall.readIntBE
+//x:linkname read_int_be syscall.readIntBE
 function read_int_be(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -44,7 +44,7 @@ function read_int_be(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
-//go:linkname read_int_le syscall.readIntLE
+//x:linkname read_int_le syscall.readIntLE
 function read_int_le(b: [byte], size: uintptr) -> uint64 {
     when size is {
         1 => {
@@ -65,7 +65,7 @@ function read_int_le(b: [byte], size: uintptr) -> uint64 {
     }
 }
 
-//go:linkname parse_dirent syscall.ParseDirent
+//x:linkname parse_dirent syscall.ParseDirent
 // parse_dirent parses up to max directory entries in buf,
 // appending the names to names. It returns the number of
 // bytes consumed from buf, the number of entries added

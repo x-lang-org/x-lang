@@ -13,5 +13,5 @@
 // or the new context will remain live until its parent context is cancelled.
 // (The background context is never cancelled.)
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/lostcancel/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/lostcancel/doc.x
 module lostcancel

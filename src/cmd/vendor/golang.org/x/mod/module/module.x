@@ -82,7 +82,7 @@
 // must be some kind of normalization to allow only one canonical
 // encoding of any character used in an import path.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/module/module.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/module/module.x
 module module
 
 import cmp

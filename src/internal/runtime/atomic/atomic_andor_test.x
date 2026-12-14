@@ -4,14 +4,14 @@
 // TODO(61395): move these tests to atomic_test.go once And/Or have
 // implementations for all architectures.
 
-// Translated from go1.27.5 src/internal/runtime/atomic/atomic_andor_test.go
+// X 0.0.1 — src/internal/runtime/atomic/atomic_andor_test.x
 module atomic_test
 
 import internal.runtime.atomic
 import testing
 import unsafe as _
 
-//go:linkname test_and32 internal/runtime/atomic.TestAnd32
+//x:linkname test_and32 internal/runtime/atomic.TestAnd32
 export function test_and32(mutable t: &testing::T) {
     let mutable x = 0xffffffff as uint32
     {
@@ -60,7 +60,7 @@ export function test_and32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and64 internal/runtime/atomic.TestAnd64
+//x:linkname test_and64 internal/runtime/atomic.TestAnd64
 export function test_and64(mutable t: &testing::T) {
     let mutable x = 0xffffffffffffffff as uint64
     sink = &x
@@ -110,7 +110,7 @@ export function test_and64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or32 internal/runtime/atomic.TestOr32
+//x:linkname test_or32 internal/runtime/atomic.TestOr32
 export function test_or32(mutable t: &testing::T) {
     let mutable x = 0 as uint32
     {
@@ -156,7 +156,7 @@ export function test_or32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or64 internal/runtime/atomic.TestOr64
+//x:linkname test_or64 internal/runtime/atomic.TestOr64
 export function test_or64(mutable t: &testing::T) {
     let mutable x = 0 as uint64
     sink = &x
@@ -203,7 +203,7 @@ export function test_or64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_and32 internal/runtime/atomic.BenchmarkAnd32
+//x:linkname benchmark_and32 internal/runtime/atomic.BenchmarkAnd32
 export function benchmark_and32(b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -216,7 +216,7 @@ export function benchmark_and32(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_and32_parallel internal/runtime/atomic.BenchmarkAnd32Parallel
+//x:linkname benchmark_and32_parallel internal/runtime/atomic.BenchmarkAnd32Parallel
 export function benchmark_and32_parallel(mutable b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -229,7 +229,7 @@ export function benchmark_and32_parallel(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_and64 internal/runtime/atomic.BenchmarkAnd64
+//x:linkname benchmark_and64 internal/runtime/atomic.BenchmarkAnd64
 export function benchmark_and64(b: &testing::B) {
     let mutable x: [uint64; 128] = ([uint64; 128])::zero()
     sink = &x
@@ -242,7 +242,7 @@ export function benchmark_and64(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_and64_parallel internal/runtime/atomic.BenchmarkAnd64Parallel
+//x:linkname benchmark_and64_parallel internal/runtime/atomic.BenchmarkAnd64Parallel
 export function benchmark_and64_parallel(mutable b: &testing::B) {
     let mutable x: [uint64; 128] = ([uint64; 128])::zero()
     sink = &x
@@ -255,7 +255,7 @@ export function benchmark_and64_parallel(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_or32 internal/runtime/atomic.BenchmarkOr32
+//x:linkname benchmark_or32 internal/runtime/atomic.BenchmarkOr32
 export function benchmark_or32(b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -268,7 +268,7 @@ export function benchmark_or32(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_or32_parallel internal/runtime/atomic.BenchmarkOr32Parallel
+//x:linkname benchmark_or32_parallel internal/runtime/atomic.BenchmarkOr32Parallel
 export function benchmark_or32_parallel(mutable b: &testing::B) {
     let mutable x: [uint32; 128] = ([uint32; 128])::zero()
     sink = &x
@@ -281,7 +281,7 @@ export function benchmark_or32_parallel(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_or64 internal/runtime/atomic.BenchmarkOr64
+//x:linkname benchmark_or64 internal/runtime/atomic.BenchmarkOr64
 export function benchmark_or64(b: &testing::B) {
     let mutable x: [uint64; 128] = ([uint64; 128])::zero()
     sink = &x
@@ -294,7 +294,7 @@ export function benchmark_or64(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_or64_parallel internal/runtime/atomic.BenchmarkOr64Parallel
+//x:linkname benchmark_or64_parallel internal/runtime/atomic.BenchmarkOr64Parallel
 export function benchmark_or64_parallel(mutable b: &testing::B) {
     let mutable x: [uint64; 128] = ([uint64; 128])::zero()
     sink = &x

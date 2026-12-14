@@ -11,7 +11,7 @@
 // long-running server. This package is intended primarily for
 // compatibility with existing systems.
 
-// Translated from go1.27.5 src/net/http/cgi/host.go
+// X 0.0.1 — src/net/http/cgi/host.x
 module cgi
 
 import bufio

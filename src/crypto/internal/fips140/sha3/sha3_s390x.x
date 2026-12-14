@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !purego
+//x:build !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha3/sha3_s390x.go
+// X 0.0.1 — src/crypto/internal/fips140/sha3/sha3_s390x.x
 module sha3
 
 import crypto.internal.fips140.subtle
@@ -11,14 +11,14 @@ import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
 import unsafe as _
 
-//go:linkname use_sha3 crypto/internal/fips140/sha3.useSHA3
+//x:linkname use_sha3 crypto/internal/fips140/sha3.useSHA3
 let mutable use_sha3 = cpu::s390_x_has_sha3
 
 function init() {
     impl::register("sha3", "CPACF", &use_sha3)
 }
 
-//go:linkname keccak_f1600 crypto/internal/fips140/sha3.keccakF1600
+//x:linkname keccak_f1600 crypto/internal/fips140/sha3.keccakF1600
 function keccak_f1600(a: &[byte; 200]) {
     keccak_f1600_generic(a)
 }
@@ -45,7 +45,7 @@ const NOPAD = 0x100
 // kimd is a wrapper for the 'compute intermediate message digest' instruction.
 // src is absorbed into the sponge state a.
 // src.length() must be a multiple of the rate for the given function code.
-//go:noescape
+//x:noescape
 extern function kimd(func_val: Code, a: &[byte; 200], src: [byte])
 
 // klmd is a wrapper for the 'compute last message digest' instruction.
@@ -55,7 +55,7 @@ extern function kimd(func_val: Code, a: &[byte; 200], src: [byte])
 // runs out. If dst.length() is a multiple of rate (including zero), the final
 // permutation is not applied. If the nopad bit of function is set and src.length()
 // is zero, only squeezing is performed.
-//go:noescape
+//x:noescape
 extern function klmd(func_val: Code, a: &[byte; 200], dst: [byte], src: [byte])
 
 function (mutable d: &Digest).write_inner(mutable p: [byte]) -> (integer, Error) {

@@ -1,16 +1,16 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/net/file_wasip1.go
+// X 0.0.1 — src/net/file_wasip1.x
 module net
 
 import os
 import syscall
 import unsafe as _
 
-//go:linkname file_listener_inner net.fileListener
+//x:linkname file_listener_inner net.fileListener
 function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
     let (filetype, mutable err) = fd_fdstat_get_type(f.poll_fd().sysfd)
     if err != nil {
@@ -33,7 +33,7 @@ function file_listener_inner(mutable f: &os::File) -> (Listener, Error) {
     return (new_file_listener(fd), nil)
 }
 
-//go:linkname file_conn_inner net.fileConn
+//x:linkname file_conn_inner net.fileConn
 function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
     let (filetype, mutable err) = fd_fdstat_get_type(f.poll_fd().sysfd)
     if err != nil {
@@ -56,12 +56,12 @@ function file_conn_inner(mutable f: &os::File) -> (Conn, Error) {
     return (new_file_conn(fd), nil)
 }
 
-//go:linkname file_packet_conn_inner net.filePacketConn
+//x:linkname file_packet_conn_inner net.filePacketConn
 function file_packet_conn_inner(f: &os::File) -> (PacketConn, Error) {
     return (nil, syscall::ENOPROTOOPT)
 }
 
-//go:linkname file_listen_net net.fileListenNet
+//x:linkname file_listen_net net.fileListenNet
 function file_listen_net(filetype: syscall::Filetype) -> (string, Error) {
     when filetype is {
         syscall::FILETYPE_SOCKET_STREAM => {
@@ -76,7 +76,7 @@ function file_listen_net(filetype: syscall::Filetype) -> (string, Error) {
     }
 }
 
-//go:linkname file_conn_net net.fileConnNet
+//x:linkname file_conn_net net.fileConnNet
 function file_conn_net(filetype: syscall::Filetype) -> (string, Error) {
     when filetype is {
         syscall::FILETYPE_SOCKET_STREAM => {
@@ -91,7 +91,7 @@ function file_conn_net(filetype: syscall::Filetype) -> (string, Error) {
     }
 }
 
-//go:linkname new_file_listener net.newFileListener
+//x:linkname new_file_listener net.newFileListener
 function new_file_listener(fd: &NetFD) -> Listener {
     when fd.net is {
         "tcp" => {
@@ -103,7 +103,7 @@ function new_file_listener(fd: &NetFD) -> Listener {
     }
 }
 
-//go:linkname new_file_conn net.newFileConn
+//x:linkname new_file_conn net.newFileConn
 function new_file_conn(fd: &NetFD) -> Conn {
     when fd.net is {
         "tcp" => {
@@ -121,5 +121,5 @@ function new_file_conn(fd: &NetFD) -> Conn {
 // This helper is implemented in the syscall package. It means we don't have
 // to redefine the fd_fdstat_get host import or the fdstat struct it
 // populates.
-//go:linkname fd_fdstat_get_type syscall.fd_fdstat_get_type
+//x:linkname fd_fdstat_get_type syscall.fd_fdstat_get_type
 extern function fd_fdstat_get_type(fd: integer) -> (uint8, Error)

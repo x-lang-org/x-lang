@@ -127,7 +127,7 @@
 // are available in “go list” output. See the EmbedPatterns, TestEmbedPatterns,
 // and XTestEmbedPatterns fields in the “go help list” output.
 
-// Translated from go1.27.5 src/embed/embed.go
+// X 0.0.1 — src/embed/embed.x
 module embed
 
 import errors

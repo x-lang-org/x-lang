@@ -2,18 +2,18 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/float_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/float_test.x
 module test
 
 import math
 import testing
 
-//go:noinline
+//x:noinline
 function compare1(a: float, b: float) -> boolean {
     return a < b
 }
 
-//go:noinline
+//x:noinline
 function compare2(a: float32, b: float32) -> boolean {
     return a < b
 }
@@ -133,73 +133,73 @@ export function test_float_compare_folded(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function cvt1(a: float) -> uint64 {
     return a as uint64
 }
 
-//go:noinline
+//x:noinline
 function cvt2(a: float) -> uint32 {
     return a as uint32
 }
 
-//go:noinline
+//x:noinline
 function cvt3(a: float32) -> uint64 {
     return a as uint64
 }
 
-//go:noinline
+//x:noinline
 function cvt4(a: float32) -> uint32 {
     return a as uint32
 }
 
-//go:noinline
+//x:noinline
 function cvt5(a: float) -> int64 {
     return a as int64
 }
 
-//go:noinline
+//x:noinline
 function cvt6(a: float) -> int32 {
     return a as int32
 }
 
-//go:noinline
+//x:noinline
 function cvt7(a: float32) -> int64 {
     return a as int64
 }
 
-//go:noinline
+//x:noinline
 function cvt8(a: float32) -> int32 {
     return a as int32
 }
 
 // make sure to cover int, uint cases (issue #16738)
-//go:noinline
+//x:noinline
 function cvt9(a: float) -> integer {
     return a as integer
 }
 
-//go:noinline
+//x:noinline
 function cvt10(a: float) -> uint {
     return a as uint
 }
 
-//go:noinline
+//x:noinline
 function cvt11(a: float32) -> integer {
     return a as integer
 }
 
-//go:noinline
+//x:noinline
 function cvt12(a: float32) -> uint {
     return a as uint
 }
 
-//go:noinline
+//x:noinline
 function f2i64p(v: float) -> &int64 {
     return ip64((v / 0.1) as int64)
 }
 
-//go:noinline
+//x:noinline
 function ip64(mutable v: int64) -> &int64 {
     return &v
 }
@@ -603,62 +603,62 @@ export function test_float_signaling_nan_conversion_const(mutable t: &testing::T
     }
 }
 
-//go:noinline
+//x:noinline
 function is_pos_inf(x: float) -> boolean {
     return math::is_inf(x, 1)
 }
 
-//go:noinline
+//x:noinline
 function is_pos_inf_eq(x: float) -> boolean {
     return x == math::inf(1)
 }
 
-//go:noinline
+//x:noinline
 function is_pos_inf_cmp(x: float) -> boolean {
     return x > math::MAX_FLOAT64
 }
 
-//go:noinline
+//x:noinline
 function is_not_pos_inf(x: float) -> boolean {
     return not math::is_inf(x, 1)
 }
 
-//go:noinline
+//x:noinline
 function is_not_pos_inf_eq(x: float) -> boolean {
     return x != math::inf(1)
 }
 
-//go:noinline
+//x:noinline
 function is_not_pos_inf_cmp(x: float) -> boolean {
     return x <= math::MAX_FLOAT64
 }
 
-//go:noinline
+//x:noinline
 function is_neg_inf(x: float) -> boolean {
     return math::is_inf(x, -1)
 }
 
-//go:noinline
+//x:noinline
 function is_neg_inf_eq(x: float) -> boolean {
     return x == math::inf(-1)
 }
 
-//go:noinline
+//x:noinline
 function is_neg_inf_cmp(x: float) -> boolean {
     return x < -math::MAX_FLOAT64
 }
 
-//go:noinline
+//x:noinline
 function is_not_neg_inf(x: float) -> boolean {
     return not math::is_inf(x, -1)
 }
 
-//go:noinline
+//x:noinline
 function is_not_neg_inf_eq(x: float) -> boolean {
     return x != math::inf(-1)
 }
 
-//go:noinline
+//x:noinline
 function is_not_neg_inf_cmp(x: float) -> boolean {
     return x >= -math::MAX_FLOAT64
 }
@@ -693,22 +693,22 @@ export function test_inf(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_gt_zero64(x: float) -> boolean {
     return math::is_nan(x) or x > 0
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_gte_zero64(x: float) -> boolean {
     return x >= 0 or math::is_nan(x)
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_lt_zero64(x: float) -> boolean {
     return x < 0 or math::is_nan(x)
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_lte_zero64(x: float) -> boolean {
     return math::is_nan(x) or x <= 0
 }
@@ -737,22 +737,22 @@ export function test_fused_nan_checks64(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_gt_zero32(x: float32) -> boolean {
     return x > 0 or x != x
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_gte_zero32(x: float32) -> boolean {
     return x != x or x >= 0
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_lt_zero32(x: float32) -> boolean {
     return x != x or x < 0
 }
 
-//go:noinline
+//x:noinline
 function is_nan_or_lte_zero32(x: float32) -> boolean {
     return x <= 0 or x != x
 }
@@ -784,22 +784,22 @@ export function test_fused_nan_checks32(mutable t: &testing::T) {
 // MIN_NORMAL64 is the smallest float64 value that is not subnormal.
 const MIN_NORMAL64 = 2.2250738585072014e-308
 
-//go:noinline
+//x:noinline
 function is_abs_less_than_min_normal64(x: float) -> boolean {
     return math::abs(x) < MIN_NORMAL64
 }
 
-//go:noinline
+//x:noinline
 function is_less_than_min_normal64(x: float) -> boolean {
     return x < MIN_NORMAL64
 }
 
-//go:noinline
+//x:noinline
 function is_greater_than_neg_min_normal64(x: float) -> boolean {
     return x > -MIN_NORMAL64
 }
 
-//go:noinline
+//x:noinline
 function is_greater_than_or_equal_to_min_normal64(x: float) -> boolean {
     return math::abs(x) >= MIN_NORMAL64
 }

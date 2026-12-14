@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/proc_test.go
+// X 0.0.1 — src/runtime/proc_test.x
 module runtime_test
 
 import bytes
@@ -27,7 +27,7 @@ import unsafe as _
 
 let stop = Channel<boolean>::new(1)
 
-//go:linkname perpetuum_mobile runtime.perpetuumMobile
+//x:linkname perpetuum_mobile runtime.perpetuumMobile
 function perpetuum_mobile() {
     wait race {
         stop.receive() => {
@@ -38,7 +38,7 @@ function perpetuum_mobile() {
     }
 }
 
-//go:linkname test_stop_the_world_deadlock runtime.TestStopTheWorldDeadlock
+//x:linkname test_stop_the_world_deadlock runtime.TestStopTheWorldDeadlock
 export function test_stop_the_world_deadlock(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -75,17 +75,17 @@ export function test_stop_the_world_deadlock(mutable t: &testing::T) {
     runtime::gomaxprocs(maxprocs)
 }
 
-//go:linkname test_yield_progress runtime.TestYieldProgress
+//x:linkname test_yield_progress runtime.TestYieldProgress
 export function test_yield_progress(t: &testing::T) {
     test_yield_progress_inner(false)
 }
 
-//go:linkname test_yield_locked_progress runtime.TestYieldLockedProgress
+//x:linkname test_yield_locked_progress runtime.TestYieldLockedProgress
 export function test_yield_locked_progress(t: &testing::T) {
     test_yield_progress_inner(true)
 }
 
-//go:linkname test_yield_progress_inner runtime.testYieldProgress
+//x:linkname test_yield_progress_inner runtime.testYieldProgress
 function test_yield_progress_inner(locked: boolean) {
     let c = Channel<boolean>::new()
     let cack = Channel<boolean>::new()
@@ -110,7 +110,7 @@ function test_yield_progress_inner(locked: boolean) {
     cack.receive()
 }
 
-//go:linkname test_yield_locked runtime.TestYieldLocked
+//x:linkname test_yield_locked runtime.TestYieldLocked
 export function test_yield_locked(t: &testing::T) {
     const N = 10
     let c = Channel<boolean>::new()
@@ -129,7 +129,7 @@ export function test_yield_locked(t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_goroutine_parallelism runtime.TestGoroutineParallelism
+//x:linkname test_goroutine_parallelism runtime.TestGoroutineParallelism
 export function test_goroutine_parallelism(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skip("skipping on uniprocessor")
@@ -179,7 +179,7 @@ export function test_goroutine_parallelism(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goroutine_parallelism2 runtime.TestGoroutineParallelism2
+//x:linkname test_goroutine_parallelism2 runtime.TestGoroutineParallelism2
 // Test that all runnable tasks are scheduled at the same time.
 export function test_goroutine_parallelism2(t: &testing::T) {
     test_goroutine_parallelism2_inner(t, true, false)
@@ -187,7 +187,7 @@ export function test_goroutine_parallelism2(t: &testing::T) {
     test_goroutine_parallelism2_inner(t, true, true)
 }
 
-//go:linkname test_goroutine_parallelism2_inner runtime.testGoroutineParallelism2
+//x:linkname test_goroutine_parallelism2_inner runtime.testGoroutineParallelism2
 function test_goroutine_parallelism2_inner(mutable t: &testing::T, load: boolean, netpoll: boolean) {
     if runtime::num_cpu() == 1 {
         t.skip("skipping on uniprocessor")
@@ -273,7 +273,7 @@ function test_goroutine_parallelism2_inner(mutable t: &testing::T, load: boolean
     }
 }
 
-//go:linkname test_block_locked runtime.TestBlockLocked
+//x:linkname test_block_locked runtime.TestBlockLocked
 export function test_block_locked(t: &testing::T) {
     const N = 10
     let c = Channel<boolean>::new()
@@ -297,7 +297,7 @@ export function test_block_locked(t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_fairness runtime.TestTimerFairness
+//x:linkname test_timer_fairness runtime.TestTimerFairness
 export function test_timer_fairness(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -334,7 +334,7 @@ export function test_timer_fairness(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_timer_fairness2 runtime.TestTimerFairness2
+//x:linkname test_timer_fairness2 runtime.TestTimerFairness2
 export function test_timer_fairness2(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -379,7 +379,7 @@ let preempt = function() -> integer {
     return sum
 }
 
-//go:linkname test_preemption runtime.TestPreemption
+//x:linkname test_preemption runtime.TestPreemption
 export function test_preemption(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -413,7 +413,7 @@ export function test_preemption(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_preemption_gc runtime.TestPreemptionGC
+//x:linkname test_preemption_gc runtime.TestPreemptionGC
 export function test_preemption_gc(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -448,7 +448,7 @@ export function test_preemption_gc(mutable t: &testing::T) {
     atomic::store_uint32(&stop, 1)
 }
 
-//go:linkname test_async_preempt runtime.TestAsyncPreempt
+//x:linkname test_async_preempt runtime.TestAsyncPreempt
 export function test_async_preempt(mutable t: &testing::T) {
     if not runtime::preempt_m_supported {
         t.skip("asynchronous preemption not supported on this platform")
@@ -460,7 +460,7 @@ export function test_async_preempt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_fairness runtime.TestGCFairness
+//x:linkname test_gc_fairness runtime.TestGCFairness
 export function test_gc_fairness(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "GCFairness")
     let want = "OK\n"
@@ -469,7 +469,7 @@ export function test_gc_fairness(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_fairness2 runtime.TestGCFairness2
+//x:linkname test_gc_fairness2 runtime.TestGCFairness2
 export function test_gc_fairness2(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "GCFairness2")
     let want = "OK\n"
@@ -478,7 +478,7 @@ export function test_gc_fairness2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_num_goroutine runtime.TestNumGoroutine
+//x:linkname test_num_goroutine runtime.TestNumGoroutine
 export function test_num_goroutine(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "NumGoroutine")
     let want = "1\n"
@@ -505,7 +505,7 @@ export function test_num_goroutine(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_ping_pong_hog runtime.TestPingPongHog
+//x:linkname test_ping_pong_hog runtime.TestPingPongHog
 export function test_ping_pong_hog(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no preemption on wasm yet")
@@ -573,7 +573,7 @@ export function test_ping_pong_hog(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_ping_pong_hog runtime.BenchmarkPingPongHog
+//x:linkname benchmark_ping_pong_hog runtime.BenchmarkPingPongHog
 export function benchmark_ping_pong_hog(mutable b: &testing::B) {
     if b.n == 0 {
         return
@@ -626,10 +626,10 @@ export function benchmark_ping_pong_hog(mutable b: &testing::B) {
     done.receive()
 }
 
-//go:linkname pad_data runtime.padData
+//x:linkname pad_data runtime.padData
 let mutable pad_data: [uint64; 128]
 
-//go:linkname stack_growth_recursive runtime.stackGrowthRecursive
+//x:linkname stack_growth_recursive runtime.stackGrowthRecursive
 function stack_growth_recursive(i: integer) {
     let mutable pad: [uint64; 128] = ([uint64; 128])::zero()
     pad = pad_data
@@ -643,7 +643,7 @@ function stack_growth_recursive(i: integer) {
     }
 }
 
-//go:linkname test_preempt_split_big runtime.TestPreemptSplitBig
+//x:linkname test_preempt_split_big runtime.TestPreemptSplitBig
 export function test_preempt_split_big(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in -short mode")
@@ -709,17 +709,17 @@ function nonleaf(stop: Channel<integer>) -> boolean {
     }
 }
 
-//go:linkname test_sched_local_queue runtime.TestSchedLocalQueue
+//x:linkname test_sched_local_queue runtime.TestSchedLocalQueue
 export function test_sched_local_queue(t: &testing::T) {
     runtime::run_sched_local_queue_test()
 }
 
-//go:linkname test_sched_local_queue_steal runtime.TestSchedLocalQueueSteal
+//x:linkname test_sched_local_queue_steal runtime.TestSchedLocalQueueSteal
 export function test_sched_local_queue_steal(t: &testing::T) {
     runtime::run_sched_local_queue_steal_test()
 }
 
-//go:linkname test_sched_local_queue_empty runtime.TestSchedLocalQueueEmpty
+//x:linkname test_sched_local_queue_empty runtime.TestSchedLocalQueueEmpty
 export function test_sched_local_queue_empty(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skip("skipping on uniprocessor")
@@ -734,7 +734,7 @@ export function test_sched_local_queue_empty(mutable t: &testing::T) {
     runtime::run_sched_local_queue_empty_test(iters)
 }
 
-//go:linkname benchmark_stack_growth_inner runtime.benchmarkStackGrowth
+//x:linkname benchmark_stack_growth_inner runtime.benchmarkStackGrowth
 function benchmark_stack_growth_inner(mutable b: &testing::B, rec: integer) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -743,27 +743,27 @@ function benchmark_stack_growth_inner(mutable b: &testing::B, rec: integer) {
     })
 }
 
-//go:linkname benchmark_stack_growth runtime.BenchmarkStackGrowth
+//x:linkname benchmark_stack_growth runtime.BenchmarkStackGrowth
 export function benchmark_stack_growth(b: &testing::B) {
     benchmark_stack_growth_inner(b, 10)
 }
 
-//go:linkname benchmark_stack_growth_deep runtime.BenchmarkStackGrowthDeep
+//x:linkname benchmark_stack_growth_deep runtime.BenchmarkStackGrowthDeep
 export function benchmark_stack_growth_deep(b: &testing::B) {
     benchmark_stack_growth_inner(b, 1024)
 }
 
-//go:linkname benchmark_create_goroutines runtime.BenchmarkCreateGoroutines
+//x:linkname benchmark_create_goroutines runtime.BenchmarkCreateGoroutines
 export function benchmark_create_goroutines(b: &testing::B) {
     benchmark_create_goroutines_inner(b, 1)
 }
 
-//go:linkname benchmark_create_goroutines_parallel runtime.BenchmarkCreateGoroutinesParallel
+//x:linkname benchmark_create_goroutines_parallel runtime.BenchmarkCreateGoroutinesParallel
 export function benchmark_create_goroutines_parallel(b: &testing::B) {
     benchmark_create_goroutines_inner(b, runtime::gomaxprocs(-1))
 }
 
-//go:linkname benchmark_create_goroutines_inner runtime.benchmarkCreateGoroutines
+//x:linkname benchmark_create_goroutines_inner runtime.benchmarkCreateGoroutines
 function benchmark_create_goroutines_inner(b: &testing::B, procs: integer) {
     let c = Channel<boolean>::new()
     let mutable f: (integer) -> unit = nil
@@ -790,7 +790,7 @@ function benchmark_create_goroutines_inner(b: &testing::B, procs: integer) {
     }
 }
 
-//go:linkname benchmark_create_goroutines_capture runtime.BenchmarkCreateGoroutinesCapture
+//x:linkname benchmark_create_goroutines_capture runtime.BenchmarkCreateGoroutinesCapture
 export function benchmark_create_goroutines_capture(mutable b: &testing::B) {
     b.report_allocs()
     {
@@ -817,7 +817,7 @@ export function benchmark_create_goroutines_capture(mutable b: &testing::B) {
     }
 }
 
-//go:linkname warmup_scheduler runtime.warmupScheduler
+//x:linkname warmup_scheduler runtime.warmupScheduler
 // warmup_scheduler ensures the scheduler has at least targetThreadCount threads
 // in its thread pool.
 function warmup_scheduler(target_thread_count: integer) {
@@ -840,14 +840,14 @@ function warmup_scheduler(target_thread_count: integer) {
     wg.wait()
 }
 
-//go:linkname do_work runtime.doWork
+//x:linkname do_work runtime.doWork
 function do_work(dur: time::Duration) {
     let start = time::now()
     while time::since(start) < dur {
     }
 }
 
-//go:linkname benchmark_create_goroutines_single runtime.BenchmarkCreateGoroutinesSingle
+//x:linkname benchmark_create_goroutines_single runtime.BenchmarkCreateGoroutinesSingle
 // benchmark_create_goroutines_single creates many tasks, all from a single
 // producer (the main benchmark task).
 // Compared to BenchmarkCreateGoroutines, this causes different behavior in the
@@ -870,7 +870,7 @@ export function benchmark_create_goroutines_single(mutable b: &testing::B) {
     wg.wait()
 }
 
-//go:linkname benchmark_closure_call runtime.BenchmarkClosureCall
+//x:linkname benchmark_closure_call runtime.BenchmarkClosureCall
 export function benchmark_closure_call(b: &testing::B) {
     let mutable sum = 0
     let off1 = 1
@@ -887,7 +887,7 @@ export function benchmark_closure_call(b: &testing::B) {
     _ = sum
 }
 
-//go:linkname benchmark_wakeup_parallel runtime.benchmarkWakeupParallel
+//x:linkname benchmark_wakeup_parallel runtime.benchmarkWakeupParallel
 function benchmark_wakeup_parallel(mutable b: &testing::B, spin: (time::Duration) -> unit) {
     if runtime::gomaxprocs(0) == 1 {
         b.skip("skipping: GOMAXPROCS=1")
@@ -941,7 +941,7 @@ function benchmark_wakeup_parallel(mutable b: &testing::B, spin: (time::Duration
     }
 }
 
-//go:linkname benchmark_wakeup_parallel_spinning runtime.BenchmarkWakeupParallelSpinning
+//x:linkname benchmark_wakeup_parallel_spinning runtime.BenchmarkWakeupParallelSpinning
 export function benchmark_wakeup_parallel_spinning(b: &testing::B) {
     benchmark_wakeup_parallel(b, function(d: time::Duration) {
         let end = time::now().add(d)
@@ -950,14 +950,14 @@ export function benchmark_wakeup_parallel_spinning(b: &testing::B) {
     })
 }
 
-//go:linkname sys_nanosleep runtime.sysNanosleep
+//x:linkname sys_nanosleep runtime.sysNanosleep
 // sys_nanosleep is defined by OS-specific files (such as runtime_linux_test.go)
 // to sleep for the given duration. If nil, dependent tests are skipped.
 // The implementation should invoke a blocking system call and not
 // call time.Sleep, which would deschedule the task.
 let mutable sys_nanosleep: (time::Duration) -> unit
 
-//go:linkname benchmark_wakeup_parallel_syscall runtime.BenchmarkWakeupParallelSyscall
+//x:linkname benchmark_wakeup_parallel_syscall runtime.BenchmarkWakeupParallelSyscall
 export function benchmark_wakeup_parallel_syscall(mutable b: &testing::B) {
     if sys_nanosleep == nil {
         b.skipf("skipping on %v; sysNanosleep not defined", runtime::GOOS)
@@ -969,7 +969,7 @@ export function benchmark_wakeup_parallel_syscall(mutable b: &testing::B) {
 
 export type Matrix = [[float]]
 
-//go:linkname benchmark_matmult runtime.BenchmarkMatmult
+//x:linkname benchmark_matmult runtime.BenchmarkMatmult
 export function benchmark_matmult(mutable b: &testing::B) {
     b.stop_timer()
     let n = (math::cbrt(b.n as float) as integer) + 1
@@ -980,7 +980,7 @@ export function benchmark_matmult(mutable b: &testing::B) {
     matmult(nil, a, b_1, c, 0, n, 0, n, 0, n, 8)
 }
 
-//go:linkname make_matrix runtime.makeMatrix
+//x:linkname make_matrix runtime.makeMatrix
 function make_matrix(n: integer) -> Matrix {
     let mutable m = Matrix::with_length(n)
     {
@@ -1046,12 +1046,12 @@ function matmult(done: Channel<struct {}>, a: Matrix, b: Matrix, mutable c: Matr
     }
 }
 
-//go:linkname test_steal_order runtime.TestStealOrder
+//x:linkname test_steal_order runtime.TestStealOrder
 export function test_steal_order(t: &testing::T) {
     runtime::run_steal_order_test()
 }
 
-//go:linkname test_lock_os_thread_nesting runtime.TestLockOSThreadNesting
+//x:linkname test_lock_os_thread_nesting runtime.TestLockOSThreadNesting
 export function test_lock_os_thread_nesting(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no threads on wasm yet")
@@ -1079,12 +1079,12 @@ export function test_lock_os_thread_nesting(mutable t: &testing::T) {
     }() }
 }
 
-//go:linkname test_lock_os_thread_exit runtime.TestLockOSThreadExit
+//x:linkname test_lock_os_thread_exit runtime.TestLockOSThreadExit
 export function test_lock_os_thread_exit(t: &testing::T) {
     test_lock_os_thread_exit_inner(t, "testprog")
 }
 
-//go:linkname test_lock_os_thread_exit_inner runtime.testLockOSThreadExit
+//x:linkname test_lock_os_thread_exit_inner runtime.testLockOSThreadExit
 function test_lock_os_thread_exit_inner(mutable t: &testing::T, prog: string) {
     let mutable output = run_test_prog(t, prog, "LockOSThreadMain", "GOMAXPROCS=1")
     let want = "OK\n"
@@ -1097,7 +1097,7 @@ function test_lock_os_thread_exit_inner(mutable t: &testing::T, prog: string) {
     }
 }
 
-//go:linkname test_lock_os_thread_avoids_state_propagation runtime.TestLockOSThreadAvoidsStatePropagation
+//x:linkname test_lock_os_thread_avoids_state_propagation runtime.TestLockOSThreadAvoidsStatePropagation
 export function test_lock_os_thread_avoids_state_propagation(mutable t: &testing::T) {
     let want = "OK\n"
     let skip = "unshare not permitted\n"
@@ -1109,7 +1109,7 @@ export function test_lock_os_thread_avoids_state_propagation(mutable t: &testing
     }
 }
 
-//go:linkname test_lock_os_thread_template_thread_race runtime.TestLockOSThreadTemplateThreadRace
+//x:linkname test_lock_os_thread_template_thread_race runtime.TestLockOSThreadTemplateThreadRace
 export function test_lock_os_thread_template_thread_race(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -1133,7 +1133,7 @@ export function test_lock_os_thread_template_thread_race(mutable t: &testing::T)
     }
 }
 
-//go:linkname test_lock_os_thread_vgetrandom runtime.TestLockOSThreadVgetrandom
+//x:linkname test_lock_os_thread_vgetrandom runtime.TestLockOSThreadVgetrandom
 export function test_lock_os_thread_vgetrandom(mutable t: &testing::T) {
     if runtime::GOOS != "linux" {
         t.skipf("vgetrandom only relevant on Linux")
@@ -1145,9 +1145,9 @@ export function test_lock_os_thread_vgetrandom(mutable t: &testing::T) {
     }
 }
 
-//go:linkname fake_syscall runtime.fakeSyscall
+//x:linkname fake_syscall runtime.fakeSyscall
 // fake_syscall emulates a system call.
-//go:nosplit
+//x:nosplit
 function fake_syscall(duration: time::Duration) {
     runtime::entersyscall()
     {
@@ -1158,7 +1158,7 @@ function fake_syscall(duration: time::Duration) {
     runtime::exitsyscall()
 }
 
-//go:linkname test_preemption_after_syscall_inner runtime.testPreemptionAfterSyscall
+//x:linkname test_preemption_after_syscall_inner runtime.testPreemptionAfterSyscall
 // Check that a task will be preempted if it is calling short system calls.
 function test_preemption_after_syscall_inner(mutable t: &testing::T, syscall_duration: time::Duration) {
     if runtime::GOARCH == "wasm" {
@@ -1214,7 +1214,7 @@ function test_preemption_after_syscall_inner(mutable t: &testing::T, syscall_dur
     }
 }
 
-//go:linkname test_preemption_after_syscall runtime.TestPreemptionAfterSyscall
+//x:linkname test_preemption_after_syscall runtime.TestPreemptionAfterSyscall
 export function test_preemption_after_syscall(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
         testenv::skip_flaky(t, 41015)
@@ -1227,12 +1227,12 @@ export function test_preemption_after_syscall(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_getg_thread_switch runtime.TestGetgThreadSwitch
+//x:linkname test_getg_thread_switch runtime.TestGetgThreadSwitch
 export function test_getg_thread_switch(t: &testing::T) {
     runtime::run_getg_thread_switch_test()
 }
 
-//go:linkname test_netpoll_break runtime.TestNetpollBreak
+//x:linkname test_netpoll_break runtime.TestNetpollBreak
 // test_netpoll_break tests that netpollBreak can break a netpoll.
 // This test is not particularly safe since the call to netpoll
 // will pick up any stray files that are ready, but it should work
@@ -1271,7 +1271,7 @@ export function test_netpoll_break(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_big_gomaxprocs runtime.TestBigGOMAXPROCS
+//x:linkname test_big_gomaxprocs runtime.TestBigGOMAXPROCS
 // test_big_gomaxprocs tests that setting GOMAXPROCS to a large value
 // doesn't cause a crash at startup. See issue 38474.
 export function test_big_gomaxprocs(mutable t: &testing::T) {
@@ -1293,12 +1293,12 @@ struct GoroutineState {
     export m: trace::ThreadID,
 }
 
-//go:linkname new_goroutine_state runtime.newGoroutineState
+//x:linkname new_goroutine_state runtime.newGoroutineState
 function new_goroutine_state(g: trace::GoID) -> &GoroutineState {
     return &GoroutineState { g: g, p: trace::NO_PROC, m: trace::NO_THREAD }
 }
 
-//go:linkname test_trace_stw runtime.TestTraceSTW
+//x:linkname test_trace_stw runtime.TestTraceSTW
 // test_trace_stw verifies that tasks continue running on the same M and P
 // after a STW.
 export function test_trace_stw(mutable t: &testing::T) {
@@ -1324,7 +1324,7 @@ export function test_trace_stw(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trace_gcstw runtime.TestTraceGCSTW
+//x:linkname test_trace_gcstw runtime.TestTraceGCSTW
 // test_trace_gcstw verifies that tasks continue running on the same M and P
 // after a GC STW.
 export function test_trace_gcstw(mutable t: &testing::T) {
@@ -1350,7 +1350,7 @@ export function test_trace_gcstw(mutable t: &testing::T) {
     }
 }
 
-//go:linkname run_test_traces_stw runtime.runTestTracesSTW
+//x:linkname run_test_traces_stw runtime.runTestTracesSTW
 function run_test_traces_stw(mutable t: &testing::T, run: integer, name: string, stw_type: string) -> Error {
     let mutable err: Error = nil
     t.logf("Run %d", run)
@@ -1542,7 +1542,7 @@ function run_test_traces_stw(mutable t: &testing::T, run: integer, name: string,
     return nil
 }
 
-//go:linkname test_mexit_stw runtime.TestMexitSTW
+//x:linkname test_mexit_stw runtime.TestMexitSTW
 export function test_mexit_stw(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "mexitSTW")
     let want = "OK\n"

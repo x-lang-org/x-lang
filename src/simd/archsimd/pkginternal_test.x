@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && amd64
+//x:build goexperiment.simd && amd64
 
-// Translated from go1.27.5 src/simd/archsimd/pkginternal_test.go
+// X 0.0.1 — src/simd/archsimd/pkginternal_test.x
 module archsimd_test
 
 import fmt
@@ -13,7 +13,7 @@ import simd.archsimd.internal.test_helpers
 import testing
 import unsafe as _
 
-//go:linkname test_main simd/archsimd.TestMain
+//x:linkname test_main simd/archsimd.TestMain
 export function test_main(mutable m: &testing::M) {
     if not archsimd::x86.avx() {
         fmt::fprintln(os::stderr, "Skipping tests: AVX is not available")
@@ -22,7 +22,7 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
-//go:linkname test_concat_selected_constant64 simd/archsimd.TestConcatSelectedConstant64
+//x:linkname test_concat_selected_constant64 simd/archsimd.TestConcatSelectedConstant64
 export function test_concat_selected_constant64(t: &testing::T) {
     let a = ([int64])::with_length(2)
     let x = archsimd::load_int64x2([4, 5])
@@ -32,7 +32,7 @@ export function test_concat_selected_constant64(t: &testing::T) {
     test_helpers::check_slices<int64>(t, a, [4, 7])
 }
 
-//go:linkname test_concat_selected_constant_grouped64 simd/archsimd.TestConcatSelectedConstantGrouped64
+//x:linkname test_concat_selected_constant_grouped64 simd/archsimd.TestConcatSelectedConstantGrouped64
 export function test_concat_selected_constant_grouped64(t: &testing::T) {
     let a = ([float])::with_length(4)
     let x = archsimd::load_float64x4([4, 5, 8, 9])
@@ -42,7 +42,7 @@ export function test_concat_selected_constant_grouped64(t: &testing::T) {
     test_helpers::check_slices<float>(t, a, [4, 7, 9, 11])
 }
 
-//go:linkname test_concat_selected_constant32 simd/archsimd.TestConcatSelectedConstant32
+//x:linkname test_concat_selected_constant32 simd/archsimd.TestConcatSelectedConstant32
 export function test_concat_selected_constant32(t: &testing::T) {
     let a = ([float32])::with_length(4)
     let x = archsimd::load_float32x4([4, 5, 8, 9])
@@ -52,7 +52,7 @@ export function test_concat_selected_constant32(t: &testing::T) {
     test_helpers::check_slices<float32>(t, a, [4, 8, 7, 11])
 }
 
-//go:linkname test_concat_selected_constant_grouped32 simd/archsimd.TestConcatSelectedConstantGrouped32
+//x:linkname test_concat_selected_constant_grouped32 simd/archsimd.TestConcatSelectedConstantGrouped32
 export function test_concat_selected_constant_grouped32(t: &testing::T) {
     let a = ([uint32])::with_length(8)
     let x = archsimd::load_uint32x8([0, 1, 2, 3, 8, 9, 10, 11])
@@ -62,7 +62,7 @@ export function test_concat_selected_constant_grouped32(t: &testing::T) {
     test_helpers::check_slices<uint32>(t, a, [2, 0, 5, 7, 10, 8, 13, 15])
 }
 
-//go:linkname test_tern simd/archsimd.TestTern
+//x:linkname test_tern simd/archsimd.TestTern
 export function test_tern(mutable t: &testing::T) {
     if not archsimd::x86.avx512() {
         t.skip("This test needs AVX512")
@@ -85,7 +85,7 @@ export function test_tern(mutable t: &testing::T) {
     foo(x.export_test_tern(0b1010_1010, y, z), 0b1010_1010)
 }
 
-//go:linkname test_select2x4x32 simd/archsimd.TestSelect2x4x32
+//x:linkname test_select2x4x32 simd/archsimd.TestSelect2x4x32
 export function test_select2x4x32(mutable t: &testing::T) {
     {
         let mutable a: byte = 0
@@ -121,7 +121,7 @@ export function test_select2x4x32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_select2x8x32_grouped simd/archsimd.TestSelect2x8x32Grouped
+//x:linkname test_select2x8x32_grouped simd/archsimd.TestSelect2x8x32Grouped
 export function test_select2x8x32_grouped(mutable t: &testing::T) {
     {
         let mutable a: byte = 0
@@ -228,7 +228,7 @@ function select2x4x32(x: archsimd::Int32x4, mutable a: uint8, mutable b: uint8, 
     panic("missing case, switch should be exhaustive")
 }
 
-//go:linkname select2x8x32_grouped simd/archsimd.select2x8x32Grouped
+//x:linkname select2x8x32_grouped simd/archsimd.select2x8x32Grouped
 function select2x8x32_grouped(x: archsimd::Int32x8, mutable a: uint8, mutable b: uint8, mutable c: uint8, mutable d: uint8, y: archsimd::Int32x8) -> archsimd::Int32x8 {
     let pattern = (a >> 2) + ((b & 4) >> 1) + (c & 4) + ((d & 4) << 1)
     (a, b, c, d) = (a & 3, b & 3, c & 3, d & 3)

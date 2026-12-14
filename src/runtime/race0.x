@@ -1,22 +1,22 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !race
+//x:build !race
 // Dummy race detection API, used when not built with -race.
 
-// Translated from go1.27.5 src/runtime/race0.go
+// X 0.0.1 — src/runtime/race0.x
 module runtime
 
 import unsafe
 
 const RACEENABLED = false
 
-//go:linkname race_read_object_pc runtime.raceReadObjectPC
+//x:linkname race_read_object_pc runtime.raceReadObjectPC
 function race_read_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     throw("race")
 }
 
-//go:linkname race_write_object_pc runtime.raceWriteObjectPC
+//x:linkname race_write_object_pc runtime.raceWriteObjectPC
 function race_write_object_pc(t: &Type, addr: unsafe::Pointer, callerpc: uintptr, pc: uintptr) {
     throw("race")
 }

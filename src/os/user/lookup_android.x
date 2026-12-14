@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build android
+//x:build android
 
-// Translated from go1.27.5 src/os/user/lookup_android.go
+// X 0.0.1 — src/os/user/lookup_android.x
 module user
 
 import errors

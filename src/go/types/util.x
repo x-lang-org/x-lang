@@ -6,7 +6,7 @@
 // out this code allows more of the rest of the code
 // to be shared.
 
-// Translated from go1.27.5 src/go/types/util.go
+// X 0.0.1 — src/go/types/util.x
 module types
 
 import go.ast

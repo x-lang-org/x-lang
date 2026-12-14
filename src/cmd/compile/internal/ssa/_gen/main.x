@@ -4,7 +4,7 @@
 // The gen command generates Go code (in the parent directory) for all
 // the architecture-specific opcodes, blocks, and rewrites.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/_gen/main.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/_gen/main.x
 module main
 
 import bytes

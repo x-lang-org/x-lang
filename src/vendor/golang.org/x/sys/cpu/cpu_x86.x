@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build 386 || amd64 || amd64p32
+//x:build 386 || amd64 || amd64p32
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_x86.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_x86.x
 module cpu
 
 import runtime
@@ -11,7 +11,7 @@ import unsafe as _
 
 const CACHE_LINE_SIZE = 64
 
-//go:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "adx", feature: &x86.has_adx },
@@ -62,7 +62,7 @@ function init_options() {
     ]
 }
 
-//go:linkname arch_init golang.org/x/sys/cpu.archInit
+//x:linkname arch_init golang.org/x/sys/cpu.archInit
 function arch_init() {
     // eax bits
     const CPUID_AVXVNNI = 1 << 4
@@ -204,7 +204,7 @@ function arch_init() {
     }
 }
 
-//go:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint32, value: uint32) -> boolean {
     return hwc & value != 0
 }

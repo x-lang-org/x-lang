@@ -1,15 +1,15 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build gccgo && linux && amd64
+//x:build gccgo && linux && amd64
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/gccgo_linux_amd64.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/gccgo_linux_amd64.x
 module unix
 
 import syscall
 import unsafe as _
 
-//go:linkname real_gettimeofday golang.org/x/sys/unix.realGettimeofday
+//x:linkname real_gettimeofday golang.org/x/sys/unix.realGettimeofday
 // extern gettimeofday
 extern function real_gettimeofday(_: &Timeval, _: &byte) -> int32
 

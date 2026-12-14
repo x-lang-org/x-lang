@@ -23,13 +23,13 @@
 // and most new code should prefer that package where possible.
 // See https://golang.org/s/go1.4-syscall for more information.
 
-// Translated from go1.27.5 src/syscall/syscall.go
+// X 0.0.1 — src/syscall/syscall.x
 module syscall
 
 import internal.bytealg
 import unsafe as _
 
-//go:linkname string_byte_slice syscall.StringByteSlice
+//x:linkname string_byte_slice syscall.StringByteSlice
 // string_byte_slice converts a string to a NUL-terminated [byte],
 // If s contains a NUL byte this function panics instead of
 // returning an error.
@@ -42,7 +42,7 @@ export function string_byte_slice(s: string) -> [byte] {
     return a
 }
 
-//go:linkname byte_slice_from_string syscall.ByteSliceFromString
+//x:linkname byte_slice_from_string syscall.ByteSliceFromString
 // byte_slice_from_string returns a NUL-terminated slice of bytes
 // containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, `EINVAL`).
@@ -55,7 +55,7 @@ export function byte_slice_from_string(s: string) -> ([byte], Error) {
     return (a, nil)
 }
 
-//go:linkname string_byte_ptr syscall.StringBytePtr
+//x:linkname string_byte_ptr syscall.StringBytePtr
 // string_byte_ptr returns a pointer to a NUL-terminated array of bytes.
 // If s contains a NUL byte this function panics instead of returning
 // an error.
@@ -64,7 +64,7 @@ export function string_byte_ptr(s: string) -> &byte {
     return &string_byte_slice(s)[0]
 }
 
-//go:linkname byte_ptr_from_string syscall.BytePtrFromString
+//x:linkname byte_ptr_from_string syscall.BytePtrFromString
 // byte_ptr_from_string returns a pointer to a NUL-terminated array of
 // bytes containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, `EINVAL`).
@@ -76,7 +76,7 @@ export function byte_ptr_from_string(s: string) -> (&byte, Error) {
     return (&a[0], nil)
 }
 
-//go:linkname zero syscall._zero
+//x:linkname zero syscall._zero
 // Single-word zero for use when we need a valid pointer to 0 bytes.
 // See mksyscall.pl.
 let mutable zero: uintptr
@@ -101,20 +101,20 @@ export function (tv: &Timeval).nano() -> int64 {
     return (tv.sec as int64) * 1e9 + (tv.usec as int64) * 1000
 }
 
-//go:linkname getpagesize syscall.Getpagesize
+//x:linkname getpagesize syscall.Getpagesize
 export extern function getpagesize() -> integer
 
-//go:linkname exit syscall.Exit
+//x:linkname exit syscall.Exit
 export extern function exit(code: integer)
 
-//go:linkname runtime_setenv syscall.runtimeSetenv
+//x:linkname runtime_setenv syscall.runtimeSetenv
 // runtime_setenv and runtimeUnsetenv are provided by the runtime.
 extern function runtime_setenv(k: string, v: string)
 
-//go:linkname runtime_unsetenv syscall.runtimeUnsetenv
+//x:linkname runtime_unsetenv syscall.runtimeUnsetenv
 extern function runtime_unsetenv(k: string)
 
-//go:linkname runtime_clearenv syscall.runtimeClearenv
+//x:linkname runtime_clearenv syscall.runtimeClearenv
 // runtime_clearenv is provided by the runtime (on platforms without
 // clearenv(3), it is just a wrapper around runtimeUnsetenv).
 extern function runtime_clearenv(env: {string: integer})

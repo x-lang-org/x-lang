@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/_gen/divisibleOps.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/_gen/divisibleOps.x
 module main
 
 let divisible_ops: [OpData] = []

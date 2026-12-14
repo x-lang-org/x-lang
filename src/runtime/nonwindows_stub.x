@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !windows
+//x:build !windows
 
-// Translated from go1.27.5 src/runtime/nonwindows_stub.go
+// X 0.0.1 — src/runtime/nonwindows_stub.x
 module runtime
 
 import unsafe as _
@@ -16,13 +16,13 @@ const OS_RELAX_MIN_NS = 0
 
 let have_high_res_sleep = true
 
-//go:linkname os_relax runtime.osRelax
+//x:linkname os_relax runtime.osRelax
 // os_relax is called by the scheduler when transitioning to and from
 // all Ps being idle.
 function os_relax(relax: boolean) {
 }
 
-//go:linkname enable_wer runtime.enableWER
+//x:linkname enable_wer runtime.enableWER
 // enable_wer is called by setTraceback("wer").
 // Windows Error Reporting (WER) is only supported on Windows.
 function enable_wer() {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha3/keccakf.go
+// X 0.0.1 — src/crypto/internal/fips140/sha3/keccakf.x
 module sha3
 
 import crypto.internal.fips140deps.byteorder
@@ -13,7 +13,7 @@ import unsafe
 // rc stores the round constants for use in the ι step.
 let rc = ([uint64; 24]) { 0x0000000000000001, 0x0000000000008082, 0x800000000000808A, 0x8000000080008000, 0x000000000000808B, 0x0000000080000001, 0x8000000080008081, 0x8000000000008009, 0x000000000000008A, 0x0000000000000088, 0x0000000080008009, 0x000000008000000A, 0x000000008000808B, 0x800000000000008B, 0x8000000000008089, 0x8000000000008003, 0x8000000000008002, 0x8000000000000080, 0x000000000000800A, 0x800000008000000A, 0x8000000080008081, 0x8000000000008080, 0x0000000080000001, 0x8000000080008008 }
 
-//go:linkname keccak_f1600_generic crypto/internal/fips140/sha3.keccakF1600Generic
+//x:linkname keccak_f1600_generic crypto/internal/fips140/sha3.keccakF1600Generic
 // keccak_f1600_generic applies the Keccak permutation.
 function keccak_f1600_generic(da: &[byte; 200]) {
     let mutable a: &[uint64; 25] = nil

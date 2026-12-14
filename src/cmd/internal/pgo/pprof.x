@@ -5,7 +5,7 @@
 // Notably, parsing pprof profiles and serializing/deserializing from a custom
 // intermediate representation.
 
-// Translated from go1.27.5 src/cmd/internal/pgo/pprof.go
+// X 0.0.1 — src/cmd/internal/pgo/pprof.x
 module pgo
 
 import errors

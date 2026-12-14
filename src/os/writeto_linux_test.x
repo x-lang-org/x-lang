@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/writeto_linux_test.go
+// X 0.0.1 — src/os/writeto_linux_test.x
 module os_test
 
 import bytes
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_send_file os.TestSendFile
+//x:linkname test_send_file os.TestSendFile
 export function test_send_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("sendfile-to-unix", function(mutable t: &testing::T) {
@@ -34,7 +34,7 @@ export function test_send_file(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_send_file_inner os.testSendFile
+//x:linkname test_send_file_inner os.testSendFile
 function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64) {
     let (dst, mutable src, recv, data, hook) = new_send_file_test(t, proto, size)
     let (n, mutable err) = io::copy(dst, src)
@@ -84,7 +84,7 @@ function test_send_file_inner(mutable t: &testing::T, proto: string, size: int64
     }
 }
 
-//go:linkname new_send_file_test os.newSendFileTest
+//x:linkname new_send_file_test os.newSendFileTest
 // new_send_file_test initializes a new test for sendfile.
 // It creates source file and destination sockets, and populates the source file
 // with random data of the specified size. It also hooks package os' call
@@ -97,7 +97,7 @@ function new_send_file_test(mutable t: &testing::T, proto: string, size: int64) 
     return (client, temp_file, server, data, hook)
 }
 
-//go:linkname hook_send_file os.hookSendFile
+//x:linkname hook_send_file os.hookSendFile
 function hook_send_file(mutable t: &testing::T) -> &SendFileHook {
     let mutable h = &SendFileHook {}
     let orig = poll::test_hook_did_send_file

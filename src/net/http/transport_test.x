@@ -6,7 +6,7 @@
 // More tests are in clientserver_test.go (for things testing both client & server for both
 // HTTP/1 and HTTP/2). This
 
-// Translated from go1.27.5 src/net/http/transport_test.go
+// X 0.0.1 — src/net/http/transport_test.x
 module http_test
 
 import bufio

@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Fake networking for js/wasm and wasip1/wasm.
-//go:build js || wasip1
+//x:build js || wasip1
 
-// Translated from go1.27.5 src/syscall/net_fake.go
+// X 0.0.1 — src/syscall/net_fake.x
 module syscall
 
 export const AF_UNSPEC = 0

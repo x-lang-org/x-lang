@@ -8,7 +8,7 @@
 // and its proofs are compatible with that system.
 // See TestCertificateTransparency.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/sumdb/tlog/tlog.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/sumdb/tlog/tlog.x
 module tlog
 
 import crypto.sha256

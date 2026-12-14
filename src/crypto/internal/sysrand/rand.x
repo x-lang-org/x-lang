@@ -4,7 +4,7 @@
 // Package rand provides cryptographically secure random bytes from the
 // operating system.
 
-// Translated from go1.27.5 src/crypto/internal/sysrand/rand.go
+// X 0.0.1 — src/crypto/internal/sysrand/rand.x
 module sysrand
 
 import os
@@ -13,22 +13,22 @@ import sync.atomic
 import time
 import unsafe as _
 
-//go:linkname first_use crypto/internal/sysrand.firstUse
+//x:linkname first_use crypto/internal/sysrand.firstUse
 let mutable first_use: atomic::Bool
 
-//go:linkname warn_blocked crypto/internal/sysrand.warnBlocked
+//x:linkname warn_blocked crypto/internal/sysrand.warnBlocked
 function warn_blocked() {
     println("crypto/rand: blocked for 60 seconds waiting to read random data from the kernel")
 }
 
 // fatal is `runtime::fatal`, pushed via linkname.
-//go:linkname fatal crypto/internal/sysrand.fatal
+//x:linkname fatal crypto/internal/sysrand.fatal
 extern function fatal(_: string)
 
-//go:linkname testing_only_fail_read crypto/internal/sysrand.testingOnlyFailRead
+//x:linkname testing_only_fail_read crypto/internal/sysrand.testingOnlyFailRead
 let mutable testing_only_fail_read: boolean
 
-//go:linkname read crypto/internal/sysrand.Read
+//x:linkname read crypto/internal/sysrand.Read
 // read fills b with cryptographically secure random bytes from the operating
 // system. It always fills b entirely and crashes the program irrecoverably if
 // an error is encountered. The operating system APIs are documented to never
@@ -55,16 +55,16 @@ export function read(b: [byte]) {
     }
 }
 
-//go:linkname urandom_once crypto/internal/sysrand.urandomOnce
+//x:linkname urandom_once crypto/internal/sysrand.urandomOnce
 let mutable urandom_once: sync::Once
 
-//go:linkname urandom_file crypto/internal/sysrand.urandomFile
+//x:linkname urandom_file crypto/internal/sysrand.urandomFile
 let mutable urandom_file: &os::File
 
-//go:linkname urandom_err crypto/internal/sysrand.urandomErr
+//x:linkname urandom_err crypto/internal/sysrand.urandomErr
 let mutable urandom_err: Error
 
-//go:linkname urandom_read crypto/internal/sysrand.urandomRead
+//x:linkname urandom_read crypto/internal/sysrand.urandomRead
 function urandom_read(mutable b: [byte]) -> Error {
     urandom_once.do(function() {
         (urandom_file, urandom_err) = os::open("/dev/urandom")

@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/syscall_unix_test.go
+// X 0.0.1 — src/syscall/syscall_unix_test.x
 module syscall_test
 
 import flag
@@ -29,7 +29,7 @@ function _() {
     syscall::Flock_t { type: 0 as int16, whence: 0 as int16, start: 0 as int64, len: 0 as int64, pid: 0 as int32 }
 }
 
-//go:linkname test_fcntl_flock syscall.TestFcntlFlock
+//x:linkname test_fcntl_flock syscall.TestFcntlFlock
 // test_fcntl_flock tests whether the file locking structure matches
 // the calling convention of each kernel.
 // On some Linux systems, glibc uses another set of values for the
@@ -91,7 +91,7 @@ export function test_fcntl_flock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pass_fd syscall.TestPassFD
+//x:linkname test_pass_fd syscall.TestPassFD
 // test_pass_fd tests passing a file descriptor over a Unix socket.
 // This test involved both a parent and child process. The parent
 // process is invoked as a normal test, with "go test", which then
@@ -188,7 +188,7 @@ export function test_pass_fd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname pass_fd_child syscall.passFDChild
+//x:linkname pass_fd_child syscall.passFDChild
 // pass_fd_child is the child process used by TestPassFD.
 function pass_fd_child() {
     defer os::exit(0)
@@ -235,7 +235,7 @@ function pass_fd_child() {
     }
 }
 
-//go:linkname test_unix_rights_roundtrip syscall.TestUnixRightsRoundtrip
+//x:linkname test_unix_rights_roundtrip syscall.TestUnixRightsRoundtrip
 // test_unix_rights_roundtrip tests that UnixRights, ParseSocketControlMessage,
 // and ParseUnixRights are able to successfully round-trip lists of file descriptors.
 export function test_unix_rights_roundtrip(mutable t: &testing::T) {
@@ -273,7 +273,7 @@ export function test_unix_rights_roundtrip(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_seek_failure syscall.TestSeekFailure
+//x:linkname test_seek_failure syscall.TestSeekFailure
 export function test_seek_failure(mutable t: &testing::T) {
     let (_, err) = syscall::seek(-1, 0, io::SEEK_START)
     if err == nil {
@@ -286,7 +286,7 @@ export function test_seek_failure(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_setsockopt_string syscall.TestSetsockoptString
+//x:linkname test_setsockopt_string syscall.TestSetsockoptString
 export function test_setsockopt_string(mutable t: &testing::T) {
     let err = syscall::setsockopt_string(-1, 0, 0, "")
     if err == nil {
@@ -294,7 +294,7 @@ export function test_setsockopt_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_enfile_temporary syscall.TestENFILETemporary
+//x:linkname test_enfile_temporary syscall.TestENFILETemporary
 export function test_enfile_temporary(mutable t: &testing::T) {
     if not syscall::ENFILE.temporary() {
         t.error("ENFILE is not treated as a temporary error")

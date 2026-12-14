@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/signal/signal_plan9_test.go
+// X 0.0.1 — src/os/signal/signal_plan9_test.x
 module signal
 
 import internal.strconv
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname wait_sig os/signal.waitSig
+//x:linkname wait_sig os/signal.waitSig
 function wait_sig(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signal) {
     wait race {
         let s = c.receive() => {
@@ -27,7 +27,7 @@ function wait_sig(mutable t: &testing::T, c: Channel<os::Signal>, sig: os::Signa
     }
 }
 
-//go:linkname test_signal os/signal.TestSignal
+//x:linkname test_signal os/signal.TestSignal
 // Test that basic signal handling works.
 export function test_signal(mutable t: &testing::T) {
     let c = Channel<os::Signal>::new(1)
@@ -50,7 +50,7 @@ export function test_signal(mutable t: &testing::T) {
     wait_sig(t, c, "hangup" as syscall::Note)
 }
 
-//go:linkname test_stress os/signal.TestStress
+//x:linkname test_stress os/signal.TestStress
 export function test_stress(t: &testing::T) {
     let mutable dur = 3 * time::SECOND
     if testing::short() {
@@ -97,7 +97,7 @@ export function test_stress(t: &testing::T) {
     time::sleep(10 * time::MILLISECOND)
 }
 
-//go:linkname test_stop os/signal.TestStop
+//x:linkname test_stop os/signal.TestStop
 // Test that Stop cancels the channel's registrations.
 export function test_stop(mutable t: &testing::T) {
     if testing::short() {
@@ -135,7 +135,7 @@ export function test_stop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname post_note os/signal.postNote
+//x:linkname post_note os/signal.postNote
 function post_note(pid: integer, note: string) -> Error {
     let (mutable f, mutable err) = os::open_file("/proc/" + strconv::itoa(pid) + "/note", os::O_WRONLY, 0)
     if err != nil {

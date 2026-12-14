@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/read_test.go
+// X 0.0.1 — src/os/read_test.x
 module os_test
 
 import bytes
@@ -14,7 +14,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname check_named_size os.checkNamedSize
+//x:linkname check_named_size os.checkNamedSize
 function check_named_size(mutable t: &testing::T, path: string, size: int64) {
     let (dir, err) = stat(path)
     if err != nil {
@@ -25,7 +25,7 @@ function check_named_size(mutable t: &testing::T, path: string, size: int64) {
     }
 }
 
-//go:linkname test_read_file os.TestReadFile
+//x:linkname test_read_file os.TestReadFile
 export function test_read_file(mutable t: &testing::T) {
     t.parallel()
     let mutable filename = "rumpelstilzchen"
@@ -41,7 +41,7 @@ export function test_read_file(mutable t: &testing::T) {
     check_named_size(t, filename, contents.length() as int64)
 }
 
-//go:linkname test_write_file os.TestWriteFile
+//x:linkname test_write_file os.TestWriteFile
 export function test_write_file(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = create_temp("", "os-test")
@@ -67,7 +67,7 @@ export function test_write_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_only_write_file os.TestReadOnlyWriteFile
+//x:linkname test_read_only_write_file os.TestReadOnlyWriteFile
 export function test_read_only_write_file(mutable t: &testing::T) {
     if getuid() == 0 {
         t.skipf("Root can write to read-only files anyway, so skip the read-only test.")
@@ -97,7 +97,7 @@ export function test_read_only_write_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_dir os.TestReadDir
+//x:linkname test_read_dir os.TestReadDir
 export function test_read_dir(mutable t: &testing::T) {
     t.parallel()
     let mutable dirname = "rumpelstilzchen"
@@ -145,7 +145,7 @@ export function test_read_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_dir_fd os.TestReadDirFD
+//x:linkname test_read_dir_fd os.TestReadDirFD
 export function test_read_dir_fd(mutable t: &testing::T) {
     let mutable dir = "/dev/fd"
     if runtime::GOOS == "plan9" {

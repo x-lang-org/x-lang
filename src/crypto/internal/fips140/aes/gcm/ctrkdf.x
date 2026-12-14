@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/ctrkdf.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/ctrkdf.x
 module gcm
 
 import crypto.internal.fips140
@@ -21,7 +21,7 @@ export struct CounterKDF {
     mac: CMAC,
 }
 
-//go:linkname new_counter_kdf crypto/internal/fips140/aes/gcm.NewCounterKDF
+//x:linkname new_counter_kdf crypto/internal/fips140/aes/gcm.NewCounterKDF
 // new_counter_kdf creates a new CounterKDF with the given key.
 export function new_counter_kdf(b: &aes::Block) -> &CounterKDF {
     return &CounterKDF { mac: *new_cmac(b) }

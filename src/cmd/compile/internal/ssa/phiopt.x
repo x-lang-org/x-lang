@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/phiopt.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/phiopt.x
 module ssa
 
 import unsafe as _
@@ -242,7 +242,7 @@ function phioptint(mutable v: &Value, b0: &Block, reverse: integer) {
     }
 }
 
-//go:linkname convert_phi cmd/compile/internal/ssa.convertPhi
+//x:linkname convert_phi cmd/compile/internal/ssa.convertPhi
 // b is the If block giving the boolean value.
 // v is the phi value v = (OpPhi (ConstBool [true]) (ConstBool [false])).
 // reverse is the predecessor from which the truth value comes.

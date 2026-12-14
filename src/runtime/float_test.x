@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/float_test.go
+// X 0.0.1 — src/runtime/float_test.x
 module runtime_test
 
 import testing
 import unsafe as _
 
-//go:linkname test_issue48807 runtime.TestIssue48807
+//x:linkname test_issue48807 runtime.TestIssue48807
 export function test_issue48807(mutable t: &testing::T) {
     for i in [0x8234508000000001, (1 << 56) + (1 << 32) + 1] {
         let got = i as float32

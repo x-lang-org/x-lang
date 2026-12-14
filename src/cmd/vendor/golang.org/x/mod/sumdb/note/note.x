@@ -171,7 +171,7 @@
 //	— PeterNeumann x08go/ZJkuBS9UG/SffcvIAQxVBtiFupLLr8pAcElZInNIuGUgYN1FFYC2pZSNXgKvqfqdngotpRZb6KE6RyyBwJnAM=
 //	— EnochRoot rwz+eBzmZa0SO3NbfRGzPCpDckykFXSdeX+MNtCOXm2/5n2tiOHp+vAF1aGrQ5ovTG01oOTGwnWLox33WWd1RvMc+QQ=
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/sumdb/note/note.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/sumdb/note/note.x
 module note
 
 import bytes

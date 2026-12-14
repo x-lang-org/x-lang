@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && arm64
+//x:build linux && arm64
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/proc_cpuinfo_linux.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/proc_cpuinfo_linux.x
 module cpu
 
 import errors
@@ -12,7 +12,7 @@ import os
 import strings
 import unsafe as _
 
-//go:linkname read_linux_proc_cpu_info golang.org/x/sys/cpu.readLinuxProcCPUInfo
+//x:linkname read_linux_proc_cpu_info golang.org/x/sys/cpu.readLinuxProcCPUInfo
 function read_linux_proc_cpu_info() -> Error {
     let (mutable f, mutable err) = os::open("/proc/cpuinfo")
     if err != nil {

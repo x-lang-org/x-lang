@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/example_test.go
+// X 0.0.1 — src/os/example_test.x
 module os_test
 
 import bytes
@@ -16,7 +16,7 @@ import sync
 import time
 import unsafe as _
 
-//go:linkname example_open_file os.ExampleOpenFile
+//x:linkname example_open_file os.ExampleOpenFile
 export function example_open_file() {
     let (mutable f, err) = os::open_file("notes.txt", os::O_RDWR | os::O_CREATE, 0o644)
     if err != nil {
@@ -30,7 +30,7 @@ export function example_open_file() {
     }
 }
 
-//go:linkname example_open_file_append os.ExampleOpenFile_append
+//x:linkname example_open_file_append os.ExampleOpenFile_append
 export function example_open_file_append() {
     let (mutable f, err) = os::open_file("access.log", os::O_APPEND | os::O_CREATE | os::O_WRONLY, 0o644)
     if err != nil {
@@ -51,7 +51,7 @@ export function example_open_file_append() {
     }
 }
 
-//go:linkname example_chmod os.ExampleChmod
+//x:linkname example_chmod os.ExampleChmod
 export function example_chmod() {
     {
         let err = os::chmod("some-filename", 0o644)
@@ -61,7 +61,7 @@ export function example_chmod() {
     }
 }
 
-//go:linkname example_chtimes os.ExampleChtimes
+//x:linkname example_chtimes os.ExampleChtimes
 export function example_chtimes() {
     let mtime = time::date(2006, time::FEBRUARY, 1, 3, 4, 5, 0, time::utc)
     let atime = time::date(2007, time::MARCH, 2, 4, 5, 6, 0, time::utc)
@@ -73,7 +73,7 @@ export function example_chtimes() {
     }
 }
 
-//go:linkname example_file_mode os.ExampleFileMode
+//x:linkname example_file_mode os.ExampleFileMode
 export function example_file_mode() {
     let (fi, err) = os::lstat("some-filename")
     if err != nil {
@@ -99,7 +99,7 @@ export function example_file_mode() {
     }
 }
 
-//go:linkname example_err_not_exist os.ExampleErrNotExist
+//x:linkname example_err_not_exist os.ExampleErrNotExist
 export function example_err_not_exist() {
     let filename = "a-nonexistent-file"
     {
@@ -110,7 +110,7 @@ export function example_err_not_exist() {
     }
 }
 
-//go:linkname example_expand os.ExampleExpand
+//x:linkname example_expand os.ExampleExpand
 export function example_expand() {
     let mapper = function(placeholder_name: string) -> string {
         when placeholder_name is {
@@ -126,14 +126,14 @@ export function example_expand() {
     fmt::println(os::expand("Good ${DAY_PART}, $NAME!", mapper))
 }
 
-//go:linkname example_expand_env os.ExampleExpandEnv
+//x:linkname example_expand_env os.ExampleExpandEnv
 export function example_expand_env() {
     os::setenv("NAME", "gopher")
     os::setenv("BURROW", "/usr/gopher")
     fmt::println(os::expand_env("$NAME lives in ${BURROW}."))
 }
 
-//go:linkname example_lookup_env os.ExampleLookupEnv
+//x:linkname example_lookup_env os.ExampleLookupEnv
 export function example_lookup_env() {
     let show = function(key: string) {
         let (val, ok) = os::lookup_env(key)
@@ -150,20 +150,20 @@ export function example_lookup_env() {
     show("MISSING_KEY")
 }
 
-//go:linkname example_getenv os.ExampleGetenv
+//x:linkname example_getenv os.ExampleGetenv
 export function example_getenv() {
     os::setenv("NAME", "gopher")
     os::setenv("BURROW", "/usr/gopher")
     fmt::printf("%s lives in %s.\n", os::getenv("NAME"), os::getenv("BURROW"))
 }
 
-//go:linkname example_unsetenv os.ExampleUnsetenv
+//x:linkname example_unsetenv os.ExampleUnsetenv
 export function example_unsetenv() {
     os::setenv("TMPDIR", "/my/tmp")
     defer os::unsetenv("TMPDIR")
 }
 
-//go:linkname example_read_dir os.ExampleReadDir
+//x:linkname example_read_dir os.ExampleReadDir
 export function example_read_dir() {
     let (files, err) = os::read_dir(".")
     if err != nil {
@@ -174,7 +174,7 @@ export function example_read_dir() {
     }
 }
 
-//go:linkname example_mkdir_temp os.ExampleMkdirTemp
+//x:linkname example_mkdir_temp os.ExampleMkdirTemp
 export function example_mkdir_temp() {
     let (dir, err) = os::mkdir_temp("", "example")
     if err != nil {
@@ -190,7 +190,7 @@ export function example_mkdir_temp() {
     }
 }
 
-//go:linkname example_mkdir_temp_suffix os.ExampleMkdirTemp_suffix
+//x:linkname example_mkdir_temp_suffix os.ExampleMkdirTemp_suffix
 export function example_mkdir_temp_suffix() {
     let (logs_dir, mutable err) = os::mkdir_temp("", "*-logs")
     if err != nil {
@@ -213,7 +213,7 @@ export function example_mkdir_temp_suffix() {
     }
 }
 
-//go:linkname example_create_temp os.ExampleCreateTemp
+//x:linkname example_create_temp os.ExampleCreateTemp
 export function example_create_temp() {
     let (mutable f, err) = os::create_temp("", "example")
     if err != nil {
@@ -234,7 +234,7 @@ export function example_create_temp() {
     }
 }
 
-//go:linkname example_create_temp_suffix os.ExampleCreateTemp_suffix
+//x:linkname example_create_temp_suffix os.ExampleCreateTemp_suffix
 export function example_create_temp_suffix() {
     let (mutable f, err) = os::create_temp("", "example.*.txt")
     if err != nil {
@@ -256,7 +256,7 @@ export function example_create_temp_suffix() {
     }
 }
 
-//go:linkname example_read_file os.ExampleReadFile
+//x:linkname example_read_file os.ExampleReadFile
 export function example_read_file() {
     let (data, err) = os::read_file("testdata/hello")
     if err != nil {
@@ -265,7 +265,7 @@ export function example_read_file() {
     os::stdout.write(data)
 }
 
-//go:linkname example_write_file os.ExampleWriteFile
+//x:linkname example_write_file os.ExampleWriteFile
 export function example_write_file() {
     let err = os::write_file("testdata/hello", "Hello, Gophers!" as [byte], 0o666)
     if err != nil {
@@ -273,7 +273,7 @@ export function example_write_file() {
     }
 }
 
-//go:linkname example_mkdir os.ExampleMkdir
+//x:linkname example_mkdir os.ExampleMkdir
 export function example_mkdir() {
     let mutable err = os::mkdir("testdir", 0o750)
     if err != nil and not os::is_exist(err) {
@@ -285,7 +285,7 @@ export function example_mkdir() {
     }
 }
 
-//go:linkname example_mkdir_all os.ExampleMkdirAll
+//x:linkname example_mkdir_all os.ExampleMkdirAll
 export function example_mkdir_all() {
     let mutable err = os::mkdir_all("test/subdir", 0o750)
     if err != nil {
@@ -297,7 +297,7 @@ export function example_mkdir_all() {
     }
 }
 
-//go:linkname example_readlink os.ExampleReadlink
+//x:linkname example_readlink os.ExampleReadlink
 export function example_readlink() {
     let (d, mutable err) = os::mkdir_temp("", "")
     if err != nil {
@@ -349,7 +349,7 @@ export function example_readlink() {
     }
 }
 
-//go:linkname example_user_cache_dir os.ExampleUserCacheDir
+//x:linkname example_user_cache_dir os.ExampleUserCacheDir
 export function example_user_cache_dir() {
     let (mutable dir, dir_err) = os::user_cache_dir()
     if dir_err == nil {
@@ -380,7 +380,7 @@ export function example_user_cache_dir() {
     _ = put_cache
 }
 
-//go:linkname example_user_config_dir os.ExampleUserConfigDir
+//x:linkname example_user_config_dir os.ExampleUserConfigDir
 export function example_user_config_dir() {
     let (dir, dir_err) = os::user_config_dir()
     let mutable config_path: string = ""

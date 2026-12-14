@@ -2,26 +2,26 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/linkname.go
+// X 0.0.1 — src/runtime/linkname.x
 module runtime
 
 import unsafe as _
 
-//go:linkname write runtime.write
-//go:linkname cgo_panic_internal runtime._cgo_panic_internal
-//go:linkname cgo_always_false runtime.cgoAlwaysFalse
-//go:linkname cgo_use runtime.cgoUse
-//go:linkname cgo_keep_alive runtime.cgoKeepAlive
-//go:linkname cgo_check_pointer runtime.cgoCheckPointer
-//go:linkname cgo_check_result runtime.cgoCheckResult
-//go:linkname cgo_no_callback runtime.cgoNoCallback
-//go:linkname gobytes runtime.gobytes
-//go:linkname gostringn runtime.gostringn
-//go:linkname do_init runtime.doInit
-//go:linkname overflow_error runtime.overflowError
-//go:linkname divide_error runtime.divideError
-//go:linkname extra_m_in_use runtime.extraMInUse
-//go:linkname blockevent runtime.blockevent
-//go:linkname have_high_res_sleep runtime.haveHighResSleep
-//go:linkname block_until_empty_finalizer_queue runtime.blockUntilEmptyFinalizerQueue
-//go:linkname locked_os_thread runtime.lockedOSThread
+//x:linkname write runtime.write
+//x:linkname cgo_panic_internal runtime._cgo_panic_internal
+//x:linkname cgo_always_false runtime.cgoAlwaysFalse
+//x:linkname cgo_use runtime.cgoUse
+//x:linkname cgo_keep_alive runtime.cgoKeepAlive
+//x:linkname cgo_check_pointer runtime.cgoCheckPointer
+//x:linkname cgo_check_result runtime.cgoCheckResult
+//x:linkname cgo_no_callback runtime.cgoNoCallback
+//x:linkname gobytes runtime.gobytes
+//x:linkname gostringn runtime.gostringn
+//x:linkname do_init runtime.doInit
+//x:linkname overflow_error runtime.overflowError
+//x:linkname divide_error runtime.divideError
+//x:linkname extra_m_in_use runtime.extraMInUse
+//x:linkname blockevent runtime.blockevent
+//x:linkname have_high_res_sleep runtime.haveHighResSleep
+//x:linkname block_until_empty_finalizer_queue runtime.blockUntilEmptyFinalizerQueue
+//x:linkname locked_os_thread runtime.lockedOSThread

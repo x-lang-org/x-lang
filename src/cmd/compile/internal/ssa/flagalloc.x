@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/flagalloc.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/flagalloc.x
 module ssa
 
 import unsafe as _
@@ -225,7 +225,7 @@ function (mutable v: &Value).clobbers_flags() -> boolean {
     return false
 }
 
-//go:linkname copy_flags cmd/compile/internal/ssa.copyFlags
+//x:linkname copy_flags cmd/compile/internal/ssa.copyFlags
 // copy_flags copies v (flag generator) into b, returns the copy.
 // If v's arg is also flags, copy recursively.
 function copy_flags(mutable v: &Value, b: &Block) -> &Value {

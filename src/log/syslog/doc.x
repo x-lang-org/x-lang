@@ -14,5 +14,5 @@
 //
 //	https://godoc.org/?q=syslog
 
-// Translated from go1.27.5 src/log/syslog/doc.go
+// X 0.0.1 — src/log/syslog/doc.x
 module syslog

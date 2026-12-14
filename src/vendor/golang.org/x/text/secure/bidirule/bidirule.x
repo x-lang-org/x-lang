@@ -6,7 +6,7 @@
 // This package is under development. The API may change without notice and
 // without preserving backward compatibility.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/text/secure/bidirule/bidirule.go
+// X 0.0.1 — src/vendor/golang.org/x/text/secure/bidirule/bidirule.x
 module bidirule
 
 import errors

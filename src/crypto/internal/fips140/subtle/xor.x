@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/subtle/xor.go
+// X 0.0.1 — src/crypto/internal/fips140/subtle/xor.x
 module subtle
 
 import crypto.internal.fips140.alias
 import unsafe as _
 
-//go:linkname xor_bytes crypto/internal/fips140/subtle.XORBytes
+//x:linkname xor_bytes crypto/internal/fips140/subtle.XORBytes
 // xor_bytes sets dst[i] = x[i] ^ y[i] for all i < n = min(x.length(), y.length()),
 // returning n, the number of bytes written to dst.
 // If dst does not have length at least n,

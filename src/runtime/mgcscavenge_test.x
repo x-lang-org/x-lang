@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mgcscavenge_test.go
+// X 0.0.1 — src/runtime/mgcscavenge_test.x
 module runtime_test
 
 import fmt
@@ -15,7 +15,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname make_palloc_data runtime.makePallocData
+//x:linkname make_palloc_data runtime.makePallocData
 // make_palloc_data produces an initialized PallocData by setting
 // the ranges of described in alloc and scavenge.
 function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocData {
@@ -35,7 +35,7 @@ function make_palloc_data(alloc: [BitRange], scavenged: [BitRange]) -> &PallocDa
     return b
 }
 
-//go:linkname test_fill_aligned runtime.TestFillAligned
+//x:linkname test_fill_aligned runtime.TestFillAligned
 export function test_fill_aligned(mutable t: &testing::T) {
     let fill_aligned_slow = function(x: uint64, m: uint) -> uint64 {
         if m == 1 {
@@ -108,7 +108,7 @@ export function test_fill_aligned(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_palloc_data_find_scavenge_candidate runtime.TestPallocDataFindScavengeCandidate
+//x:linkname test_palloc_data_find_scavenge_candidate runtime.TestPallocDataFindScavengeCandidate
 export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T) {
     struct Test {
         alloc: [BitRange],
@@ -272,7 +272,7 @@ export function test_palloc_data_find_scavenge_candidate(mutable t: &testing::T)
     }
 }
 
-//go:linkname test_page_alloc_scavenge runtime.TestPageAllocScavenge
+//x:linkname test_page_alloc_scavenge runtime.TestPageAllocScavenge
 // Tests end-to-end scavenging on a pageAlloc.
 export function test_page_alloc_scavenge(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
@@ -365,7 +365,7 @@ export function test_page_alloc_scavenge(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_scavenger runtime.TestScavenger
+//x:linkname test_scavenger runtime.TestScavenger
 export function test_scavenger(mutable t: &testing::T) {
     let worked_time = function(bytes: uintptr) -> int64 {
         return (((bytes + 4095) / 4096) as int64) * ((10 * time::MICROSECOND) as int64)
@@ -444,7 +444,7 @@ export function test_scavenger(mutable t: &testing::T) {
     s.stop()
 }
 
-//go:linkname test_scavenge_index runtime.TestScavengeIndex
+//x:linkname test_scavenge_index runtime.TestScavengeIndex
 export function test_scavenge_index(mutable t: &testing::T) {
     // MarkFunc is a function that makes the address range [base, limit)
     // available for scavenging in a test index.
@@ -654,7 +654,7 @@ export function test_scavenge_index(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_scav_chunk_data_pack runtime.TestScavChunkDataPack
+//x:linkname test_scav_chunk_data_pack runtime.TestScavChunkDataPack
 export function test_scav_chunk_data_pack(mutable t: &testing::T) {
     if palloc_chunk_pages >= 512 {
         if not check_pack_scav_chunk_data(1918237402, 512, 512, 0b11) {
@@ -666,7 +666,7 @@ export function test_scav_chunk_data_pack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname fuzz_pi_controller runtime.FuzzPIController
+//x:linkname fuzz_pi_controller runtime.FuzzPIController
 export function fuzz_pi_controller(mutable f: &testing::F) {
     let is_normal = function(x: float) -> boolean {
         return not math::is_inf(x, 0) and not math::is_nan(x)

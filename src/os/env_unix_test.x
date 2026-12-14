@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/env_unix_test.go
+// X 0.0.1 — src/os/env_unix_test.x
 module os_test
 
 import fmt
@@ -11,10 +11,10 @@ import os as .
 import testing
 import unsafe as _
 
-//go:linkname setenv_einval_tests os.setenvEinvalTests
+//x:linkname setenv_einval_tests os.setenvEinvalTests
 let setenv_einval_tests: [struct { k: string, v: string }] = [struct { k: string, v: string } { k: "", v: "" }, struct { k: string, v: string } { k: "k=v", v: "" }, struct { k: string, v: string } { k: "\x00", v: "" }, struct { k: string, v: string } { k: "k", v: "\x00" }]
 
-//go:linkname test_setenv_unix_einval os.TestSetenvUnixEinval
+//x:linkname test_setenv_unix_einval os.TestSetenvUnixEinval
 export function test_setenv_unix_einval(mutable t: &testing::T) {
     for tt in setenv_einval_tests {
         let err = setenv(tt.k, tt.v)
@@ -24,7 +24,7 @@ export function test_setenv_unix_einval(mutable t: &testing::T) {
     }
 }
 
-//go:linkname shell_special_var_tests os.shellSpecialVarTests
+//x:linkname shell_special_var_tests os.shellSpecialVarTests
 let shell_special_var_tests: [struct { k: string, v: string }] = [
     struct { k: string, v: string } { k: "*", v: "asterisk" },
     struct { k: string, v: string } { k: "#", v: "pound" },
@@ -35,7 +35,7 @@ let shell_special_var_tests: [struct { k: string, v: string }] = [
     struct { k: string, v: string } { k: "-", v: "dash" }
 ]
 
-//go:linkname test_expand_env_shell_special_var os.TestExpandEnvShellSpecialVar
+//x:linkname test_expand_env_shell_special_var os.TestExpandEnvShellSpecialVar
 export function test_expand_env_shell_special_var(mutable t: &testing::T) {
     for tt in shell_special_var_tests {
         setenv(tt.k, tt.v)

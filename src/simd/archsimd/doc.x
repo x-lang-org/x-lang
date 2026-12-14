@@ -1,7 +1,7 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd
+//x:build goexperiment.simd
 // Package archsimd provides access to architecture-specific SIMD operations.
 //
 // This is a low-level package that exposes hardware-specific functionality.
@@ -55,5 +55,5 @@
 //     as values. It is not recommended to take the address of a vector type,
 //     allocate it in the heap, or put it in an aggregate type.
 
-// Translated from go1.27.5 src/simd/archsimd/doc.go
+// X 0.0.1 — src/simd/archsimd/doc.x
 module archsimd

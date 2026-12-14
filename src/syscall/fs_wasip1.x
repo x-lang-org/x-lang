@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/syscall/fs_wasip1.go
+// X 0.0.1 — src/syscall/fs_wasip1.x
 module syscall
 
 import internal.stringslite
@@ -161,96 +161,96 @@ const FILE_RIGHTS: Rights = RIGHT_FD_DATASYNC | RIGHT_FD_READ | RIGHT_FD_SEEK | 
 const DIR_RIGHTS: Rights = RIGHT_FD_SEEK | RIGHT_FDSTAT_SET_FLAGS | RIGHT_FD_SYNC | RIGHT_PATH_CREATE_DIRECTORY | RIGHT_PATH_CREATE_FILE | RIGHT_PATH_LINK_SOURCE | RIGHT_PATH_LINK_TARGET | RIGHT_PATH_OPEN | RIGHT_FD_READDIR | RIGHT_PATH_READLINK | RIGHT_PATH_RENAME_SOURCE | RIGHT_PATH_RENAME_TARGET | RIGHT_PATH_FILESTAT_GET | RIGHT_PATH_FILESTAT_SET_SIZE | RIGHT_PATH_FILESTAT_SET_TIMES | RIGHT_FD_FILESTAT_GET | RIGHT_FD_FILESTAT_SET_TIMES | RIGHT_PATH_SYMLINK | RIGHT_PATH_REMOVE_DIRECTORY | RIGHT_PATH_UNLINK_FILE
 
 // https://github.com/WebAssembly/WASI/blob/a2b96e81c0586125cc4dc79a5be0b78d9a059925/legacy/preview1/docs.md#-fd_closefd-fd---result-errno
-//go:wasmimport wasi_snapshot_preview1 fd_close
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_close
+//x:noescape
 extern function fd_close(fd: int32) -> Errno
 
 // https://github.com/WebAssembly/WASI/blob/a2b96e81c0586125cc4dc79a5be0b78d9a059925/legacy/preview1/docs.md#-fd_filestat_set_sizefd-fd-size-filesize---result-errno
-//go:wasmimport wasi_snapshot_preview1 fd_filestat_set_size
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_filestat_set_size
+//x:noescape
 extern function fd_filestat_set_size(fd: int32, set_size: Filesize) -> Errno
 
 // https://github.com/WebAssembly/WASI/blob/a2b96e81c0586125cc4dc79a5be0b78d9a059925/legacy/preview1/docs.md#-fd_preadfd-fd-iovs-iovec_array-offset-filesize---resultsize-errno
-//go:wasmimport wasi_snapshot_preview1 fd_pread
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_pread
+//x:noescape
 extern function fd_pread(fd: int32, iovs: &Iovec, iovs_len: Size, offset: Filesize, nread: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_pwrite
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_pwrite
+//x:noescape
 extern function fd_pwrite(fd: int32, iovs: &Iovec, iovs_len: Size, offset: Filesize, nwritten: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_read
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_read
+//x:noescape
 extern function fd_read(fd: int32, iovs: &Iovec, iovs_len: Size, nread: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_readdir
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_readdir
+//x:noescape
 extern function fd_readdir(fd: int32, buf: &byte, buf_len: Size, cookie: Dircookie_inner, nwritten: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_seek
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_seek
+//x:noescape
 extern function fd_seek(fd: int32, offset: Filedelta, whence: uint32, newoffset: &Filesize) -> Errno
 
 // https://github.com/WebAssembly/WASI/blob/a2b96e81c0586125cc4dc79a5be0b78d9a059925/legacy/preview1/docs.md#-fd_fdstat_set_rightsfd-fd-fs_rights_base-rights-fs_rights_inheriting-rights---result-errno
-//go:wasmimport wasi_snapshot_preview1 fd_fdstat_set_rights
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_fdstat_set_rights
+//x:noescape
 extern function fd_fdstat_set_rights(fd: int32, rights_base: Rights, rights_inheriting: Rights) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_filestat_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_filestat_get
+//x:noescape
 extern function fd_filestat_get(fd: int32, buf: unsafe::Pointer) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_write
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_write
+//x:noescape
 extern function fd_write(fd: int32, iovs: &Iovec, iovs_len: Size, nwritten: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_sync
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_sync
+//x:noescape
 extern function fd_sync(fd: int32) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_create_directory
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_create_directory
+//x:noescape
 extern function path_create_directory(fd: int32, path: &byte, path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_filestat_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_filestat_get
+//x:noescape
 extern function path_filestat_get(fd: int32, flags: Lookupflags, path: &byte, path_len: Size, buf: unsafe::Pointer) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_filestat_set_times
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_filestat_set_times
+//x:noescape
 extern function path_filestat_set_times(fd: int32, flags: Lookupflags, path: &byte, path_len: Size, atim: Timestamp, mtim: Timestamp, fstflags: Fstflags) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_link
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_link
+//x:noescape
 extern function path_link(old_fd: int32, old_flags: Lookupflags, old_path: &byte, old_path_len: Size, new_fd: int32, new_path: &byte, new_path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_readlink
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_readlink
+//x:noescape
 extern function path_readlink(fd: int32, path: &byte, path_len: Size, buf: &byte, buf_len: Size, nwritten: &Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_remove_directory
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_remove_directory
+//x:noescape
 extern function path_remove_directory(fd: int32, path: &byte, path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_rename
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_rename
+//x:noescape
 extern function path_rename(old_fd: int32, old_path: &byte, old_path_len: Size, new_fd: int32, new_path: &byte, new_path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_symlink
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_symlink
+//x:noescape
 extern function path_symlink(old_path: &byte, old_path_len: Size, fd: int32, new_path: &byte, new_path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_unlink_file
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_unlink_file
+//x:noescape
 extern function path_unlink_file(fd: int32, path: &byte, path_len: Size) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 path_open
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_open
+//x:noescape
 extern function path_open(root_fd: int32, dirflags: Lookupflags, path: &byte, path_len: Size, oflags: Oflags, fs_rights_base: Rights, fs_rights_inheriting: Rights, fs_flags: Fdflags, fd: &int32) -> Errno
 
-//go:linkname random_get_inner syscall.random_get
-//go:wasmimport wasi_snapshot_preview1 random_get
-//go:noescape
+//x:linkname random_get_inner syscall.random_get
+//x:wasmimport wasi_snapshot_preview1 random_get
+//x:noescape
 extern function random_get_inner(buf: &byte, buf_len: Size) -> Errno
 
 // https://github.com/WebAssembly/WASI/blob/a2b96e81c0586125cc4dc79a5be0b78d9a059925/legacy/preview1/docs.md#-fdstat-record
@@ -264,12 +264,12 @@ struct Fdstat {
     rights_inheriting: Rights,
 }
 
-//go:wasmimport wasi_snapshot_preview1 fd_fdstat_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_fdstat_get
+//x:noescape
 extern function fd_fdstat_get(fd: int32, buf: &Fdstat) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_fdstat_set_flags
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_fdstat_set_flags
+//x:noescape
 extern function fd_fdstat_set_flags(fd: int32, flags: Fdflags) -> Errno
 
 function fd_fdstat_get_flags(fd: integer) -> (uint32, Error) {
@@ -299,12 +299,12 @@ struct Prestat {
     dir: PrestatDir,
 }
 
-//go:wasmimport wasi_snapshot_preview1 fd_prestat_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_prestat_get
+//x:noescape
 extern function fd_prestat_get(fd: int32, prestat: &Prestat) -> Errno
 
-//go:wasmimport wasi_snapshot_preview1 fd_prestat_dir_name
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 fd_prestat_dir_name
+//x:noescape
 extern function fd_prestat_dir_name(fd: int32, path: &byte, path_len: Size) -> Errno
 
 struct Opendir {
@@ -366,8 +366,8 @@ function init() {
 // Provided by package runtime.
 extern function now() -> (int64, int32)
 
-//go:linkname append_clean_path syscall.appendCleanPath
-//go:nosplit
+//x:linkname append_clean_path syscall.appendCleanPath
+//x:nosplit
 function append_clean_path(mutable buf: [byte], path: string, mutable lookup_parent: boolean) -> ([byte], boolean) {
     let mutable i = 0
     while i < path.length() {
@@ -417,7 +417,7 @@ function append_clean_path(mutable buf: [byte], path: string, mutable lookup_par
     return (buf, lookup_parent)
 }
 
-//go:linkname join_path syscall.joinPath
+//x:linkname join_path syscall.joinPath
 // join_path concatenates dir and file paths, producing a cleaned path where
 // "." and ".." have been removed, unless dir is relative and the references
 // to parent directories in file represented a location relative to a parent
@@ -446,17 +446,17 @@ function join_path(dir: string, file: string) -> string {
     return unsafe::string(&buf[0], buf.length())
 }
 
-//go:linkname is_abs syscall.isAbs
+//x:linkname is_abs syscall.isAbs
 function is_abs(path: string) -> boolean {
     return stringslite::has_prefix(path, "/")
 }
 
-//go:linkname is_dir syscall.isDir
+//x:linkname is_dir syscall.isDir
 function is_dir(path: string) -> boolean {
     return stringslite::has_suffix(path, "/")
 }
 
-//go:linkname prepare_path syscall.preparePath
+//x:linkname prepare_path syscall.preparePath
 // prepare_path returns the preopen file descriptor of the directory to perform
 // path resolution from, along with the pair of pointer and length for the
 // relative expression of path from the directory.
@@ -485,7 +485,7 @@ function prepare_path(mutable path: string) -> (int32, &byte, Size) {
     return (dir_fd, unsafe::string_data(path), path.length() as Size)
 }
 
-//go:linkname open syscall.Open
+//x:linkname open syscall.Open
 export function open(path: string, openmode: integer, perm: uint32) -> (integer, Error) {
     if path == "" {
         return (-1, EINVAL)
@@ -494,12 +494,12 @@ export function open(path: string, openmode: integer, perm: uint32) -> (integer,
     return openat_inner(dir_fd, path_ptr, path_len, openmode, perm)
 }
 
-//go:linkname openat syscall.Openat
+//x:linkname openat syscall.Openat
 export function openat(dir_fd: integer, path: string, openmode: integer, perm: uint32) -> (integer, Error) {
     return openat_inner(dir_fd as int32, unsafe::string_data(path), path.length() as Size, openmode, perm)
 }
 
-//go:linkname openat_inner syscall.openat
+//x:linkname openat_inner syscall.openat
 function openat_inner(dir_fd: int32, path_ptr: &byte, path_len: Size, openmode: integer, perm: uint32) -> (integer, Error) {
     let mutable oflags: Oflags = 0
     if openmode & O_CREATE != 0 {
@@ -549,17 +549,17 @@ function openat_inner(dir_fd: int32, path_ptr: &byte, path_len: Size, openmode: 
     return (fd as integer, errno_err(errno))
 }
 
-//go:linkname close syscall.Close
+//x:linkname close syscall.Close
 export function close(fd: integer) -> Error {
     let errno = fd_close(fd as int32)
     return errno_err(errno)
 }
 
-//go:linkname close_on_exec syscall.CloseOnExec
+//x:linkname close_on_exec syscall.CloseOnExec
 export function close_on_exec(fd: integer) {
 }
 
-//go:linkname mkdir syscall.Mkdir
+//x:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, perm: uint32) -> Error {
     if path == "" {
         return EINVAL
@@ -569,7 +569,7 @@ export function mkdir(path: string, perm: uint32) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname read_dir syscall.ReadDir
+//x:linkname read_dir syscall.ReadDir
 export function read_dir(fd: integer, mutable buf: [byte], cookie: Dircookie_inner) -> (integer, Error) {
     let mutable nwritten: Size = 0
     let errno = fd_readdir(fd as int32, &buf[0], buf.length() as Size, cookie, &nwritten)
@@ -590,7 +590,7 @@ export struct Stat_t {
     export gid: uint32,
 }
 
-//go:linkname stat syscall.Stat
+//x:linkname stat syscall.Stat
 export function stat(path: string, st: &Stat_t) -> Error {
     if path == "" {
         return EINVAL
@@ -601,7 +601,7 @@ export function stat(path: string, st: &Stat_t) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname lstat syscall.Lstat
+//x:linkname lstat syscall.Lstat
 export function lstat(path: string, st: &Stat_t) -> Error {
     if path == "" {
         return EINVAL
@@ -612,14 +612,14 @@ export function lstat(path: string, st: &Stat_t) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname fstat syscall.Fstat
+//x:linkname fstat syscall.Fstat
 export function fstat(fd: integer, st: &Stat_t) -> Error {
     let errno = fd_filestat_get(fd as int32, st as unsafe::Pointer)
     set_default_mode(st)
     return errno_err(errno)
 }
 
-//go:linkname set_default_mode syscall.setDefaultMode
+//x:linkname set_default_mode syscall.setDefaultMode
 function set_default_mode(mutable st: &Stat_t) {
     if st.filetype == FILETYPE_DIRECTORY {
         st.mode = 0o700
@@ -628,7 +628,7 @@ function set_default_mode(mutable st: &Stat_t) {
     }
 }
 
-//go:linkname unlink syscall.Unlink
+//x:linkname unlink syscall.Unlink
 export function unlink(path: string) -> Error {
     if path == "" {
         return EINVAL
@@ -638,7 +638,7 @@ export function unlink(path: string) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname rmdir syscall.Rmdir
+//x:linkname rmdir syscall.Rmdir
 export function rmdir(path: string) -> Error {
     if path == "" {
         return EINVAL
@@ -648,34 +648,34 @@ export function rmdir(path: string) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname chmod syscall.Chmod
+//x:linkname chmod syscall.Chmod
 export function chmod(path: string, mode: uint32) -> Error {
     let mutable stat_1 = Stat_t {}
     return stat(path, &stat_1)
 }
 
-//go:linkname fchmod syscall.Fchmod
+//x:linkname fchmod syscall.Fchmod
 export function fchmod(fd: integer, mode: uint32) -> Error {
     let mutable stat = Stat_t {}
     return fstat(fd, &stat)
 }
 
-//go:linkname chown syscall.Chown
+//x:linkname chown syscall.Chown
 export function chown(path: string, uid: integer, gid: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname fchown syscall.Fchown
+//x:linkname fchown syscall.Fchown
 export function fchown(fd: integer, uid: integer, gid: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname lchown syscall.Lchown
+//x:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname utimes_nano syscall.UtimesNano
+//x:linkname utimes_nano syscall.UtimesNano
 export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     // UTIME_OMIT value must match internal/syscall/unix/at_wasip1.go
     const UTIME_OMIT = -0x2
@@ -704,7 +704,7 @@ export function utimes_nano(path: string, ts: [Timespec]) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname rename syscall.Rename
+//x:linkname rename syscall.Rename
 export function rename(from: string, to: string) -> Error {
     if from == "" or to == "" {
         return EINVAL
@@ -715,7 +715,7 @@ export function rename(from: string, to: string) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname truncate syscall.Truncate
+//x:linkname truncate syscall.Truncate
 export function truncate(path: string, length: int64) -> Error {
     if path == "" {
         return EINVAL
@@ -728,7 +728,7 @@ export function truncate(path: string, length: int64) -> Error {
     return ftruncate(fd, length)
 }
 
-//go:linkname ftruncate syscall.Ftruncate
+//x:linkname ftruncate syscall.Ftruncate
 export function ftruncate(fd: integer, length: int64) -> Error {
     let errno = fd_filestat_set_size(fd as int32, length as Filesize)
     return errno_err(errno)
@@ -736,12 +736,12 @@ export function ftruncate(fd: integer, length: int64) -> Error {
 
 export const IMPLEMENTS_GETWD = true
 
-//go:linkname getwd syscall.Getwd
+//x:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     return (cwd, nil)
 }
 
-//go:linkname chdir syscall.Chdir
+//x:linkname chdir syscall.Chdir
 export function chdir(mutable path: string) -> Error {
     if path == "" {
         return EINVAL
@@ -764,7 +764,7 @@ export function chdir(mutable path: string) -> Error {
     return nil
 }
 
-//go:linkname readlink syscall.Readlink
+//x:linkname readlink syscall.Readlink
 export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) {
     if path == "" {
         return (0, EINVAL)
@@ -778,7 +778,7 @@ export function readlink(path: string, mutable buf: [byte]) -> (integer, Error) 
     return (nwritten as integer, errno_err(errno))
 }
 
-//go:linkname link syscall.Link
+//x:linkname link syscall.Link
 export function link(path: string, link: string) -> Error {
     if path == "" or link == "" {
         return EINVAL
@@ -789,7 +789,7 @@ export function link(path: string, link: string) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname symlink syscall.Symlink
+//x:linkname symlink syscall.Symlink
 export function symlink(path: string, link: string) -> Error {
     if path == "" or link == "" {
         return EINVAL
@@ -799,18 +799,18 @@ export function symlink(path: string, link: string) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname fsync syscall.Fsync
+//x:linkname fsync syscall.Fsync
 export function fsync(fd: integer) -> Error {
     let errno = fd_sync(fd as int32)
     return errno_err(errno)
 }
 
-//go:linkname make_io_vec syscall.makeIOVec
+//x:linkname make_io_vec syscall.makeIOVec
 function make_io_vec(b: [byte]) -> &Iovec {
     return &Iovec { buf: unsafe::slice_data(b) as unsafe::Pointer as uintptr as Uintptr32, buf_len: b.length() as Size }
 }
 
-//go:linkname read syscall.Read
+//x:linkname read syscall.Read
 export function read(fd: integer, b: [byte]) -> (integer, Error) {
     let mutable nread: Size = 0
     let errno = fd_read(fd as int32, make_io_vec(b), 1, &nread)
@@ -818,7 +818,7 @@ export function read(fd: integer, b: [byte]) -> (integer, Error) {
     return (nread as integer, errno_err(errno))
 }
 
-//go:linkname write syscall.Write
+//x:linkname write syscall.Write
 export function write(fd: integer, b: [byte]) -> (integer, Error) {
     let mutable nwritten: Size = 0
     let errno = fd_write(fd as int32, make_io_vec(b), 1, &nwritten)
@@ -826,7 +826,7 @@ export function write(fd: integer, b: [byte]) -> (integer, Error) {
     return (nwritten as integer, errno_err(errno))
 }
 
-//go:linkname pread syscall.Pread
+//x:linkname pread syscall.Pread
 export function pread(fd: integer, b: [byte], offset: int64) -> (integer, Error) {
     let mutable nread: Size = 0
     let errno = fd_pread(fd as int32, make_io_vec(b), 1, offset as Filesize, &nread)
@@ -834,7 +834,7 @@ export function pread(fd: integer, b: [byte], offset: int64) -> (integer, Error)
     return (nread as integer, errno_err(errno))
 }
 
-//go:linkname pwrite syscall.Pwrite
+//x:linkname pwrite syscall.Pwrite
 export function pwrite(fd: integer, b: [byte], offset: int64) -> (integer, Error) {
     let mutable nwritten: Size = 0
     let errno = fd_pwrite(fd as int32, make_io_vec(b), 1, offset as Filesize, &nwritten)
@@ -842,29 +842,29 @@ export function pwrite(fd: integer, b: [byte], offset: int64) -> (integer, Error
     return (nwritten as integer, errno_err(errno))
 }
 
-//go:linkname seek syscall.Seek
+//x:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: Filesize = 0
     let errno = fd_seek(fd as int32, offset as Filedelta, whence as uint32, &newoffset)
     return (newoffset as int64, errno_err(errno))
 }
 
-//go:linkname dup syscall.Dup
+//x:linkname dup syscall.Dup
 export function dup(fd: integer) -> (integer, Error) {
     return (0, ENOSYS)
 }
 
-//go:linkname dup2 syscall.Dup2
+//x:linkname dup2 syscall.Dup2
 export function dup2(fd: integer, newfd: integer) -> Error {
     return ENOSYS
 }
 
-//go:linkname pipe syscall.Pipe
+//x:linkname pipe syscall.Pipe
 export function pipe(fd: [integer]) -> Error {
     return ENOSYS
 }
 
-//go:linkname random_get syscall.RandomGet
+//x:linkname random_get syscall.RandomGet
 export function random_get(b: [byte]) -> Error {
     if b.length() as uint64 > (~(0 as Size)) as uint64 {
         return EINVAL
@@ -873,5 +873,5 @@ export function random_get(b: [byte]) -> Error {
     return errno_err(errno)
 }
 
-//go:linkname fd_fdstat_get_flags syscall.fd_fdstat_get_flags
-//go:linkname fd_fdstat_get_type syscall.fd_fdstat_get_type
+//x:linkname fd_fdstat_get_flags syscall.fd_fdstat_get_flags
+//x:linkname fd_fdstat_get_type syscall.fd_fdstat_get_type

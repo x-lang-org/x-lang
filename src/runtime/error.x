@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/error.go
+// X 0.0.1 — src/runtime/error.x
 module runtime
 
 import internal.abi
@@ -60,7 +60,7 @@ export function (e: &TypeAssertionError).error() -> string {
 // itoa converts val to a decimal representation. The result is
 // written somewhere within buf and the location of the result is returned.
 // buf must be at least 20 bytes.
-//go:nosplit
+//x:nosplit
 function itoa(mutable buf: [byte], mutable val: uint64) -> [byte] {
     let mutable i = buf.length() - 1
     while val >= 10 {
@@ -123,20 +123,20 @@ struct BoundsError {
     code: abi::BoundsErrorCode,
 }
 
-//go:linkname bounds_error_fmts runtime.boundsErrorFmts
+//x:linkname bounds_error_fmts runtime.boundsErrorFmts
 // bounds_error_fmts provide error text for various out-of-bounds panics.
 // Note: if you change these strings, you should adjust the size of the buffer
 // in boundsError.Error below as well.
 let bounds_error_fmts = ([string; 9]) { "index out of range [%x] with length %y", "slice bounds out of range [:%x] with length %y", "slice bounds out of range [:%x] with capacity %y", "slice bounds out of range [%x:%y]", "slice bounds out of range [::%x] with length %y", "slice bounds out of range [::%x] with capacity %y", "slice bounds out of range [:%x:%y]", "slice bounds out of range [%x:%y:]", "cannot convert slice with length %y to array or pointer to array with length %x" }
 
-//go:linkname bounds_neg_error_fmts runtime.boundsNegErrorFmts
+//x:linkname bounds_neg_error_fmts runtime.boundsNegErrorFmts
 // bounds_neg_error_fmts are overriding formats if x is negative. In this case there's no need to report y.
 let bounds_neg_error_fmts = ([string; 8]) { "index out of range [%x]", "slice bounds out of range [:%x]", "slice bounds out of range [:%x]", "slice bounds out of range [%x:]", "slice bounds out of range [::%x]", "slice bounds out of range [::%x]", "slice bounds out of range [:%x:]", "slice bounds out of range [%x::]" }
 
 export function (e: BoundsError).runtime_error() {
 }
 
-//go:linkname append_int_str runtime.appendIntStr
+//x:linkname append_int_str runtime.appendIntStr
 function append_int_str(mutable b: [byte], mutable v: int64, signed: boolean) -> [byte] {
     if signed and v < 0 {
         b = b.appending('-')

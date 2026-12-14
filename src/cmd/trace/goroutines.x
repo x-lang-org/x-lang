@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Goroutine-related profiles.
 
-// Translated from go1.27.5 src/cmd/trace/goroutines.go
+// X 0.0.1 — src/cmd/trace/goroutines.x
 module main
 
 import cmp

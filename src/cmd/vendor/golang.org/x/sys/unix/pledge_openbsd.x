@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/pledge_openbsd.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/pledge_openbsd.x
 module unix
 
 import errors
@@ -10,7 +10,7 @@ import fmt
 import strconv
 import unsafe as _
 
-//go:linkname pledge golang.org/x/sys/unix.Pledge
+//x:linkname pledge golang.org/x/sys/unix.Pledge
 // pledge implements the pledge syscall.
 // This changes both the promises and execpromises; use PledgePromises or
 // PledgeExecpromises to only change the promises or execpromises
@@ -35,7 +35,7 @@ export function pledge(promises: string, execpromises: string) -> Error {
     return pledge_inner(pptr, exptr)
 }
 
-//go:linkname pledge_promises golang.org/x/sys/unix.PledgePromises
+//x:linkname pledge_promises golang.org/x/sys/unix.PledgePromises
 // pledge_promises implements the pledge syscall.
 // This changes the promises and leaves the execpromises untouched.
 // For more information see pledge(2).
@@ -53,7 +53,7 @@ export function pledge_promises(promises: string) -> Error {
     return pledge_inner(pptr, nil)
 }
 
-//go:linkname pledge_execpromises golang.org/x/sys/unix.PledgeExecpromises
+//x:linkname pledge_execpromises golang.org/x/sys/unix.PledgeExecpromises
 // pledge_execpromises implements the pledge syscall.
 // This changes the execpromises and leaves the promises untouched.
 // For more information see pledge(2).
@@ -94,7 +94,7 @@ function majmin() -> (integer, integer, Error) {
     return (major, minor, err)
 }
 
-//go:linkname pledge_available golang.org/x/sys/unix.pledgeAvailable
+//x:linkname pledge_available golang.org/x/sys/unix.pledgeAvailable
 // pledge_available checks for availability of the pledge(2) syscall
 // based on the running OpenBSD version.
 function pledge_available() -> Error {

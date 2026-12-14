@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/supported_test.go
+// X 0.0.1 — src/cmd/dist/supported_test.x
 module main
 
 import internal.platform
 import testing
 import unsafe as _
 
-//go:linkname test_supported cmd/dist.TestSupported
+//x:linkname test_supported cmd/dist.TestSupported
 // test_supported tests that dist and the main tools agree on
 // which build modes are supported for a given target. We do things
 // this way because the dist tool needs to be buildable directly by
@@ -42,7 +42,7 @@ export function test_supported(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fips140_supported cmd/dist.TestFIPS140Supported
+//x:linkname test_fips140_supported cmd/dist.TestFIPS140Supported
 // test_fips140_supported verifies that dist's copy of the FIPS 140-3 platform
 // checks agrees with internal/platform.
 export function test_fips140_supported(mutable t: &testing::T) {

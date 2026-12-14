@@ -14,7 +14,7 @@
 // Package transport provides a mechanism to send requests with https cert,
 // key, and CA.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/transport/transport.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/transport/transport.x
 module transport
 
 import crypto.tls

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the Check function, which drives type-checking.
 
-// Translated from go1.27.5 src/go/types/check.go
+// X 0.0.1 — src/go/types/check.x
 module types
 
 import fmt

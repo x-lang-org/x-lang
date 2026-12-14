@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/gc_test.go
+// X 0.0.1 — src/runtime/gc_test.x
 module runtime_test
 
 import fmt
@@ -25,7 +25,7 @@ import time
 import unsafe
 import weak
 
-//go:linkname test_gc_sys runtime.TestGcSys
+//x:linkname test_gc_sys runtime.TestGcSys
 export function test_gc_sys(mutable t: &testing::T) {
     t.skip("skipping known-flaky test; golang.org/issue/37331")
     if os::getenv("GOGC") == "off" {
@@ -38,7 +38,7 @@ export function test_gc_sys(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_deep_nesting runtime.TestGcDeepNesting
+//x:linkname test_gc_deep_nesting runtime.TestGcDeepNesting
 export function test_gc_deep_nesting(mutable t: &testing::T) {
     type T = [[[[[[[[[[&integer; 2]; 2]; 2]; 2]; 2]; 2]; 2]; 2]; 2]; 2]
     let mutable a = &T::zero()
@@ -51,7 +51,7 @@ export function test_gc_deep_nesting(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_map_indirection runtime.TestGcMapIndirection
+//x:linkname test_gc_map_indirection runtime.TestGcMapIndirection
 export function test_gc_map_indirection(t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(1))
     runtime::gc()
@@ -70,7 +70,7 @@ export function test_gc_map_indirection(t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_array_slice runtime.TestGcArraySlice
+//x:linkname test_gc_array_slice runtime.TestGcArraySlice
 export function test_gc_array_slice(mutable t: &testing::T) {
     struct X {
         buf: [byte; 1],
@@ -103,7 +103,7 @@ export function test_gc_array_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_rescan runtime.TestGcRescan
+//x:linkname test_gc_rescan runtime.TestGcRescan
 export function test_gc_rescan(mutable t: &testing::T) {
     struct X {
         c: Channel<Error>,
@@ -142,7 +142,7 @@ export function test_gc_rescan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_last_time runtime.TestGcLastTime
+//x:linkname test_gc_last_time runtime.TestGcLastTime
 export function test_gc_last_time(mutable t: &testing::T) {
     let ms = &runtime::MemStats {}
     let t0 = time::now().unix_nano()
@@ -161,10 +161,10 @@ export function test_gc_last_time(mutable t: &testing::T) {
     }
 }
 
-//go:linkname huge_sink runtime.hugeSink
+//x:linkname huge_sink runtime.hugeSink
 let mutable huge_sink: any
 
-//go:linkname test_huge_gc_info runtime.TestHugeGCInfo
+//x:linkname test_huge_gc_info runtime.TestHugeGCInfo
 export function test_huge_gc_info(t: &testing::T) {
     if huge_sink != nil {
         // 400MB on 32 bots, 4TB on 64-bits.
@@ -176,7 +176,7 @@ export function test_huge_gc_info(t: &testing::T) {
     }
 }
 
-//go:linkname test_periodic_gc runtime.TestPeriodicGC
+//x:linkname test_periodic_gc runtime.TestPeriodicGC
 export function test_periodic_gc(mutable t: &testing::T) {
     if runtime::GOARCH == "wasm" {
         t.skip("no sysmon on wasm yet")
@@ -204,7 +204,7 @@ export function test_periodic_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_zombie_reporting runtime.TestGcZombieReporting
+//x:linkname test_gc_zombie_reporting runtime.TestGcZombieReporting
 export function test_gc_zombie_reporting(mutable t: &testing::T) {
     if asan::ENABLED or msan::ENABLED or race::ENABLED {
         t.skip("skipped test: checkptr mode catches the issue before getting to zombie reporting")
@@ -216,7 +216,7 @@ export function test_gc_zombie_reporting(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gc_test_move_stack_on_next_call runtime.TestGCTestMoveStackOnNextCall
+//x:linkname test_gc_test_move_stack_on_next_call runtime.TestGCTestMoveStackOnNextCall
 export function test_gc_test_move_stack_on_next_call(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations with -asan causes this to fail; see #70079")
@@ -236,10 +236,10 @@ export function test_gc_test_move_stack_on_next_call(mutable t: &testing::T) {
     t.fatal("stack did not move")
 }
 
-//go:linkname move_stack_check runtime.moveStackCheck
+//x:linkname move_stack_check runtime.moveStackCheck
 // This must not be inlined because the point is to force a stack
 // growth check and move the stack.
-//go:noinline
+//x:noinline
 function move_stack_check(mutable t: &testing::T, new: &integer, old: uintptr) -> boolean {
     let new2 = new as unsafe::Pointer as uintptr
     t.logf("old stack pointer %x, new stack pointer %x", old, new2)
@@ -255,7 +255,7 @@ function move_stack_check(mutable t: &testing::T, new: &integer, old: uintptr) -
     return true
 }
 
-//go:linkname test_gc_test_move_stack_repeatedly runtime.TestGCTestMoveStackRepeatedly
+//x:linkname test_gc_test_move_stack_repeatedly runtime.TestGCTestMoveStackRepeatedly
 export function test_gc_test_move_stack_repeatedly(t: &testing::T) {
     {
         let mutable i = 0
@@ -267,15 +267,15 @@ export function test_gc_test_move_stack_repeatedly(t: &testing::T) {
     }
 }
 
-//go:linkname move_stack1 runtime.moveStack1
-//go:noinline
+//x:linkname move_stack1 runtime.moveStack1
+//x:noinline
 function move_stack1(x: boolean) {
     if x {
         println("x")
     }
 }
 
-//go:linkname test_gc_test_is_reachable runtime.TestGCTestIsReachable
+//x:linkname test_gc_test_is_reachable runtime.TestGCTestIsReachable
 export function test_gc_test_is_reachable(mutable t: &testing::T) {
     let mutable all: [unsafe::Pointer] = nil
     let mutable half: [unsafe::Pointer] = nil
@@ -302,13 +302,13 @@ export function test_gc_test_is_reachable(mutable t: &testing::T) {
     runtime::keep_alive(half)
 }
 
-//go:linkname pointer_class_bss runtime.pointerClassBSS
+//x:linkname pointer_class_bss runtime.pointerClassBSS
 let mutable pointer_class_bss: &integer
 
-//go:linkname pointer_class_data runtime.pointerClassData
+//x:linkname pointer_class_data runtime.pointerClassData
 let mutable pointer_class_data = 42
 
-//go:linkname test_gc_test_pointer_class runtime.TestGCTestPointerClass
+//x:linkname test_gc_test_pointer_class runtime.TestGCTestPointerClass
 export function test_gc_test_pointer_class(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations cause this test to fail; see #70079")
@@ -330,7 +330,7 @@ export function test_gc_test_pointer_class(mutable t: &testing::T) {
     check(nil, "other")
 }
 
-//go:linkname benchmark_allocation runtime.BenchmarkAllocation
+//x:linkname benchmark_allocation runtime.BenchmarkAllocation
 export function benchmark_allocation(b: &testing::B) {
     struct T {
         x: &byte,
@@ -381,7 +381,7 @@ export function benchmark_allocation(b: &testing::B) {
     }
 }
 
-//go:linkname test_print_gc runtime.TestPrintGC
+//x:linkname test_print_gc runtime.TestPrintGC
 export function test_print_gc(mutable t: &testing::T) {
     if testing::short() {
         t.skip("Skipping in short mode")
@@ -412,7 +412,7 @@ export function test_print_gc(mutable t: &testing::T) {
     done.close()
 }
 
-//go:linkname test_type_switch runtime.testTypeSwitch
+//x:linkname test_type_switch runtime.testTypeSwitch
 function test_type_switch(x: any) -> Error {
     when x is {
         nil => {
@@ -424,7 +424,7 @@ function test_type_switch(x: any) -> Error {
     return nil
 }
 
-//go:linkname test_assert runtime.testAssert
+//x:linkname test_assert runtime.testAssert
 function test_assert(x: any) -> Error {
     {
         let (y, ok) = try_as<Error>(x)
@@ -435,7 +435,7 @@ function test_assert(x: any) -> Error {
     return nil
 }
 
-//go:linkname test_assert_var runtime.testAssertVar
+//x:linkname test_assert_var runtime.testAssertVar
 function test_assert_var(x: any) -> Error {
     let (y, ok) = try_as<Error>(x)
     if ok {
@@ -446,15 +446,15 @@ function test_assert_var(x: any) -> Error {
 
 let mutable a: boolean
 
-//go:linkname test_iface_equal runtime.testIfaceEqual
-//go:noinline
+//x:linkname test_iface_equal runtime.testIfaceEqual
+//x:noinline
 function test_iface_equal(x: any) {
     if x == "abc" {
         a = true
     }
 }
 
-//go:linkname test_page_accounting runtime.TestPageAccounting
+//x:linkname test_page_accounting runtime.TestPageAccounting
 export function test_page_accounting(mutable t: &testing::T) {
     // Grow the heap in small increments. This used to drop the
     // pages-in-use count below zero because of a rounding
@@ -474,7 +474,7 @@ function init() {
     *runtime::double_check_read_mem_stats = true
 }
 
-//go:linkname test_read_mem_stats runtime.TestReadMemStats
+//x:linkname test_read_mem_stats runtime.TestReadMemStats
 export function test_read_mem_stats(mutable t: &testing::T) {
     let (base, slow) = runtime::read_mem_stats_slow()
     if base != slow {
@@ -483,7 +483,7 @@ export function test_read_mem_stats(mutable t: &testing::T) {
     }
 }
 
-//go:linkname log_diff runtime.logDiff
+//x:linkname log_diff runtime.logDiff
 function log_diff(mutable t: &testing::T, prefix: string, got: reflect::Value, want: reflect::Value) {
     let typ = got.type()
     when typ.kind() is {
@@ -522,7 +522,7 @@ function log_diff(mutable t: &testing::T, prefix: string, got: reflect::Value, w
     }
 }
 
-//go:linkname benchmark_read_mem_stats runtime.BenchmarkReadMemStats
+//x:linkname benchmark_read_mem_stats runtime.BenchmarkReadMemStats
 export function benchmark_read_mem_stats(mutable b: &testing::B) {
     let mutable ms = runtime::MemStats {}
     const HEAP_SIZE = 100 << 20
@@ -541,7 +541,7 @@ export function benchmark_read_mem_stats(mutable b: &testing::B) {
     runtime::keep_alive(x)
 }
 
-//go:linkname apply_gc_load runtime.applyGCLoad
+//x:linkname apply_gc_load runtime.applyGCLoad
 function apply_gc_load(mutable b: &testing::B) -> () -> unit {
     let max_procs = runtime::gomaxprocs(-1)
     if max_procs == 1 {
@@ -592,7 +592,7 @@ function apply_gc_load(mutable b: &testing::B) -> () -> unit {
     }
 }
 
-//go:linkname benchmark_read_mem_stats_latency runtime.BenchmarkReadMemStatsLatency
+//x:linkname benchmark_read_mem_stats_latency runtime.BenchmarkReadMemStatsLatency
 export function benchmark_read_mem_stats_latency(mutable b: &testing::B) {
     let stop = apply_gc_load(b)
     let mutable latencies = ([time::Duration])::with_capacity(1024)
@@ -619,7 +619,7 @@ export function benchmark_read_mem_stats_latency(mutable b: &testing::B) {
     b.report_metric(latencies[latencies.length() * 99 / 100] as float, "p99-ns")
 }
 
-//go:linkname test_user_forced_gc runtime.TestUserForcedGC
+//x:linkname test_user_forced_gc runtime.TestUserForcedGC
 export function test_user_forced_gc(mutable t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable ms1 = runtime::MemStats {}
@@ -635,7 +635,7 @@ export function test_user_forced_gc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname write_barrier_benchmark runtime.writeBarrierBenchmark
+//x:linkname write_barrier_benchmark runtime.writeBarrierBenchmark
 function write_barrier_benchmark(mutable b: &testing::B, f: () -> unit) {
     runtime::gc()
     let mutable ms = runtime::MemStats {}
@@ -657,7 +657,7 @@ function write_barrier_benchmark(mutable b: &testing::B, f: () -> unit) {
     b.stop_timer()
 }
 
-//go:linkname benchmark_write_barrier runtime.BenchmarkWriteBarrier
+//x:linkname benchmark_write_barrier runtime.BenchmarkWriteBarrier
 export function benchmark_write_barrier(mutable b: &testing::B) {
     if runtime::gomaxprocs(-1) < 2 {
         b.skip("need GOMAXPROCS >= 2")
@@ -711,7 +711,7 @@ export function benchmark_write_barrier(mutable b: &testing::B) {
     runtime::keep_alive(wb_roots)
 }
 
-//go:linkname benchmark_bulk_write_barrier runtime.BenchmarkBulkWriteBarrier
+//x:linkname benchmark_bulk_write_barrier runtime.BenchmarkBulkWriteBarrier
 export function benchmark_bulk_write_barrier(mutable b: &testing::B) {
     if runtime::gomaxprocs(-1) < 2 {
         b.skip("need GOMAXPROCS >= 2")
@@ -745,7 +745,7 @@ export function benchmark_bulk_write_barrier(mutable b: &testing::B) {
     runtime::keep_alive(ptrs)
 }
 
-//go:linkname benchmark_scan_stack_no_locals runtime.BenchmarkScanStackNoLocals
+//x:linkname benchmark_scan_stack_no_locals runtime.BenchmarkScanStackNoLocals
 export function benchmark_scan_stack_no_locals(mutable b: &testing::B) {
     let mutable ready = sync::WaitGroup {}
     let teardown = Channel<boolean>::new()
@@ -775,7 +775,7 @@ export function benchmark_scan_stack_no_locals(mutable b: &testing::B) {
     teardown.close()
 }
 
-//go:linkname benchmark_m_span_count_alloc runtime.BenchmarkMSpanCountAlloc
+//x:linkname benchmark_m_span_count_alloc runtime.BenchmarkMSpanCountAlloc
 export function benchmark_m_span_count_alloc(mutable b: &testing::B) {
     let s = runtime::alloc_m_span()
     defer runtime::free_m_span(s)
@@ -805,7 +805,7 @@ function countpwg(mutable n: &integer, mutable ready: &sync::WaitGroup, teardown
     countpwg(n, ready, teardown)
 }
 
-//go:linkname test_memory_limit runtime.TestMemoryLimit
+//x:linkname test_memory_limit runtime.TestMemoryLimit
 export function test_memory_limit(mutable t: &testing::T) {
     if testing::short() {
         t.skip("stress test that takes time to run")
@@ -820,7 +820,7 @@ export function test_memory_limit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_memory_limit_no_gc_percent runtime.TestMemoryLimitNoGCPercent
+//x:linkname test_memory_limit_no_gc_percent runtime.TestMemoryLimitNoGCPercent
 export function test_memory_limit_no_gc_percent(mutable t: &testing::T) {
     if testing::short() {
         t.skip("stress test that takes time to run")
@@ -835,12 +835,12 @@ export function test_memory_limit_no_gc_percent(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_my_generic_func runtime.TestMyGenericFunc
+//x:linkname test_my_generic_func runtime.TestMyGenericFunc
 export function test_my_generic_func(t: &testing::T) {
     runtime::my_generic_func<integer>()
 }
 
-//go:linkname test_weak_to_strong_mark_termination runtime.TestWeakToStrongMarkTermination
+//x:linkname test_weak_to_strong_mark_termination runtime.TestWeakToStrongMarkTermination
 export function test_weak_to_strong_mark_termination(mutable t: &testing::T) {
     testenv::must_have_parallelism(t)
     struct T {
@@ -883,7 +883,7 @@ export function test_weak_to_strong_mark_termination(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_detect_finalizer_and_cleanup_leaks runtime.TestDetectFinalizerAndCleanupLeaks
+//x:linkname test_detect_finalizer_and_cleanup_leaks runtime.TestDetectFinalizerAndCleanupLeaks
 export function test_detect_finalizer_and_cleanup_leaks(mutable t: &testing::T) {
     let got = run_test_prog(t, "testprog", "DetectFinalizerAndCleanupLeaks", "GODEBUG=checkfinalizers=1")
     let sp = strings::split_n(got, "detected possible issues with cleanups and/or finalizers", 2)

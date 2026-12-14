@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/tls/defaults.go
+// X 0.0.1 — src/crypto/tls/defaults.x
 module tls
 
 import internal.godebug
@@ -19,7 +19,7 @@ let mutable tlsdemote256ecc = godebug::new("tlsdemote256ecc")
 // tlssecpmlkem=0 restores the pre-Go 1.26 default key exchanges.
 let mutable tlssecpmlkem = godebug::new("tlssecpmlkem")
 
-//go:linkname default_curve_enabled crypto/tls.defaultCurveEnabled
+//x:linkname default_curve_enabled crypto/tls.defaultCurveEnabled
 // default_curve_enabled returns whether the key exchange c is enabled by default.
 function default_curve_enabled(c: CurveID) -> boolean {
     when c is {
@@ -38,7 +38,7 @@ function default_curve_enabled(c: CurveID) -> boolean {
     }
 }
 
-//go:linkname curve_preference_order crypto/tls.curvePreferenceOrder
+//x:linkname curve_preference_order crypto/tls.curvePreferenceOrder
 // curve_preference_order is the preference order of key exchanges. It must
 // include every supported key exchange.
 function curve_preference_order() -> [CurveID] {
@@ -49,7 +49,7 @@ function curve_preference_order() -> [CurveID] {
     return slices::concat([X25519_MLKEM768, SEC_P256R1_MLKEM768, SEC_P384R1_MLKEM1024, MLKEM1024], classical)
 }
 
-//go:linkname default_supported_signature_algorithms crypto/tls.defaultSupportedSignatureAlgorithms
+//x:linkname default_supported_signature_algorithms crypto/tls.defaultSupportedSignatureAlgorithms
 // default_supported_signature_algorithms returns the signature and hash algorithms that
 // the code advertises and supports in a TLS 1.2+ ClientHello and in a TLS 1.2+
 // CertificateRequest. The two fields are merged to match with TLS 1.3.
@@ -62,7 +62,7 @@ function default_supported_signature_algorithms() -> [SignatureScheme] {
     ]
 }
 
-//go:linkname supported_cipher_suites crypto/tls.supportedCipherSuites
+//x:linkname supported_cipher_suites crypto/tls.supportedCipherSuites
 function supported_cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
     if aes_gcm_preferred {
         return slices::clone(cipher_suites_preference_order)
@@ -71,7 +71,7 @@ function supported_cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
     }
 }
 
-//go:linkname default_cipher_suites crypto/tls.defaultCipherSuites
+//x:linkname default_cipher_suites crypto/tls.defaultCipherSuites
 function default_cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
     let cipher_suites = supported_cipher_suites(aes_gcm_preferred)
     return slices::delete_func(cipher_suites, function(c: uint16) -> boolean {
@@ -89,7 +89,7 @@ function default_cipher_suites(aes_gcm_preferred: boolean) -> [uint16] {
 // - github.com/sagernet/quic-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname default_cipher_suites_tls13 crypto/tls.defaultCipherSuitesTLS13
+//x:linkname default_cipher_suites_tls13 crypto/tls.defaultCipherSuitesTLS13
 let default_cipher_suites_tls13: [uint16] = [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256]
 
 // default_cipher_suites_tls13_no_aes should be an internal detail,
@@ -99,5 +99,5 @@ let default_cipher_suites_tls13: [uint16] = [TLS_AES_128_GCM_SHA256, TLS_AES_256
 // - github.com/sagernet/quic-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname default_cipher_suites_tls13_no_aes crypto/tls.defaultCipherSuitesTLS13NoAES
+//x:linkname default_cipher_suites_tls13_no_aes crypto/tls.defaultCipherSuitesTLS13NoAES
 let default_cipher_suites_tls13_no_aes: [uint16] = [TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384]

@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (ppc64le || ppc64) && !purego
+//x:build (ppc64le || ppc64) && !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm_ppc64x.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm_ppc64x.x
 module gcm
 
 import crypto.internal.fips140.aes
@@ -14,18 +14,18 @@ import crypto.internal.impl
 import runtime
 import unsafe as _
 
-//go:linkname gcm_init crypto/internal/fips140/aes/gcm.gcmInit
-//go:noescape
+//x:linkname gcm_init crypto/internal/fips140/aes/gcm.gcmInit
+//x:noescape
 extern function gcm_init(product_table: &[byte; 256], h: [byte])
 
-//go:linkname gcm_hash crypto/internal/fips140/aes/gcm.gcmHash
-//go:noescape
+//x:linkname gcm_hash crypto/internal/fips140/aes/gcm.gcmHash
+//x:noescape
 extern function gcm_hash(output: [byte], product_table: &[byte; 256], inp: [byte], len: integer)
 
-//go:linkname counter_crypt_asm crypto/internal/fips140/aes/gcm.counterCryptASM
+//x:linkname counter_crypt_asm crypto/internal/fips140/aes/gcm.counterCryptASM
 extern function counter_crypt_asm(nr: integer, out: [byte], in: [byte], counter: &[byte; GCM_BLOCK_SIZE], key: &uint32)
 
-//go:linkname supports_aesgcm crypto/internal/fips140/aes/gcm.supportsAESGCM
+//x:linkname supports_aesgcm crypto/internal/fips140/aes/gcm.supportsAESGCM
 // The POWER architecture doesn't have a way to turn off AES-GCM support
 // at runtime with GODEBUG=cpu.something=off, so introduce a new GODEBUG
 // knob for that. It's intentionally only checked at init() time, to
@@ -36,7 +36,7 @@ function init() {
     impl::register("gcm", "POWER8", &supports_aesgcm)
 }
 
-//go:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
+//x:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
 function check_generic_is_expected() {
     if supports_aesgcm {
         panic("gcm: internal error: using generic implementation despite hardware support")
@@ -47,7 +47,7 @@ struct GcmPlatformData {
     product_table: [byte; 256],
 }
 
-//go:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
+//x:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
 function init_gcm(mutable g: &GCM) {
     if not supports_aesgcm {
         return
@@ -68,7 +68,7 @@ function init_gcm(mutable g: &GCM) {
     gcm_init(&g.gcm_platform_data.product_table, hle)
 }
 
-//go:linkname derive_counter crypto/internal/fips140/aes/gcm.deriveCounter
+//x:linkname derive_counter crypto/internal/fips140/aes/gcm.deriveCounter
 // derive_counter computes the initial GCM counter state from the given nonce.
 function derive_counter(mutable counter: &[byte; GCM_BLOCK_SIZE], nonce: [byte], product_table: &[byte; 256]) {
     if nonce.length() == GCM_STANDARD_NONCE_SIZE {
@@ -83,7 +83,7 @@ function derive_counter(mutable counter: &[byte; GCM_BLOCK_SIZE], nonce: [byte],
     }
 }
 
-//go:linkname counter_crypt crypto/internal/fips140/aes/gcm.counterCrypt
+//x:linkname counter_crypt crypto/internal/fips140/aes/gcm.counterCrypt
 // counter_crypt encrypts in using AES in counter mode and places the result
 // into out. counter is the initial count value and will be updated with the next
 // count value. The length of out must be greater than or equal to the length
@@ -96,7 +96,7 @@ function counter_crypt(b: &aes::Block, out: [byte], in: [byte], counter: &[byte;
     counter_crypt_asm(rounds, out, in, counter, &enc[0])
 }
 
-//go:linkname padded_ghash crypto/internal/fips140/aes/gcm.paddedGHASH
+//x:linkname padded_ghash crypto/internal/fips140/aes/gcm.paddedGHASH
 // padded_ghash pads data with zeroes until its length is a multiple of
 // 16-bytes. It then calculates a new value for hash using the ghash
 // algorithm.
@@ -163,7 +163,7 @@ function open(out: [byte], mutable g: &GCM, nonce: [byte], mutable ciphertext: [
     return nil
 }
 
-//go:linkname gcm_lengths crypto/internal/fips140/aes/gcm.gcmLengths
+//x:linkname gcm_lengths crypto/internal/fips140/aes/gcm.gcmLengths
 function gcm_lengths(len0: uint64, len1: uint64) -> [byte; 16] {
     return ([byte; 16]) { (len0 >> 56) as byte, (len0 >> 48) as byte, (len0 >> 40) as byte, (len0 >> 32) as byte, (len0 >> 24) as byte, (len0 >> 16) as byte, (len0 >> 8) as byte, len0 as byte, (len1 >> 56) as byte, (len1 >> 48) as byte, (len1 >> 40) as byte, (len1 >> 32) as byte, (len1 >> 24) as byte, (len1 >> 16) as byte, (len1 >> 8) as byte, len1 as byte }
 }

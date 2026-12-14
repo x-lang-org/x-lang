@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/recorder.go
+// X 0.0.1 — src/runtime/trace/recorder.x
 module trace
 
 import fmt
@@ -86,12 +86,12 @@ struct RawGeneration {
     batches: [[byte]],
 }
 
-//go:linkname trace_time_now runtime/trace.traceTimeNow
+//x:linkname trace_time_now runtime/trace.traceTimeNow
 function trace_time_now(freq: Frequency) -> EventTime {
     return freq.mul(runtime_trace_clock_now() as Timestamp)
 }
 
-//go:linkname runtime_trace_clock_now runtime.traceClockNow
+//x:linkname runtime_trace_clock_now runtime.traceClockNow
 extern function runtime_trace_clock_now() -> uint64
 
 // Frequency is nanoseconds per timestamp unit.

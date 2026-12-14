@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace goroutine and P status management.
 
-// Translated from go1.27.5 src/runtime/tracestatus.go
+// X 0.0.1 — src/runtime/tracestatus.x
 module runtime
 
 import internal.runtime.atomic
@@ -13,7 +13,7 @@ import unsafe as _
 // TraceWriter.write_go_status emits a GoStatus event as well as any active ranges on the task.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).write_go_status(goid: uint64, mid: int64, status: tracev2::GoStatus, mark_assist: boolean, stack_id: uint64) -> TraceWriter {
     if status == tracev2::GO_BAD {
         print("runtime: goid=", goid, "\n")
@@ -35,7 +35,7 @@ function (mutable w: TraceWriter).write_go_status(goid: uint64, mid: int64, stat
 // called by a forEachP callback or from a STW).
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).write_proc_status_for_p(mutable pp: &P, in_stw: boolean) -> TraceWriter {
     if not pp.trace.trace_sched_resource_state.acquire_status(w.trace_locker.gen) {
         return w
@@ -67,7 +67,7 @@ function (mutable w: TraceWriter).write_proc_status_for_p(mutable pp: &P, in_stw
 // prevented from transitioning.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable w: TraceWriter).write_proc_status(pid: uint64, status: tracev2::ProcStatus, in_sweep: boolean) -> TraceWriter {
     if status == tracev2::PROC_BAD {
         print("runtime: pid=", pid, "\n")
@@ -80,12 +80,12 @@ function (mutable w: TraceWriter).write_proc_status(pid: uint64, status: tracev2
     return w
 }
 
-//go:linkname go_status_to_trace_go_status runtime.goStatusToTraceGoStatus
+//x:linkname go_status_to_trace_go_status runtime.goStatusToTraceGoStatus
 // go_status_to_trace_go_status translates the internal status to tracGoStatus.
 // status must not be _Gdead or any status whose name has the suffix "_unused."
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function go_status_to_trace_go_status(status: uint32, wr: WaitReason) -> tracev2::GoStatus {
     let mutable tgs: tracev2::GoStatus = 0
     when status & ~(GSCAN as uint32) is {
@@ -124,7 +124,7 @@ struct TraceSchedResourceState {
 // TraceSchedResourceState.acquire_status acquires the right to emit a Status event for the scheduling resource.
 // nosplit because it's part of writing an event for an M, which must not
 // have any stack growth.
-//go:nosplit
+//x:nosplit
 function (mutable r: &TraceSchedResourceState).acquire_status(gen: uintptr) -> boolean {
     if not r.status_traced[gen % 3].compare_and_swap(0, 1) {
         return false

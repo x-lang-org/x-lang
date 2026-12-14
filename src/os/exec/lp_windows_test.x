@@ -4,7 +4,7 @@
 // Use an external test to avoid os/exec -> internal/testenv -> os/exec
 // circular dependency.
 
-// Translated from go1.27.5 src/os/exec/lp_windows_test.go
+// X 0.0.1 — src/os/exec/lp_windows_test.x
 module exec_test
 
 import errors

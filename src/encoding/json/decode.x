@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Represents JSON data structure using native Go types: booleans, floats,
 // strings, arrays, and maps.
-//go:build !goexperiment.jsonv2
+//x:build !goexperiment.jsonv2
 
-// Translated from go1.27.5 src/encoding/json/decode.go
+// X 0.0.1 — src/encoding/json/decode.x
 module json
 
 import encoding

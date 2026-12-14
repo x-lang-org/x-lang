@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Benchmark for accessing Value values.
 
-// Translated from go1.27.5 src/log/slog/value_access_benchmark_test.go
+// X 0.0.1 — src/log/slog/value_access_benchmark_test.x
 module slog
 
 import testing

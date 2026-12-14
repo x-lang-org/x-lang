@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/profbuf.go
+// X 0.0.1 — src/runtime/profbuf.x
 module runtime
 
 import internal.runtime.atomic
@@ -123,7 +123,7 @@ function (x: ProfIndex).tag_count() -> uint32 {
     return (x >> 34) as uint32
 }
 
-//go:linkname count_sub runtime.countSub
+//x:linkname count_sub runtime.countSub
 // count_sub subtracts two counts obtained from profIndex.dataCount or profIndex.tagCount,
 // assuming that they are no more than 2^29 apart (guaranteed since they are never more than
 // data.length() or tags.length() apart, respectively).
@@ -185,7 +185,7 @@ function (mutable b: &ProfBuf).increment_overflow(now: int64) {
     }
 }
 
-//go:linkname new_prof_buf runtime.newProfBuf
+//x:linkname new_prof_buf runtime.newProfBuf
 // new_prof_buf returns a new profiling buffer with room for
 // a header of hdrsize words and a buffer of at least bufwords words.
 function new_prof_buf(hdrsize: integer, mutable bufwords: integer, mutable tags: integer) -> &ProfBuf {
@@ -372,7 +372,7 @@ const PROF_BUF_BLOCKING: ProfBufReadMode = 0
 
 const PROF_BUF_NON_BLOCKING: ProfBufReadMode = 1
 
-//go:linkname overflow_tag runtime.overflowTag
+//x:linkname overflow_tag runtime.overflowTag
 let mutable overflow_tag: [unsafe::Pointer; 1]
 
 function (mutable b: &ProfBuf).read(mode: ProfBufReadMode) -> ([uint64], [unsafe::Pointer], boolean) {

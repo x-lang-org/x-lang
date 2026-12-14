@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/label_test.go
+// X 0.0.1 — src/runtime/pprof/label_test.x
 module pprof
 
 import context
@@ -14,7 +14,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname labels_sorted runtime/pprof.labelsSorted
+//x:linkname labels_sorted runtime/pprof.labelsSorted
 function labels_sorted(ctx: context::Context) -> [label_pkg::Label] {
     let mutable ls: [label_pkg::Label] = []
     for_labels(ctx, function(key: string, value: string) -> boolean {
@@ -27,7 +27,7 @@ function labels_sorted(ctx: context::Context) -> [label_pkg::Label] {
     return ls
 }
 
-//go:linkname test_context_labels runtime/pprof.TestContextLabels
+//x:linkname test_context_labels runtime/pprof.TestContextLabels
 export function test_context_labels(mutable t: &testing::T) {
     let mutable ctx = context::background()
     let labels_1 = labels_sorted(ctx)
@@ -76,7 +76,7 @@ export function test_context_labels(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_label_map_stringer runtime/pprof.TestLabelMapStringer
+//x:linkname test_label_map_stringer runtime/pprof.TestLabelMapStringer
 export function test_label_map_stringer(mutable t: &testing::T) {
     for tbl in [struct { m: LabelMap, expected: string } { m: LabelMap {}, expected: "{}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar").list) }, expected: "{\"foo\":\"bar\"}" }, struct { m: LabelMap, expected: string } { m: LabelMap { set: label_pkg::new_set(labels("foo", "bar", "key1", "value1", "key2", "value2", "key3", "value3", "key4WithNewline", "\nvalue4").list) }, expected: "{\"foo\":\"bar\", \"key1\":\"value1\", \"key2\":\"value2\", \"key3\":\"value3\", \"key4WithNewline\":\"\\nvalue4\"}" }] {
         {
@@ -88,7 +88,7 @@ export function test_label_map_stringer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_labels runtime/pprof.BenchmarkLabels
+//x:linkname benchmark_labels runtime/pprof.BenchmarkLabels
 export function benchmark_labels(mutable b: &testing::B) {
     b.run("set-one", function(mutable b: &testing::B) {
         b.report_allocs()

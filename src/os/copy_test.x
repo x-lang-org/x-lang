@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/copy_test.go
+// X 0.0.1 — src/os/copy_test.x
 module os_test
 
 import bytes
@@ -18,7 +18,7 @@ import testing
 import "golang.org/x/net/nettest"
 import unsafe as _
 
-//go:linkname test_large_copy_via_network os.TestLargeCopyViaNetwork
+//x:linkname test_large_copy_via_network os.TestLargeCopyViaNetwork
 export function test_large_copy_via_network(mutable t: &testing::T) {
     const SIZE = 10 * 1024 * 1024
     let dir = t.temp_dir()
@@ -82,7 +82,7 @@ export function test_large_copy_via_network(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copy_file_to_file os.TestCopyFileToFile
+//x:linkname test_copy_file_to_file os.TestCopyFileToFile
 export function test_copy_file_to_file(mutable t: &testing::T) {
     const SIZE = 1 * 1024 * 1024
     let dir = t.temp_dir()
@@ -180,7 +180,7 @@ export function test_copy_file_to_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname compare_readers os.compareReaders
+//x:linkname compare_readers os.compareReaders
 function compare_readers(a: io::Reader, b: io::Reader) -> Error {
     let bufa = ([byte])::with_length(4096)
     let bufb = ([byte])::with_length(4096)
@@ -216,7 +216,7 @@ struct RandReader {
     rand: &rand::Rand,
 }
 
-//go:linkname new_rand_reader os.newRandReader
+//x:linkname new_rand_reader os.newRandReader
 function new_rand_reader() -> &RandReader {
     return &RandReader { rand: rand::new(rand::new_pcg(0, 0)) }
 }
@@ -228,7 +228,7 @@ export function (mutable r: &RandReader).read(mutable p: [byte]) -> (integer, Er
     return (p.length(), nil)
 }
 
-//go:linkname create_socket_pair os.createSocketPair
+//x:linkname create_socket_pair os.createSocketPair
 function create_socket_pair(mutable t: &testing::T, proto: string) -> (net::Conn, net::Conn) {
     let mutable client: net::Conn = nil
     let mutable server: net::Conn = nil

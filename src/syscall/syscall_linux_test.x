@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_linux_test.go
+// X 0.0.1 — src/syscall/syscall_linux_test.x
 module syscall_test
 
 import fmt
@@ -44,7 +44,7 @@ const F_OK = 0
 
 const R_OK = 4
 
-//go:linkname test_faccessat syscall.TestFaccessat
+//x:linkname test_faccessat syscall.TestFaccessat
 export function test_faccessat(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     touch(t, "file1")
@@ -84,7 +84,7 @@ export function test_faccessat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fchmodat syscall.TestFchmodat
+//x:linkname test_fchmodat syscall.TestFchmodat
 export function test_fchmodat(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     touch(t, "file1")
@@ -107,7 +107,7 @@ export function test_fchmodat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_main syscall.TestMain
+//x:linkname test_main syscall.TestMain
 export function test_main(mutable m: &testing::M) {
     if os::getenv("GO_DEATHSIG_PARENT") == "1" {
         death_signal_parent()
@@ -119,7 +119,7 @@ export function test_main(mutable m: &testing::M) {
     os::exit(m.run())
 }
 
-//go:linkname test_parse_netlink_message syscall.TestParseNetlinkMessage
+//x:linkname test_parse_netlink_message syscall.TestParseNetlinkMessage
 export function test_parse_netlink_message(mutable t: &testing::T) {
     for (i, b) in [[
         103, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 2, 11, 0, 1, 0, 0, 0, 0, 5, 8,
@@ -150,7 +150,7 @@ export function test_parse_netlink_message(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_syscall_no_error syscall.TestSyscallNoError
+//x:linkname test_syscall_no_error syscall.TestSyscallNoError
 export function test_syscall_no_error(mutable t: &testing::T) {
     if unsafe::sizeof(0 as uintptr) != 4 {
         t.skip("skipping on non-32bit architecture")
@@ -216,7 +216,7 @@ export function test_syscall_no_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname filesystem_is_no_suid syscall.filesystemIsNoSUID
+//x:linkname filesystem_is_no_suid syscall.filesystemIsNoSUID
 // filesystem_is_no_suid reports whether the filesystem for the given
 // path is mounted nosuid.
 function filesystem_is_no_suid(path: string) -> boolean {
@@ -227,7 +227,7 @@ function filesystem_is_no_suid(path: string) -> boolean {
     return st.flags & syscall::MS_NOSUID != 0
 }
 
-//go:linkname syscall_no_error syscall.syscallNoError
+//x:linkname syscall_no_error syscall.syscallNoError
 function syscall_no_error() {
     let (euid1, _, e) = syscall::raw_syscall(syscall::sys_geteuid, 0, 0, 0)
     let (euid2, _) = syscall::raw_syscall_no_error(syscall::sys_geteuid, 0, 0, 0)
@@ -239,7 +239,7 @@ export const PR_GET_KEEPCAPS: uintptr = 7
 
 export const PR_SET_KEEPCAPS = 8
 
-//go:linkname test_all_threads_syscall syscall.TestAllThreadsSyscall
+//x:linkname test_all_threads_syscall syscall.TestAllThreadsSyscall
 // test_all_threads_syscall tests that the go runtime can perform
 // syscalls that execute on all OSThreads - with which to support
 // POSIX semantics for security state changes.
@@ -336,7 +336,7 @@ export function test_all_threads_syscall(mutable t: &testing::T) {
     }
 }
 
-//go:linkname compare_status syscall.compareStatus
+//x:linkname compare_status syscall.compareStatus
 // compare_status is used to confirm the contents of the thread
 // specific status files match expectations.
 function compare_status(filter: string, expect: string) -> Error {
@@ -386,7 +386,7 @@ function compare_status(filter: string, expect: string) -> Error {
     return nil
 }
 
-//go:linkname kill_a_thread syscall.killAThread
+//x:linkname kill_a_thread syscall.killAThread
 // kill_a_thread locks the task to an OS thread and exits; this
 // causes an OS thread to terminate.
 function kill_a_thread(c: Channel<struct {}>) {
@@ -395,7 +395,7 @@ function kill_a_thread(c: Channel<struct {}>) {
     return
 }
 
-//go:linkname test_setuid_etc syscall.TestSetuidEtc
+//x:linkname test_setuid_etc syscall.TestSetuidEtc
 // test_setuid_etc performs tests on all of the wrapped system calls
 // that mirror to the 9 glibc syscalls with POSIX semantics. The test
 // here is considered authoritative and should compile and run
@@ -590,7 +590,7 @@ export function test_setuid_etc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_all_threads_syscall_error syscall.TestAllThreadsSyscallError
+//x:linkname test_all_threads_syscall_error syscall.TestAllThreadsSyscallError
 // test_all_threads_syscall_error verifies that errors are properly returned when
 // the syscall fails on the original thread.
 export function test_all_threads_syscall_error(mutable t: &testing::T) {
@@ -603,7 +603,7 @@ export function test_all_threads_syscall_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_all_threads_syscall_blocked_syscall syscall.TestAllThreadsSyscallBlockedSyscall
+//x:linkname test_all_threads_syscall_blocked_syscall syscall.TestAllThreadsSyscallBlockedSyscall
 // test_all_threads_syscall_blocked_syscall confirms that AllThreadsSyscall
 // can interrupt threads in long-running system calls. This test will
 // deadlock if this doesn't work correctly.
@@ -652,7 +652,7 @@ export function test_all_threads_syscall_blocked_syscall(mutable t: &testing::T)
     wg.wait()
 }
 
-//go:linkname test_prlimit_self syscall.TestPrlimitSelf
+//x:linkname test_prlimit_self syscall.TestPrlimitSelf
 export function test_prlimit_self(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
     let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
@@ -679,7 +679,7 @@ export function test_prlimit_self(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_prlimit_other_process syscall.TestPrlimitOtherProcess
+//x:linkname test_prlimit_other_process syscall.TestPrlimitOtherProcess
 export function test_prlimit_other_process(mutable t: &testing::T) {
     let orig_limit = syscall::orig_rlimit_nofile()
     let orig_rlimit_nofile = syscall::get_internal_orig_rlimit_nofile()
@@ -715,7 +715,7 @@ export function test_prlimit_other_process(mutable t: &testing::T) {
 
 const MAGIC_RLIMIT_VALUE = 42
 
-//go:linkname test_prlimit_file_limit syscall.TestPrlimitFileLimit
+//x:linkname test_prlimit_file_limit syscall.TestPrlimitFileLimit
 // test_prlimit_file_limit tests that we can start a Go program, use
 // prlimit to change its NOFILE limit, and have that updated limit be
 // seen by children. See issue #66797.
@@ -815,7 +815,7 @@ export function test_prlimit_file_limit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_prlimit_file_limit_helper1 syscall.testPrlimitFileLimitHelper1
+//x:linkname test_prlimit_file_limit_helper1 syscall.testPrlimitFileLimitHelper1
 // test_prlimit_file_limit_helper1 is run by TestPrlimitFileLimit.
 function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}
@@ -885,7 +885,7 @@ function test_prlimit_file_limit_helper1(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_prlimit_file_limit_helper2 syscall.testPrlimitFileLimitHelper2
+//x:linkname test_prlimit_file_limit_helper2 syscall.testPrlimitFileLimitHelper2
 // test_prlimit_file_limit_helper2 is run by testPrlimitFileLimit1.
 function test_prlimit_file_limit_helper2(mutable t: &testing::T) {
     let mutable lim = syscall::Rlimit {}

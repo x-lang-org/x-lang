@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_linux_loong64.go
+// X 0.0.1 — src/syscall/syscall_linux_loong64.x
 module syscall
 
 import unsafe
@@ -25,12 +25,12 @@ function makedev(major: uint32, minor: uint32) -> uint64 {
     return (major_h << 44) | (minor_h << 20) | (major_l << 8) | minor_l
 }
 
-//go:linkname timespec_from_statx_timestamp syscall.timespecFromStatxTimestamp
+//x:linkname timespec_from_statx_timestamp syscall.timespecFromStatxTimestamp
 function timespec_from_statx_timestamp(x: StatxTimestamp) -> Timespec {
     return Timespec { sec: x.sec, nsec: x.nsec as int64 }
 }
 
-//go:linkname fstatat_inner syscall.fstatat
+//x:linkname fstatat_inner syscall.fstatat
 function fstatat_inner(dirfd: integer, path: string, mutable stat: &Stat_t, flags: integer) -> Error {
     let mutable err: Error = nil
     let mutable r = Statx_t {}
@@ -56,27 +56,27 @@ function fstatat_inner(dirfd: integer, path: string, mutable stat: &Stat_t, flag
     return nil
 }
 
-//go:linkname fstatat syscall.Fstatat
+//x:linkname fstatat syscall.Fstatat
 export function fstatat(fd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     return fstatat_inner(fd, path, stat, flags)
 }
 
-//go:linkname fstat syscall.Fstat
+//x:linkname fstat syscall.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return fstatat_inner(fd, "", stat, AT_EMPTY_PATH)
 }
 
-//go:linkname stat syscall.Stat
+//x:linkname stat syscall.Stat
 export function stat(path: string, stat: &Stat_t) -> Error {
     return fstatat_inner(AT_FDCWD, path, stat, 0)
 }
 
-//go:linkname lchown syscall.Lchown
+//x:linkname lchown syscall.Lchown
 export function lchown(path: string, uid: integer, gid: integer) -> Error {
     return fchownat(AT_FDCWD, path, uid, gid, AT_SYMLINK_NOFOLLOW)
 }
 
-//go:linkname lstat syscall.Lstat
+//x:linkname lstat syscall.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     return fstatat_inner(AT_FDCWD, path, stat, AT_SYMLINK_NOFOLLOW)
 }
@@ -85,7 +85,7 @@ struct Sigset_t {
     export x_val: [uint64; 16],
 }
 
-//go:linkname select syscall.Select
+//x:linkname select syscall.Select
 export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &Timeval) -> (integer, Error) {
     let mutable ts: &Timespec = nil
     if timeout != nil {
@@ -94,17 +94,17 @@ export function select(nfd: integer, r: &FdSet, w: &FdSet, e: &FdSet, timeout: &
     return pselect(nfd, r, w, e, ts, nil)
 }
 
-//go:linkname set_timespec syscall.setTimespec
+//x:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval syscall.setTimeval
+//x:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
 
-//go:linkname futimesat_inner syscall.futimesat
+//x:linkname futimesat_inner syscall.futimesat
 function futimesat_inner(dirfd: integer, path: string, tv: &[Timeval; 2]) -> Error {
     if tv == nil {
         return utimensat(dirfd, path, nil, 0)
@@ -113,7 +113,7 @@ function futimesat_inner(dirfd: integer, path: string, tv: &[Timeval; 2]) -> Err
     return utimensat(dirfd, path, (&ts[0]) as unsafe::Pointer as &[Timespec; 2], 0)
 }
 
-//go:linkname time syscall.Time
+//x:linkname time syscall.Time
 export function time(mutable t: &Time_t) -> (Time_t, Error) {
     let mutable tv = Timeval {}
     let err = gettimeofday(&tv)
@@ -126,7 +126,7 @@ export function time(mutable t: &Time_t) -> (Time_t, Error) {
     return (tv.sec as Time_t, nil)
 }
 
-//go:linkname utime syscall.Utime
+//x:linkname utime syscall.Utime
 export function utime(path: string, buf: &Utimbuf) -> Error {
     if buf == nil {
         return utimes(path, nil)
@@ -135,7 +135,7 @@ export function utime(path: string, buf: &Utimbuf) -> Error {
     return utimes(path, tv)
 }
 
-//go:linkname utimes_inner syscall.utimes
+//x:linkname utimes_inner syscall.utimes
 function utimes_inner(path: string, tv: &[Timeval; 2]) -> Error {
     if tv == nil {
         return utimensat(AT_FDCWD, path, nil, 0)
@@ -164,12 +164,12 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint64
 }
 
-//go:linkname inotify_init syscall.InotifyInit
+//x:linkname inotify_init syscall.InotifyInit
 export function inotify_init() -> (integer, Error) {
     return inotify_init1(0)
 }
 
-//go:linkname pause syscall.Pause
+//x:linkname pause syscall.Pause
 export function pause() -> Error {
     let (_, err) = ppoll(nil, 0, nil, nil)
     return err

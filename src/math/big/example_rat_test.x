@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/example_rat_test.go
+// X 0.0.1 — src/math/big/example_rat_test.x
 module big_test
 
 import fmt
@@ -28,7 +28,7 @@ function recur(n: int64, lim: int64) -> &big::Rat {
     return term.add(term, frac)
 }
 
-//go:linkname example_e_convergents math/big.Example_eConvergents
+//x:linkname example_e_convergents math/big.Example_eConvergents
 // This example demonstrates how to use big.Rat to compute the
 // first 15 terms in the sequence of rational convergents for
 // the constant e (base of natural logarithm).

@@ -96,7 +96,7 @@
 // Go to hang on to a reference to the pointer until C is done with it.
 // 
 
-// Translated from go1.27.5 misc/cgo/gmp/gmp.go
+// X 0.0.1 — misc/cgo/gmp/gmp.x
 module gmp
 
 import "C" as c

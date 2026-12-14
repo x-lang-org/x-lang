@@ -406,5 +406,5 @@
 // [bufio.NewReader].
 // 
 
-// Translated from go1.27.5 src/fmt/doc.go
+// X 0.0.1 — src/fmt/doc.x
 module fmt

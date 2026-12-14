@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/typesinternal/classify_call.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/classify_call.x
 module typesinternal
 
 import fmt
@@ -23,7 +23,7 @@ export const CALL_BUILTIN: CallKind = 3
 
 export const CALL_CONVERSION: CallKind = 4
 
-//go:linkname call_kind_names golang.org/x/tools/internal/typesinternal.callKindNames
+//x:linkname call_kind_names golang.org/x/tools/internal/typesinternal.callKindNames
 let call_kind_names = ["CallStatic", "CallInterface", "CallDynamic", "CallBuiltin", "CallConversion"]
 
 export function (k: CallKind).string() -> string {
@@ -36,7 +36,7 @@ export function (k: CallKind).string() -> string {
     return fmt::sprintf("typeutil.CallKind(%d)", k)
 }
 
-//go:linkname classify_call golang.org/x/tools/internal/typesinternal.ClassifyCall
+//x:linkname classify_call golang.org/x/tools/internal/typesinternal.ClassifyCall
 // classify_call classifies the function position of a call expression (`&ast::CallExpr`).
 // It distinguishes among true function calls, calls to builtins, and type conversions,
 // and further classifies function calls as static calls (where the function is known),
@@ -82,7 +82,7 @@ export function classify_call(info: &types::Info, call: &ast::CallExpr) -> CallK
     }
 }
 
-//go:linkname used_ident golang.org/x/tools/internal/typesinternal.UsedIdent
+//x:linkname used_ident golang.org/x/tools/internal/typesinternal.UsedIdent
 // used_ident returns the identifier such that info.Uses[UsedIdent(info, e)]
 // is the `types::Object` used by e, if any.
 // If e is one of various forms of reference:
@@ -120,8 +120,8 @@ export function used_ident(info: &types::Info, e: ast::Expr) -> &ast::Ident {
     return used_ident_inner(info, e)
 }
 
-//go:linkname used_ident_inner golang.org/x/tools/go/types/typeutil.usedIdent
+//x:linkname used_ident_inner golang.org/x/tools/go/types/typeutil.usedIdent
 extern function used_ident_inner(info: &types::Info, e: ast::Expr) -> &ast::Ident
 
-//go:linkname interface_method golang.org/x/tools/go/types/typeutil.interfaceMethod
+//x:linkname interface_method golang.org/x/tools/go/types/typeutil.interfaceMethod
 extern function interface_method(f: &types::Func) -> boolean

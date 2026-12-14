@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/executable_test.go
+// X 0.0.1 — src/os/executable_test.x
 module os_test
 
 import fmt
@@ -13,7 +13,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_executable os.TestExecutable
+//x:linkname test_executable os.TestExecutable
 export function test_executable(mutable t: &testing::T) {
     const HELPER_ENV_VAR = "OSTEST_OUTPUT_EXECPATH"
     if os::getenv(HELPER_ENV_VAR) != "" {
@@ -65,7 +65,7 @@ export function test_executable(mutable t: &testing::T) {
     }
 }
 
-//go:linkname same_file os.sameFile
+//x:linkname same_file os.sameFile
 function same_file(fn1: string, fn2: string) -> boolean {
     let (fi1, mutable err) = os::stat(fn1)
     if err != nil {
@@ -79,7 +79,7 @@ function same_file(fn1: string, fn2: string) -> boolean {
     return os::same_file(fi1, fi2)
 }
 
-//go:linkname test_executable_deleted os.TestExecutableDeleted
+//x:linkname test_executable_deleted os.TestExecutableDeleted
 export function test_executable_deleted(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     when runtime::GOOS is {

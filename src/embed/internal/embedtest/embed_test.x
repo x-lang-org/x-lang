@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/embed/internal/embedtest/embed_test.go
+// X 0.0.1 — src/embed/internal/embedtest/embed_test.x
 module embedtest
 
 import embed
@@ -13,14 +13,14 @@ import testing
 import testing.fstest
 import io.fs
 
-//go:embed testdata/h*.txt
-//go:embed c*.txt testdata/g*.txt
+//x:embed testdata/h*.txt
+//x:embed c*.txt testdata/g*.txt
 let mutable global: embed::FS
 
-//go:embed c*txt
+//x:embed c*txt
 let mutable concurrency: string
 
-//go:embed testdata/g*.txt
+//x:embed testdata/g*.txt
 let mutable glass: [byte]
 
 function test_files(mutable t: &testing::T, f: embed::FS, name: string, data: string) {
@@ -76,7 +76,7 @@ export function test_global(mutable t: &testing::T) {
     test_string(t, glass as string, "glass", "I can eat glass and it doesn't hurt me.\n")
 }
 
-//go:embed testdata
+//x:embed testdata
 let mutable test_dir_all: embed::FS
 
 export function test_dir(t: &testing::T) {
@@ -91,10 +91,10 @@ export function test_dir(t: &testing::T) {
     test_dir_inner(t, all, "testdata/i/j/k", "k8s.txt")
 }
 
-//go:embed testdata
+//x:embed testdata
 let mutable test_hidden_dir: embed::FS
 
-//go:embed testdata/*
+//x:embed testdata/*
 let mutable test_hidden_star: embed::FS
 
 export function test_hidden(mutable t: &testing::T) {
@@ -125,19 +125,19 @@ export function test_uninitialized(mutable t: &testing::T) {
     }
 }
 
-//go:embed "testdata/hello.txt"
+//x:embed "testdata/hello.txt"
 let mutable hello_t: [T]
 
-//go:embed "testdata/hello.txt"
+//x:embed "testdata/hello.txt"
 let mutable hello_uint8: [uint8]
 
-//go:embed "testdata/hello.txt"
+//x:embed "testdata/hello.txt"
 let mutable hello_e_uint8: [EmbedUint8]
 
-//go:embed "testdata/hello.txt"
+//x:embed "testdata/hello.txt"
 let mutable hello_bytes: EmbedBytes
 
-//go:embed "testdata/hello.txt"
+//x:embed "testdata/hello.txt"
 let mutable hello_string: EmbedString
 
 export type T = byte

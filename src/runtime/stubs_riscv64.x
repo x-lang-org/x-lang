@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/stubs_riscv64.go
+// X 0.0.1 — src/runtime/stubs_riscv64.x
 module runtime
 
 import unsafe
@@ -13,26 +13,26 @@ import unsafe
 // but widely used packages access it using linkname.
 // Notable members of the hall of shame include:
 // - github.com/ebitengine/purego
-//go:linkname load_g runtime.load_g
+//x:linkname load_g runtime.load_g
 extern function load_g()
 
 extern function save_g()
 
-//go:noescape
+//x:noescape
 extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 
 // Used by reflectcall and the reflect package.
 // Spills/loads arguments in registers to/from an internal/abi.RegArgs
 // respectively. Does not follow the Go ABI.
-//go:linknamestd spill_args runtime.spillArgs
+//x:linknamestd spill_args runtime.spillArgs
 extern function spill_args()
 
-//go:linknamestd unspill_args runtime.unspillArgs
+//x:linknamestd unspill_args runtime.unspillArgs
 extern function unspill_args()
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.
 // TODO: Make this a compiler intrinsic
-//go:nosplit
+//x:nosplit
 function getfp() -> uintptr {
     return 0
 }

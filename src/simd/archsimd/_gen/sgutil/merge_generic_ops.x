@@ -10,7 +10,7 @@
 // - naming conventions and templates for the
 //   bitwise vector reinterpretation no-op methods.
 
-// Translated from go1.27.5 src/simd/archsimd/_gen/sgutil/merge_generic_ops.go
+// X 0.0.1 — src/simd/archsimd/_gen/sgutil/merge_generic_ops.x
 module sgutil
 
 import bufio

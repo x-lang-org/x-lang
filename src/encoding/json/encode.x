@@ -1,7 +1,7 @@
 // Copyright 2010 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !goexperiment.jsonv2
+//x:build !goexperiment.jsonv2
 // Package json implements encoding and decoding of JSON as defined in RFC 7159.
 // The mapping between JSON and Go values is described in the documentation for
 // the Marshal and Unmarshal functions.
@@ -41,7 +41,7 @@
 //   - Large JSON number integers will lose precision when unmarshaled into
 //     floating-point types.
 
-// Translated from go1.27.5 src/encoding/json/encode.go
+// X 0.0.1 — src/encoding/json/encode.x
 module json
 
 import bytes

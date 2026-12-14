@@ -294,14 +294,14 @@
 // [Race Detector article]: https://go.dev/doc/articles/race_detector
 // 
 
-// Translated from go1.27.5 src/runtime/extern.go
+// X 0.0.1 — src/runtime/extern.x
 module runtime
 
 import internal.goarch
 import internal.goos
 import unsafe as _
 
-//go:linkname caller runtime.Caller
+//x:linkname caller runtime.Caller
 // caller reports file and line number information about function invocations on
 // the calling task's stack. The argument skip is the number of stack frames
 // to ascend, with 0 identifying the caller of Caller. (For historical reasons the
@@ -323,7 +323,7 @@ export function caller(skip: integer) -> (uintptr, string, integer, boolean) {
     return (frame.pc, frame.file, frame.line, frame.pc != 0)
 }
 
-//go:linkname callers runtime.Callers
+//x:linkname callers runtime.Callers
 // callers fills the slice pc with the return program counters of function invocations
 // on the calling task's stack. The argument skip is the number of stack frames
 // to skip before recording in pc, with 0 identifying the frame for Callers itself and
@@ -343,10 +343,10 @@ export function callers(skip: integer, pc: [uintptr]) -> integer {
     return callers_inner(skip, pc)
 }
 
-//go:linkname default_goroot runtime.defaultGOROOT
+//x:linkname default_goroot runtime.defaultGOROOT
 let mutable default_goroot: string
 
-//go:linkname goroot runtime.GOROOT
+//x:linkname goroot runtime.GOROOT
 // goroot returns the root of the Go tree. It uses the
 // GOROOT environment variable, if set at process start,
 // or else the root used during the Go build.
@@ -362,7 +362,7 @@ export function goroot() -> string {
     return default_goroot
 }
 
-//go:linkname build_version runtime.buildVersion
+//x:linkname build_version runtime.buildVersion
 // build_version is the Go tree's version string at build time.
 // If any GOEXPERIMENTs are set to non-default values, it will include
 // "X:<GOEXPERIMENT>".
@@ -370,7 +370,7 @@ export function goroot() -> string {
 // This is accessed by "go version <binary>".
 let mutable build_version: string
 
-//go:linkname version runtime.Version
+//x:linkname version runtime.Version
 // version returns the Go tree's version string.
 // It is either the commit hash and date at the time of the build or,
 // when possible, a release tag like "go1.3".

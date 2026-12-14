@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !goexperiment.staticlockranking
+//x:build !goexperiment.staticlockranking
 
-// Translated from go1.27.5 src/runtime/lockrank_off.go
+// X 0.0.1 — src/runtime/lockrank_off.x
 module runtime
 
 import unsafe as _
@@ -14,74 +14,74 @@ const STATIC_LOCK_RANKING = false
 // disabled (the default)
 struct LockRankStruct {}
 
-//go:linkname lock_init runtime.lockInit
+//x:linkname lock_init runtime.lockInit
 function lock_init(l: &Mutex, rank: LockRank) {
 }
 
-//go:linkname get_lock_rank runtime.getLockRank
+//x:linkname get_lock_rank runtime.getLockRank
 function get_lock_rank(l: &Mutex) -> LockRank {
     return 0
 }
 
-//go:linkname lock_with_rank runtime.lockWithRank
+//x:linkname lock_with_rank runtime.lockWithRank
 function lock_with_rank(l: &Mutex, rank: LockRank) {
     lock2(l)
 }
 
-//go:linkname acquire_lock_rank_and_m runtime.acquireLockRankAndM
+//x:linkname acquire_lock_rank_and_m runtime.acquireLockRankAndM
 // This function may be called in nosplit context and thus must be nosplit.
-//go:nosplit
+//x:nosplit
 function acquire_lock_rank_and_m(rank: LockRank) {
     let mutable mp = acquirem()
     mp.locks += MUTEX_M_LOCKS_DELTA
 }
 
-//go:linkname unlock_with_rank runtime.unlockWithRank
+//x:linkname unlock_with_rank runtime.unlockWithRank
 function unlock_with_rank(l: &Mutex) {
     unlock2(l)
 }
 
-//go:linkname release_lock_rank_and_m runtime.releaseLockRankAndM
+//x:linkname release_lock_rank_and_m runtime.releaseLockRankAndM
 // This function may be called in nosplit context and thus must be nosplit.
-//go:nosplit
+//x:nosplit
 function release_lock_rank_and_m(rank: LockRank) {
     let mutable mp = getg().m
     mp.locks -= MUTEX_M_LOCKS_DELTA
     releasem(mp)
 }
 
-//go:linkname lock_with_rank_may_acquire runtime.lockWithRankMayAcquire
+//x:linkname lock_with_rank_may_acquire runtime.lockWithRankMayAcquire
 // This function may be called in nosplit context and thus must be nosplit.
-//go:nosplit
+//x:nosplit
 function lock_with_rank_may_acquire(l: &Mutex, rank: LockRank) {
 }
 
-//go:linkname assert_lock_held runtime.assertLockHeld
-//go:nosplit
+//x:linkname assert_lock_held runtime.assertLockHeld
+//x:nosplit
 function assert_lock_held(l: &Mutex) {
 }
 
-//go:linkname assert_rank_held runtime.assertRankHeld
-//go:nosplit
+//x:linkname assert_rank_held runtime.assertRankHeld
+//x:nosplit
 function assert_rank_held(r: LockRank) {
 }
 
-//go:linkname world_stopped runtime.worldStopped
-//go:nosplit
+//x:linkname world_stopped runtime.worldStopped
+//x:nosplit
 function world_stopped() {
 }
 
-//go:linkname world_started runtime.worldStarted
-//go:nosplit
+//x:linkname world_started runtime.worldStarted
+//x:nosplit
 function world_started() {
 }
 
-//go:linkname assert_world_stopped runtime.assertWorldStopped
-//go:nosplit
+//x:linkname assert_world_stopped runtime.assertWorldStopped
+//x:nosplit
 function assert_world_stopped() {
 }
 
-//go:linkname assert_world_stopped_or_lock_held runtime.assertWorldStoppedOrLockHeld
-//go:nosplit
+//x:linkname assert_world_stopped_or_lock_held runtime.assertWorldStoppedOrLockHeld
+//x:nosplit
 function assert_world_stopped_or_lock_held(l: &Mutex) {
 }

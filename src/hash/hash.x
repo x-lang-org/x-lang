@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package hash provides interfaces for hash functions.
 
-// Translated from go1.27.5 src/hash/hash.go
+// X 0.0.1 — src/hash/hash.x
 module hash
 
 import io

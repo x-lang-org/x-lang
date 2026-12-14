@@ -4,7 +4,7 @@
 // This file implements API tests across platforms and will never have a build
 // tag.
 
-// Translated from go1.27.5 src/net/protoconn_test.go
+// X 0.0.1 — src/net/protoconn_test.x
 module net
 
 import internal.testenv

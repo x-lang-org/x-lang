@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (freebsd && (386 || amd64 || arm || arm64 || riscv64)) || (linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x))
+//x:build (freebsd && (386 || amd64 || arm || arm64 || riscv64)) || (linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x))
 
-// Translated from go1.27.5 src/runtime/vdso_test.go
+// X 0.0.1 — src/runtime/vdso_test.x
 module runtime_test
 
 import bytes
@@ -18,7 +18,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_using_vdso runtime.TestUsingVDSO
+//x:linkname test_using_vdso runtime.TestUsingVDSO
 // test_using_vdso tests that we are actually using the VDSO to fetch
 // the time.
 export function test_using_vdso(mutable t: &testing::T) {

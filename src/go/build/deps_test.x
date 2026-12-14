@@ -4,7 +4,7 @@
 // This file exercises the import parser but also checks that
 // some low-level packages do not have new dependencies added.
 
-// Translated from go1.27.5 src/go/build/deps_test.go
+// X 0.0.1 — src/go/build/deps_test.x
 module build
 
 import bytes

@@ -4,7 +4,7 @@
 // Package ascii85 implements the ascii85 data encoding
 // as used in the btoa tool and Adobe's PostScript and PDF document formats.
 
-// Translated from go1.27.5 src/encoding/ascii85/ascii85.go
+// X 0.0.1 — src/encoding/ascii85/ascii85.x
 module ascii85
 
 import io

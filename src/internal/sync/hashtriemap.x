@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/sync/hashtriemap.go
+// X 0.0.1 — src/internal/sync/hashtriemap.x
 module sync
 
 import internal.abi
@@ -31,7 +31,7 @@ function (mutable ht: &HashTrieMap<K, V>).init() {
     }
 }
 
-//go:noinline
+//x:noinline
 function (mutable ht: &HashTrieMap<K, V>).init_slow() {
     ht.init_mu.lock()
     defer ht.init_mu.unlock()
@@ -644,5 +644,5 @@ function (n: &Node<K, V>).indirect() -> &Indirect<K, V> {
 
 // Pull in runtime.rand so that we don't need to take a dependency
 // on math/rand/v2.
-//go:linkname runtime_rand runtime.rand
+//x:linkname runtime_rand runtime.rand
 extern function runtime_rand() -> uint64

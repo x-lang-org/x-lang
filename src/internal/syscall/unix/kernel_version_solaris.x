@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/kernel_version_solaris.go
+// X 0.0.1 — src/internal/syscall/unix/kernel_version_solaris.x
 module unix
 
 import runtime
@@ -21,7 +21,7 @@ struct Utsname {
     export machine: [byte; 257],
 }
 
-//go:linkname kernel_version internal/syscall/unix.KernelVersion
+//x:linkname kernel_version internal/syscall/unix.KernelVersion
 // kernel_version returns major and minor kernel version numbers
 // parsed from the syscall.Uname's Version field, or (0, 0) if the
 // version can't be obtained or parsed.
@@ -56,7 +56,7 @@ export function kernel_version() -> (integer, integer) {
     return (major, minor)
 }
 
-//go:linkname support_sock_nonblock_cloexec internal/syscall/unix.SupportSockNonblockCloexec
+//x:linkname support_sock_nonblock_cloexec internal/syscall/unix.SupportSockNonblockCloexec
 // support_sock_nonblock_cloexec tests if SOCK_NONBLOCK and SOCK_CLOEXEC are supported
 // for socket() system call, returns true if affirmative.
 export let support_sock_nonblock_cloexec = sync::once_value(function() -> boolean {
@@ -74,7 +74,7 @@ export let support_sock_nonblock_cloexec = sync::once_value(function() -> boolea
     return false
 })
 
-//go:linkname support_accept4 internal/syscall/unix.SupportAccept4
+//x:linkname support_accept4 internal/syscall/unix.SupportAccept4
 // support_accept4 tests whether accept4 system call is available.
 export let support_accept4 = sync::once_value(function() -> boolean {
     loop {
@@ -86,11 +86,11 @@ export let support_accept4 = sync::once_value(function() -> boolean {
     }
 })
 
-//go:linkname support_tcp_keep_alive_idle_intvl_cnt internal/syscall/unix.SupportTCPKeepAliveIdleIntvlCNT
+//x:linkname support_tcp_keep_alive_idle_intvl_cnt internal/syscall/unix.SupportTCPKeepAliveIdleIntvlCNT
 // support_tcp_keep_alive_idle_intvl_cnt determines whether the TCP_KEEPIDLE, TCP_KEEPINTVL and TCP_KEEPCNT
 // are available by checking the kernel version for Solaris 11.4.
 export let support_tcp_keep_alive_idle_intvl_cnt = sync::once_value(function() -> boolean {
     return kernel_version_ge(11, 4)
 })
 
-//go:linkname proc_uname libc_uname
+//x:linkname proc_uname libc_uname

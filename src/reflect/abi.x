@@ -2,20 +2,20 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/abi.go
+// X 0.0.1 — src/reflect/abi.x
 module reflect
 
 import internal.abi
 import internal.goarch
 import unsafe
 
-//go:linkname int_arg_regs reflect.intArgRegs
+//x:linkname int_arg_regs reflect.intArgRegs
 let int_arg_regs = abi::INT_ARG_REGS
 
-//go:linkname float_arg_regs reflect.floatArgRegs
+//x:linkname float_arg_regs reflect.floatArgRegs
 let float_arg_regs = abi::FLOAT_ARG_REGS
 
-//go:linkname float_reg_size reflect.floatRegSize
+//x:linkname float_reg_size reflect.floatRegSize
 let float_reg_size = abi::EFFECTIVE_FLOAT_REG_SIZE as uintptr
 
 // AbiStep represents an ABI "instruction." Each instruction
@@ -293,7 +293,7 @@ function (mutable a: &AbiDesc).dump() {
     println()
 }
 
-//go:linkname dump_ptr_bit_map reflect.dumpPtrBitMap
+//x:linkname dump_ptr_bit_map reflect.dumpPtrBitMap
 function dump_ptr_bit_map(mutable b: abi::IntArgRegBitmap) {
     {
         let mutable i = 0
@@ -308,7 +308,7 @@ function dump_ptr_bit_map(mutable b: abi::IntArgRegBitmap) {
     }
 }
 
-//go:linkname new_abi_desc reflect.newAbiDesc
+//x:linkname new_abi_desc reflect.newAbiDesc
 function new_abi_desc(mutable t: &FuncType, rcvr: &abi::Type) -> AbiDesc {
     let mutable spill = 0 as uintptr
     let mutable stack_ptrs = &BitVector {}
@@ -371,21 +371,21 @@ function new_abi_desc(mutable t: &FuncType, rcvr: &abi::Type) -> AbiDesc {
     }
 }
 
-//go:linkname int_from_reg reflect.intFromReg
+//x:linkname int_from_reg reflect.intFromReg
 // int_from_reg loads an argSize sized integer from reg and places it at to.
 // argSize must be non-zero, fit in a register, and a power-of-two.
 function int_from_reg(mutable r: &abi::RegArgs, reg: integer, arg_size: uintptr, to: unsafe::Pointer) {
     memmove(to, r.int_reg_arg_addr(reg, arg_size), arg_size)
 }
 
-//go:linkname int_to_reg reflect.intToReg
+//x:linkname int_to_reg reflect.intToReg
 // int_to_reg loads an argSize sized integer and stores it into reg.
 // argSize must be non-zero, fit in a register, and a power-of-two.
 function int_to_reg(mutable r: &abi::RegArgs, reg: integer, arg_size: uintptr, from: unsafe::Pointer) {
     memmove(r.int_reg_arg_addr(reg, arg_size), from, arg_size)
 }
 
-//go:linkname float_from_reg reflect.floatFromReg
+//x:linkname float_from_reg reflect.floatFromReg
 // float_from_reg loads a float value from its register representation in r.
 // argSize must be 4 or 8.
 function float_from_reg(mutable r: &abi::RegArgs, reg: integer, arg_size: uintptr, to: unsafe::Pointer) {
@@ -402,7 +402,7 @@ function float_from_reg(mutable r: &abi::RegArgs, reg: integer, arg_size: uintpt
     }
 }
 
-//go:linkname float_to_reg reflect.floatToReg
+//x:linkname float_to_reg reflect.floatToReg
 // float_to_reg stores a float value in its register representation in r.
 // argSize must be either 4 or 8.
 function float_to_reg(mutable r: &abi::RegArgs, reg: integer, arg_size: uintptr, from: unsafe::Pointer) {

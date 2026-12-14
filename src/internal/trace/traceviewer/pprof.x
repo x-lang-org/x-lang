@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Serving of pprof-like profiles.
 
-// Translated from go1.27.5 src/internal/trace/traceviewer/pprof.go
+// X 0.0.1 — src/internal/trace/traceviewer/pprof.x
 module traceviewer
 
 import bufio

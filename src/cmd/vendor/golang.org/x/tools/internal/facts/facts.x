@@ -33,7 +33,7 @@
 // defined as interface{f()}. Exported thus means "described in export
 // data".
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/facts/facts.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/facts/facts.x
 module facts
 
 import bytes

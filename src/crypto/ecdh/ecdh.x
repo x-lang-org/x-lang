@@ -4,7 +4,7 @@
 // Package ecdh implements Elliptic Curve Diffie-Hellman over
 // NIST curves and Curve25519.
 
-// Translated from go1.27.5 src/crypto/ecdh/ecdh.go
+// X 0.0.1 — src/crypto/ecdh/ecdh.x
 module ecdh
 
 import crypto

@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // The standard Linux sigset type on big-endian 64-bit machines.
-//go:build linux && (ppc64 || s390x)
+//x:build linux && (ppc64 || s390x)
 
-// Translated from go1.27.5 src/runtime/os_linux_be64.go
+// X 0.0.1 — src/runtime/os_linux_be64.x
 module runtime
 
 const SS_DISABLE = 2
@@ -21,8 +21,8 @@ type Sigset = uint64
 
 let mutable sigset_all = (~(0 as uint64)) as Sigset
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaddset(mutable mask: &Sigset, i: integer) {
     if i > 64 {
         throw("unexpected signal greater than 64")
@@ -37,7 +37,7 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     *mask &= ~(1 << ((i as uint) - 1))
 }
 
-//go:nosplit
+//x:nosplit
 function sigfillset(mutable mask: &uint64) {
     *mask = ~(0 as uint64)
 }

@@ -1,7 +1,7 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // 
 // The headscan command extracts comment headings from package files;
 // it is used to detect false positives which may require an adjustment
@@ -12,7 +12,7 @@
 // By default, the $GOROOT/src directory is scanned.
 // 
 
-// Translated from go1.27.5 src/go/doc/headscan.go
+// X 0.0.1 — src/go/doc/headscan.x
 module main
 
 import flag

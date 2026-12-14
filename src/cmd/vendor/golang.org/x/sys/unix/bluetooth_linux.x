@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Bluetooth sockets and messages
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/bluetooth_linux.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/bluetooth_linux.x
 module unix
 
 export const BTPROTO_L2_CAP = 0

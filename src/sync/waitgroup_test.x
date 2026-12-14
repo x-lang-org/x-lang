@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/waitgroup_test.go
+// X 0.0.1 — src/sync/waitgroup_test.x
 module sync_test
 
 import bytes
@@ -15,7 +15,7 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//go:linkname test_wait_group_inner sync.testWaitGroup
+//x:linkname test_wait_group_inner sync.testWaitGroup
 function test_wait_group_inner(mutable t: &testing::T, mutable wg1: &WaitGroup, mutable wg2: &WaitGroup) {
     let n = 16
     wg1.add(n)
@@ -56,7 +56,7 @@ function test_wait_group_inner(mutable t: &testing::T, mutable wg1: &WaitGroup, 
     }
 }
 
-//go:linkname test_wait_group sync.TestWaitGroup
+//x:linkname test_wait_group sync.TestWaitGroup
 export function test_wait_group(t: &testing::T) {
     let wg1 = &WaitGroup {}
     let wg2 = &WaitGroup {}
@@ -69,7 +69,7 @@ export function test_wait_group(t: &testing::T) {
     }
 }
 
-//go:linkname test_wait_group_misuse sync.TestWaitGroupMisuse
+//x:linkname test_wait_group_misuse sync.TestWaitGroupMisuse
 export function test_wait_group_misuse(mutable t: &testing::T) {
     defer function() {
         let err = recover()
@@ -84,7 +84,7 @@ export function test_wait_group_misuse(mutable t: &testing::T) {
     t.fatal("Should panic")
 }
 
-//go:linkname test_wait_group_race sync.TestWaitGroupRace
+//x:linkname test_wait_group_race sync.TestWaitGroupRace
 export function test_wait_group_race(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -110,7 +110,7 @@ export function test_wait_group_race(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_wait_group_align sync.TestWaitGroupAlign
+//x:linkname test_wait_group_align sync.TestWaitGroupAlign
 export function test_wait_group_align(t: &testing::T) {
     struct X {
         x: byte,
@@ -124,7 +124,7 @@ export function test_wait_group_align(t: &testing::T) {
     x.wg.wait()
 }
 
-//go:linkname test_wait_group_go sync.TestWaitGroupGo
+//x:linkname test_wait_group_go sync.TestWaitGroupGo
 export function test_wait_group_go(mutable t: &testing::T) {
     let mutable wg = &WaitGroup {}
     let mutable i: integer = 0
@@ -137,7 +137,7 @@ export function test_wait_group_go(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue76126 sync.TestIssue76126
+//x:linkname test_issue76126 sync.TestIssue76126
 // This test ensures that an unhandled panic in a Go task terminates
 // the process without causing Wait to unblock; previously there was a race.
 export function test_issue76126(mutable t: &testing::T) {
@@ -162,7 +162,7 @@ export function test_issue76126(mutable t: &testing::T) {
     panic("Wait returned")
 }
 
-//go:linkname benchmark_wait_group_uncontended sync.BenchmarkWaitGroupUncontended
+//x:linkname benchmark_wait_group_uncontended sync.BenchmarkWaitGroupUncontended
 export function benchmark_wait_group_uncontended(mutable b: &testing::B) {
     struct PaddedWaitGroup {
         export wait_group: WaitGroup,
@@ -178,7 +178,7 @@ export function benchmark_wait_group_uncontended(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_wait_group_add_done_inner sync.benchmarkWaitGroupAddDone
+//x:linkname benchmark_wait_group_add_done_inner sync.benchmarkWaitGroupAddDone
 function benchmark_wait_group_add_done_inner(mutable b: &testing::B, local_work: integer) {
     let mutable wg: WaitGroup = sync::WaitGroup {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -199,17 +199,17 @@ function benchmark_wait_group_add_done_inner(mutable b: &testing::B, local_work:
     })
 }
 
-//go:linkname benchmark_wait_group_add_done sync.BenchmarkWaitGroupAddDone
+//x:linkname benchmark_wait_group_add_done sync.BenchmarkWaitGroupAddDone
 export function benchmark_wait_group_add_done(b: &testing::B) {
     benchmark_wait_group_add_done_inner(b, 0)
 }
 
-//go:linkname benchmark_wait_group_add_done_work sync.BenchmarkWaitGroupAddDoneWork
+//x:linkname benchmark_wait_group_add_done_work sync.BenchmarkWaitGroupAddDoneWork
 export function benchmark_wait_group_add_done_work(b: &testing::B) {
     benchmark_wait_group_add_done_inner(b, 100)
 }
 
-//go:linkname benchmark_wait_group_wait_inner sync.benchmarkWaitGroupWait
+//x:linkname benchmark_wait_group_wait_inner sync.benchmarkWaitGroupWait
 function benchmark_wait_group_wait_inner(mutable b: &testing::B, local_work: integer) {
     let mutable wg: WaitGroup = sync::WaitGroup {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -229,17 +229,17 @@ function benchmark_wait_group_wait_inner(mutable b: &testing::B, local_work: int
     })
 }
 
-//go:linkname benchmark_wait_group_wait sync.BenchmarkWaitGroupWait
+//x:linkname benchmark_wait_group_wait sync.BenchmarkWaitGroupWait
 export function benchmark_wait_group_wait(b: &testing::B) {
     benchmark_wait_group_wait_inner(b, 0)
 }
 
-//go:linkname benchmark_wait_group_wait_work sync.BenchmarkWaitGroupWaitWork
+//x:linkname benchmark_wait_group_wait_work sync.BenchmarkWaitGroupWaitWork
 export function benchmark_wait_group_wait_work(b: &testing::B) {
     benchmark_wait_group_wait_inner(b, 100)
 }
 
-//go:linkname benchmark_wait_group_actually_wait sync.BenchmarkWaitGroupActuallyWait
+//x:linkname benchmark_wait_group_actually_wait sync.BenchmarkWaitGroupActuallyWait
 export function benchmark_wait_group_actually_wait(mutable b: &testing::B) {
     b.report_allocs()
     b.run_parallel(function(mutable pb: &testing::PB) {

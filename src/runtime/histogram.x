@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/histogram.go
+// X 0.0.1 — src/runtime/histogram.x
 module runtime
 
 import internal.runtime.atomic
@@ -80,7 +80,7 @@ struct TimeHistogram {
 // TimeHistogram.record adds the given duration to the distribution.
 // Disallow preemptions and stack growths because this function
 // may run in sensitive locations.
-//go:nosplit
+//x:nosplit
 function (mutable h: &TimeHistogram).record(duration: int64) {
     if duration < 0 {
         h.underflow.add(1)
@@ -120,19 +120,19 @@ const F_INF = 0x7FF0000000000000
 
 const F_NEG_INF = 0xFFF0000000000000
 
-//go:linkname float64_inf runtime.float64Inf
+//x:linkname float64_inf runtime.float64Inf
 function float64_inf() -> float {
     let mutable inf = F_INF as uint64
     return *((&inf) as unsafe::Pointer as &float)
 }
 
-//go:linkname float64_neg_inf runtime.float64NegInf
+//x:linkname float64_neg_inf runtime.float64NegInf
 function float64_neg_inf() -> float {
     let mutable inf = F_NEG_INF as uint64
     return *((&inf) as unsafe::Pointer as &float)
 }
 
-//go:linkname time_histogram_metrics_buckets runtime.timeHistogramMetricsBuckets
+//x:linkname time_histogram_metrics_buckets runtime.timeHistogramMetricsBuckets
 // time_histogram_metrics_buckets generates a slice of boundaries for
 // the timeHistogram. These boundaries are represented in seconds,
 // not nanoseconds like the timeHistogram represents durations.

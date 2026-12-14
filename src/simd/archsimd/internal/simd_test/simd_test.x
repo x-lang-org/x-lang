@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && (amd64 || wasm || arm64)
+//x:build goexperiment.simd && (amd64 || wasm || arm64)
 
-// Translated from go1.27.5 src/simd/archsimd/internal/simd_test/simd_test.go
+// X 0.0.1 — src/simd/archsimd/internal/simd_test/simd_test.x
 module simd_test
 
 import reflect
@@ -231,7 +231,7 @@ export function test_many_floats(t: &testing::T) {
 
 let mutable float64_sink: float
 
-//go:noinline
+//x:noinline
 function test_many_floats_inner(a1: float, a2: float, a3: float, a4: float, a5: float, a6: float, a7: float, a8: float, a9: float, a10: float, a11: float, a12: float, a13: float, a14: float, a15: float, a16: float, a17: float, a18: float, a19: float, a20: float, a21: float, a22: float, a23: float, a24: float, a25: float, a26: float, a27: float, a28: float, a29: float, a30: float, a31: float, a32: float) {
     float64_sink += a1
     float64_sink *= a2

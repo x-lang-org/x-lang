@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/sendfile_solaris.go
+// X 0.0.1 — src/internal/poll/sendfile_solaris.x
 module poll
 
 import unsafe as _
 
-//go:cgo_ldflag "-lsendfile"
-//go:cgo_import_dynamic _ _ "libsendfile.so"
-//go:cgo_import_dynamic _ _ "libsocket.so"
+//x:cgo_ldflag "-lsendfile"
+//x:cgo_import_dynamic _ _ "libsendfile.so"
+//x:cgo_import_dynamic _ _ "libsocket.so"

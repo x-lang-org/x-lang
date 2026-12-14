@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (freebsd && amd64) || (freebsd && arm64) || (freebsd && riscv64)
+//x:build (freebsd && amd64) || (freebsd && arm64) || (freebsd && riscv64)
 
-// Translated from go1.27.5 src/syscall/route_freebsd_64bit.go
+// X 0.0.1 — src/syscall/route_freebsd_64bit.x
 module syscall
 
 import unsafe

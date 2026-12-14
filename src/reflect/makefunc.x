@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // MakeFunc implementation.
 
-// Translated from go1.27.5 src/reflect/makefunc.go
+// X 0.0.1 — src/reflect/makefunc.x
 module reflect
 
 import internal.abi
@@ -21,7 +21,7 @@ struct MakeFuncImpl {
     fn: ([Value]) -> [Value],
 }
 
-//go:linkname make_func reflect.MakeFunc
+//x:linkname make_func reflect.MakeFunc
 // make_func returns a new function of the given `Type`
 // that wraps the function fn. When called, that new function
 // does the following:
@@ -52,7 +52,7 @@ export function make_func(mutable typ: Type, fn: ([Value]) -> [Value]) -> Value 
     return Value { typ_: t, ptr: impl as unsafe::Pointer, flag: FUNC as Flag }
 }
 
-//go:linkname make_func_stub reflect.makeFuncStub
+//x:linkname make_func_stub reflect.makeFuncStub
 // make_func_stub is an assembly function that is the code half of
 // the function returned from MakeFunc. It expects a *callReflectFunc
 // as its context register, and its job is to invoke callReflect(ctxt, frame)
@@ -69,7 +69,7 @@ struct MethodValue {
     rcvr: Value,
 }
 
-//go:linkname make_method_value reflect.makeMethodValue
+//x:linkname make_method_value reflect.makeMethodValue
 // make_method_value converts v from the rcvr+method index representation
 // of a method value to an actual method func value, which is
 // basically the receiver value with a special bit set, into a true
@@ -92,12 +92,12 @@ function make_method_value(op: string, v: Value) -> Value {
     return Value { typ_: ftyp.type.common(), ptr: fv as unsafe::Pointer, flag: (v.flag & FLAG_RO) | (FUNC as Flag) }
 }
 
-//go:linkname method_value_call_code_ptr reflect.methodValueCallCodePtr
+//x:linkname method_value_call_code_ptr reflect.methodValueCallCodePtr
 function method_value_call_code_ptr() -> uintptr {
     return abi::func_pcabi0(method_value_call)
 }
 
-//go:linkname method_value_call reflect.methodValueCall
+//x:linkname method_value_call reflect.methodValueCall
 // method_value_call is an assembly function that is the code half of
 // the function returned from makeMethodValue. It expects a *methodValue
 // as its context register, and its job is to invoke callMethod(ctxt, frame)
@@ -114,7 +114,7 @@ struct MakeFuncCtxt {
     reg_ptrs: abi::IntArgRegBitmap,
 }
 
-//go:linkname move_make_func_arg_ptrs reflect.moveMakeFuncArgPtrs
+//x:linkname move_make_func_arg_ptrs reflect.moveMakeFuncArgPtrs
 // move_make_func_arg_ptrs uses ctxt.regPtrs to copy integer pointer arguments
 // in args.Ints to args.Ptrs where the GC can see them.
 // This is similar to what reflectcallmove does in the runtime, except
@@ -122,7 +122,7 @@ struct MakeFuncCtxt {
 // nosplit because pointers are being held in uintptr slots in args, so
 // having our stack scanned now could lead to accidentally freeing
 // memory.
-//go:nosplit
+//x:nosplit
 function move_make_func_arg_ptrs(mutable ctxt: &MakeFuncCtxt, args: &abi::RegArgs) {
     for (i, arg) in args.ints {
         let mutable ptr = add(unsafe::slice_data(args.ptrs[..]) as unsafe::Pointer, (i as uintptr) * goarch::PTR_SIZE, "always in [0:IntArgRegs]") as &uintptr

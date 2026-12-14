@@ -1,14 +1,14 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build race
+//x:build race
 // This program is used to verify the race detector
 // by running the tests and parsing their output.
 // It does not check stack correctness, completeness or anything else:
 // it merely verifies that if a test is expected to be racy
 // then the race is detected.
 
-// Translated from go1.27.5 src/runtime/race/race_test.go
+// X 0.0.1 — src/runtime/race/race_test.x
 module race_test
 
 import bufio
@@ -28,22 +28,22 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//go:linkname passed_tests runtime/race.passedTests
+//x:linkname passed_tests runtime/race.passedTests
 let passed_tests = 0
 
-//go:linkname total_tests runtime/race.totalTests
+//x:linkname total_tests runtime/race.totalTests
 let total_tests = 0
 
-//go:linkname false_pos runtime/race.falsePos
+//x:linkname false_pos runtime/race.falsePos
 let false_pos = 0
 
-//go:linkname false_neg runtime/race.falseNeg
+//x:linkname false_neg runtime/race.falseNeg
 let false_neg = 0
 
-//go:linkname failing_pos runtime/race.failingPos
+//x:linkname failing_pos runtime/race.failingPos
 let failing_pos = 0
 
-//go:linkname failing_neg runtime/race.failingNeg
+//x:linkname failing_neg runtime/race.failingNeg
 let failing_neg = 0
 
 let failed = false
@@ -52,7 +52,7 @@ const VISIBLE_LEN = 40
 
 const TEST_PREFIX = "=== RUN   Test"
 
-//go:linkname test_race runtime/race.TestRace
+//x:linkname test_race runtime/race.TestRace
 export function test_race(mutable t: &testing::T) {
     let (test_output, err) = run_tests(t)
     if err != nil {
@@ -85,7 +85,7 @@ export function test_race(mutable t: &testing::T) {
     }
 }
 
-//go:linkname next_line runtime/race.nextLine
+//x:linkname next_line runtime/race.nextLine
 // next_line is a wrapper around bufio.Reader.ReadString.
 // It reads a line up to the next '\n' character. Error
 // is non-nil if there are no lines left, and nil
@@ -101,7 +101,7 @@ function next_line(mutable r: &bufio::Reader) -> (string, Error) {
     return (s[..<s.length() - 1], nil)
 }
 
-//go:linkname process_log runtime/race.processLog
+//x:linkname process_log runtime/race.processLog
 // process_log verifies whether the given ThreadSanitizer's log
 // contains a race report, checks this information against
 // the name of the testcase and returns the result of this
@@ -151,7 +151,7 @@ function process_log(test_name: string, tsan_log: [string]) -> string {
     return fmt::sprintf("%-*s %s%s", VISIBLE_LEN, test_name, "FAILED", pos)
 }
 
-//go:linkname run_tests runtime/race.runTests
+//x:linkname run_tests runtime/race.runTests
 // run_tests assures that the package and its dependencies is
 // built with instrumentation enabled and returns the output of 'go test'
 // which includes possible data race reports from ThreadSanitizer.
@@ -185,7 +185,7 @@ function run_tests(t: &testing::T) -> ([byte], Error) {
     return (out, nil)
 }
 
-//go:linkname test_issue8102 runtime/race.TestIssue8102
+//x:linkname test_issue8102 runtime/race.TestIssue8102
 export function test_issue8102(t: &testing::T) {
     // If this compiles with -race, the test passes.
     struct S {
@@ -202,7 +202,7 @@ export function test_issue8102(t: &testing::T) {
     }
 }
 
-//go:linkname test_issue9137 runtime/race.TestIssue9137
+//x:linkname test_issue9137 runtime/race.TestIssue9137
 export function test_issue9137(mutable t: &testing::T) {
     let mutable a = ["a"]
     let i = 0
@@ -212,7 +212,7 @@ export function test_issue9137(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_sync_leak runtime/race.BenchmarkSyncLeak
+//x:linkname benchmark_sync_leak runtime/race.BenchmarkSyncLeak
 export function benchmark_sync_leak(b: &testing::B) {
     const G = 1000
     const S = 1000
@@ -242,7 +242,7 @@ export function benchmark_sync_leak(b: &testing::B) {
     wg.wait()
 }
 
-//go:linkname benchmark_stack_leak runtime/race.BenchmarkStackLeak
+//x:linkname benchmark_stack_leak runtime/race.BenchmarkStackLeak
 export function benchmark_stack_leak(b: &testing::B) {
     let done = Channel<boolean>::new(1)
     {
@@ -258,7 +258,7 @@ export function benchmark_stack_leak(b: &testing::B) {
     }
 }
 
-//go:linkname grow_stack runtime/race.growStack
+//x:linkname grow_stack runtime/race.growStack
 function grow_stack(i: integer) {
     if i == 0 {
         return

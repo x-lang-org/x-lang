@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/sparseset.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/sparseset.x
 module ssa
 
 import unsafe as _
@@ -12,7 +12,7 @@ struct SparseSet {
     sparse: [int32],
 }
 
-//go:linkname new_sparse_set cmd/compile/internal/ssa.newSparseSet
+//x:linkname new_sparse_set cmd/compile/internal/ssa.newSparseSet
 // new_sparse_set returns a sparseSet that can represent
 // integers between 0 and n-1.
 function new_sparse_set(n: integer) -> &SparseSet {

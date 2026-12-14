@@ -8,7 +8,7 @@
 // [Go versions]: https://go.dev/doc/toolchain#version
 // [Go toolchain name syntax]: https://go.dev/doc/toolchain#name
 
-// Translated from go1.27.5 src/go/version/version.go
+// X 0.0.1 — src/go/version/version.x
 module version
 
 import internal.gover

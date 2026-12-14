@@ -4,7 +4,7 @@
 // Package byteorder provides functions for decoding and encoding
 // little and big endian integer types from/to byte slices.
 
-// Translated from go1.27.5 src/internal/byteorder/byteorder.go
+// X 0.0.1 — src/internal/byteorder/byteorder.x
 module byteorder
 
 export function le_uint16(b: [byte]) -> uint16 {

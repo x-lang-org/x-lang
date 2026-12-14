@@ -4,7 +4,7 @@
 // Simple file i/o and string manipulation, to avoid
 // depending on strconv and bufio and strings.
 
-// Translated from go1.27.5 src/net/parse.go
+// X 0.0.1 — src/net/parse.x
 module net
 
 import internal.bytealg

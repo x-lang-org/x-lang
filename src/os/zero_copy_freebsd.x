@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/zero_copy_freebsd.go
+// X 0.0.1 — src/os/zero_copy_freebsd.x
 module os
 
 import internal.poll
 import io
 import unsafe as _
 
-//go:linkname poll_copy_file_range os.pollCopyFileRange
+//x:linkname poll_copy_file_range os.pollCopyFileRange
 let poll_copy_file_range = poll::copy_file_range
 
 function (f: &File).write_to_inner(w: io::Writer) -> (int64, boolean, Error) {

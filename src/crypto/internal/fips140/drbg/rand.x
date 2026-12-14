@@ -6,7 +6,7 @@
 // Deterministic Random Bit Generator (DRBG). Otherwise,
 // it uses the operating system's random number generator.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/drbg/rand.go
+// X 0.0.1 — src/crypto/internal/fips140/drbg/rand.x
 module drbg
 
 import crypto.internal.fips140

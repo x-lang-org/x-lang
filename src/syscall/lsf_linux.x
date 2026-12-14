@@ -3,24 +3,24 @@
 // license that can be found in the LICENSE file.
 // Linux socket filter
 
-// Translated from go1.27.5 src/syscall/lsf_linux.go
+// X 0.0.1 — src/syscall/lsf_linux.x
 module syscall
 
 import unsafe
 
-//go:linkname lsf_stmt syscall.LsfStmt
+//x:linkname lsf_stmt syscall.LsfStmt
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function lsf_stmt(code: integer, k: integer) -> &SockFilter {
     return &SockFilter { code: code as uint16, k: k as uint32 }
 }
 
-//go:linkname lsf_jump syscall.LsfJump
+//x:linkname lsf_jump syscall.LsfJump
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function lsf_jump(code: integer, k: integer, jt: integer, jf: integer) -> &SockFilter {
     return &SockFilter { code: code as uint16, jt: jt as uint8, jf: jf as uint8, k: k as uint32 }
 }
 
-//go:linkname lsf_socket syscall.LsfSocket
+//x:linkname lsf_socket syscall.LsfSocket
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function lsf_socket(ifindex: integer, proto: integer) -> (integer, Error) {
     let mutable lsall = SockaddrLinklayer {}
@@ -45,7 +45,7 @@ struct Iflags {
     flags: uint16,
 }
 
-//go:linkname set_lsf_promisc syscall.SetLsfPromisc
+//x:linkname set_lsf_promisc syscall.SetLsfPromisc
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_lsf_promisc(name: string, m: boolean) -> Error {
     let (s, e) = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0)
@@ -71,7 +71,7 @@ export function set_lsf_promisc(name: string, m: boolean) -> Error {
     return nil
 }
 
-//go:linkname attach_lsf syscall.AttachLsf
+//x:linkname attach_lsf syscall.AttachLsf
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function attach_lsf(fd: integer, mutable i: [SockFilter]) -> Error {
     let mutable p = SockFprog {}
@@ -80,7 +80,7 @@ export function attach_lsf(fd: integer, mutable i: [SockFilter]) -> Error {
     return setsockopt(fd, SOL_SOCKET, SO_ATTACH_FILTER, (&p) as unsafe::Pointer, unsafe::sizeof(p))
 }
 
-//go:linkname detach_lsf syscall.DetachLsf
+//x:linkname detach_lsf syscall.DetachLsf
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function detach_lsf(fd: integer) -> Error {
     let mutable dummy: integer = 0

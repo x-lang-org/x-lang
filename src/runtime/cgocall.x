@@ -81,7 +81,7 @@
 // crosscall2 restores the callee-save registers for gcc and returns
 // to GoF, which unpacks any result values and returns to f.
 
-// Translated from go1.27.5 src/runtime/cgocall.go
+// X 0.0.1 — src/runtime/cgocall.x
 module runtime
 
 import internal.abi
@@ -101,9 +101,9 @@ struct Argset {
 }
 
 // wrapper for syscall package to call cgocall for libc (cgo) calls.
-//go:linkname syscall_cgocaller syscall.cgocaller
-//go:nosplit
-//go:uintptrescapes
+//x:linkname syscall_cgocaller syscall.cgocaller
+//x:nosplit
+//x:uintptrescapes
 function syscall_cgocaller(fn: unsafe::Pointer, mutable args: [uintptr]...) -> uintptr {
     let mutable as = Argset { args: (&args[0]) as unsafe::Pointer }
     cgocall(fn, (&as) as unsafe::Pointer)
@@ -122,8 +122,8 @@ let mutable ncgocall: uint64
 // - github.com/ebitengine/purego
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname cgocall runtime.cgocall
-//go:nosplit
+//x:linkname cgocall runtime.cgocall
+//x:nosplit
 function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     if not iscgo and GOOS != "solaris" and GOOS != "illumos" and GOOS != "windows" {
         throw("cgocall unavailable")
@@ -166,11 +166,11 @@ function cgocall(fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     return errno
 }
 
-//go:linkname callback_update_system_stack runtime.callbackUpdateSystemStack
+//x:linkname callback_update_system_stack runtime.callbackUpdateSystemStack
 // Set or reset the system stack bounds for a callback on sp.
 // Must be nosplit because it is called by needm prior to fully initializing
 // the M.
-//go:nosplit
+//x:nosplit
 function callback_update_system_stack(mutable mp: &M, sp: uintptr, signal: boolean) {
     let mutable g0 = mp.g0
     if not mp.isextra {
@@ -197,7 +197,7 @@ function callback_update_system_stack(mutable mp: &M, sp: uintptr, signal: boole
 }
 
 // Call from C back to Go. fn must point to an ABIInternal Go entry-point.
-//go:nosplit
+//x:nosplit
 function cgocallbackg(fn: unsafe::Pointer, frame: unsafe::Pointer, ctxt: uintptr) {
     let mutable gp = getg()
     if gp != gp.m.curg {
@@ -387,7 +387,7 @@ const CGO_CHECK_POINTER_FAIL: CgoErrorMsg = 0
 
 const CGO_RESULT_FAIL: CgoErrorMsg = 1
 
-//go:linkname cgo_check_arg runtime.cgoCheckArg
+//x:linkname cgo_check_arg runtime.cgoCheckArg
 // cgo_check_arg is the real work of cgoCheckPointer and cgoCheckResult.
 // The argument p is either a pointer to the value (of type t), or the value
 // itself, depending on indir. The top parameter is whether we are at the top
@@ -513,7 +513,7 @@ function cgo_check_arg(mutable t: &Type, mutable p: unsafe::Pointer, indir: bool
     }
 }
 
-//go:linkname cgo_check_unknown_pointer runtime.cgoCheckUnknownPointer
+//x:linkname cgo_check_unknown_pointer runtime.cgoCheckUnknownPointer
 // cgo_check_unknown_pointer is called for an arbitrary pointer into Go
 // memory. It checks whether that Go memory contains any other
 // pointer into unpinned Go memory. If it does, we panic.
@@ -551,12 +551,12 @@ function cgo_check_unknown_pointer(p: unsafe::Pointer, msg: CgoErrorMsg) -> (uin
     return (base, i)
 }
 
-//go:linkname cgo_is_go_pointer runtime.cgoIsGoPointer
+//x:linkname cgo_is_go_pointer runtime.cgoIsGoPointer
 // cgo_is_go_pointer reports whether the pointer is a Go pointer--a
 // pointer to Go memory. We only care about Go memory that might
 // contain pointers.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function cgo_is_go_pointer(p: unsafe::Pointer) -> boolean {
     if p == nil {
         return false
@@ -572,10 +572,10 @@ function cgo_is_go_pointer(p: unsafe::Pointer) -> boolean {
     return false
 }
 
-//go:linkname cgo_in_range runtime.cgoInRange
+//x:linkname cgo_in_range runtime.cgoInRange
 // cgo_in_range reports whether p is between start and end.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function cgo_in_range(p: unsafe::Pointer, start: uintptr, end: uintptr) -> boolean {
     return start <= p as uintptr and p as uintptr < end
 }
@@ -595,7 +595,7 @@ function cgo_check_result(mutable val: any) {
     cgo_check_arg(t, ep.data, not t.is_direct_iface(), false, CGO_RESULT_FAIL)
 }
 
-//go:linkname cgo_format_err runtime.cgoFormatErr
+//x:linkname cgo_format_err runtime.cgoFormatErr
 // cgo_format_err is called by cgoCheckArg and cgoCheckUnknownPointer
 // to format panic error messages.
 function cgo_format_err(error_val: CgoErrorMsg, kind: abi::Kind) -> ErrorString {

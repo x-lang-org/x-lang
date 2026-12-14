@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Tests that involve both reading and writing.
 
-// Translated from go1.27.5 src/archive/zip/zip_test.go
+// X 0.0.1 — src/archive/zip/zip_test.x
 module zip
 
 import bytes

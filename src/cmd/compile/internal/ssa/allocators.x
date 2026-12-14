@@ -1,6 +1,6 @@
 // Code generated from _gen/allocators.go using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/allocators.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/allocators.x
 module ssa
 
 import internal.unsafeheader
@@ -8,7 +8,7 @@ import math.bits
 import sync
 import unsafe
 
-//go:linkname pool_free_value_slice cmd/compile/internal/ssa.poolFreeValueSlice
+//x:linkname pool_free_value_slice cmd/compile/internal/ssa.poolFreeValueSlice
 let mutable pool_free_value_slice: [sync::Pool; 27]
 
 function (mutable c: &Cache).alloc_value_slice(n: integer) -> [&Value] {
@@ -46,7 +46,7 @@ function (mutable c: &Cache).free_value_slice(s: [&Value]) {
     pool_free_value_slice[b - 5].put(sp)
 }
 
-//go:linkname pool_free_limit_slice cmd/compile/internal/ssa.poolFreeLimitSlice
+//x:linkname pool_free_limit_slice cmd/compile/internal/ssa.poolFreeLimitSlice
 let mutable pool_free_limit_slice: [sync::Pool; 27]
 
 function (mutable c: &Cache).alloc_limit_slice(n: integer) -> [Limit] {
@@ -84,7 +84,7 @@ function (mutable c: &Cache).free_limit_slice(s: [Limit]) {
     pool_free_limit_slice[b - 3].put(sp)
 }
 
-//go:linkname pool_free_sparse_set cmd/compile/internal/ssa.poolFreeSparseSet
+//x:linkname pool_free_sparse_set cmd/compile/internal/ssa.poolFreeSparseSet
 let mutable pool_free_sparse_set: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_set(n: integer) -> &SparseSet {
@@ -109,7 +109,7 @@ function (c: &Cache).free_sparse_set(mutable s: &SparseSet) {
     pool_free_sparse_set[b - 5].put(s)
 }
 
-//go:linkname pool_free_sparse_map cmd/compile/internal/ssa.poolFreeSparseMap
+//x:linkname pool_free_sparse_map cmd/compile/internal/ssa.poolFreeSparseMap
 let mutable pool_free_sparse_map: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_map(n: integer) -> &SparseMap {
@@ -134,7 +134,7 @@ function (c: &Cache).free_sparse_map(mutable s: &SparseMap) {
     pool_free_sparse_map[b - 5].put(s)
 }
 
-//go:linkname pool_free_sparse_map_pos cmd/compile/internal/ssa.poolFreeSparseMapPos
+//x:linkname pool_free_sparse_map_pos cmd/compile/internal/ssa.poolFreeSparseMapPos
 let mutable pool_free_sparse_map_pos: [sync::Pool; 27]
 
 function (c: &Cache).alloc_sparse_map_pos(n: integer) -> &SparseMapPos {

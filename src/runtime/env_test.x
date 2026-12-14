@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/env_test.go
+// X 0.0.1 — src/runtime/env_test.x
 module runtime_test
 
 import runtime
@@ -10,7 +10,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_fixed_goroot runtime.TestFixedGOROOT
+//x:linkname test_fixed_goroot runtime.TestFixedGOROOT
 export function test_fixed_goroot(mutable t: &testing::T) {
     {
         let (orig, ok) = syscall::getenv("GOROOT")

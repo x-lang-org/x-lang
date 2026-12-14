@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/log1p.go
+// X 0.0.1 — src/math/log1p.x
 module math
 
 import unsafe as _
 
-//go:linkname log1p math.Log1p
+//x:linkname log1p math.Log1p
 // log1p returns the natural logarithm of 1 plus its argument x.
 // It is more accurate than [Log](1 + x) when x is near zero.
 // Special cases are:
@@ -23,7 +23,7 @@ export function log1p(x: float) -> float {
     return log1p_inner(x)
 }
 
-//go:linkname log1p_inner math.log1p
+//x:linkname log1p_inner math.log1p
 function log1p_inner(x: float) -> float {
     const SQRT2_M1 = 4.142135623730950488017e-01
     const SQRT2_HALF_M1 = -2.928932188134524755992e-01

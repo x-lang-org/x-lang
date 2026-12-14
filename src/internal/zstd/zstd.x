@@ -4,7 +4,7 @@
 // Package zstd provides a decompressor for zstd streams,
 // described in RFC 8878. It does not support dictionaries.
 
-// Translated from go1.27.5 src/internal/zstd/zstd.go
+// X 0.0.1 — src/internal/zstd/zstd.x
 module zstd
 
 import encoding.binary

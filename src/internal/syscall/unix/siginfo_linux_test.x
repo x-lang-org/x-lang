@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/siginfo_linux_test.go
+// X 0.0.1 — src/internal/syscall/unix/siginfo_linux_test.x
 module unix_test
 
 import internal.goarch
@@ -12,7 +12,7 @@ import strings
 import testing
 import unsafe
 
-//go:linkname test_siginfo_child_layout internal/syscall/unix.TestSiginfoChildLayout
+//x:linkname test_siginfo_child_layout internal/syscall/unix.TestSiginfoChildLayout
 // test_siginfo_child_layout validates SiginfoChild layout. Modelled after
 // static assertions in linux kernel's arch/*/kernel/signal*.c.
 export function test_siginfo_child_layout(mutable t: &testing::T) {

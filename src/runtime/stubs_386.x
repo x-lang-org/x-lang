@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/stubs_386.go
+// X 0.0.1 — src/runtime/stubs_386.x
 module runtime
 
 import unsafe
@@ -19,12 +19,12 @@ extern function setldt(slot: uintptr, base: unsafe::Pointer, size: uintptr)
 
 extern function emptyfunc()
 
-//go:noescape
+//x:noescape
 extern function asmcgocall_no_g(fn: unsafe::Pointer, arg: unsafe::Pointer)
 
 // getfp returns the frame pointer register of its caller or 0 if not implemented.
 // TODO: Make this a compiler intrinsic
-//go:nosplit
+//x:nosplit
 function getfp() -> uintptr {
     return 0
 }

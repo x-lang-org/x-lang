@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/trig_reduce.go
+// X 0.0.1 — src/math/trig_reduce.x
 module math
 
 import math.bits
@@ -19,7 +19,7 @@ import unsafe as _
 // Above this threshold Payne-Hanek range reduction must be used.
 const REDUCE_THRESHOLD = 1 << 29
 
-//go:linkname trig_reduce math.trigReduce
+//x:linkname trig_reduce math.trigReduce
 // trig_reduce implements Payne-Hanek range reduction by Pi/4
 // for x > 0. It returns the integer part mod 8 (j) and
 // the fractional part (z) of x / (Pi/4).
@@ -64,7 +64,7 @@ function trig_reduce(x: float) -> (uint64, float) {
     return (j, z * PI4)
 }
 
-//go:linkname m_pi4 math.mPi4
+//x:linkname m_pi4 math.mPi4
 // m_pi4 is the binary digits of 4/pi as a uint64 array,
 // that is, 4/pi = Sum mPi4[i]*2^(-64*i)
 // 19 64-bit digits and the leading one bit give 1217 bits

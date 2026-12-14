@@ -4,7 +4,7 @@
 // Package httptrace provides mechanisms to trace the events within
 // HTTP client requests.
 
-// Translated from go1.27.5 src/net/http/httptrace/trace.go
+// X 0.0.1 — src/net/http/httptrace/trace.x
 module httptrace
 
 import context

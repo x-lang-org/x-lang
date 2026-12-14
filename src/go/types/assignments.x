@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements initialization and assignment checks.
 
-// Translated from go1.27.5 src/go/types/assignments.go
+// X 0.0.1 — src/go/types/assignments.x
 module types
 
 import fmt

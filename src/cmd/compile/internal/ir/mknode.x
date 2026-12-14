@@ -1,11 +1,11 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Note: this program must be run in this directory.
 //   go run mknode.go
 
-// Translated from go1.27.5 src/cmd/compile/internal/ir/mknode.go
+// X 0.0.1 — src/cmd/compile/internal/ir/mknode.x
 module main
 
 import bytes

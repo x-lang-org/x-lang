@@ -42,7 +42,7 @@
 // * SUCH DAMAGE.
 // 
 
-// Translated from go1.27.5 src/debug/elf/elf.go
+// X 0.0.1 — src/debug/elf/elf.x
 module elf
 
 import strconv

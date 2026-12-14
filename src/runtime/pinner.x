@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pinner.go
+// X 0.0.1 — src/runtime/pinner.x
 module runtime
 
 import internal.abi
@@ -101,7 +101,7 @@ function (mutable p: &Pinner_inner).unpin() {
     p.refs = p.ref_store[..<0]
 }
 
-//go:linkname pinner_get_ptr runtime.pinnerGetPtr
+//x:linkname pinner_get_ptr runtime.pinnerGetPtr
 function pinner_get_ptr(i: &any) -> unsafe::Pointer {
     let e = eface_of(i)
     let mutable etyp = e.type
@@ -120,10 +120,10 @@ function pinner_get_ptr(i: &any) -> unsafe::Pointer {
     return e.data
 }
 
-//go:linkname is_pinned runtime.isPinned
+//x:linkname is_pinned runtime.isPinned
 // is_pinned checks if a Go pointer is pinned.
 // nosplit, because it's called from nosplit code in cgocheck.
-//go:nosplit
+//x:nosplit
 function is_pinned(ptr: unsafe::Pointer) -> boolean {
     let mutable span = span_of_heap(ptr as uintptr)
     if span == nil {
@@ -139,7 +139,7 @@ function is_pinned(ptr: unsafe::Pointer) -> boolean {
     return pin_state.is_pinned()
 }
 
-//go:linkname set_pinned runtime.setPinned
+//x:linkname set_pinned runtime.setPinned
 // set_pinned marks or unmarks a Go pointer as pinned, when the ptr is a Go pointer.
 // It will be ignored while trying to pin a non-Go pointer.
 // It will panic while trying to unpin a non-Go pointer,
@@ -203,7 +203,7 @@ struct PinState {
 }
 
 // nosplit, because it's called by isPinned, which is nosplit
-//go:nosplit
+//x:nosplit
 function (v: &PinState).is_pinned() -> boolean {
     return v.byte_val & v.mask != 0
 }
@@ -239,7 +239,7 @@ type PinnerBits = GcBits
 
 // PinnerBits.of_object returns the pinState of the n'th object.
 // nosplit, because it's called by isPinned, which is nosplit
-//go:nosplit
+//x:nosplit
 function (p: &PinnerBits).of_object(n: uintptr) -> PinState {
     let (bytep, mask) = (p as &GcBits).bitp(n * 2)
     let byte_val = atomic::load8(bytep)
@@ -258,7 +258,7 @@ function (s: &Mspan).new_pinner_bits() -> &PinnerBits {
 }
 
 // nosplit, because it's called by isPinned, which is nosplit
-//go:nosplit
+//x:nosplit
 function (mutable s: &Mspan).get_pinner_bits() -> &PinnerBits {
     return atomic::loadp((&s.pinner_bits) as unsafe::Pointer) as &PinnerBits
 }
@@ -334,7 +334,7 @@ function (mutable span: &Mspan).dec_pin_counter(offset: uintptr) -> boolean {
     return true
 }
 
-//go:linkname pinner_get_pin_counter runtime.pinnerGetPinCounter
+//x:linkname pinner_get_pin_counter runtime.pinnerGetPinCounter
 // only for tests
 function pinner_get_pin_counter(addr: unsafe::Pointer) -> &uintptr {
     let (_, mutable span, obj_index) = find_object(addr as uintptr, 0, 0)
@@ -347,7 +347,7 @@ function pinner_get_pin_counter(addr: unsafe::Pointer) -> &uintptr {
     return &counter.counter
 }
 
-//go:linkname pinner_leak_panic runtime.pinnerLeakPanic
+//x:linkname pinner_leak_panic runtime.pinnerLeakPanic
 // to be able to test that the GC panics when a pinned pointer is leaking, this
 // panic function is a variable, that can be overwritten by a test.
 let pinner_leak_panic = function() {

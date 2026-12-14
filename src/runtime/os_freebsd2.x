@@ -1,15 +1,15 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd && !amd64
+//x:build freebsd && !amd64
 
-// Translated from go1.27.5 src/runtime/os_freebsd2.go
+// X 0.0.1 — src/runtime/os_freebsd2.x
 module runtime
 
 import internal.abi
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Sigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART

@@ -11,7 +11,7 @@
 //	Adler-32 checksum is stored as s2*65536 + s1 in most-
 //	significant-byte first (network) order.
 
-// Translated from go1.27.5 src/hash/adler32/adler32.go
+// X 0.0.1 — src/hash/adler32/adler32.x
 module adler32
 
 import errors

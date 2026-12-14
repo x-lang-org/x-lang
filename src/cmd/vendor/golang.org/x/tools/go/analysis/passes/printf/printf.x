@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/printf/printf.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/printf/printf.x
 module printf
 
 import embed as _
@@ -32,7 +32,7 @@ function init() {
     analyzer.flags.var(is_print, "funcs", "comma-separated list of print function names to check")
 }
 
-//go:embed doc.go
+//x:embed doc.go
 let mutable doc: string
 
 export let mutable analyzer = &analysis::Analyzer {

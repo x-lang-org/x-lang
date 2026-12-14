@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/export_darwin_test.go
+// X 0.0.1 — src/runtime/export_darwin_test.x
 module runtime
 
 import unsafe as _
 
-//go:linkname set_nonblock runtime.SetNonblock
+//x:linkname set_nonblock runtime.SetNonblock
 export let set_nonblock = set_nonblock_inner

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements the (temporary) plumbing to get importing to work.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/importer_test.go
+// X 0.0.1 — src/cmd/compile/internal/types2/importer_test.x
 module types2_test
 
 import cmd.compile.internal.importer as gcimporter

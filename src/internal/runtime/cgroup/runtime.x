@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/cgroup/runtime.go
+// X 0.0.1 — src/internal/runtime/cgroup/runtime.x
 module cgroup
 
 import unsafe as _
 
-//go:linkname throw internal/runtime/cgroup.throw
+//x:linkname throw internal/runtime/cgroup.throw
 extern function throw(s: string)

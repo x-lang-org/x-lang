@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Minimal copy from internal/cpu and runtime to make sysctl calls.
-//go:build darwin && arm64 && gc
+//x:build darwin && arm64 && gc
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/syscall_darwin_arm64_gc.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_darwin_arm64_gc.x
 module cpu
 
 import syscall
@@ -12,7 +12,7 @@ import unsafe
 
 export alias Errno = syscall::Errno
 
-//go:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
+//x:linkname darwin_sysctl_enabled golang.org/x/sys/cpu.darwinSysctlEnabled
 // adapted from internal/cpu/cpu_arm64_darwin.go
 function darwin_sysctl_enabled(mutable name: [byte]) -> boolean {
     let mutable out = 0 as int32
@@ -42,6 +42,6 @@ function sysctlbyname(name: &byte, old: &byte, oldlen: &uintptr, new: &byte, new
 // Implemented in the runtime package (runtime/sys_darwin.go)
 extern function syscall_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
-//go:linkname syscall_syscall6 syscall.syscall6
+//x:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//x:linkname syscall_syscall6 syscall.syscall6

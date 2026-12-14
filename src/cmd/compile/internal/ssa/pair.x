@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/pair.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/pair.x
 module ssa
 
 import cmd.compile.internal.ir
@@ -30,7 +30,7 @@ struct PairableLoadInfo {
     pair: Op,
 }
 
-//go:linkname pairable_loads cmd/compile/internal/ssa.pairableLoads
+//x:linkname pairable_loads cmd/compile/internal/ssa.pairableLoads
 // All pairableLoad ops must take 2 arguments, a pointer and a memory.
 // They must also take an offset in Aux/AuxInt.
 let pairable_loads = {
@@ -46,7 +46,7 @@ struct PairableStoreInfo {
     pair: Op,
 }
 
-//go:linkname pairable_stores cmd/compile/internal/ssa.pairableStores
+//x:linkname pairable_stores cmd/compile/internal/ssa.pairableStores
 // All pairableStore keys must take 3 arguments, a pointer, a value, and a memory.
 // All pairableStore values must take 4 arguments, a pointer, 2 values, and a memory.
 // They must also take an offset in Aux/AuxInt.
@@ -57,7 +57,7 @@ let pairable_stores = {
     OP_ARM64_FMOV_SSTORE: PairableStoreInfo { width: 4, pair: OP_ARM64_FSTPS },
 }
 
-//go:linkname offset_ok cmd/compile/internal/ssa.offsetOk
+//x:linkname offset_ok cmd/compile/internal/ssa.offsetOk
 // offset_ok returns true if a pair instruction should be used
 // for the offset Aux+off, when the data width (of the
 // unpaired instructions) is width.
@@ -94,7 +94,7 @@ function offset_ok(aux: Aux, mutable off: int64, width: int64) -> boolean {
     return false
 }
 
-//go:linkname pair_loads cmd/compile/internal/ssa.pairLoads
+//x:linkname pair_loads cmd/compile/internal/ssa.pairLoads
 function pair_loads(f: &Func) {
     let mutable loads: [&Value] = nil
     let mutable aux_i_ds = ({Aux: integer})::new()
@@ -259,7 +259,7 @@ function pair_loads(f: &Func) {
     }
 }
 
-//go:linkname memory_barrier_test cmd/compile/internal/ssa.memoryBarrierTest
+//x:linkname memory_barrier_test cmd/compile/internal/ssa.memoryBarrierTest
 function memory_barrier_test(b: &Block) -> boolean {
     if b.kind != BLOCK_ARM64_NZW {
         return false
@@ -277,7 +277,7 @@ function memory_barrier_test(b: &Block) -> boolean {
     return false
 }
 
-//go:linkname pair_stores cmd/compile/internal/ssa.pairStores
+//x:linkname pair_stores cmd/compile/internal/ssa.pairStores
 // pair_stores merges store instructions.
 // It collects stores into a buffer where they can be freely reordered.
 // When encountering an instruction that cannot be added to the buffer,

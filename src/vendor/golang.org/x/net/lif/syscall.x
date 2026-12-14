@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/lif/syscall.go
+// X 0.0.1 — src/vendor/golang.org/x/net/lif/syscall.x
 module lif
 
 import syscall
@@ -21,5 +21,5 @@ function ioctl(s: uintptr, ioc: uintptr, arg: unsafe::Pointer) -> Error {
     return nil
 }
 
-//go:cgo_import_dynamic libc_ioctl ioctl "libc.so"
-//go:linkname proc_ioctl libc_ioctl
+//x:cgo_import_dynamic libc_ioctl ioctl "libc.so"
+//x:linkname proc_ioctl libc_ioctl

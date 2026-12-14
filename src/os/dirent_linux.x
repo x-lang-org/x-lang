@@ -2,23 +2,23 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/dirent_linux.go
+// X 0.0.1 — src/os/dirent_linux.x
 module os
 
 import syscall
 import unsafe
 
-//go:linkname dirent_ino os.direntIno
+//x:linkname dirent_ino os.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.ino), unsafe::sizeof(syscall::Dirent {}.ino))
 }
 
-//go:linkname dirent_reclen os.direntReclen
+//x:linkname dirent_reclen os.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(syscall::Dirent {}.reclen), unsafe::sizeof(syscall::Dirent {}.reclen))
 }
 
-//go:linkname dirent_namlen os.direntNamlen
+//x:linkname dirent_namlen os.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     let (reclen, ok) = dirent_reclen(buf)
     if not ok {
@@ -27,7 +27,7 @@ function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return (reclen - (unsafe::offsetof(syscall::Dirent {}.name) as uint64), true)
 }
 
-//go:linkname dirent_type os.direntType
+//x:linkname dirent_type os.direntType
 function dirent_type(buf: [byte]) -> FileMode {
     let off = unsafe::offsetof(syscall::Dirent {}.type)
     if off >= buf.length() as uintptr {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/traceback_system_test.go
+// X 0.0.1 — src/runtime/traceback_system_test.x
 module runtime_test
 
 import bytes
@@ -19,7 +19,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname crash_via_panic runtime.crashViaPanic
+//x:linkname crash_via_panic runtime.crashViaPanic
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/panic. It prints a crash report to stdout.
 function crash_via_panic() {
@@ -33,7 +33,7 @@ function crash_via_panic() {
     }
 }
 
-//go:linkname crash_via_trap runtime.crashViaTrap
+//x:linkname crash_via_trap runtime.crashViaTrap
 // This is the entrypoint of the child process used by
 // TestTracebackSystem/trap. It prints a crash report to stdout.
 function crash_via_trap() {
@@ -63,27 +63,27 @@ function child4() {
     child5()
 }
 
-//go:noinline
+//x:noinline
 function child5() {
     child6bad()
     child6()
 }
 
-//go:noinline
+//x:noinline
 function child6bad() {
 }
 
-//go:noinline
+//x:noinline
 function child6() {
     child7()
     child7bad()
 }
 
-//go:noinline
+//x:noinline
 function child7bad() {
 }
 
-//go:noinline
+//x:noinline
 function child7() {
     let pcs: [uintptr; 16] = ([uintptr; 16])::zero()
     let n = runtime::callers(1, pcs[..])
@@ -96,7 +96,7 @@ function trap1() {
     trap2()
 }
 
-//go:linkname sink_ptr runtime.sinkPtr
+//x:linkname sink_ptr runtime.sinkPtr
 let mutable sink_ptr: &integer
 
 function trap2() {
@@ -107,7 +107,7 @@ function trap3(mutable i: &integer) {
     *i = 42
 }
 
-//go:linkname test_traceback_system runtime.TestTracebackSystem
+//x:linkname test_traceback_system runtime.TestTracebackSystem
 // test_traceback_system tests that the syntax of crash reports produced
 // by GOTRACEBACK=system (see traceback2) contains a complete,
 // parseable list of program counters for the running task that
@@ -153,7 +153,7 @@ export function test_traceback_system(mutable t: &testing::T) {
     }
 }
 
-//go:linkname parse_stack_p_cs runtime.parseStackPCs
+//x:linkname parse_stack_p_cs runtime.parseStackPCs
 // parse_stack_p_cs parses the parent process's program counters for the
 // first running task out of a GOTRACEBACK=system traceback,
 // adjusting them so that they are valid for the child process's text
@@ -260,12 +260,12 @@ function sentinel() -> uint64 {
     return reflect::value_of(sentinel).pointer() as uint64
 }
 
-//go:linkname write_sentinel runtime.writeSentinel
+//x:linkname write_sentinel runtime.writeSentinel
 function write_sentinel(out: io::Writer) {
     fmt::fprintf(out, "sentinel %x\n", sentinel())
 }
 
-//go:linkname format_stack runtime.formatStack
+//x:linkname format_stack runtime.formatStack
 // format_stack formats a stack of PC values using the symbol table,
 // redacting information that cannot be relied upon in the test.
 function format_stack(pcs: [uintptr]) -> string {

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package buildtag defines an Analyzer that checks build tags.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/buildtag/buildtag.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/buildtag/buildtag.x
 module buildtag
 
 import go.ast

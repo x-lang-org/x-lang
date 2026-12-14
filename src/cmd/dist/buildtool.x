@@ -8,7 +8,7 @@
 // invoke the Go bootstrap toolchains go command to build those sources,
 // and then copy the binaries back.
 
-// Translated from go1.27.5 src/cmd/dist/buildtool.go
+// X 0.0.1 — src/cmd/dist/buildtool.x
 module main
 
 import fmt
@@ -19,7 +19,7 @@ import regexp
 import strings
 import unsafe as _
 
-//go:linkname bootstrap_dirs cmd/dist.bootstrapDirs
+//x:linkname bootstrap_dirs cmd/dist.bootstrapDirs
 // bootstrap_dirs is a list of directories holding code that must be
 // compiled with the Go bootstrap toolchain to produce the bootstrapTargets.
 // All directories in this list are relative to and must be below $GOROOT/src.
@@ -48,12 +48,12 @@ let bootstrap_dirs = [
     "internal/unsafeheader", "internal/xcoff", "internal/zstd", "math/bits", "sort"
 ]
 
-//go:linkname ignore_prefixes cmd/dist.ignorePrefixes
+//x:linkname ignore_prefixes cmd/dist.ignorePrefixes
 // File prefixes that are ignored by go/build anyway, and cause
 // problems with editor generated temporary files (#18931).
 let ignore_prefixes = [".", "_", "#"]
 
-//go:linkname ignore_suffixes cmd/dist.ignoreSuffixes
+//x:linkname ignore_suffixes cmd/dist.ignoreSuffixes
 // File suffixes that use build tags introduced since Go 1.17.
 // These must not be copied into the bootstrap build directory.
 // Also ignore test files.
@@ -61,10 +61,10 @@ let ignore_suffixes = ["_test.s", "_test.go", ".pgo", "~"]
 
 const MIN_BOOTSTRAP = "go1.24.6"
 
-//go:linkname try_dirs cmd/dist.tryDirs
+//x:linkname try_dirs cmd/dist.tryDirs
 let try_dirs = ["sdk/" + MIN_BOOTSTRAP, MIN_BOOTSTRAP]
 
-//go:linkname bootstrap_build_tools cmd/dist.bootstrapBuildTools
+//x:linkname bootstrap_build_tools cmd/dist.bootstrapBuildTools
 function bootstrap_build_tools() {
     let mutable goroot_bootstrap = os::getenv("GOROOT_BOOTSTRAP")
     if goroot_bootstrap == "" {
@@ -170,10 +170,10 @@ function bootstrap_build_tools() {
     }
 }
 
-//go:linkname ssa_rewrite_file_substring cmd/dist.ssaRewriteFileSubstring
+//x:linkname ssa_rewrite_file_substring cmd/dist.ssaRewriteFileSubstring
 let ssa_rewrite_file_substring = filepath::from_slash("src/cmd/compile/internal/ssa/rewrite")
 
-//go:linkname is_unneeded_ssa_rewrite_file cmd/dist.isUnneededSSARewriteFile
+//x:linkname is_unneeded_ssa_rewrite_file cmd/dist.isUnneededSSARewriteFile
 // is_unneeded_ssa_rewrite_file reports whether srcFile is a
 // src/cmd/compile/internal/ssa/rewriteARCHNAME.go file for an
 // architecture that isn't for the given GOARCH.
@@ -205,7 +205,7 @@ function is_unneeded_ssa_rewrite_file(src_file: string, go_arch: string) -> (str
     return (arch_caps, true)
 }
 
-//go:linkname bootstrap_rewrite_file cmd/dist.bootstrapRewriteFile
+//x:linkname bootstrap_rewrite_file cmd/dist.bootstrapRewriteFile
 function bootstrap_rewrite_file(src_file: string) -> string {
     {
         let (arch_caps, ok) = is_unneeded_ssa_rewrite_file(src_file, gohostarch)
@@ -216,13 +216,13 @@ function bootstrap_rewrite_file(src_file: string) -> string {
     return bootstrap_fix_imports(src_file)
 }
 
-//go:linkname import_re cmd/dist.importRE
+//x:linkname import_re cmd/dist.importRE
 let mutable import_re = regexp::must_compile("\\Aimport\\s+(\\.|[A-Za-z0-9_]+)?\\s*\"([^\"]+)\"\\s*(//.*)?\\n\\z")
 
-//go:linkname import_block_re cmd/dist.importBlockRE
+//x:linkname import_block_re cmd/dist.importBlockRE
 let mutable import_block_re = regexp::must_compile("\\A\\s*(?:(\\.|[A-Za-z0-9_]+)?\\s*\"([^\"]+)\")?\\s*(//.*)?\\n\\z")
 
-//go:linkname bootstrap_fix_imports cmd/dist.bootstrapFixImports
+//x:linkname bootstrap_fix_imports cmd/dist.bootstrapFixImports
 function bootstrap_fix_imports(src_file: string) -> string {
     let text = readfile(src_file)
     let mutable lines = strings::split_after(text, "\n")

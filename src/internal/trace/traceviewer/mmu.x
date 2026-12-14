@@ -21,7 +21,7 @@
 // could potentially put confidence intervals on these estimates and
 // render this progressively as we refine the distributions.
 
-// Translated from go1.27.5 src/internal/trace/traceviewer/mmu.go
+// X 0.0.1 — src/internal/trace/traceviewer/mmu.x
 module traceviewer
 
 import encoding.json

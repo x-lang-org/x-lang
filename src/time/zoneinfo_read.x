@@ -6,7 +6,7 @@
 // See tzfile(5), https://en.wikipedia.org/wiki/Zoneinfo,
 // and ftp://munnari.oz.au/pub/oldtz/
 
-// Translated from go1.27.5 src/time/zoneinfo_read.go
+// X 0.0.1 — src/time/zoneinfo_read.x
 module time
 
 import errors
@@ -17,12 +17,12 @@ import unsafe as _
 
 // register_load_from_embedded_tz_data is called by the time/tzdata package,
 // if it is imported.
-//go:linkname register_load_from_embedded_tz_data time.registerLoadFromEmbeddedTZData
+//x:linkname register_load_from_embedded_tz_data time.registerLoadFromEmbeddedTZData
 function register_load_from_embedded_tz_data(f: (string) -> (string, Error)) {
     load_from_embedded_tz_data = f
 }
 
-//go:linkname load_from_embedded_tz_data time.loadFromEmbeddedTZData
+//x:linkname load_from_embedded_tz_data time.loadFromEmbeddedTZData
 // load_from_embedded_tz_data is used to load a specific tzdata file
 // from tzdata information embedded in the binary itself.
 // This is set when the time/tzdata package is imported,
@@ -98,7 +98,7 @@ function (mutable d: &DataIO).rest() -> [byte] {
     return r
 }
 
-//go:linkname byte_string time.byteString
+//x:linkname byte_string time.byteString
 // Make a string by stopping at the first NUL
 function byte_string(mutable p: [byte]) -> string {
     {
@@ -110,10 +110,10 @@ function byte_string(mutable p: [byte]) -> string {
     return p as string
 }
 
-//go:linkname err_bad_data time.errBadData
+//x:linkname err_bad_data time.errBadData
 let err_bad_data = errors::new("malformed time zone information")
 
-//go:linkname load_location_from_tz_data time.LoadLocationFromTZData
+//x:linkname load_location_from_tz_data time.LoadLocationFromTZData
 // load_location_from_tz_data returns a new `Location` with the given name
 // initialized from the IANA Time Zone database-formatted data.
 // The data should be in the format of a standard IANA time zone file
@@ -318,7 +318,7 @@ export function load_location_from_tz_data(name: string, data: [byte]) -> (&Loca
     return (l, nil)
 }
 
-//go:linkname find_zone time.findZone
+//x:linkname find_zone time.findZone
 function find_zone(zones: [Zone], name: string, offset: integer, is_dst: boolean) -> integer {
     for (i, z) in zones {
         if z.name == name and z.offset == offset and z.is_dst == is_dst {
@@ -328,7 +328,7 @@ function find_zone(zones: [Zone], name: string, offset: integer, is_dst: boolean
     return -1
 }
 
-//go:linkname load_tzinfo_from_dir_or_zip time.loadTzinfoFromDirOrZip
+//x:linkname load_tzinfo_from_dir_or_zip time.loadTzinfoFromDirOrZip
 // load_tzinfo_from_dir_or_zip returns the contents of the file with the given name
 // in dir. dir can either be an uncompressed zip file, or a directory.
 function load_tzinfo_from_dir_or_zip(dir: string, mutable name: string) -> ([byte], Error) {
@@ -357,7 +357,7 @@ function get2(b: [byte]) -> integer {
     return (b[0] as integer) | ((b[1] as integer) << 8)
 }
 
-//go:linkname load_tzinfo_from_zip time.loadTzinfoFromZip
+//x:linkname load_tzinfo_from_zip time.loadTzinfoFromZip
 // load_tzinfo_from_zip returns the contents of the file with the given name
 // in the given uncompressed zip file.
 function load_tzinfo_from_zip(zipfile: string, name: string) -> ([byte], Error) {
@@ -431,13 +431,13 @@ function load_tzinfo_from_zip(zipfile: string, name: string) -> ([byte], Error) 
     return (nil, syscall::ENOENT)
 }
 
-//go:linkname load_tzinfo_from_tzdata time.loadTzinfoFromTzdata
+//x:linkname load_tzinfo_from_tzdata time.loadTzinfoFromTzdata
 // load_tzinfo_from_tzdata returns the time zone information of the time zone
 // with the given name, from a tzdata database file as they are typically
 // found on android.
 let mutable load_tzinfo_from_tzdata: (string, string) -> ([byte], Error)
 
-//go:linkname load_tzinfo time.loadTzinfo
+//x:linkname load_tzinfo time.loadTzinfo
 // load_tzinfo returns the time zone information of the time zone
 // with the given name, from a given source. A source may be a
 // timezone database directory, tzdata database file or an uncompressed
@@ -449,7 +449,7 @@ function load_tzinfo(name: string, source: string) -> ([byte], Error) {
     return load_tzinfo_from_dir_or_zip(source, name)
 }
 
-//go:linkname load_location_inner time.loadLocation
+//x:linkname load_location_inner time.loadLocation
 // load_location_inner returns the Location with the given name from one of
 // the specified sources. See loadTzinfo for a list of supported sources.
 // The first timezone data matching the given name that is successfully loaded
@@ -508,7 +508,7 @@ function load_location_inner(name: string, sources: [string]) -> (&Location, Err
     return (nil, errors::new("unknown time zone " + name))
 }
 
-//go:linkname read_file time.readFile
+//x:linkname read_file time.readFile
 // read_file reads and returns the content of the named file.
 // It is a trivial implementation of os.ReadFile, reimplemented
 // here to avoid depending on io/ioutil or os.

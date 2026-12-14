@@ -1,7 +1,7 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 // Package windows contains an interface to the low-level operating system
 // primitives. OS details vary depending on the underlying system, and
 // by default, godoc will display the OS-specific documentation for the current
@@ -21,7 +21,7 @@
 // err represents an operating system error describing the failure and
 // holds a value of type syscall.Errno.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/windows/syscall.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/windows/syscall.x
 module windows
 
 import bytes

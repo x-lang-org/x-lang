@@ -9,7 +9,7 @@
 // it in our own nicer implementation, either here or in
 // syscall_bsd.go or syscall_unix.go.
 
-// Translated from go1.27.5 src/syscall/syscall_dragonfly.go
+// X 0.0.1 — src/syscall/syscall_dragonfly.x
 module syscall
 
 import sync as sync_pkg
@@ -27,7 +27,7 @@ const SYS_DUP3 = 0
 
 const F_DUP2_FD_CLOEXEC_inner = F_DUP2_FD_CLOEXEC
 
-//go:linkname osreldate_once syscall.osreldateOnce
+//x:linkname osreldate_once syscall.osreldateOnce
 let mutable osreldate_once: sync_pkg::Once
 
 let mutable osreldate: uint32
@@ -36,7 +36,7 @@ let mutable osreldate: uint32
 // http://lists.dragonflybsd.org/pipermail/users/2019-September/358280.html
 const DRAGONFLY_ABI_CHANGE_VERSION = 500705
 
-//go:linkname supports_abi syscall.supportsABI
+//x:linkname supports_abi syscall.supportsABI
 function supports_abi(ver: uint32) -> boolean {
     osreldate_once.do(function() {
         (osreldate, _) = sysctl_uint32("kern.osreldate")
@@ -80,12 +80,12 @@ function nametomib(name: string) -> ([C_int], Error) {
     return (buf[0..<n / SIZ], nil)
 }
 
-//go:linkname dirent_ino syscall.direntIno
+//x:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.fileno), unsafe::sizeof(Dirent {}.fileno))
 }
 
-//go:linkname dirent_reclen syscall.direntReclen
+//x:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     let (namlen, ok) = dirent_namlen(buf)
     if not ok {
@@ -94,12 +94,12 @@ function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return ((16 + namlen + 1 + 7) & ~(7 as uint64), true)
 }
 
-//go:linkname dirent_namlen syscall.direntNamlen
+//x:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
 
-//go:linkname pipe syscall.Pipe
+//x:linkname pipe syscall.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -114,7 +114,7 @@ export function pipe(mutable p: [integer]) -> Error {
     return err
 }
 
-//go:linkname pipe2 syscall.Pipe2
+//x:linkname pipe2 syscall.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -130,17 +130,17 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
-//go:linkname pread_inner syscall.pread
+//x:linkname pread_inner syscall.pread
 function pread_inner(fd: integer, p: [byte], offset: int64) -> (integer, Error) {
     return extpread(fd, p, 0, offset)
 }
 
-//go:linkname pwrite_inner syscall.pwrite
+//x:linkname pwrite_inner syscall.pwrite
 function pwrite_inner(fd: integer, p: [byte], offset: int64) -> (integer, Error) {
     return extpwrite(fd, p, 0, offset)
 }
 
-//go:linkname accept4 syscall.Accept4
+//x:linkname accept4 syscall.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -162,7 +162,7 @@ export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Erro
     return (nfd, sa, err)
 }
 
-//go:linkname getfsstat syscall.Getfsstat
+//x:linkname getfsstat syscall.Getfsstat
 export function getfsstat(mutable buf: [Statfs_t], flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil

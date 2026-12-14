@@ -40,7 +40,7 @@
 // The code used in builds to interpret the GOEXPERIMENT variable
 // is in the separate package [internal/buildcfg].
 
-// Translated from go1.27.5 src/internal/goexperiment/flags.go
+// X 0.0.1 — src/internal/goexperiment/flags.x
 module goexperiment
 
 // Flags is the set of experiments that can be enabled or disabled in

@@ -5,7 +5,7 @@
 // * Line tables
 // 
 
-// Translated from go1.27.5 src/debug/gosym/pclntab.go
+// X 0.0.1 — src/debug/gosym/pclntab.x
 module gosym
 
 import bytes

@@ -2,20 +2,20 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/sin.go
+// X 0.0.1 — src/math/sin.x
 module math
 
 import unsafe as _
 
-//go:linkname sin_inner math._sin
+//x:linkname sin_inner math._sin
 // sin coefficients
 let sin_inner = ([float; 6]) { 1.58962301576546568060e-10, -2.50507477628578072866e-8, 2.75573136213857245213e-6, -1.98412698295895385996e-4, 8.33333333332211858878e-3, -1.66666666666666307295e-1 }
 
-//go:linkname cos_inner math._cos
+//x:linkname cos_inner math._cos
 // cos coefficients
 let cos_inner = ([float; 6]) { -1.13585365213876817300e-11, 2.08757008419747316778e-9, -2.75573141792967388112e-7, 2.48015872888517045348e-5, -1.38888888888730564116e-3, 4.16666666666665929218e-2 }
 
-//go:linkname cos math.Cos
+//x:linkname cos math.Cos
 // cos returns the cosine of the radian argument x.
 // Special cases are:
 // Cos(±Inf) = NaN
@@ -27,7 +27,7 @@ export function cos(x: float) -> float {
     return cos_inner_2(x)
 }
 
-//go:linkname cos_inner_2 math.cos
+//x:linkname cos_inner_2 math.cos
 function cos_inner_2(mutable x: float) -> float {
     const PI4_A = 7.85398125648498535156e-1
     const PI4_B = 3.77489470793079817668e-8
@@ -73,7 +73,7 @@ function cos_inner_2(mutable x: float) -> float {
     return y
 }
 
-//go:linkname sin math.Sin
+//x:linkname sin math.Sin
 // sin returns the sine of the radian argument x.
 // Special cases are:
 // Sin(±0) = ±0
@@ -86,7 +86,7 @@ export function sin(x: float) -> float {
     return sin_inner_2(x)
 }
 
-//go:linkname sin_inner_2 math.sin
+//x:linkname sin_inner_2 math.sin
 function sin_inner_2(mutable x: float) -> float {
     const PI4_A = 7.85398125648498535156e-1
     const PI4_B = 3.77489470793079817668e-8

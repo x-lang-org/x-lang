@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/os/os_unix_test.go
+// X 0.0.1 — src/os/os_unix_test.x
 module os_test
 
 import internal.testenv
@@ -26,7 +26,7 @@ function init() {
 // For TestRawConnReadWrite.
 alias SyscallDescriptor = integer
 
-//go:linkname check_uid_gid os.checkUidGid
+//x:linkname check_uid_gid os.checkUidGid
 function check_uid_gid(mutable t: &testing::T, path: string, uid: integer, gid: integer) {
     let (dir, err) = lstat(path)
     if err != nil {
@@ -41,7 +41,7 @@ function check_uid_gid(mutable t: &testing::T, path: string, uid: integer, gid: 
     }
 }
 
-//go:linkname test_chown os.TestChown
+//x:linkname test_chown os.TestChown
 export function test_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("file ownership not supported on " + runtime::GOOS)
@@ -91,7 +91,7 @@ export function test_chown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_file_chown os.TestFileChown
+//x:linkname test_file_chown os.TestFileChown
 export function test_file_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("file ownership not supported on " + runtime::GOOS)
@@ -141,7 +141,7 @@ export function test_file_chown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lchown os.TestLchown
+//x:linkname test_lchown os.TestLchown
 export function test_lchown(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -206,7 +206,7 @@ export function test_lchown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_readdir_remove_race os.TestReaddirRemoveRace
+//x:linkname test_readdir_remove_race os.TestReaddirRemoveRace
 // Issue 16919: Readdir must return a non-empty slice or an error.
 export function test_readdir_remove_race(mutable t: &testing::T) {
     set_stat_hook(t, function(f: &File, name: string) -> (FileInfo, Error) {
@@ -241,7 +241,7 @@ export function test_readdir_remove_race(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_sticky_umask os.TestMkdirStickyUmask
+//x:linkname test_mkdir_sticky_umask os.TestMkdirStickyUmask
 // Issue 23120: respect umask when doing Mkdir with the sticky bit
 export function test_mkdir_sticky_umask(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
@@ -281,7 +281,7 @@ export function test_mkdir_sticky_umask(mutable t: &testing::T) {
     }
 }
 
-//go:linkname new_file_test os.newFileTest
+//x:linkname new_file_test os.newFileTest
 // See also issues: 22939, 24331
 function new_file_test(mutable t: &testing::T, blocking: boolean) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -333,19 +333,19 @@ function new_file_test(mutable t: &testing::T, blocking: boolean) {
     }
 }
 
-//go:linkname test_new_file_block os.TestNewFileBlock
+//x:linkname test_new_file_block os.TestNewFileBlock
 export function test_new_file_block(mutable t: &testing::T) {
     t.parallel()
     new_file_test(t, true)
 }
 
-//go:linkname test_new_file_non_block os.TestNewFileNonBlock
+//x:linkname test_new_file_non_block os.TestNewFileNonBlock
 export function test_new_file_non_block(mutable t: &testing::T) {
     t.parallel()
     new_file_test(t, false)
 }
 
-//go:linkname test_new_file_invalid os.TestNewFileInvalid
+//x:linkname test_new_file_invalid os.TestNewFileInvalid
 export function test_new_file_invalid(mutable t: &testing::T) {
     t.parallel()
     const NEG_ONE = ~(0 as uintptr)
@@ -357,7 +357,7 @@ export function test_new_file_invalid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_split_path os.TestSplitPath
+//x:linkname test_split_path os.TestSplitPath
 export function test_split_path(mutable t: &testing::T) {
     t.parallel()
     for tt in [
@@ -386,7 +386,7 @@ export function test_split_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue60181 os.TestIssue60181
+//x:linkname test_issue60181 os.TestIssue60181
 // Test that copying to files opened with O_APPEND works and
 // the copy_file_range syscall isn't used on Linux.
 // Regression test for go.dev/issue/60181

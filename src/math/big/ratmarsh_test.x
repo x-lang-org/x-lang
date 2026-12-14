@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/ratmarsh_test.go
+// X 0.0.1 — src/math/big/ratmarsh_test.x
 module big
 
 import bytes
@@ -12,7 +12,7 @@ import encoding.xml
 import testing
 import unsafe as _
 
-//go:linkname test_rat_gob_encoding math/big.TestRatGobEncoding
+//x:linkname test_rat_gob_encoding math/big.TestRatGobEncoding
 export function test_rat_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -42,7 +42,7 @@ export function test_rat_gob_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_gob_encoding_nil_rat_in_slice math/big.TestGobEncodingNilRatInSlice
+//x:linkname test_gob_encoding_nil_rat_in_slice math/big.TestGobEncodingNilRatInSlice
 // Sending a nil Rat pointer (inside a slice) on a round trip through gob should yield a zero.
 // TODO: top-level nils.
 export function test_gob_encoding_nil_rat_in_slice(mutable t: &testing::T) {
@@ -68,7 +68,7 @@ export function test_gob_encoding_nil_rat_in_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname rat_nums math/big.ratNums
+//x:linkname rat_nums math/big.ratNums
 let rat_nums = [
     "-141592653589793238462643383279502884197169399375105820974944592307816406286",
     "-1415926535897932384626433832795028841971", "-141592653589793", "-1", "0", "1",
@@ -76,10 +76,10 @@ let rat_nums = [
     "141592653589793238462643383279502884197169399375105820974944592307816406286"
 ]
 
-//go:linkname rat_denoms math/big.ratDenoms
+//x:linkname rat_denoms math/big.ratDenoms
 let rat_denoms = ["1", "718281828459045", "7182818284590452353602874713526624977572", "718281828459045235360287471352662497757247093699959574966967627724076630353"]
 
-//go:linkname test_rat_json_encoding math/big.TestRatJSONEncoding
+//x:linkname test_rat_json_encoding math/big.TestRatJSONEncoding
 export function test_rat_json_encoding(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {
@@ -105,7 +105,7 @@ export function test_rat_json_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_xml_encoding math/big.TestRatXMLEncoding
+//x:linkname test_rat_xml_encoding math/big.TestRatXMLEncoding
 export function test_rat_xml_encoding(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {
@@ -131,7 +131,7 @@ export function test_rat_xml_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_gob_decode_short_buffer math/big.TestRatGobDecodeShortBuffer
+//x:linkname test_rat_gob_decode_short_buffer math/big.TestRatGobDecodeShortBuffer
 export function test_rat_gob_decode_short_buffer(mutable t: &testing::T) {
     for tc in [[0x2], [0x2, 0x0, 0x0, 0x0, 0xff], [0x2, 0xff, 0xff, 0xff, 0xff]] {
         let err = new_rat(1, 2).gob_decode(tc)
@@ -141,7 +141,7 @@ export function test_rat_gob_decode_short_buffer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_append_text math/big.TestRatAppendText
+//x:linkname test_rat_append_text math/big.TestRatAppendText
 export function test_rat_append_text(mutable t: &testing::T) {
     for num in rat_nums {
         for denom in rat_denoms {

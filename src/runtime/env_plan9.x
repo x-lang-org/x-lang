@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/env_plan9.go
+// X 0.0.1 — src/runtime/env_plan9.x
 module runtime
 
 import unsafe
@@ -27,7 +27,7 @@ const NAME_OFFSET = 39
 // For Plan 9 shared environment semantics, instead of Getenv(key) and
 // Setenv(key, value), one can use os.ReadFile("/env/" + key) and
 // os.WriteFile("/env/" + key, value, 0666) respectively.
-//go:nosplit
+//x:nosplit
 function goenvs() {
     let mutable buf = ([byte])::with_length(ENV_BUF_SIZE)
     buf.copy_from(ENV_DIR)
@@ -73,7 +73,7 @@ function goenvs() {
 
 // dofiles reads the directory opened with file descriptor fd, applying function f
 // to each filename in it.
-//go:nosplit
+//x:nosplit
 function dofiles(dirfd: int32, f: ([byte]) -> unit) {
     let mutable dirbuf = &([byte; DIR_BUF_SIZE])::zero()
     let mutable off: int64 = 0
@@ -100,7 +100,7 @@ function dofiles(dirfd: int32, f: ([byte]) -> unit) {
 // gdirname returns the first filename from a buffer of directory entries,
 // and a slice containing the remaining directory entries.
 // If the buffer doesn't start with a valid directory entry, the returned name is nil.
-//go:nosplit
+//x:nosplit
 function gdirname(mutable buf: [byte]) -> ([byte], [byte]) {
     let mutable name: [byte] = nil
     let mutable rest: [byte] = nil
@@ -123,7 +123,7 @@ function gdirname(mutable buf: [byte]) -> ([byte], [byte]) {
 
 // gbit16 reads a 16-bit little-endian binary number from b and returns it
 // with the remaining slice of b.
-//go:nosplit
+//x:nosplit
 function gbit16(b: [byte]) -> (integer, [byte]) {
     return ((b[0] as integer) | ((b[1] as integer) << 8), b[2..])
 }

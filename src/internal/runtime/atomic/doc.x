@@ -15,5 +15,5 @@
 // will always be observed to happen in exactly that order by another thread.
 // 
 
-// Translated from go1.27.5 src/internal/runtime/atomic/doc.go
+// X 0.0.1 — src/internal/runtime/atomic/doc.x
 module atomic

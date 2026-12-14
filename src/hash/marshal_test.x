@@ -5,7 +5,7 @@
 // BinaryMarshaler, BinaryUnmarshaler,
 // and lock in the current representations.
 
-// Translated from go1.27.5 src/hash/marshal_test.go
+// X 0.0.1 — src/hash/marshal_test.x
 module hash_test
 
 import bytes

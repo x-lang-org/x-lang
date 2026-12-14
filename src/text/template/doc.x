@@ -499,5 +499,5 @@
 // 
 // 
 
-// Translated from go1.27.5 src/text/template/doc.go
+// X 0.0.1 — src/text/template/doc.x
 module template

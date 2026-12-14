@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package iotest implements Readers and Writers useful mainly for testing.
 
-// Translated from go1.27.5 src/testing/iotest/reader.go
+// X 0.0.1 — src/testing/iotest/reader.x
 module iotest
 
 import bytes

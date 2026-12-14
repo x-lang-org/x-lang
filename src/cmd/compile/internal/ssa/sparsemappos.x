@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/sparsemappos.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/sparsemappos.x
 module ssa
 
 import cmd.internal.src
@@ -19,7 +19,7 @@ struct SparseMapPos {
     sparse: [int32],
 }
 
-//go:linkname new_sparse_map_pos cmd/compile/internal/ssa.newSparseMapPos
+//x:linkname new_sparse_map_pos cmd/compile/internal/ssa.newSparseMapPos
 // new_sparse_map_pos returns a sparseMapPos that can map
 // integers between 0 and n-1 to the pair <int32,src.XPos>.
 function new_sparse_map_pos(n: integer) -> &SparseMapPos {

@@ -5,7 +5,7 @@
 // RFC 1951.  The [compress/gzip] and [compress/zlib] packages implement access
 // to DEFLATE-based file formats.
 
-// Translated from go1.27.5 src/compress/flate/inflate.go
+// X 0.0.1 — src/compress/flate/inflate.x
 module flate
 
 import bufio

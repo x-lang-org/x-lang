@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/math/math_test.go
+// X 0.0.1 — src/internal/runtime/math/math_test.x
 module math_test
 
 import internal.runtime.math as .
@@ -17,7 +17,7 @@ struct MulUintptrTest {
     overflow: boolean,
 }
 
-//go:linkname mul_uintptr_tests internal/runtime/math.mulUintptrTests
+//x:linkname mul_uintptr_tests internal/runtime/math.mulUintptrTests
 let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: 0, b: 0, overflow: false },
     MulUintptrTest { a: 1000, b: 1000, overflow: false },
@@ -35,7 +35,7 @@ let mul_uintptr_tests: [MulUintptrTest] = [
     MulUintptrTest { a: MAX_UINTPTR, b: MAX_UINTPTR, overflow: true }
 ]
 
-//go:linkname test_mul_uintptr internal/runtime/math.TestMulUintptr
+//x:linkname test_mul_uintptr internal/runtime/math.TestMulUintptr
 export function test_mul_uintptr(mutable t: &testing::T) {
     for test in mul_uintptr_tests {
         let mutable a = test.a
@@ -54,17 +54,17 @@ export function test_mul_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname sink_uintptr internal/runtime/math.SinkUintptr
+//x:linkname sink_uintptr internal/runtime/math.SinkUintptr
 export let mutable sink_uintptr: uintptr
 
-//go:linkname sink_bool internal/runtime/math.SinkBool
+//x:linkname sink_bool internal/runtime/math.SinkBool
 export let mutable sink_bool: boolean
 
 let mutable x: uintptr
 
 let mutable y: uintptr
 
-//go:linkname benchmark_mul_uintptr internal/runtime/math.BenchmarkMulUintptr
+//x:linkname benchmark_mul_uintptr internal/runtime/math.BenchmarkMulUintptr
 export function benchmark_mul_uintptr(mutable b: &testing::B) {
     (x, y) = (1, 2)
     b.run("small", function(b: &testing::B) {

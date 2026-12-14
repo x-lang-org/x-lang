@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package internal contains definitions used by both log and log/slog.
 
-// Translated from go1.27.5 src/log/internal/internal.go
+// X 0.0.1 — src/log/internal/internal.x
 module internal
 
 // default_output holds a function which calls the default log.Logger's

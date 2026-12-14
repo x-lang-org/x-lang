@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/writebarrier_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/writebarrier_test.x
 module ssa
 
 import cmd.compile.internal.types
 import testing
 import unsafe as _
 
-//go:linkname test_write_barrier_store_order cmd/compile/internal/ssa.TestWriteBarrierStoreOrder
+//x:linkname test_write_barrier_store_order cmd/compile/internal/ssa.TestWriteBarrierStoreOrder
 export function test_write_barrier_store_order(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -19,7 +19,7 @@ export function test_write_barrier_store_order(t: &testing::T) {
     check_func(fun.f)
 }
 
-//go:linkname test_write_barrier_phi cmd/compile/internal/ssa.TestWriteBarrierPhi
+//x:linkname test_write_barrier_phi cmd/compile/internal/ssa.TestWriteBarrierPhi
 export function test_write_barrier_phi(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr

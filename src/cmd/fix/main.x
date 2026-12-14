@@ -17,7 +17,7 @@
 // an analyzer that can suggest fixes.
 // 
 
-// Translated from go1.27.5 src/cmd/fix/main.go
+// X 0.0.1 — src/cmd/fix/main.x
 module main
 
 import cmd.internal.objabi

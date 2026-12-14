@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/cond.go
+// X 0.0.1 — src/sync/cond.x
 module sync
 
 import sync.atomic
@@ -34,7 +34,7 @@ export struct Cond {
     checker: CopyChecker,
 }
 
-//go:linkname new_cond sync.NewCond
+//x:linkname new_cond sync.NewCond
 // new_cond returns a new Cond with Locker l.
 export function new_cond(l: Locker) -> &Cond {
     return &Cond { l: l }

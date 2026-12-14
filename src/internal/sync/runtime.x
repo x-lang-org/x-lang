@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/sync/runtime.go
+// X 0.0.1 — src/internal/sync/runtime.x
 module sync
 
 import unsafe as _
@@ -15,7 +15,7 @@ import unsafe as _
 // The different forms of this function just tell the runtime how to present
 // the reason for waiting in a backtrace, and is used to compute some metrics.
 // Otherwise they're functionally identical.
-//go:linkname runtime_semacquire_mutex internal/sync.runtime_SemacquireMutex
+//x:linkname runtime_semacquire_mutex internal/sync.runtime_SemacquireMutex
 extern function runtime_semacquire_mutex(s: &uint32, lifo: boolean, skipframes: integer)
 
 // Semrelease atomically increments *s and notifies a waiting task
@@ -25,23 +25,23 @@ extern function runtime_semacquire_mutex(s: &uint32, lifo: boolean, skipframes: 
 // If handoff is true, pass count directly to the first waiter.
 // skipframes is the number of frames to omit during tracing, counting from
 // runtime_Semrelease's caller.
-//go:linkname runtime_semrelease internal/sync.runtime_Semrelease
+//x:linkname runtime_semrelease internal/sync.runtime_Semrelease
 extern function runtime_semrelease(s: &uint32, handoff: boolean, skipframes: integer)
 
 // Active spinning runtime support.
 // runtime_canSpin reports whether spinning makes sense at the moment.
-//go:linkname runtime_can_spin internal/sync.runtime_canSpin
+//x:linkname runtime_can_spin internal/sync.runtime_canSpin
 extern function runtime_can_spin(i: integer) -> boolean
 
 // runtime_do_spin does active spinning.
-//go:linkname runtime_do_spin internal/sync.runtime_doSpin
+//x:linkname runtime_do_spin internal/sync.runtime_doSpin
 extern function runtime_do_spin()
 
-//go:linkname runtime_nanotime internal/sync.runtime_nanotime
+//x:linkname runtime_nanotime internal/sync.runtime_nanotime
 extern function runtime_nanotime() -> int64
 
-//go:linkname throw internal/sync.throw
+//x:linkname throw internal/sync.throw
 extern function throw(_: string)
 
-//go:linkname fatal internal/sync.fatal
+//x:linkname fatal internal/sync.fatal
 extern function fatal(_: string)

@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || windows || wasip1
+//x:build unix || windows || wasip1
 
-// Translated from go1.27.5 src/os/root_openat.go
+// X 0.0.1 — src/os/root_openat.x
 module os
 
 import io.fs
@@ -61,7 +61,7 @@ export function (r: &Root_inner).name() -> string {
     return r.name_field
 }
 
-//go:linkname root_chmod os.rootChmod
+//x:linkname root_chmod os.rootChmod
 function root_chmod(r: &Root, name: string, mode: FileMode) -> Error {
     let (_, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, chmodat(parent, name, mode))
@@ -72,7 +72,7 @@ function root_chmod(r: &Root, name: string, mode: FileMode) -> Error {
     return nil
 }
 
-//go:linkname root_chown os.rootChown
+//x:linkname root_chown os.rootChown
 function root_chown(r: &Root, name: string, uid: integer, gid: integer) -> Error {
     let (_, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, chownat(parent, name, uid, gid))
@@ -83,7 +83,7 @@ function root_chown(r: &Root, name: string, uid: integer, gid: integer) -> Error
     return nil
 }
 
-//go:linkname root_lchown os.rootLchown
+//x:linkname root_lchown os.rootLchown
 function root_lchown(r: &Root, name: string, uid: integer, gid: integer) -> Error {
     let (_, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, lchownat(parent, name, uid, gid))
@@ -94,7 +94,7 @@ function root_lchown(r: &Root, name: string, uid: integer, gid: integer) -> Erro
     return nil
 }
 
-//go:linkname root_chtimes os.rootChtimes
+//x:linkname root_chtimes os.rootChtimes
 function root_chtimes(r: &Root, name: string, atime: time::Time, mtime: time::Time) -> Error {
     let (_, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, chtimesat(parent, name, atime, mtime))
@@ -105,7 +105,7 @@ function root_chtimes(r: &Root, name: string, atime: time::Time, mtime: time::Ti
     return nil
 }
 
-//go:linkname root_mkdir os.rootMkdir
+//x:linkname root_mkdir os.rootMkdir
 function root_mkdir(r: &Root, name: string, perm: FileMode) -> Error {
     let mutable flags = DO_IN_ROOT_CREATING_DIRECTORY as uint
     when runtime::GOOS is {
@@ -122,7 +122,7 @@ function root_mkdir(r: &Root, name: string, perm: FileMode) -> Error {
     return nil
 }
 
-//go:linkname root_mkdir_all os.rootMkdirAll
+//x:linkname root_mkdir_all os.rootMkdirAll
 function root_mkdir_all(mutable r: &Root, fullname: string, perm: FileMode) -> Error {
     let open_dir_func = function(parent: SysfdType, name: string) -> (SysfdType, Error) {
         for try in 0..<2 {
@@ -188,7 +188,7 @@ function root_mkdir_all(mutable r: &Root, fullname: string, perm: FileMode) -> E
     return err
 }
 
-//go:linkname root_readlink os.rootReadlink
+//x:linkname root_readlink os.rootReadlink
 function root_readlink(r: &Root, name: string) -> (string, Error) {
     let (target, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (string, Error) {
         return readlinkat(parent, name)
@@ -199,7 +199,7 @@ function root_readlink(r: &Root, name: string) -> (string, Error) {
     return (target, nil)
 }
 
-//go:linkname root_remove os.rootRemove
+//x:linkname root_remove os.rootRemove
 function root_remove(r: &Root, name: string) -> Error {
     let (_, err) = do_in_root(r, name, 0, nil, function(parent: SysfdType, name: string, ends_in_slash: boolean) -> (struct {}, Error) {
         return (struct {}, removeat(parent, name))
@@ -210,7 +210,7 @@ function root_remove(r: &Root, name: string) -> Error {
     return nil
 }
 
-//go:linkname root_remove_all os.rootRemoveAll
+//x:linkname root_remove_all os.rootRemoveAll
 function root_remove_all(r: &Root, mutable name: string) -> Error {
     while name.length() > 0 and is_path_separator(name[name.length() - 1]) {
         name = name[..<name.length() - 1]
@@ -230,7 +230,7 @@ function root_remove_all(r: &Root, mutable name: string) -> Error {
     return err
 }
 
-//go:linkname root_rename os.rootRename
+//x:linkname root_rename os.rootRename
 function root_rename(r: &Root, oldname: string, newname: string) -> Error {
     let (_, err) = do_in_root(r, oldname, 0, nil, function(oldparent: SysfdType, oldname: string, old_ends_in_slash: boolean) -> (struct {}, Error) {
         let mutable flags = DO_IN_ROOT_CREATING_DIRECTORY as uint
@@ -268,7 +268,7 @@ function root_rename(r: &Root, oldname: string, newname: string) -> Error {
     return err
 }
 
-//go:linkname root_link os.rootLink
+//x:linkname root_link os.rootLink
 function root_link(r: &Root, oldname: string, newname: string) -> Error {
     let (_, err) = do_in_root(r, oldname, 0, nil, function(oldparent: SysfdType, oldname: string, old_ends_in_slash: boolean) -> (struct {}, Error) {
         let mutable flags = 0 as uint
@@ -472,7 +472,7 @@ function do_in_root<T>(mutable r: &Root, name: string, flags: uint, mutable open
     }
 }
 
-//go:linkname mode_at os.modeAt
+//x:linkname mode_at os.modeAt
 function mode_at(parent: SysfdType, name: string) -> (FileMode, Error) {
     let (fi, err) = lstatat(parent, name)
     if err != nil {

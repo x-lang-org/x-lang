@@ -1,14 +1,14 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build fips140v1.0
+//x:build fips140v1.0
 
-// Translated from go1.27.5 src/crypto/internal/fips140test/acvp_fips140v1.0_test.go
+// X 0.0.1 — src/crypto/internal/fips140test/acvp_fips140v1.0_test.x
 module fipstest
 
 import embed as _
 
-//go:embed acvp_capabilities_fips140v1.0.json
+//x:embed acvp_capabilities_fips140v1.0.json
 let mutable capabilities_json: [byte]
 
 let test_config_file = "acvp_test_fips140v1.0.config.json"

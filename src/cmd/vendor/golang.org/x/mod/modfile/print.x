@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Module file printer.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/modfile/print.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/modfile/print.x
 module modfile
 
 import bytes

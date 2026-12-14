@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_mutex_test.go
+// X 0.0.1 — src/internal/poll/fd_mutex_test.x
 module poll_test
 
 import internal.poll as .
@@ -13,7 +13,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_mutex_lock internal/poll.TestMutexLock
+//x:linkname test_mutex_lock internal/poll.TestMutexLock
 export function test_mutex_lock(mutable t: &testing::T) {
     let mu: XFDMutex = any::zero()
     if not mu.incref() {
@@ -36,7 +36,7 @@ export function test_mutex_lock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mutex_close internal/poll.TestMutexClose
+//x:linkname test_mutex_close internal/poll.TestMutexClose
 export function test_mutex_close(mutable t: &testing::T) {
     let mu: XFDMutex = any::zero()
     if not mu.incref_and_close() {
@@ -56,7 +56,7 @@ export function test_mutex_close(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mutex_close_unblock internal/poll.TestMutexCloseUnblock
+//x:linkname test_mutex_close_unblock internal/poll.TestMutexCloseUnblock
 export function test_mutex_close_unblock(mutable t: &testing::T) {
     let c = Channel<boolean>::new(4)
     let mu: XFDMutex = any::zero()
@@ -104,7 +104,7 @@ export function test_mutex_close_unblock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mutex_panic internal/poll.TestMutexPanic
+//x:linkname test_mutex_panic internal/poll.TestMutexPanic
 export function test_mutex_panic(mutable t: &testing::T) {
     let ensure_panics = function(f: () -> unit) {
         defer function() {
@@ -147,7 +147,7 @@ export function test_mutex_panic(mutable t: &testing::T) {
     mu.rw_unlock(false)
 }
 
-//go:linkname test_mutex_overflow_panic internal/poll.TestMutexOverflowPanic
+//x:linkname test_mutex_overflow_panic internal/poll.TestMutexOverflowPanic
 export function test_mutex_overflow_panic(mutable t: &testing::T) {
     defer function() {
         let r = recover()
@@ -172,7 +172,7 @@ export function test_mutex_overflow_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mutex_stress internal/poll.TestMutexStress
+//x:linkname test_mutex_stress internal/poll.TestMutexStress
 export function test_mutex_stress(mutable t: &testing::T) {
     let mutable p_1 = 8
     let mutable n = 1e6 as integer

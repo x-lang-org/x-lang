@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_windows_test.go
+// X 0.0.1 — src/syscall/syscall_windows_test.x
 module syscall_test
 
 import fmt
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_open syscall.TestOpen
+//x:linkname test_open syscall.TestOpen
 export function test_open(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -48,7 +48,7 @@ export function test_open(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_computer_name syscall.TestComputerName
+//x:linkname test_computer_name syscall.TestComputerName
 export function test_computer_name(mutable t: &testing::T) {
     let (name, err) = syscall::computer_name()
     if err != nil {
@@ -59,7 +59,7 @@ export function test_computer_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_win32finddata syscall.TestWin32finddata
+//x:linkname test_win32finddata syscall.TestWin32finddata
 export function test_win32finddata(mutable t: &testing::T) {
     let dir = t.temp_dir()
     let path = filepath::join(dir, "long_name.and_extension")
@@ -94,7 +94,7 @@ function abort(funcname: string, err: Error) {
     panic(funcname + " failed: " + err.error())
 }
 
-//go:linkname example_load_library syscall.ExampleLoadLibrary
+//x:linkname example_load_library syscall.ExampleLoadLibrary
 export function example_load_library() {
     let (h, mutable err) = syscall::load_library("kernel32.dll")
     if err != nil {
@@ -113,14 +113,14 @@ export function example_load_library() {
     print("windows version ", major, ".", minor, " (Build ", build, ")\n")
 }
 
-//go:linkname test_token_all_access syscall.TestTOKEN_ALL_ACCESS
+//x:linkname test_token_all_access syscall.TestTOKEN_ALL_ACCESS
 export function test_token_all_access(mutable t: &testing::T) {
     if syscall::TOKEN_ALL_ACCESS != 0xF01FF {
         t.errorf("TOKEN_ALL_ACCESS = %x, want 0xF01FF", syscall::TOKEN_ALL_ACCESS)
     }
 }
 
-//go:linkname test_stdio_are_inheritable syscall.TestStdioAreInheritable
+//x:linkname test_stdio_are_inheritable syscall.TestStdioAreInheritable
 export function test_stdio_are_inheritable(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::must_have_cgo(t)
@@ -166,7 +166,7 @@ export function test_stdio_are_inheritable(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_getwd_does_not_panic_when_path_is_long syscall.TestGetwd_DoesNotPanicWhenPathIsLong
+//x:linkname test_getwd_does_not_panic_when_path_is_long syscall.TestGetwd_DoesNotPanicWhenPathIsLong
 export function test_getwd_does_not_panic_when_path_is_long(mutable t: &testing::T) {
     let tmp = t.temp_dir()
     t.chdir(tmp)
@@ -183,7 +183,7 @@ export function test_getwd_does_not_panic_when_path_is_long(mutable t: &testing:
     syscall::getwd()
 }
 
-//go:linkname test_get_startup_info syscall.TestGetStartupInfo
+//x:linkname test_get_startup_info syscall.TestGetStartupInfo
 export function test_get_startup_info(mutable t: &testing::T) {
     let mutable si = syscall::StartupInfo {}
     let err = syscall::get_startup_info(&si)
@@ -192,7 +192,7 @@ export function test_get_startup_info(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_syscall_allocations syscall.TestSyscallAllocations
+//x:linkname test_syscall_allocations syscall.TestSyscallAllocations
 export function test_syscall_allocations(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     let (h, mutable err) = syscall::load_library("kernel32.dll")
@@ -236,7 +236,7 @@ export function test_syscall_allocations(mutable t: &testing::T) {
     })
 }
 
-//go:linkname fuzz_utf16_from_string syscall.FuzzUTF16FromString
+//x:linkname fuzz_utf16_from_string syscall.FuzzUTF16FromString
 export function fuzz_utf16_from_string(mutable f: &testing::F) {
     f.add("hi")
     f.add("â")
@@ -263,7 +263,7 @@ export function fuzz_utf16_from_string(mutable f: &testing::F) {
     })
 }
 
-//go:linkname benchmark_errno_string syscall.BenchmarkErrnoString
+//x:linkname benchmark_errno_string syscall.BenchmarkErrnoString
 export function benchmark_errno_string(mutable b: &testing::B) {
     b.report_allocs()
     while b.loop() {

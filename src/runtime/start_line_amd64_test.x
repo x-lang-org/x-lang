@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/start_line_amd64_test.go
+// X 0.0.1 — src/runtime/start_line_amd64_test.x
 module runtime_test
 
 import internal.runtime.startlinetest
 import testing
 import unsafe as _
 
-//go:linkname test_start_line_asm runtime.TestStartLineAsm
+//x:linkname test_start_line_asm runtime.TestStartLineAsm
 // test_start_line_asm tests the start line metadata of an assembly function. This
 // is only tested on amd64 to avoid the need for a proliferation of per-arch
 // copies of this function.

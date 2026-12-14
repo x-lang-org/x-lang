@@ -22,9 +22,9 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
-//go:build arm || 386 || mips || mipsle
+//x:build arm || 386 || mips || mipsle
 
-// Translated from go1.27.5 src/runtime/vlrt.go
+// X 0.0.1 — src/runtime/vlrt.x
 module runtime
 
 import unsafe
@@ -79,7 +79,7 @@ function uint64tofloat32(y: uint64) -> float32 {
     return (top as float32) * (1 << 46) + (mid as float32) * (1 << 23)
 }
 
-//go:linkname d2v runtime._d2v
+//x:linkname d2v runtime._d2v
 function d2v(mutable y: &uint64, mutable d: float) {
     let x = *((&d) as unsafe::Pointer as &uint64)
     let xhi = (((x >> 32) as uint32) & 0xfffff) | 0x100000
@@ -172,7 +172,7 @@ function int64div(mutable n: int64, mutable d: int64) -> int64 {
     return q
 }
 
-//go:nosplit
+//x:nosplit
 function int64mod(mutable n: int64, mutable d: int64) -> int64 {
     if n as int32 as int64 == n and d as int32 as int64 == d {
         if d as int32 == 0 {
@@ -195,15 +195,15 @@ function int64mod(mutable n: int64, mutable d: int64) -> int64 {
     return r
 }
 
-//go:linkname mul64by32 runtime._mul64by32
-//go:noescape
+//x:linkname mul64by32 runtime._mul64by32
+//x:noescape
 extern function mul64by32(lo64: &uint64, a: uint64, b: uint32) -> uint32
 
-//go:linkname div64by32 runtime._div64by32
-//go:noescape
+//x:linkname div64by32 runtime._div64by32
+//x:noescape
 extern function div64by32(a: uint64, b: uint32, r: &uint32) -> uint32
 
-//go:nosplit
+//x:nosplit
 function dodiv(mutable n: uint64, d: uint64) -> (uint64, uint64) {
     if GOARCH == "arm" {
         return slowdodiv(n, d)
@@ -238,7 +238,7 @@ function dodiv(mutable n: uint64, d: uint64) -> (uint64, uint64) {
     return (((qhi as uint64) << 32) + (qlo as uint64), rlo as uint64)
 }
 
-//go:nosplit
+//x:nosplit
 function slowdodiv(mutable n: uint64, mutable d: uint64) -> (uint64, uint64) {
     let mutable q: uint64 = 0
     if d == 0 {
@@ -265,8 +265,8 @@ function slowdodiv(mutable n: uint64, mutable d: uint64) -> (uint64, uint64) {
     return (q, n)
 }
 
-//go:linkname control_word64 runtime.controlWord64
+//x:linkname control_word64 runtime.controlWord64
 let control_word64: uint16 = 0x3f + (2 << 8) + (0 << 10)
 
-//go:linkname control_word64trunc runtime.controlWord64trunc
+//x:linkname control_word64trunc runtime.controlWord64trunc
 let control_word64trunc: uint16 = 0x3f + (2 << 8) + (3 << 10)

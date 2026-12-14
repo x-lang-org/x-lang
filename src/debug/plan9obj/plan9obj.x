@@ -5,7 +5,7 @@
 // * Plan 9 a.out constants and data structures
 // 
 
-// Translated from go1.27.5 src/debug/plan9obj/plan9obj.go
+// X 0.0.1 — src/debug/plan9obj/plan9obj.x
 module plan9obj
 
 // Plan 9 Program header.

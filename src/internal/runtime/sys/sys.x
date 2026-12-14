@@ -4,5 +4,5 @@
 // package sys contains system- and configuration- and architecture-specific
 // constants used by the runtime.
 
-// Translated from go1.27.5 src/internal/runtime/sys/sys.go
+// X 0.0.1 — src/internal/runtime/sys/sys.x
 module sys

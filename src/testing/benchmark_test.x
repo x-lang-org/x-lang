@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/testing/benchmark_test.go
+// X 0.0.1 — src/testing/benchmark_test.x
 module testing_test
 
 import bytes
@@ -171,12 +171,12 @@ function new_x() -> [byte] {
     return use1(out)
 }
 
-//go:noinline
+//x:noinline
 function use1(out: [byte]) -> [byte] {
     return out
 }
 
-//go:noinline
+//x:noinline
 function use2(x: any) {
 }
 

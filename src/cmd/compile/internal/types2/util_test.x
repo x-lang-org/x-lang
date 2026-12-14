@@ -4,7 +4,7 @@
 // This file exports various functionality of util.go
 // so that it can be used in (package-external) tests.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/util_test.go
+// X 0.0.1 — src/cmd/compile/internal/types2/util_test.x
 module types2
 
 import cmd.compile.internal.syntax

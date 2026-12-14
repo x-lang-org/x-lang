@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/sendfile_windows.go
+// X 0.0.1 — src/internal/poll/sendfile_windows.x
 module poll
 
 import io
 import syscall
 import unsafe as _
 
-//go:linkname send_file internal/poll.SendFile
+//x:linkname send_file internal/poll.SendFile
 // send_file wraps the TransmitFile call.
 export function send_file(mutable fd: &FD, src: uintptr, mutable size: int64) -> (int64, Error, boolean) {
     let mutable written: int64 = 0

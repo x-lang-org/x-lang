@@ -7,7 +7,7 @@
 // optional GCs that can be performed at the end of each stage, so you
 // can get an accurate measurement of how each stage changes live memory.
 
-// Translated from go1.27.5 src/cmd/link/internal/benchmark/bench.go
+// X 0.0.1 — src/cmd/link/internal/benchmark/bench.x
 module benchmark
 
 import fmt

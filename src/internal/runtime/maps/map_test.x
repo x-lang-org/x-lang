@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/map_test.go
+// X 0.0.1 — src/internal/runtime/maps/map_test.x
 module maps_test
 
 import fmt
@@ -12,7 +12,7 @@ import math
 import testing
 import unsafe
 
-//go:linkname test_ctrl_size internal/runtime/maps.TestCtrlSize
+//x:linkname test_ctrl_size internal/runtime/maps.TestCtrlSize
 export function test_ctrl_size(mutable t: &testing::T) {
     let cs = unsafe::sizeof(maps::ctrl_group(0))
     if cs != abi::MAP_GROUP_SLOTS {
@@ -20,7 +20,7 @@ export function test_ctrl_size(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_put internal/runtime/maps.TestMapPut
+//x:linkname test_map_put internal/runtime/maps.TestMapPut
 export function test_map_put(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
@@ -60,7 +60,7 @@ export function test_map_put(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_small_map_grow internal/runtime/maps.TestSmallMapGrow
+//x:linkname test_small_map_grow internal/runtime/maps.TestSmallMapGrow
 export function test_small_map_grow(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
@@ -108,7 +108,7 @@ export function test_small_map_grow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_split internal/runtime/maps.TestMapSplit
+//x:linkname test_map_split internal/runtime/maps.TestMapSplit
 // Grow enough to cause a table split.
 export function test_map_split(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(0)
@@ -149,7 +149,7 @@ export function test_map_split(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_delete internal/runtime/maps.TestMapDelete
+//x:linkname test_map_delete internal/runtime/maps.TestMapDelete
 export function test_map_delete(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(32)
     let mutable key = 0 as uint32
@@ -195,7 +195,7 @@ export function test_map_delete(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_clear internal/runtime/maps.TestTableClear
+//x:linkname test_table_clear internal/runtime/maps.TestTableClear
 export function test_table_clear(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(32)
     let mutable key = 0 as uint32
@@ -232,7 +232,7 @@ export function test_table_clear(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_key_update internal/runtime/maps.TestTableKeyUpdate
+//x:linkname test_table_key_update internal/runtime/maps.TestTableKeyUpdate
 // +0.0 and -0.0 compare equal, but we must still must update the key slot when
 // overwriting.
 export function test_table_key_update(mutable t: &testing::T) {
@@ -270,7 +270,7 @@ export function test_table_key_update(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_put_delete internal/runtime/maps.TestTablePutDelete
+//x:linkname test_table_put_delete internal/runtime/maps.TestTablePutDelete
 // Put should reuse a deleted slot rather than consuming an empty slot.
 export function test_table_put_delete(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint32>(16)
@@ -301,7 +301,7 @@ export function test_table_put_delete(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_iteration internal/runtime/maps.TestTableIteration
+//x:linkname test_table_iteration internal/runtime/maps.TestTableIteration
 export function test_table_iteration(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
@@ -356,7 +356,7 @@ export function test_table_iteration(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_iteration_delete internal/runtime/maps.TestTableIterationDelete
+//x:linkname test_table_iteration_delete internal/runtime/maps.TestTableIterationDelete
 // Deleted keys shouldn't be visible in iteration.
 export function test_table_iteration_delete(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
@@ -425,7 +425,7 @@ export function test_table_iteration_delete(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_iteration_grow_delete internal/runtime/maps.TestTableIterationGrowDelete
+//x:linkname test_table_iteration_grow_delete internal/runtime/maps.TestTableIterationGrowDelete
 // Deleted keys shouldn't be visible in iteration even after a grow.
 export function test_table_iteration_grow_delete(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
@@ -505,7 +505,7 @@ export function test_table_iteration_grow_delete(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_table_iteration_grow_duplicate_inner internal/runtime/maps.testTableIterationGrowDuplicate
+//x:linkname test_table_iteration_grow_duplicate_inner internal/runtime/maps.testTableIterationGrowDuplicate
 function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow: integer) {
     let (m, typ) = maps::new_test_map<uint32, uint64>(8)
     let mutable key = 0 as uint32
@@ -567,7 +567,7 @@ function test_table_iteration_grow_duplicate_inner(mutable t: &testing::T, grow:
     }
 }
 
-//go:linkname test_table_iteration_grow_duplicate internal/runtime/maps.TestTableIterationGrowDuplicate
+//x:linkname test_table_iteration_grow_duplicate internal/runtime/maps.TestTableIterationGrowDuplicate
 // Grow should not allow duplicate keys to appear.
 export function test_table_iteration_grow_duplicate(mutable t: &testing::T) {
     t.run("grow", function(t: &testing::T) {
@@ -578,7 +578,7 @@ export function test_table_iteration_grow_duplicate(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_align_up_pow2 internal/runtime/maps.TestAlignUpPow2
+//x:linkname test_align_up_pow2 internal/runtime/maps.TestAlignUpPow2
 export function test_align_up_pow2(mutable t: &testing::T) {
     let tests: [struct { in: uint64, want: uint64, overflow: boolean }] = [
         struct { in: uint64, want: uint64, overflow: boolean } { in: 0, want: 0 },
@@ -599,7 +599,7 @@ export function test_align_up_pow2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_zero_size_slot internal/runtime/maps.TestMapZeroSizeSlot
+//x:linkname test_map_zero_size_slot internal/runtime/maps.TestMapZeroSizeSlot
 // Verify that a map with zero-size slot is safe to use.
 export function test_map_zero_size_slot(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<struct {}, struct {}>(16)
@@ -626,7 +626,7 @@ export function test_map_zero_size_slot(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_indirect internal/runtime/maps.TestMapIndirect
+//x:linkname test_map_indirect internal/runtime/maps.TestMapIndirect
 export function test_map_indirect(mutable t: &testing::T) {
     type Big = [byte; abi::MAP_MAX_KEY_BYTES + abi::MAP_MAX_ELEM_BYTES]
     let (m, typ) = maps::new_test_map<Big, Big>(8)
@@ -669,7 +669,7 @@ export function test_map_indirect(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_map_delete_clear internal/runtime/maps.TestMapDeleteClear
+//x:linkname test_map_delete_clear internal/runtime/maps.TestMapDeleteClear
 // Delete should clear element. See https://go.dev/issue/25936.
 export function test_map_delete_clear(mutable t: &testing::T) {
     let (m, typ) = maps::new_test_map<int64, int64>(8)
@@ -694,10 +694,10 @@ export function test_map_delete_clear(mutable t: &testing::T) {
     }
 }
 
-//go:linkname always_false internal/runtime/maps.alwaysFalse
+//x:linkname always_false internal/runtime/maps.alwaysFalse
 let mutable always_false: boolean
 
-//go:linkname escape_sink internal/runtime/maps.escapeSink
+//x:linkname escape_sink internal/runtime/maps.escapeSink
 let mutable escape_sink: any
 
 function escape<T>(x: T) -> T {
@@ -711,7 +711,7 @@ const BELOW_MAX = abi::MAP_GROUP_SLOTS * 3 / 2
 
 const AT_MAX = 2 * abi::MAP_GROUP_SLOTS * maps::max_avg_group_load / abi::MAP_GROUP_SLOTS
 
-//go:linkname test_table_group_count internal/runtime/maps.TestTableGroupCount
+//x:linkname test_table_group_count internal/runtime/maps.TestTableGroupCount
 export function test_table_group_count(mutable t: &testing::T) {
     struct MapCount {
         tables: integer,
@@ -803,7 +803,7 @@ export function test_table_group_count(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_tombstone_grow internal/runtime/maps.TestTombstoneGrow
+//x:linkname test_tombstone_grow internal/runtime/maps.TestTombstoneGrow
 export function test_tombstone_grow(mutable t: &testing::T) {
     let table_sizes = [16, 32, 64, 128, 256]
     for table_size in table_sizes {

@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || freebsd || linux || netbsd || openbsd
+//x:build darwin || freebsd || linux || netbsd || openbsd
 
-// Translated from go1.27.5 src/runtime/signal_arm64.go
+// X 0.0.1 — src/runtime/signal_arm64.x
 module runtime
 
 import internal.abi
@@ -48,8 +48,8 @@ function dumpregs(mutable c: &Sigctxt) {
     print("fault   ", c.fault() as Hex, "\n")
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).sigpc() -> uintptr {
     return c.pc() as uintptr
 }

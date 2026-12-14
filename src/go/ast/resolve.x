@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements NewPackage.
 
-// Translated from go1.27.5 src/go/ast/resolve.go
+// X 0.0.1 — src/go/ast/resolve.x
 module ast
 
 import fmt

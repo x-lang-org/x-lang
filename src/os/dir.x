@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/dir.go
+// X 0.0.1 — src/os/dir.x
 module os
 
 import internal.bytealg
@@ -94,7 +94,7 @@ export function (mutable f: &File).read_dir(n: integer) -> ([DirEntry], Error) {
     return (dirents, err)
 }
 
-//go:linkname read_dir os.ReadDir
+//x:linkname read_dir os.ReadDir
 // read_dir reads the named directory,
 // returning all its directory entries sorted by filename.
 // If an error occurs reading the directory,
@@ -114,7 +114,7 @@ export function read_dir(name: string) -> ([DirEntry], Error) {
     return (dirs, err)
 }
 
-//go:linkname copy_fs os.CopyFS
+//x:linkname copy_fs os.CopyFS
 // copy_fs copies the file system fsys into the directory dir,
 // creating dir if necessary.
 // Files are created with mode 0o666 plus any execute permissions

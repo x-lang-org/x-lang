@@ -4,7 +4,7 @@
 // Helper functions exported for the compiler.
 // Do not use internally.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/compilersupport.go
+// X 0.0.1 — src/cmd/compile/internal/types2/compilersupport.x
 module types2
 
 // If t is a pointer, AsPointer returns that type, otherwise it returns nil.

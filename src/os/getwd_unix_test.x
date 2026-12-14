@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/getwd_unix_test.go
+// X 0.0.1 — src/os/getwd_unix_test.x
 module os_test
 
 import errors
@@ -15,17 +15,17 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_getwd_deep os.TestGetwdDeep
+//x:linkname test_getwd_deep os.TestGetwdDeep
 export function test_getwd_deep(t: &testing::T) {
     test_getwd_deep_inner(t, false)
 }
 
-//go:linkname test_getwd_deep_with_pwd_set os.TestGetwdDeepWithPWDSet
+//x:linkname test_getwd_deep_with_pwd_set os.TestGetwdDeepWithPWDSet
 export function test_getwd_deep_with_pwd_set(t: &testing::T) {
     test_getwd_deep_inner(t, true)
 }
 
-//go:linkname test_getwd_deep_inner os.testGetwdDeep
+//x:linkname test_getwd_deep_inner os.testGetwdDeep
 // test_getwd_deep_inner checks that os.Getwd is able to return paths
 // longer than syscall.PathMax (with or without PWD set).
 function test_getwd_deep_inner(mutable t: &testing::T, set_pwd: boolean) {

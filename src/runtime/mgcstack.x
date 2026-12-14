@@ -90,7 +90,7 @@
 // dead (meaning that foo() never accesses B again after it calls
 // bar()), then B's pointers into the heap are not considered live.
 
-// Translated from go1.27.5 src/runtime/mgcstack.go
+// X 0.0.1 — src/runtime/mgcstack.x
 module runtime
 
 import internal.goarch
@@ -149,7 +149,7 @@ struct StackObject {
 }
 
 // obj.r = r, but with no write barrier.
-//go:nowritebarrier
+//x:nowritebarrier
 function (mutable obj: &StackObject).set_record(r: &StackObjectRecord) {
     *((&obj.r) as unsafe::Pointer as &uintptr) = r as unsafe::Pointer as uintptr
 }
@@ -264,7 +264,7 @@ function (mutable s: &StackScanState).build_index() {
     (s.root, _, _) = binary_search_tree(s.head, 0, s.nobjs)
 }
 
-//go:linkname binary_search_tree runtime.binarySearchTree
+//x:linkname binary_search_tree runtime.binarySearchTree
 // Build a binary search tree with the n objects in the list
 // x.obj[idx], x.obj[idx+1], ..., x.next.obj[0], ...
 // Returns the root of that tree, and the buf+idx of the nth object after x.obj[idx].

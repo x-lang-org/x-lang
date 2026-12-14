@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/arch/s390x/s390xasm/gnu.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/s390x/s390xasm/gnu.x
 module s390xasm
 
 // Typ1 - Instructions having different base and extended mnemonic strings.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140hash/hash.go
+// X 0.0.1 — src/crypto/internal/fips140hash/hash.x
 module fips140hash
 
 import crypto.internal.fips140.sha3 as fsha3
@@ -10,10 +10,10 @@ import crypto.sha3
 import hash
 import unsafe as _
 
-//go:linkname sha3_unwrap crypto/internal/fips140hash.sha3Unwrap
+//x:linkname sha3_unwrap crypto/internal/fips140hash.sha3Unwrap
 extern function sha3_unwrap(_: &sha3::SHA3) -> &fsha3::Digest
 
-//go:linkname unwrap crypto/internal/fips140hash.Unwrap
+//x:linkname unwrap crypto/internal/fips140hash.Unwrap
 // unwrap returns h, or a crypto/internal/fips140 inner implementation of h.
 // The return value can be type asserted to one of
 // [crypto/internal/fips140/sha256.Digest],

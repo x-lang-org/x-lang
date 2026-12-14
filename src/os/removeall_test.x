@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/removeall_test.go
+// X 0.0.1 — src/os/removeall_test.x
 module os_test
 
 import bytes
@@ -17,7 +17,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_remove_all os.TestRemoveAll
+//x:linkname test_remove_all os.TestRemoveAll
 export function test_remove_all(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -144,7 +144,7 @@ export function test_remove_all(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_large os.TestRemoveAllLarge
+//x:linkname test_remove_all_large os.TestRemoveAllLarge
 // Test RemoveAll on a large directory.
 export function test_remove_all_large(mutable t: &testing::T) {
     if testing::short() {
@@ -185,7 +185,7 @@ export function test_remove_all_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_long_path os.TestRemoveAllLongPath
+//x:linkname test_remove_all_long_path os.TestRemoveAllLongPath
 export function test_remove_all_long_path(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "darwin" | "ios" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" | "illumos" | "solaris" => {
@@ -226,7 +226,7 @@ export function test_remove_all_long_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_dot os.TestRemoveAllDot
+//x:linkname test_remove_all_dot os.TestRemoveAllDot
 export function test_remove_all_dot(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     {
@@ -237,7 +237,7 @@ export function test_remove_all_dot(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_dot_dot os.TestRemoveAllDotDot
+//x:linkname test_remove_all_dot_dot os.TestRemoveAllDotDot
 export function test_remove_all_dot_dot(mutable t: &testing::T) {
     t.parallel()
     let temp_dir = t.temp_dir()
@@ -265,7 +265,7 @@ export function test_remove_all_dot_dot(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_read_only_dir os.TestRemoveReadOnlyDir
+//x:linkname test_remove_read_only_dir os.TestRemoveReadOnlyDir
 // Issue #29178.
 export function test_remove_read_only_dir(mutable t: &testing::T) {
     t.parallel()
@@ -292,7 +292,7 @@ export function test_remove_read_only_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_but_read_only_and_path_error os.TestRemoveAllButReadOnlyAndPathError
+//x:linkname test_remove_all_but_read_only_and_path_error os.TestRemoveAllButReadOnlyAndPathError
 // Issue #29983.
 export function test_remove_all_but_read_only_and_path_error(mutable t: &testing::T) {
     test_requires_permissions(t)
@@ -359,7 +359,7 @@ export function test_remove_all_but_read_only_and_path_error(mutable t: &testing
     }
 }
 
-//go:linkname test_remove_unreadable_dir os.TestRemoveUnreadableDir
+//x:linkname test_remove_unreadable_dir os.TestRemoveUnreadableDir
 export function test_remove_unreadable_dir(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" => {
@@ -392,7 +392,7 @@ export function test_remove_unreadable_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_with_more_error_than_req_size os.TestRemoveAllWithMoreErrorThanReqSize
+//x:linkname test_remove_all_with_more_error_than_req_size os.TestRemoveAllWithMoreErrorThanReqSize
 // Issue 29921
 export function test_remove_all_with_more_error_than_req_size(mutable t: &testing::T) {
     if testing::short() {
@@ -448,7 +448,7 @@ export function test_remove_all_with_more_error_than_req_size(mutable t: &testin
     }
 }
 
-//go:linkname test_remove_all_no_fcntl os.TestRemoveAllNoFcntl
+//x:linkname test_remove_all_no_fcntl os.TestRemoveAllNoFcntl
 export function test_remove_all_no_fcntl(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping in short mode")
@@ -525,7 +525,7 @@ export function test_remove_all_no_fcntl(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_trailing_slash os.TestRemoveAllTrailingSlash
+//x:linkname test_remove_all_trailing_slash os.TestRemoveAllTrailingSlash
 export function test_remove_all_trailing_slash(mutable t: &testing::T) {
     let mutable slashes = ["/"]
     if runtime::GOOS == "windows" {
@@ -549,7 +549,7 @@ export function test_remove_all_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_symlink_removal_failure os.TestRemoveAllSymlinkRemovalFailure
+//x:linkname test_remove_all_symlink_removal_failure os.TestRemoveAllSymlinkRemovalFailure
 export function test_remove_all_symlink_removal_failure(mutable t: &testing::T) {
     test_requires_permissions(t)
     let dir = makefs(t, ["parent/", "parent/link => target"])
@@ -569,7 +569,7 @@ export function test_remove_all_symlink_removal_failure(mutable t: &testing::T) 
     _ = err.error()
 }
 
-//go:linkname test_requires_permissions os.testRequiresPermissions
+//x:linkname test_requires_permissions os.testRequiresPermissions
 function test_requires_permissions(mutable t: &testing::T) {
     t.helper()
     when runtime::GOOS is {
@@ -582,7 +582,7 @@ function test_requires_permissions(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_remove_all os.BenchmarkRemoveAll
+//x:linkname benchmark_remove_all os.BenchmarkRemoveAll
 export function benchmark_remove_all(mutable b: &testing::B) {
     let tmp_dir = filepath::join(b.temp_dir(), "target")
     b.report_allocs()

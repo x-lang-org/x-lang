@@ -1,7 +1,7 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
+//x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris || zos
 // Package unix contains an interface to the low-level operating system
 // primitives. OS details vary depending on the underlying system, and
 // by default, godoc will display OS-specific documentation for the current
@@ -21,14 +21,14 @@
 // err represents an operating system error describing the failure and
 // holds a value of type syscall.Errno.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall.x
 module unix
 
 import bytes
 import strings
 import unsafe
 
-//go:linkname byte_slice_from_string golang.org/x/sys/unix.ByteSliceFromString
+//x:linkname byte_slice_from_string golang.org/x/sys/unix.ByteSliceFromString
 // byte_slice_from_string returns a NUL-terminated slice of bytes
 // containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, EINVAL).
@@ -41,7 +41,7 @@ export function byte_slice_from_string(s: string) -> ([byte], Error) {
     return (a, nil)
 }
 
-//go:linkname byte_ptr_from_string golang.org/x/sys/unix.BytePtrFromString
+//x:linkname byte_ptr_from_string golang.org/x/sys/unix.BytePtrFromString
 // byte_ptr_from_string returns a pointer to a NUL-terminated array of
 // bytes containing the text of s. If s contains a NUL byte at any
 // location, it returns (nil, EINVAL).
@@ -53,7 +53,7 @@ export function byte_ptr_from_string(s: string) -> (&byte, Error) {
     return (&a[0], nil)
 }
 
-//go:linkname byte_slice_to_string golang.org/x/sys/unix.ByteSliceToString
+//x:linkname byte_slice_to_string golang.org/x/sys/unix.ByteSliceToString
 // byte_slice_to_string returns a string form of the text represented by the slice s, with a terminating NUL and any
 // bytes after the NUL removed.
 export function byte_slice_to_string(mutable s: [byte]) -> string {
@@ -66,7 +66,7 @@ export function byte_slice_to_string(mutable s: [byte]) -> string {
     return s as string
 }
 
-//go:linkname byte_ptr_to_string golang.org/x/sys/unix.BytePtrToString
+//x:linkname byte_ptr_to_string golang.org/x/sys/unix.BytePtrToString
 // byte_ptr_to_string takes a pointer to a sequence of text and returns the corresponding string.
 // If the pointer is nil, it returns the empty string. It assumes that the text sequence is terminated
 // at a zero byte; if the zero byte is not present, the program may crash.
@@ -88,6 +88,6 @@ export function byte_ptr_to_string(p: &byte) -> string {
     return unsafe::slice(p, n) as string
 }
 
-//go:linkname zero golang.org/x/sys/unix._zero
+//x:linkname zero golang.org/x/sys/unix._zero
 // Single-word zero for use when we need a valid pointer to 0 bytes.
 let mutable zero: uintptr

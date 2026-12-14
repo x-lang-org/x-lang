@@ -19,7 +19,7 @@
 // should look at more advanced solutions such as the [encoding/gob]
 // package or [google.golang.org/protobuf] for protocol buffers.
 
-// Translated from go1.27.5 src/encoding/binary/binary.go
+// X 0.0.1 — src/encoding/binary/binary.x
 module binary
 
 import errors

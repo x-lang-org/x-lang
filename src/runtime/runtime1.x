@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime1.go
+// X 0.0.1 — src/runtime/runtime1.x
 module runtime
 
 import internal.abi
@@ -29,7 +29,7 @@ let mutable traceback_env: uint32
 // If level is 2, show tracebacks including runtime frames.
 // If all is set, print all task stacks. Otherwise, print just the current task.
 // If crash is set, crash (core dump, etc) after tracebacking.
-//go:nosplit
+//x:nosplit
 function gotraceback() -> (int32, boolean, boolean) {
     let mutable level: int32 = 0
     let mutable all: boolean = false
@@ -53,7 +53,7 @@ let mutable argc: int32
 let mutable argv: &&byte
 
 // nosplit for use in linux startup sysargs.
-//go:nosplit
+//x:nosplit
 function argv_index(argv: &&byte, i: int32) -> &byte {
     return *(add(argv as unsafe::Pointer, (i as uintptr) * goarch::PTR_SIZE) as &&byte)
 }
@@ -103,7 +103,7 @@ let mutable test_z64: uint64
 
 let mutable test_x64: uint64
 
-//go:linkname test_atomic64 runtime.testAtomic64
+//x:linkname test_atomic64 runtime.testAtomic64
 function test_atomic64() {
     test_z64 = 42
     test_x64 = 0
@@ -326,7 +326,7 @@ let dbgvars: [&DbgVar] = [
     &DbgVar { name: "updatemaxprocs", value: &debug.updatemaxprocs, def: 1 }
 ]
 
-//go:linkname parse_runtime_debug_vars runtime.parseRuntimeDebugVars
+//x:linkname parse_runtime_debug_vars runtime.parseRuntimeDebugVars
 function parse_runtime_debug_vars(godebug: string) {
     debug.cgocheck = 1
     debug.invalidptr = 1
@@ -353,7 +353,7 @@ function parse_runtime_debug_vars(godebug: string) {
     }
 }
 
-//go:linkname finish_debug_vars_setup runtime.finishDebugVarsSetup
+//x:linkname finish_debug_vars_setup runtime.finishDebugVarsSetup
 function finish_debug_vars_setup() {
     let mutable p = &string::zero()
     *p = gogetenv("GODEBUG")
@@ -375,7 +375,7 @@ function reparsedebugvars(env: string) {
     }
 }
 
-//go:linkname invalid_godebug runtime.invalidGODEBUG
+//x:linkname invalid_godebug runtime.invalidGODEBUG
 // If an invalid GODEBUG setting is found during startup time,
 // invalidGODEBUG is set to that setting so it can be reported
 // when initialization has progressed sufficiently.
@@ -469,7 +469,7 @@ function parsegodebug(godebug: string, mutable seen: {string: boolean}) {
     }
 }
 
-//go:linkname set_traceback runtime/debug.SetTraceback
+//x:linkname set_traceback runtime/debug.SetTraceback
 function set_traceback(level: string) {
     let mutable t: uint32 = 0
     when level is {
@@ -521,14 +521,14 @@ function set_traceback(level: string) {
     atomic::store(&traceback_cache, t)
 }
 
-//go:nosplit
+//x:nosplit
 function acquirem() -> &M {
     let mutable gp = getg()
     gp.m.locks += 1
     return gp.m
 }
 
-//go:nosplit
+//x:nosplit
 function releasem(mutable mp: &M) {
     let mutable gp = getg()
     mp.locks -= 1
@@ -551,7 +551,7 @@ function releasem(mutable mp: &M) {
 // See go.dev/issue/67401.
 // This is obsolete and only remains for external packages.
 // New code should use reflect_compiledTypelinks.
-//go:linkname reflect_typelinks reflect.typelinks
+//x:linkname reflect_typelinks reflect.typelinks
 function reflect_typelinks() -> ([unsafe::Pointer], [[int32]]) {
     let modules = active_modules()
     let types_to_offsets = function(md: &Moduledata) -> [int32] {
@@ -576,7 +576,7 @@ function reflect_typelinks() -> ([unsafe::Pointer], [[int32]]) {
 // The normal case is a single module, so this returns one
 // slice for the main module, and a slice of slices, normally nil,
 // for other modules.
-//go:linknamestd reflect_compiled_typelinks reflect.compiledTypelinks
+//x:linknamestd reflect_compiled_typelinks reflect.compiledTypelinks
 function reflect_compiled_typelinks() -> ([&abi::Type], [[&abi::Type]]) {
     let modules = active_modules()
     let first_types = module_typelinks(modules[0])
@@ -594,7 +594,7 @@ function reflect_compiled_typelinks() -> ([&abi::Type], [[&abi::Type]]) {
 // - github.com/agiledragon/gomonkey/v2
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolve_name_off reflect.resolveNameOff
+//x:linkname reflect_resolve_name_off reflect.resolveNameOff
 function reflect_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return resolve_name_off(ptr_in_module, off as NameOff).bytes as unsafe::Pointer
 }
@@ -609,7 +609,7 @@ function reflect_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) ->
 // - github.com/timandy/routine
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolve_type_off reflect.resolveTypeOff
+//x:linkname reflect_resolve_type_off reflect.resolveTypeOff
 function reflect_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).type_off(off as TypeOff) as unsafe::Pointer
 }
@@ -621,25 +621,25 @@ function reflect_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe:
 // - github.com/agiledragon/gomonkey/v2
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_resolve_text_off reflect.resolveTextOff
+//x:linkname reflect_resolve_text_off reflect.resolveTextOff
 function reflect_resolve_text_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).text_off(off as TextOff)
 }
 
 // reflectlite_resolve_name_off resolves a name offset from a base pointer.
-//go:linkname reflectlite_resolve_name_off internal/reflectlite.resolveNameOff
+//x:linkname reflectlite_resolve_name_off internal/reflectlite.resolveNameOff
 function reflectlite_resolve_name_off(ptr_in_module: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return resolve_name_off(ptr_in_module, off as NameOff).bytes as unsafe::Pointer
 }
 
 // reflectlite_resolve_type_off resolves an *rtype offset from a base type.
-//go:linkname reflectlite_resolve_type_off internal/reflectlite.resolveTypeOff
+//x:linkname reflectlite_resolve_type_off internal/reflectlite.resolveTypeOff
 function reflectlite_resolve_type_off(rtype: unsafe::Pointer, off: int32) -> unsafe::Pointer {
     return to_r_type(rtype as &Type).type_off(off as TypeOff) as unsafe::Pointer
 }
 
 // reflect_add_reflect_off adds a pointer to the reflection offset lookup map.
-//go:linkname reflect_add_reflect_off reflect.addReflectOff
+//x:linkname reflect_add_reflect_off reflect.addReflectOff
 function reflect_add_reflect_off(ptr: unsafe::Pointer) -> int32 {
     reflect_offs_lock()
     if reflect_offs.m == nil {
@@ -661,17 +661,17 @@ function reflect_add_reflect_off(ptr: unsafe::Pointer) -> int32 {
 // reflect_adjust_aixgc_data_for_runtime takes a type.GCData address and returns
 // the new address to use. This is only called on AIX.
 // See getGCMaskOnDemand.
-//go:linknamestd reflect_adjust_aixgc_data_for_runtime reflect.adjustAIXGCDataForRuntime
+//x:linknamestd reflect_adjust_aixgc_data_for_runtime reflect.adjustAIXGCDataForRuntime
 function reflect_adjust_aixgc_data_for_runtime(addr: &byte) -> &byte {
     return add(addr as unsafe::Pointer, aix_static_data_base - firstmoduledata.data) as &byte
 }
 
-//go:linkname fips_get_indicator crypto/internal/fips140.getIndicator
+//x:linkname fips_get_indicator crypto/internal/fips140.getIndicator
 function fips_get_indicator() -> uint8 {
     return getg().fips_indicator
 }
 
-//go:linkname fips_set_indicator crypto/internal/fips140.setIndicator
+//x:linkname fips_set_indicator crypto/internal/fips140.setIndicator
 function fips_set_indicator(indicator: uint8) {
     getg().fips_indicator = indicator
 }

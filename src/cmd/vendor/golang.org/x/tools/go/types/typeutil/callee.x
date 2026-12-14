@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/types/typeutil/callee.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/callee.x
 module typeutil
 
 import go.ast
 import go.types
 import unsafe as _
 
-//go:linkname callee golang.org/x/tools/go/types/typeutil.Callee
+//x:linkname callee golang.org/x/tools/go/types/typeutil.Callee
 // callee returns the named target of a function call, if any:
 // a function, method, builtin, or variable.
 // It returns nil for a T(x) conversion.
@@ -30,7 +30,7 @@ export function callee(info: &types::Info, call: &ast::CallExpr) -> types::Objec
     return obj
 }
 
-//go:linkname static_callee golang.org/x/tools/go/types/typeutil.StaticCallee
+//x:linkname static_callee golang.org/x/tools/go/types/typeutil.StaticCallee
 // static_callee returns the target (function or method) of a static function
 // call, if any. It returns nil for calls to builtins.
 // Note: for calls of instantiated functions and methods, StaticCallee returns
@@ -49,7 +49,7 @@ export function static_callee(info: &types::Info, call: &ast::CallExpr) -> &type
 // See typesinternal.UsedIdent for a fuller description.
 // This function should live in typesinternal, but cannot because it would
 // create an import cycle.
-//go:linkname used_ident golang.org/x/tools/go/types/typeutil.usedIdent
+//x:linkname used_ident golang.org/x/tools/go/types/typeutil.usedIdent
 function used_ident(info: &types::Info, mutable e: ast::Expr) -> &ast::Ident {
     if info.types == nil or info.uses == nil {
         panic("one of info.Types or info.Uses is nil; both must be populated")
@@ -77,7 +77,7 @@ function used_ident(info: &types::Info, mutable e: ast::Expr) -> &ast::Ident {
 
 // interface_method reports whether its argument is a method of an interface.
 // This function should live in typesinternal, but cannot because it would create an import cycle.
-//go:linkname interface_method golang.org/x/tools/go/types/typeutil.interfaceMethod
+//x:linkname interface_method golang.org/x/tools/go/types/typeutil.interfaceMethod
 function interface_method(mutable f: &types::Func) -> boolean {
     let mutable recv = f.signature().recv()
     return recv != nil and types::is_interface(recv.type())

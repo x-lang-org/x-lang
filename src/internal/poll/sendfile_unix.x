@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || linux || solaris
+//x:build darwin || dragonfly || freebsd || linux || solaris
 
-// Translated from go1.27.5 src/internal/poll/sendfile_unix.go
+// X 0.0.1 — src/internal/poll/sendfile_unix.x
 module poll
 
 import io
@@ -11,7 +11,7 @@ import runtime
 import syscall
 import unsafe as _
 
-//go:linkname send_file internal/poll.SendFile
+//x:linkname send_file internal/poll.SendFile
 // send_file wraps the sendfile system call.
 // It copies data from src (a file descriptor) to dstFD,
 // starting at the current position of src.
@@ -51,7 +51,7 @@ export function send_file(dst_fd: &FD, src: uintptr, size: int64) -> (int64, Err
     return (n, err, handled)
 }
 
-//go:linkname send_file_inner internal/poll.sendFile
+//x:linkname send_file_inner internal/poll.sendFile
 // send_file_inner wraps the sendfile system call.
 function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size: int64) -> (int64, Error, boolean) {
     let mutable written: int64 = 0
@@ -116,7 +116,7 @@ function send_file_inner(mutable dst_fd: &FD, src: integer, offset: &int64, size
     }
 }
 
-//go:linkname send_file_chunk internal/poll.sendFileChunk
+//x:linkname send_file_chunk internal/poll.sendFileChunk
 function send_file_chunk(dst: integer, src: integer, mutable offset: &int64, size: integer, written: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil

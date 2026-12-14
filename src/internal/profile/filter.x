@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Implements methods to filter samples from profiles.
 
-// Translated from go1.27.5 src/internal/profile/filter.go
+// X 0.0.1 — src/internal/profile/filter.x
 module profile
 
 // TagMatch selects tags for filtering

@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x
+//x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x
 
-// Translated from go1.27.5 src/runtime/mpagealloc_64bit.go
+// X 0.0.1 — src/runtime/mpagealloc_64bit.x
 module runtime
 
 import unsafe
@@ -22,13 +22,13 @@ const PAGE_ALLOC64_BIT = 1
 // there should this number change.
 const PALLOC_CHUNKS_L1_BITS = 13
 
-//go:linkname level_bits runtime.levelBits
+//x:linkname level_bits runtime.levelBits
 // level_bits is the number of bits in the radix for a given level in the super summary
 // structure.
 // The sum of all the entries of levelBits should equal heapAddrBits.
 let level_bits = ([uint; SUMMARY_LEVELS]) { SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS, SUMMARY_LEVEL_BITS }
 
-//go:linkname level_shift runtime.levelShift
+//x:linkname level_shift runtime.levelShift
 // level_shift is the number of bits to shift to acquire the radix for a given level
 // in the super summary structure.
 // With levelShift, one can compute the index of the summary at level l related to a
@@ -36,7 +36,7 @@ let level_bits = ([uint; SUMMARY_LEVELS]) { SUMMARY_L0_BITS, SUMMARY_LEVEL_BITS,
 // p >> levelShift[l]
 let level_shift = ([uint; SUMMARY_LEVELS]) { HEAP_ADDR_BITS - SUMMARY_L0_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 1 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 2 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 3 * SUMMARY_LEVEL_BITS, HEAP_ADDR_BITS - SUMMARY_L0_BITS - 4 * SUMMARY_LEVEL_BITS }
 
-//go:linkname level_log_pages runtime.levelLogPages
+//x:linkname level_log_pages runtime.levelLogPages
 // level_log_pages is log2 the maximum number of runtime pages in the address space
 // a summary in the given level represents.
 // The leaf level always represents exactly log2 of 1 chunk's worth of pages.

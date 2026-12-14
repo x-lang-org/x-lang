@@ -4,7 +4,7 @@
 // Package asm implements the parser and instruction generator for the assembler.
 // TODO: Split apart?
 
-// Translated from go1.27.5 src/cmd/asm/internal/asm/parse.go
+// X 0.0.1 — src/cmd/asm/internal/asm/parse.x
 module asm
 
 import fmt

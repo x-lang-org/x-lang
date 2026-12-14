@@ -4,7 +4,7 @@
 // Package timeformat defines an Analyzer that checks for the use
 // of time.Format or time.Parse calls with a bad format.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/timeformat.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/timeformat/timeformat.x
 module timeformat
 
 import embed as _
@@ -24,7 +24,7 @@ const BAD_FORMAT = "2006-02-01"
 
 const GOOD_FORMAT = "2006-01-02"
 
-//go:embed doc.go
+//x:embed doc.go
 let mutable doc: string
 
 export let analyzer = &analysis::Analyzer {

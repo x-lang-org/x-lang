@@ -5,7 +5,7 @@
 // See “Floating-Point Printing and Parsing Can Be Simple And Fast”,
 // https://research.swtch.com/fp
 
-// Translated from go1.27.5 src/internal/strconv/uscale.go
+// X 0.0.1 — src/internal/strconv/uscale.x
 module strconv
 
 import math.bits

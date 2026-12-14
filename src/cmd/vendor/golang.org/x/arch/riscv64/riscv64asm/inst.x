@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/arch/riscv64/riscv64asm/inst.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/riscv64/riscv64asm/inst.x
 module riscv64asm
 
 import fmt
@@ -269,7 +269,7 @@ export function (r: Reg).string() -> string {
 
 // A CSR is a single control and status register.
 // Use stringer to generate CSR match table.
-//go:generate stringer -type=CSR
+//x:generate stringer -type=CSR
 export type CSR = uint16
 
 // Control status register

@@ -8,7 +8,7 @@
 //
 // Currently only the responder role is supported.
 
-// Translated from go1.27.5 src/net/http/fcgi/fcgi.go
+// X 0.0.1 — src/net/http/fcgi/fcgi.x
 module fcgi
 
 import bufio

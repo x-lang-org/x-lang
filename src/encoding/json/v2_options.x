@@ -1,7 +1,7 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.jsonv2
+//x:build goexperiment.jsonv2
 // Migrating to v2
 //
 // This package (i.e., [encoding/json]) is now formally known as the v1 package
@@ -164,7 +164,7 @@
 //
 // [encoding/json/v2 Migration Guide]: https://go.dev/doc/jsonv2-migration
 
-// Translated from go1.27.5 src/encoding/json/v2_options.go
+// X 0.0.1 — src/encoding/json/v2_options.x
 module json
 
 import encoding.json.internal.jsonflags

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/bench_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/bench_test.x
 module ssa
 
 import math.rand
@@ -11,7 +11,7 @@ import unsafe as _
 
 let mutable d: integer
 
-//go:noinline
+//x:noinline
 function fn(a: integer, b: integer) -> boolean {
     let mutable c = false
     if a > 0 {
@@ -23,7 +23,7 @@ function fn(a: integer, b: integer) -> boolean {
     return c
 }
 
-//go:linkname benchmark_phiopt_pass cmd/compile/internal/ssa.BenchmarkPhioptPass
+//x:linkname benchmark_phiopt_pass cmd/compile/internal/ssa.BenchmarkPhioptPass
 export function benchmark_phiopt_pass(b: &testing::B) {
     {
         let mutable i = 0
@@ -46,12 +46,12 @@ export struct Point {
     export y: integer,
 }
 
-//go:noinline
+//x:noinline
 function sign(p1: Point, p2: Point, p3: Point) -> boolean {
     return (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y) < 0
 }
 
-//go:linkname benchmark_invert_less_than_noov cmd/compile/internal/ssa.BenchmarkInvertLessThanNoov
+//x:linkname benchmark_invert_less_than_noov cmd/compile/internal/ssa.BenchmarkInvertLessThanNoov
 export function benchmark_invert_less_than_noov(b: &testing::B) {
     let p1 = Point { x: 1, y: 2 }
     let p2 = Point { x: 2, y: 3 }

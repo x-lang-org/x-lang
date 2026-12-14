@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/decimal_test.go
+// X 0.0.1 — src/math/big/decimal_test.x
 module big
 
 import fmt
 import testing
 import unsafe as _
 
-//go:linkname test_decimal_string math/big.TestDecimalString
+//x:linkname test_decimal_string math/big.TestDecimalString
 export function test_decimal_string(mutable t: &testing::T) {
     for test in [
         struct { x: Decimal, want: string } { want: "0" },
@@ -28,7 +28,7 @@ export function test_decimal_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_decimal_init math/big.TestDecimalInit
+//x:linkname test_decimal_init math/big.TestDecimalInit
 export function test_decimal_init(mutable t: &testing::T) {
     for test in [
         struct { x: Word, shift: integer, want: string } { x: 0, shift: 0, want: "0" },
@@ -54,7 +54,7 @@ export function test_decimal_init(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_decimal_rounding math/big.TestDecimalRounding
+//x:linkname test_decimal_rounding math/big.TestDecimalRounding
 export function test_decimal_rounding(mutable t: &testing::T) {
     for test in [struct { x: uint64, n: integer, down: string, even: string, up: string } { x: 0, n: 0, down: "0", even: "0", up: "0" }, struct { x: uint64, n: integer, down: string, even: string, up: string } { x: 0, n: 1, down: "0", even: "0", up: "0" }, struct { x: uint64, n: integer, down: string, even: string, up: string } { x: 1, n: 0, down: "0", even: "0", up: "10" }, struct { x: uint64, n: integer, down: string, even: string, up: string } { x: 5, n: 0, down: "0", even: "0", up: "10" }, struct { x: uint64, n: integer, down: string, even: string, up: string } { x: 9, n: 0, down: "0", even: "10", up: "10" }, struct { x: uint64, n: integer, down: string, even: string, up: string } {
         x: 15,
@@ -178,7 +178,7 @@ export function test_decimal_rounding(mutable t: &testing::T) {
 
 let mutable sink: string
 
-//go:linkname benchmark_decimal_conversion math/big.BenchmarkDecimalConversion
+//x:linkname benchmark_decimal_conversion math/big.BenchmarkDecimalConversion
 export function benchmark_decimal_conversion(b: &testing::B) {
     {
         let mutable i = 0
@@ -197,7 +197,7 @@ export function benchmark_decimal_conversion(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_float_string math/big.BenchmarkFloatString
+//x:linkname benchmark_float_string math/big.BenchmarkFloatString
 export function benchmark_float_string(mutable b: &testing::B) {
     let mutable x = &FloatValue {}
     for prec in [1e2, 1e3, 1e4, 1e5] {

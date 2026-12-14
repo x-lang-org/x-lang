@@ -27,7 +27,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/ppc64/list9.go
+// X 0.0.1 — src/cmd/internal/obj/ppc64/list9.x
 module ppc64
 
 import cmd.internal.obj

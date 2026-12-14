@@ -10,7 +10,7 @@
 // An external version of these APIs is available in the
 // golang.org/x/exp/typeparams module.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/typeparams/common.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typeparams/common.x
 module typeparams
 
 import go.ast

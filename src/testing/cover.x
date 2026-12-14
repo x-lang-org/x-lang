@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Support for test coverage.
 
-// Translated from go1.27.5 src/testing/cover.go
+// X 0.0.1 — src/testing/cover.x
 module testing
 
 // CoverBlock records the coverage data for a single basic block.

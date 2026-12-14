@@ -6,7 +6,7 @@
 // This is the high-level Client interface.
 // The low-level implementation is in transport.go.
 
-// Translated from go1.27.5 src/net/http/client.go
+// X 0.0.1 — src/net/http/client.x
 module http
 
 import context

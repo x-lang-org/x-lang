@@ -1,20 +1,20 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ppc64 || ppc64le
+//x:build ppc64 || ppc64le
 
-// Translated from go1.27.5 src/internal/cpu/cpu_ppc64x_linux.go
+// X 0.0.1 — src/internal/cpu/cpu_ppc64x_linux.x
 module cpu
 
 import unsafe as _
 
-//go:linkname hw_cap internal/cpu.HWCap
+//x:linkname hw_cap internal/cpu.HWCap
 // ppc64 doesn't have a 'cpuid' equivalent, so we rely on HWCAP/HWCAP2.
 // These are initialized by archauxv and should not be changed after they are
 // initialized.
 export let mutable hw_cap: uint
 
-//go:linkname hw_cap2 internal/cpu.HWCap2
+//x:linkname hw_cap2 internal/cpu.HWCap2
 export let mutable hw_cap2: uint
 
 // ISA Level

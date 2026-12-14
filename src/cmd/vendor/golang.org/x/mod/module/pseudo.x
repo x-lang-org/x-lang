@@ -31,7 +31,7 @@
 // If the most recent tagged version before the target commit is vX.Y.Z-pre or vX.Y.Z-pre+incompatible,
 // then the pseudo-version uses form (4) or (5), making it a slightly later prerelease.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/module/pseudo.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/module/pseudo.x
 module module
 
 import errors

@@ -10,7 +10,7 @@
 // implement encoding.BinaryMarshaler and encoding.BinaryUnmarshaler to
 // marshal and unmarshal the internal state of the hash.
 
-// Translated from go1.27.5 src/hash/fnv/fnv.go
+// X 0.0.1 — src/hash/fnv/fnv.x
 module fnv
 
 import errors

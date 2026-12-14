@@ -8,7 +8,7 @@
 // specifically for the Go toolchain. It uses the same
 // ad-hoc signing algorithm as the Darwin linker.
 
-// Translated from go1.27.5 src/cmd/internal/codesign/codesign.go
+// X 0.0.1 — src/cmd/internal/codesign/codesign.x
 module codesign
 
 import bytes

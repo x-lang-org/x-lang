@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/deadstore_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/deadstore_test.x
 module ssa
 
 import cmd.compile.internal.types
@@ -12,7 +12,7 @@ import sort
 import testing
 import unsafe as _
 
-//go:linkname test_dead_store cmd/compile/internal/ssa.TestDeadStore
+//x:linkname test_dead_store cmd/compile/internal/ssa.TestDeadStore
 export function test_dead_store(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -31,7 +31,7 @@ export function test_dead_store(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dead_store_phi cmd/compile/internal/ssa.TestDeadStorePhi
+//x:linkname test_dead_store_phi cmd/compile/internal/ssa.TestDeadStorePhi
 export function test_dead_store_phi(t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -41,7 +41,7 @@ export function test_dead_store_phi(t: &testing::T) {
     check_func(fun.f)
 }
 
-//go:linkname test_dead_store_types cmd/compile/internal/ssa.TestDeadStoreTypes
+//x:linkname test_dead_store_types cmd/compile/internal/ssa.TestDeadStoreTypes
 export function test_dead_store_types(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let t1 = c.config.types.u_int64.ptr_to()
@@ -57,7 +57,7 @@ export function test_dead_store_types(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dead_store_unsafe cmd/compile/internal/ssa.TestDeadStoreUnsafe
+//x:linkname test_dead_store_unsafe cmd/compile/internal/ssa.TestDeadStoreUnsafe
 export function test_dead_store_unsafe(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.u_int64.ptr_to()
@@ -72,7 +72,7 @@ export function test_dead_store_unsafe(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dead_store_small_struct_init cmd/compile/internal/ssa.TestDeadStoreSmallStructInit
+//x:linkname test_dead_store_small_struct_init cmd/compile/internal/ssa.TestDeadStoreSmallStructInit
 export function test_dead_store_small_struct_init(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr_type = c.config.types.byte_ptr
@@ -94,7 +94,7 @@ export function test_dead_store_small_struct_init(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dead_store_array_gap cmd/compile/internal/ssa.TestDeadStoreArrayGap
+//x:linkname test_dead_store_array_gap cmd/compile/internal/ssa.TestDeadStoreArrayGap
 export function test_dead_store_array_gap(mutable t: &testing::T) {
     let mutable c = test_config(t)
     let ptr = c.config.types.byte_ptr
@@ -113,7 +113,7 @@ export function test_dead_store_array_gap(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_shadow_ranges cmd/compile/internal/ssa.TestShadowRanges
+//x:linkname test_shadow_ranges cmd/compile/internal/ssa.TestShadowRanges
 export function test_shadow_ranges(mutable t: &testing::T) {
     t.run("simple insert & contains", function(mutable t: &testing::T) {
         let mutable sr = ShadowRanges {}
@@ -175,7 +175,7 @@ export function test_shadow_ranges(mutable t: &testing::T) {
     })
 }
 
-//go:linkname sort_ranges cmd/compile/internal/ssa.sortRanges
+//x:linkname sort_ranges cmd/compile/internal/ssa.sortRanges
 // canonicalise order for comparisons
 function sort_ranges(r: [ShadowRange]) {
     sort::slice(r, function(i: integer, j: integer) -> boolean {
@@ -183,7 +183,7 @@ function sort_ranges(r: [ShadowRange]) {
     })
 }
 
-//go:linkname want_ranges cmd/compile/internal/ssa.wantRanges
+//x:linkname want_ranges cmd/compile/internal/ssa.wantRanges
 // compare actual slice with expected pairs
 function want_ranges(mutable t: &testing::T, got: [ShadowRange], want: [[uint16; 2]]) {
     t.helper()
@@ -198,7 +198,7 @@ function want_ranges(mutable t: &testing::T, got: [ShadowRange], want: [[uint16;
     }
 }
 
-//go:linkname benchmark_dead_store cmd/compile/internal/ssa.BenchmarkDeadStore
+//x:linkname benchmark_dead_store cmd/compile/internal/ssa.BenchmarkDeadStore
 export function benchmark_dead_store(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -208,7 +208,7 @@ export function benchmark_dead_store(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_dead_store_phi cmd/compile/internal/ssa.BenchmarkDeadStorePhi
+//x:linkname benchmark_dead_store_phi cmd/compile/internal/ssa.BenchmarkDeadStorePhi
 export function benchmark_dead_store_phi(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -218,7 +218,7 @@ export function benchmark_dead_store_phi(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_dead_store_types cmd/compile/internal/ssa.BenchmarkDeadStoreTypes
+//x:linkname benchmark_dead_store_types cmd/compile/internal/ssa.BenchmarkDeadStoreTypes
 export function benchmark_dead_store_types(b: &testing::B) {
     let mutable cfg = test_config(b)
     let t1 = cfg.config.types.u_int64.ptr_to()
@@ -230,7 +230,7 @@ export function benchmark_dead_store_types(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_dead_store_unsafe cmd/compile/internal/ssa.BenchmarkDeadStoreUnsafe
+//x:linkname benchmark_dead_store_unsafe cmd/compile/internal/ssa.BenchmarkDeadStoreUnsafe
 export function benchmark_dead_store_unsafe(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.u_int64.ptr_to()
@@ -241,7 +241,7 @@ export function benchmark_dead_store_unsafe(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_dead_store_small_struct_init cmd/compile/internal/ssa.BenchmarkDeadStoreSmallStructInit
+//x:linkname benchmark_dead_store_small_struct_init cmd/compile/internal/ssa.BenchmarkDeadStoreSmallStructInit
 export function benchmark_dead_store_small_struct_init(b: &testing::B) {
     let mutable cfg = test_config(b)
     let ptr = cfg.config.types.byte_ptr
@@ -254,7 +254,7 @@ export function benchmark_dead_store_small_struct_init(b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_dead_store_large_block cmd/compile/internal/ssa.BenchmarkDeadStoreLargeBlock
+//x:linkname benchmark_dead_store_large_block cmd/compile/internal/ssa.BenchmarkDeadStoreLargeBlock
 export function benchmark_dead_store_large_block(b: &testing::B) {
     const ADDR_COUNT = 128
     // first 7 are dead
@@ -296,7 +296,7 @@ export function benchmark_dead_store_large_block(b: &testing::B) {
     })
 }
 
-//go:linkname run_bench cmd/compile/internal/ssa.runBench
+//x:linkname run_bench cmd/compile/internal/ssa.runBench
 function run_bench(mutable b: &testing::B, build: () -> unit) {
     b.report_allocs()
     b.reset_timer()

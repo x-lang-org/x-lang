@@ -53,5 +53,5 @@
 //
 // [Unquote] and [UnquoteChar] unquote Go string and rune literals.
 
-// Translated from go1.27.5 src/strconv/doc.go
+// X 0.0.1 — src/strconv/doc.x
 module strconv

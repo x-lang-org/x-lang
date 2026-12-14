@@ -1,12 +1,12 @@
 // Code generated from _gen/AMD64latelower.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteAMD64latelower.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteAMD64latelower.x
 module ssa
 
 import internal.buildcfg
 import unsafe as _
 
-//go:linkname rewrite_value_amd64latelower cmd/compile/internal/ssa.rewriteValueAMD64latelower
+//x:linkname rewrite_value_amd64latelower cmd/compile/internal/ssa.rewriteValueAMD64latelower
 function rewrite_value_amd64latelower(v: &Value) -> boolean {
     when v.op is {
         OP_AMD64_MOVBQZX => {
@@ -40,7 +40,7 @@ function rewrite_value_amd64latelower(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_movbqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVBQZX
+//x:linkname rewrite_value_amd64latelower_op_amd64_movbqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVBQZX
 function rewrite_value_amd64latelower_op_amd64_movbqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -54,7 +54,7 @@ function rewrite_value_amd64latelower_op_amd64_movbqzx(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_movlqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVLQZX
+//x:linkname rewrite_value_amd64latelower_op_amd64_movlqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVLQZX
 function rewrite_value_amd64latelower_op_amd64_movlqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -68,7 +68,7 @@ function rewrite_value_amd64latelower_op_amd64_movlqzx(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_movwqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVWQZX
+//x:linkname rewrite_value_amd64latelower_op_amd64_movwqzx cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64MOVWQZX
 function rewrite_value_amd64latelower_op_amd64_movwqzx(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -82,7 +82,7 @@ function rewrite_value_amd64latelower_op_amd64_movwqzx(mutable v: &Value) -> boo
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_sarl cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SARL
+//x:linkname rewrite_value_amd64latelower_op_amd64_sarl cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SARL
 function rewrite_value_amd64latelower_op_amd64_sarl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -99,7 +99,7 @@ function rewrite_value_amd64latelower_op_amd64_sarl(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_sarq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SARQ
+//x:linkname rewrite_value_amd64latelower_op_amd64_sarq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SARQ
 function rewrite_value_amd64latelower_op_amd64_sarq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -116,7 +116,7 @@ function rewrite_value_amd64latelower_op_amd64_sarq(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_shll cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHLL
+//x:linkname rewrite_value_amd64latelower_op_amd64_shll cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHLL
 function rewrite_value_amd64latelower_op_amd64_shll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -133,7 +133,7 @@ function rewrite_value_amd64latelower_op_amd64_shll(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_shlq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHLQ
+//x:linkname rewrite_value_amd64latelower_op_amd64_shlq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHLQ
 function rewrite_value_amd64latelower_op_amd64_shlq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -150,7 +150,7 @@ function rewrite_value_amd64latelower_op_amd64_shlq(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_shrl cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHRL
+//x:linkname rewrite_value_amd64latelower_op_amd64_shrl cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHRL
 function rewrite_value_amd64latelower_op_amd64_shrl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -167,7 +167,7 @@ function rewrite_value_amd64latelower_op_amd64_shrl(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_amd64latelower_op_amd64_shrq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHRQ
+//x:linkname rewrite_value_amd64latelower_op_amd64_shrq cmd/compile/internal/ssa.rewriteValueAMD64latelower_OpAMD64SHRQ
 function rewrite_value_amd64latelower_op_amd64_shrq(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -184,7 +184,7 @@ function rewrite_value_amd64latelower_op_amd64_shrq(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_block_amd64latelower cmd/compile/internal/ssa.rewriteBlockAMD64latelower
+//x:linkname rewrite_block_amd64latelower cmd/compile/internal/ssa.rewriteBlockAMD64latelower
 function rewrite_block_amd64latelower(b: &Block) -> boolean {
     return false
 }

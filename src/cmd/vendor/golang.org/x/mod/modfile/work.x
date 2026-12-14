@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/mod/modfile/work.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/mod/modfile/work.x
 module modfile
 
 import fmt
@@ -134,7 +134,7 @@ export function (mutable f: &WorkFile).add_toolchain_stmt(name: string) -> Error
             while i < f.syntax.stmt.length() {
                 {
                     let (line, ok) = try_as<&Line>(f.syntax.stmt[i])
-                    if ok and line.token.length() > 0 and line.token[0] == "go" {
+                    if ok and line.token.length() > 0 and (line.token[0] == "go" or line.token[0] == "x") {
                         i += 1
                         jump 'found
                     }

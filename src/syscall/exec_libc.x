@@ -1,10 +1,10 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || solaris
+//x:build aix || solaris
 // This file handles forkAndExecInChild function for OS using libc syscall like AIX or Solaris.
 
-// Translated from go1.27.5 src/syscall/exec_libc.go
+// X 0.0.1 — src/syscall/exec_libc.x
 module syscall
 
 import runtime
@@ -22,41 +22,41 @@ export struct SysProcAttr {
     export pgid: integer,
 }
 
-//go:linkname runtime_before_fork syscall.runtime_BeforeFork
+//x:linkname runtime_before_fork syscall.runtime_BeforeFork
 // Implemented in runtime package.
 extern function runtime_before_fork()
 
-//go:linkname runtime_after_fork syscall.runtime_AfterFork
+//x:linkname runtime_after_fork syscall.runtime_AfterFork
 extern function runtime_after_fork()
 
-//go:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
+//x:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
 extern function runtime_after_fork_in_child()
 
-//go:linkname chdir_inner syscall.chdir
+//x:linkname chdir_inner syscall.chdir
 extern function chdir_inner(path: uintptr) -> Errno
 
 extern function chroot1(path: uintptr) -> Errno
 
-//go:linkname close_fd syscall.closeFD
+//x:linkname close_fd syscall.closeFD
 extern function close_fd(fd: uintptr) -> Errno
 
 extern function dup2child(old: uintptr, new: uintptr) -> (uintptr, Errno)
 
 extern function execve(path: uintptr, argv: uintptr, envp: uintptr) -> Errno
 
-//go:linkname exit_inner syscall.exit
+//x:linkname exit_inner syscall.exit
 extern function exit_inner(code: uintptr)
 
 extern function fcntl1(fd: uintptr, cmd: uintptr, arg: uintptr) -> (uintptr, Errno)
 
 extern function forkx(flags: uintptr) -> (uintptr, Errno)
 
-//go:linkname getpid_inner syscall.getpid
+//x:linkname getpid_inner syscall.getpid
 extern function getpid_inner() -> (uintptr, Errno)
 
 extern function ioctl(fd: uintptr, req: uintptr, arg: uintptr) -> Errno
 
-//go:linkname setgid_inner syscall.setgid
+//x:linkname setgid_inner syscall.setgid
 extern function setgid_inner(gid: uintptr) -> Errno
 
 extern function setgroups1(ngid: uintptr, gid: uintptr) -> Errno
@@ -65,10 +65,10 @@ extern function setrlimit1(which: uintptr, lim: unsafe::Pointer) -> Errno
 
 extern function setsid() -> (uintptr, Errno)
 
-//go:linkname setuid_inner syscall.setuid
+//x:linkname setuid_inner syscall.setuid
 extern function setuid_inner(uid: uintptr) -> Errno
 
-//go:linkname setpgid_inner syscall.setpgid
+//x:linkname setpgid_inner syscall.setpgid
 extern function setpgid_inner(pid: uintptr, pgid: uintptr) -> Errno
 
 extern function write1(fd: uintptr, buf: uintptr, nbyte: uintptr) -> (uintptr, Errno)
@@ -78,12 +78,12 @@ function init() {
     execve_libc = execve_libc_wrapper
 }
 
-//go:linkname execve_libc_wrapper syscall.execveLibcWrapper
+//x:linkname execve_libc_wrapper syscall.execveLibcWrapper
 function execve_libc_wrapper(path: &byte, argv: &&byte, envp: &&byte) -> Error {
     return execve(path as unsafe::Pointer as uintptr, argv as unsafe::Pointer as uintptr, envp as unsafe::Pointer as uintptr)
 }
 
-//go:linkname fork_and_exec_in_child syscall.forkAndExecInChild
+//x:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // Fork, dup fd onto 0..fd.length(), and exec(argv0, argvv, envv) in child.
 // If a dup or exec fails, write the errno error to pipe.
 // (Pipe is close-on-exec so if exec succeeds, it will be closed.)
@@ -95,7 +95,7 @@ function execve_libc_wrapper(path: &byte, argv: &&byte, envp: &&byte) -> Error {
 // because we need to avoid lazy-loading the functions (might malloc,
 // split the stack, or acquire mutexes). We can't call RawSyscall
 // because it's not safe even for BSD-subsystem calls.
-//go:norace
+//x:norace
 function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable envv: [&byte], chroot: &byte, dir: &byte, attr: &ProcAttr, sys: &SysProcAttr, mutable pipe: integer) -> (integer, Errno) {
     let mutable r1: uintptr = 0
     let mutable err1: Errno = 0
@@ -292,12 +292,12 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable env
     }
 }
 
-//go:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
+//x:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
 // fork_and_exec_failure_cleanup cleans up after an exec failure.
 function fork_and_exec_failure_cleanup(attr: &ProcAttr, sys: &SysProcAttr) {
 }
 
-//go:linkname ioctl_ptr syscall.ioctlPtr
+//x:linkname ioctl_ptr syscall.ioctlPtr
 function ioctl_ptr(fd: uintptr, req: uintptr, arg: unsafe::Pointer) -> Errno {
     return ioctl(fd, req, arg as uintptr)
 }

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package cryptotest provides deterministic random source testing.
 
-// Translated from go1.27.5 src/testing/cryptotest/rand.go
+// X 0.0.1 — src/testing/cryptotest/rand.x
 module cryptotest
 
 import crypto.rand as cryptorand
@@ -15,13 +15,13 @@ import testing
 import crypto.rand as _
 import unsafe as _
 
-//go:linkname rand_set_testing_reader crypto/internal/rand.SetTestingReader
+//x:linkname rand_set_testing_reader crypto/internal/rand.SetTestingReader
 extern function rand_set_testing_reader(r: io::Reader)
 
-//go:linkname testing_check_parallel testing.checkParallel
+//x:linkname testing_check_parallel testing.checkParallel
 extern function testing_check_parallel(t: &testing::T)
 
-//go:linkname set_global_random testing/cryptotest.SetGlobalRandom
+//x:linkname set_global_random testing/cryptotest.SetGlobalRandom
 // set_global_random sets a global, deterministic cryptographic randomness source
 // for the duration of test t. It affects crypto/rand, and all implicit sources
 // of cryptographic randomness in the crypto/... packages.

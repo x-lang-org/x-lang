@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/issue42018_windows.go
+// X 0.0.1 — src/cmd/cgo/internal/test/issue42018_windows.x
 module cgotest
 
 import "C" as c
@@ -17,7 +17,7 @@ function test42018(t: &testing::T) {
     recurse_hwnd(400, hwnd, (&i) as unsafe::Pointer as uintptr)
 }
 
-//go:noinline
+//x:noinline
 function recurse_handle(n: integer, p: c::HANDLE, v: uintptr) {
     if n > 0 {
         recurse_handle(n - 1, p, v)
@@ -27,7 +27,7 @@ function recurse_handle(n: integer, p: c::HANDLE, v: uintptr) {
     }
 }
 
-//go:noinline
+//x:noinline
 function recurse_hwnd(n: integer, p: c::HWND, v: uintptr) {
     if n > 0 {
         recurse_hwnd(n - 1, p, v)

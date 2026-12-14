@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/reflectlite/set_test.go
+// X 0.0.1 — src/internal/reflectlite/set_test.x
 module reflectlite_test
 
 import bytes
@@ -13,7 +13,7 @@ import io
 import testing
 import unsafe as _
 
-//go:linkname test_implicit_set_conversion internal/reflectlite.TestImplicitSetConversion
+//x:linkname test_implicit_set_conversion internal/reflectlite.TestImplicitSetConversion
 export function test_implicit_set_conversion(mutable t: &testing::T) {
     let mutable r: io::Reader = nil
     let b = &bytes::Buffer {}
@@ -24,7 +24,7 @@ export function test_implicit_set_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname implements_tests internal/reflectlite.implementsTests
+//x:linkname implements_tests internal/reflectlite.implementsTests
 let implements_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &(&bytes::Buffer)::zero(), t: &io::Reader::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &bytes::Buffer {}, t: &io::Reader::zero(), b: false },
@@ -64,7 +64,7 @@ export function (MapError).error() -> string {
     return "mapError"
 }
 
-//go:linkname test_implements internal/reflectlite.TestImplements
+//x:linkname test_implements internal/reflectlite.TestImplements
 export function test_implements(mutable t: &testing::T) {
     for tt in implements_tests {
         let xv = type_of(tt.x).elem()
@@ -78,7 +78,7 @@ export function test_implements(mutable t: &testing::T) {
     }
 }
 
-//go:linkname assignable_tests internal/reflectlite.assignableTests
+//x:linkname assignable_tests internal/reflectlite.assignableTests
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
@@ -94,7 +94,7 @@ export type IntPtr1 = &integer
 
 export type Ch = Channel<any>
 
-//go:linkname test_assignable_to internal/reflectlite.TestAssignableTo
+//x:linkname test_assignable_to internal/reflectlite.TestAssignableTo
 export function test_assignable_to(mutable t: &testing::T) {
     for (i, tt) in assignable_tests.extend(implements_tests) {
         let xv = type_of(tt.x).elem()

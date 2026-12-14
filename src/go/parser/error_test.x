@@ -19,7 +19,7 @@
 //		_ = x /* ERROR "not declared" */ + 1
 //	}
 
-// Translated from go1.27.5 src/go/parser/error_test.go
+// X 0.0.1 — src/go/parser/error_test.x
 module parser
 
 import flag

@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.staticlockranking
+//x:build goexperiment.staticlockranking
 
-// Translated from go1.27.5 src/sync/runtime2_lockrank.go
+// X 0.0.1 — src/sync/runtime2_lockrank.x
 module sync
 
 import unsafe

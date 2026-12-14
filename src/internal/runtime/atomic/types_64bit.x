@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x || wasm
+//x:build amd64 || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x || wasm
 
-// Translated from go1.27.5 src/internal/runtime/atomic/types_64bit.go
+// X 0.0.1 — src/internal/runtime/atomic/types_64bit.x
 module atomic
 
 // Uint64.load_acquire is a partially unsynchronized version
@@ -12,7 +12,7 @@ module atomic
 // occur after it, but no operation that occurs after it
 // on this thread can be observed to occur before it.
 // WARNING: Use sparingly and with great care.
-//go:nosplit
+//x:nosplit
 export function (mutable u: &Uint64).load_acquire() -> uint64 {
     return load_acq64(&u.value)
 }
@@ -23,7 +23,7 @@ export function (mutable u: &Uint64).load_acquire() -> uint64 {
 // precede it, but no operation that precedes it
 // on this thread can be observed to occur after it.
 // WARNING: Use sparingly and with great care.
-//go:nosplit
+//x:nosplit
 export function (mutable u: &Uint64).store_release(value: uint64) {
     store_rel64(&u.value, value)
 }

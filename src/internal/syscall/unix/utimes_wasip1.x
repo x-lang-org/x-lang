@@ -1,19 +1,19 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/internal/syscall/unix/utimes_wasip1.go
+// X 0.0.1 — src/internal/syscall/unix/utimes_wasip1.x
 module unix
 
 import syscall
 import unsafe
 
-//go:wasmimport wasi_snapshot_preview1 path_filestat_set_times
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 path_filestat_set_times
+//x:noescape
 extern function path_filestat_set_times(fd: int32, flags: uint32, path: &byte, path_len: Size, atim: uint64, mtim: uint64, fstflags: uint32) -> syscall::Errno
 
-//go:linkname utimensat internal/syscall/unix.Utimensat
+//x:linkname utimensat internal/syscall/unix.Utimensat
 export function utimensat(dirfd: integer, path: string, times: &[syscall::Timespec; 2], flag: integer) -> Error {
     if path == "" {
         return syscall::EINVAL

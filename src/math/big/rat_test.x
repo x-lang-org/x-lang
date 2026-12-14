@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/rat_test.go
+// X 0.0.1 — src/math/big/rat_test.x
 module big
 
 import math
 import testing
 import unsafe as _
 
-//go:linkname test_zero_rat math/big.TestZeroRat
+//x:linkname test_zero_rat math/big.TestZeroRat
 export function test_zero_rat(mutable t: &testing::T) {
     let mutable x = Rat {}
     let mutable y = Rat {}
@@ -62,7 +62,7 @@ export function test_zero_rat(mutable t: &testing::T) {
     z.quo(&x, &y)
 }
 
-//go:linkname test_rat_sign math/big.TestRatSign
+//x:linkname test_rat_sign math/big.TestRatSign
 export function test_rat_sign(mutable t: &testing::T) {
     let zero = new_rat(0, 1)
     for a in set_string_tests {
@@ -78,7 +78,7 @@ export function test_rat_sign(mutable t: &testing::T) {
     }
 }
 
-//go:linkname rat_cmp_tests math/big.ratCmpTests
+//x:linkname rat_cmp_tests math/big.ratCmpTests
 let rat_cmp_tests: [struct { rat1: string, rat2: string, out: integer }] = [
     struct { rat1: string, rat2: string, out: integer } { rat1: "0", rat2: "0/1", out: 0 },
     struct { rat1: string, rat2: string, out: integer } { rat1: "1/1", rat2: "1", out: 0 },
@@ -91,7 +91,7 @@ let rat_cmp_tests: [struct { rat1: string, rat2: string, out: integer }] = [
     struct { rat1: string, rat2: string, out: integer } { rat1: "37414950961700930/7204075375675961", rat2: "74829901923401860/14408150751351922", out: 0 }
 ]
 
-//go:linkname test_rat_cmp math/big.TestRatCmp
+//x:linkname test_rat_cmp math/big.TestRatCmp
 export function test_rat_cmp(mutable t: &testing::T) {
     for (i, test) in rat_cmp_tests {
         let (mutable x, _) = (&Rat {}).set_string(test.rat1)
@@ -103,7 +103,7 @@ export function test_rat_cmp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_is_int math/big.TestIsInt
+//x:linkname test_is_int math/big.TestIsInt
 export function test_is_int(mutable t: &testing::T) {
     let one = new_int(1)
     for a in set_string_tests {
@@ -119,7 +119,7 @@ export function test_is_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_abs math/big.TestRatAbs
+//x:linkname test_rat_abs math/big.TestRatAbs
 export function test_rat_abs(mutable t: &testing::T) {
     let zero = &Rat {}
     for a in set_string_tests {
@@ -138,7 +138,7 @@ export function test_rat_abs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_neg math/big.TestRatNeg
+//x:linkname test_rat_neg math/big.TestRatNeg
 export function test_rat_neg(mutable t: &testing::T) {
     let zero = &Rat {}
     for a in set_string_tests {
@@ -154,7 +154,7 @@ export function test_rat_neg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_inv math/big.TestRatInv
+//x:linkname test_rat_inv math/big.TestRatInv
 export function test_rat_inv(mutable t: &testing::T) {
     let zero = &Rat {}
     for a in set_string_tests {
@@ -181,7 +181,7 @@ struct RatBinArg {
     z: string,
 }
 
-//go:linkname test_rat_bin_inner math/big.testRatBin
+//x:linkname test_rat_bin_inner math/big.testRatBin
 function test_rat_bin_inner(mutable t: &testing::T, i: integer, name: string, f: RatBinFun, a: RatBinArg) {
     let (x, _) = (&Rat {}).set_string(a.x)
     let (y, _) = (&Rat {}).set_string(a.y)
@@ -192,7 +192,7 @@ function test_rat_bin_inner(mutable t: &testing::T, i: integer, name: string, f:
     }
 }
 
-//go:linkname rat_bin_tests math/big.ratBinTests
+//x:linkname rat_bin_tests math/big.ratBinTests
 let rat_bin_tests: [struct { x: string, y: string, sum: string, prod: string }] = [struct { x: string, y: string, sum: string, prod: string } { x: "0", y: "0", sum: "0", prod: "0" }, struct { x: string, y: string, sum: string, prod: string } { x: "0", y: "1", sum: "1", prod: "0" }, struct { x: string, y: string, sum: string, prod: string } { x: "-1", y: "0", sum: "-1", prod: "0" }, struct { x: string, y: string, sum: string, prod: string } { x: "-1", y: "1", sum: "0", prod: "-1" }, struct { x: string, y: string, sum: string, prod: string } { x: "1", y: "1", sum: "2", prod: "1" }, struct { x: string, y: string, sum: string, prod: string } { x: "1/2", y: "1/2", sum: "1", prod: "1/4" }, struct { x: string, y: string, sum: string, prod: string } { x: "1/4", y: "1/3", sum: "7/12", prod: "1/12" }, struct { x: string, y: string, sum: string, prod: string } { x: "2/5", y: "-14/3", sum: "-64/15", prod: "-28/15" }, struct { x: string, y: string, sum: string, prod: string } {
     x: "4707/49292519774798173060",
     y: "-3367/70976135186689855734",
@@ -245,7 +245,7 @@ let rat_bin_tests: [struct { x: string, y: string, sum: string, prod: string }] 
     prod: "-3784609207827/3426986245",
 }]
 
-//go:linkname test_rat_bin math/big.TestRatBin
+//x:linkname test_rat_bin math/big.TestRatBin
 export function test_rat_bin(t: &testing::T) {
     for (i, test) in rat_bin_tests {
         let mutable arg = RatBinArg { x: test.x, y: test.y, z: test.sum }
@@ -271,7 +271,7 @@ export function test_rat_bin(t: &testing::T) {
     }
 }
 
-//go:linkname test_issue820 math/big.TestIssue820
+//x:linkname test_issue820 math/big.TestIssue820
 export function test_issue820(mutable t: &testing::T) {
     let mutable x = new_rat(3, 1)
     let mutable y = new_rat(2, 1)
@@ -295,7 +295,7 @@ export function test_issue820(mutable t: &testing::T) {
     }
 }
 
-//go:linkname set_frac64_tests math/big.setFrac64Tests
+//x:linkname set_frac64_tests math/big.setFrac64Tests
 let set_frac64_tests: [struct { a: int64, b: int64, out: string }] = [
     struct { a: int64, b: int64, out: string } { a: 0, b: 1, out: "0" },
     struct { a: int64, b: int64, out: string } { a: 0, b: -1, out: "0" },
@@ -306,7 +306,7 @@ let set_frac64_tests: [struct { a: int64, b: int64, out: string }] = [
     struct { a: int64, b: int64, out: string } { a: -9223372036854775808, b: -9223372036854775808, out: "1" }
 ]
 
-//go:linkname test_rat_set_frac64_rat math/big.TestRatSetFrac64Rat
+//x:linkname test_rat_set_frac64_rat math/big.TestRatSetFrac64Rat
 export function test_rat_set_frac64_rat(mutable t: &testing::T) {
     for (i, test) in set_frac64_tests {
         let mutable x = (&Rat {}).set_frac64(test.a, test.b)
@@ -316,7 +316,7 @@ export function test_rat_set_frac64_rat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue2379 math/big.TestIssue2379
+//x:linkname test_issue2379 math/big.TestIssue2379
 export function test_issue2379(mutable t: &testing::T) {
     let mutable q = new_rat(3, 2)
     let mutable x = &Rat {}
@@ -348,7 +348,7 @@ export function test_issue2379(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue3521 math/big.TestIssue3521
+//x:linkname test_issue3521 math/big.TestIssue3521
 export function test_issue3521(mutable t: &testing::T) {
     let mutable a = &Int {}
     let mutable b = &Int {}
@@ -406,7 +406,7 @@ export function test_issue3521(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float32_distribution math/big.TestFloat32Distribution
+//x:linkname test_float32_distribution math/big.TestFloat32Distribution
 export function test_float32_distribution(mutable t: &testing::T) {
     let add: [int64] = [0, 1, 3, 5, 7, 9, 11]
     let mutable winc = 5 as uint64
@@ -449,7 +449,7 @@ export function test_float32_distribution(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float64_distribution math/big.TestFloat64Distribution
+//x:linkname test_float64_distribution math/big.TestFloat64Distribution
 export function test_float64_distribution(mutable t: &testing::T) {
     let add: [int64] = [0, 1, 3, 5, 7, 9, 11]
     let mutable winc = 10 as uint64
@@ -492,7 +492,7 @@ export function test_float64_distribution(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_float64_non_finite math/big.TestSetFloat64NonFinite
+//x:linkname test_set_float64_non_finite math/big.TestSetFloat64NonFinite
 // test_set_float64_non_finite checks that SetFloat64 of a non-finite value
 // returns nil.
 export function test_set_float64_non_finite(mutable t: &testing::T) {
@@ -507,7 +507,7 @@ export function test_set_float64_non_finite(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_non_lossy_roundtrip32 math/big.checkNonLossyRoundtrip32
+//x:linkname check_non_lossy_roundtrip32 math/big.checkNonLossyRoundtrip32
 // check_non_lossy_roundtrip32 checks that a float->Rat->float roundtrip is
 // non-lossy for finite f.
 function check_non_lossy_roundtrip32(mutable t: &testing::T, f: float32) {
@@ -525,7 +525,7 @@ function check_non_lossy_roundtrip32(mutable t: &testing::T, f: float32) {
     }
 }
 
-//go:linkname check_non_lossy_roundtrip64 math/big.checkNonLossyRoundtrip64
+//x:linkname check_non_lossy_roundtrip64 math/big.checkNonLossyRoundtrip64
 // check_non_lossy_roundtrip64 checks that a float->Rat->float roundtrip is
 // non-lossy for finite f.
 function check_non_lossy_roundtrip64(mutable t: &testing::T, f: float) {
@@ -549,7 +549,7 @@ function delta(r: &Rat, f: float) -> &Rat {
     return d.abs(d)
 }
 
-//go:linkname check_is_best_approx32 math/big.checkIsBestApprox32
+//x:linkname check_is_best_approx32 math/big.checkIsBestApprox32
 // check_is_best_approx32 checks that f is the best possible float32
 // approximation of r.
 // Returns true on success.
@@ -581,7 +581,7 @@ function check_is_best_approx32(mutable t: &testing::T, f: float32, r: &Rat) -> 
     return true
 }
 
-//go:linkname check_is_best_approx64 math/big.checkIsBestApprox64
+//x:linkname check_is_best_approx64 math/big.checkIsBestApprox64
 // check_is_best_approx64 checks that f is the best possible float64
 // approximation of r.
 // Returns true on success.
@@ -613,17 +613,17 @@ function check_is_best_approx64(mutable t: &testing::T, f: float, r: &Rat) -> bo
     return true
 }
 
-//go:linkname is_even32 math/big.isEven32
+//x:linkname is_even32 math/big.isEven32
 function is_even32(f: float32) -> boolean {
     return math::float32bits(f) & 1 == 0
 }
 
-//go:linkname is_even64 math/big.isEven64
+//x:linkname is_even64 math/big.isEven64
 function is_even64(f: float) -> boolean {
     return math::float64bits(f) & 1 == 0
 }
 
-//go:linkname test_is_finite math/big.TestIsFinite
+//x:linkname test_is_finite math/big.TestIsFinite
 export function test_is_finite(mutable t: &testing::T) {
     let finites = [
         1.0 / 3, 4891559871276714924261e+222, math::MAX_FLOAT64, math::SMALLEST_NONZERO_FLOAT64,
@@ -642,7 +642,7 @@ export function test_is_finite(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_set_int64 math/big.TestRatSetInt64
+//x:linkname test_rat_set_int64 math/big.TestRatSetInt64
 export function test_rat_set_int64(mutable t: &testing::T) {
     let test_cases: [int64] = [0, 1, -1, 12345, -98765, math::MAX_INT64, math::MIN_INT64]
     let mutable r = &Rat {}
@@ -662,7 +662,7 @@ export function test_rat_set_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rat_set_uint64 math/big.TestRatSetUint64
+//x:linkname test_rat_set_uint64 math/big.TestRatSetUint64
 export function test_rat_set_uint64(mutable t: &testing::T) {
     let test_cases: [uint64] = [0, 1, 12345, ~(0 as uint64)]
     let mutable r = &Rat {}
@@ -682,7 +682,7 @@ export function test_rat_set_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_rat_cmp math/big.BenchmarkRatCmp
+//x:linkname benchmark_rat_cmp math/big.BenchmarkRatCmp
 export function benchmark_rat_cmp(b: &testing::B) {
     let mutable x = new_rat(4, 1)
     let y = new_rat(7, 2)
@@ -695,7 +695,7 @@ export function benchmark_rat_cmp(b: &testing::B) {
     }
 }
 
-//go:linkname test_issue34919 math/big.TestIssue34919
+//x:linkname test_issue34919 math/big.TestIssue34919
 // test_issue34919 verifies that a Rat's denominator is not modified
 // when simply accessing the Rat value.
 export function test_issue34919(mutable t: &testing::T) {
@@ -723,7 +723,7 @@ export function test_issue34919(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_denom_race math/big.TestDenomRace
+//x:linkname test_denom_race math/big.TestDenomRace
 export function test_denom_race(t: &testing::T) {
     let mutable x = new_rat(1, 2)
     const N = 3

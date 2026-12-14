@@ -1,13 +1,13 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // This program is run via "go generate" (via a directive in sort.go)
 // to generate implementation variants of the underlying sorting algorithm.
 // When passed the -generic flag it generates generic variants of sorting;
 // otherwise it generates the non-generic variants used by the sort package.
 
-// Translated from go1.27.5 src/sort/gen_sort_variants.go
+// X 0.0.1 — src/sort/gen_sort_variants.x
 module main
 
 import bytes

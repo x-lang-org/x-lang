@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package scripttest adapts the script engine for use in tests.
 
-// Translated from go1.27.5 src/cmd/internal/script/scripttest/setup.go
+// X 0.0.1 — src/cmd/internal/script/scripttest/setup.x
 module scripttest
 
 import errors

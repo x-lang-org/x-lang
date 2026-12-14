@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_linux_arm.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_linux_arm.x
 module cpu
 
 import unsafe as _
@@ -37,7 +37,7 @@ function doinit() {
     arm.has_crc32 = is_set(hw_cap2, HWCAP2_CRC32)
 }
 
-//go:linkname is_set golang.org/x/sys/cpu.isSet
+//x:linkname is_set golang.org/x/sys/cpu.isSet
 function is_set(hwc: uint, value: uint) -> boolean {
     return hwc & value != 0
 }

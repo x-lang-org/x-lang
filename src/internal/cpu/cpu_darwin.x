@@ -1,21 +1,21 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin && !ios
+//x:build darwin && !ios
 
-// Translated from go1.27.5 src/internal/cpu/cpu_darwin.go
+// X 0.0.1 — src/internal/cpu/cpu_darwin.x
 module cpu
 
 import unsafe as _
 
-//go:linkname sysctlbyname_int32 internal/cpu.sysctlbynameInt32
+//x:linkname sysctlbyname_int32 internal/cpu.sysctlbynameInt32
 // Pushed from runtime.
-//go:noescape
+//x:noescape
 extern function sysctlbyname_int32(name: [byte]) -> (int32, int32)
 
-//go:linkname sysctlbyname_bytes internal/cpu.sysctlbynameBytes
+//x:linkname sysctlbyname_bytes internal/cpu.sysctlbynameBytes
 // Pushed from runtime.
-//go:noescape
+//x:noescape
 extern function sysctlbyname_bytes(name: [byte], out: [byte]) -> int32
 
 // sysctl_enabled should be an internal detail,
@@ -25,7 +25,7 @@ extern function sysctlbyname_bytes(name: [byte], out: [byte]) -> int32
 // - github.com/songzhibin97/gkit
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname sysctl_enabled internal/cpu.sysctlEnabled
+//x:linkname sysctl_enabled internal/cpu.sysctlEnabled
 function sysctl_enabled(name: [byte]) -> boolean {
     let (ret, value) = sysctlbyname_int32(name)
     if ret < 0 {
@@ -34,7 +34,7 @@ function sysctl_enabled(name: [byte]) -> boolean {
     return value > 0
 }
 
-//go:linkname darwin_kernel_version_check internal/cpu.darwinKernelVersionCheck
+//x:linkname darwin_kernel_version_check internal/cpu.darwinKernelVersionCheck
 // darwin_kernel_version_check reports if Darwin kernel version is at
 // least major.minor.patch.
 // Code borrowed from x/sys/cpu.

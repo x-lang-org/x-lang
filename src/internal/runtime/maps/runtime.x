@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime.go
+// X 0.0.1 — src/internal/runtime/maps/runtime.x
 module maps
 
 import internal.abi
@@ -14,33 +14,33 @@ import internal.runtime.sys
 import unsafe
 
 // Functions below pushed from runtime.
-//go:linkname fatal internal/runtime/maps.fatal
+//x:linkname fatal internal/runtime/maps.fatal
 extern function fatal(s: string)
 
-//go:linknamestd bootstrap_rand runtime.bootstrapRand
+//x:linknamestd bootstrap_rand runtime.bootstrapRand
 extern function bootstrap_rand() -> uint64
 
-//go:linkname rand internal/runtime/maps.rand
+//x:linkname rand internal/runtime/maps.rand
 extern function rand() -> uint64
 
-//go:linkname typedmemmove internal/runtime/maps.typedmemmove
+//x:linkname typedmemmove internal/runtime/maps.typedmemmove
 extern function typedmemmove(typ: &abi::Type, dst: unsafe::Pointer, src: unsafe::Pointer)
 
-//go:linkname typedmemclr internal/runtime/maps.typedmemclr
+//x:linkname typedmemclr internal/runtime/maps.typedmemclr
 extern function typedmemclr(typ: &abi::Type, ptr: unsafe::Pointer)
 
-//go:linkname newarray internal/runtime/maps.newarray
+//x:linkname newarray internal/runtime/maps.newarray
 extern function newarray(typ: &abi::Type, n: integer) -> unsafe::Pointer
 
-//go:linkname newobject internal/runtime/maps.newobject
+//x:linkname newobject internal/runtime/maps.newobject
 extern function newobject(typ: &abi::Type) -> unsafe::Pointer
 
 // Pushed from runtime in order to use runtime.plainError
-//go:linkname err_nil_assign internal/runtime/maps.errNilAssign
+//x:linkname err_nil_assign internal/runtime/maps.errNilAssign
 let mutable err_nil_assign: Error
 
 // TODO: move zeroVal to internal/abi?
-//go:linkname zero_val runtime.zeroVal
+//x:linkname zero_val runtime.zeroVal
 let mutable zero_val: [byte; abi::ZERO_VAL_SIZE]
 
 // mapaccess1 returns a pointer to h[key].  Never returns nil, instead
@@ -48,13 +48,13 @@ let mutable zero_val: [byte; abi::ZERO_VAL_SIZE]
 // the key is not in the map.
 // NOTE: The returned pointer may keep the whole map live, so don't
 // hold onto it for very long.
-//go:linkname runtime_mapaccess1 runtime.mapaccess1
+//x:linkname runtime_mapaccess1 runtime.mapaccess1
 function runtime_mapaccess1(typ: &abi::MapType, m: &Map, key: unsafe::Pointer) -> unsafe::Pointer {
     let (p, _) = runtime_mapaccess2(typ, m, key)
     return p
 }
 
-//go:linkname runtime_mapaccess2 runtime.mapaccess2
+//x:linkname runtime_mapaccess2 runtime.mapaccess2
 function runtime_mapaccess2(mutable typ: &abi::MapType, mutable m: &Map, key: unsafe::Pointer) -> (unsafe::Pointer, boolean) {
     if race::ENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -124,7 +124,7 @@ function runtime_mapaccess2(mutable typ: &abi::MapType, mutable m: &Map, key: un
     }
 }
 
-//go:linkname runtime_mapassign runtime.mapassign
+//x:linkname runtime_mapassign runtime.mapassign
 function runtime_mapassign(mutable typ: &abi::MapType, mutable m: &Map, key: unsafe::Pointer) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)

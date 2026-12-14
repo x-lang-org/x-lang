@@ -2,20 +2,20 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/fuse.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/fuse.x
 module ssa
 
 import cmd.internal.src
 import fmt
 import unsafe as _
 
-//go:linkname fuse_early cmd/compile/internal/ssa.fuseEarly
+//x:linkname fuse_early cmd/compile/internal/ssa.fuseEarly
 // fuse_early runs fuse(f, fuseTypePlain|fuseTypeIntInRange|fuseTypeNanCheck).
 function fuse_early(f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_INT_IN_RANGE | FUSE_TYPE_SINGLE_BIT_DIFFERENCE | FUSE_TYPE_NAN_CHECK)
 }
 
-//go:linkname fuse_late cmd/compile/internal/ssa.fuseLate
+//x:linkname fuse_late cmd/compile/internal/ssa.fuseLate
 // fuse_late runs fuse(f, fuseTypePlain|fuseTypeIf|fuseTypeBranchRedirect).
 function fuse_late(f: &Func) {
     fuse(f, FUSE_TYPE_PLAIN | FUSE_TYPE_IF | FUSE_TYPE_BRANCH_REDIRECT)
@@ -78,7 +78,7 @@ function fuse(mutable f: &Func, typ: FuseType) {
     }
 }
 
-//go:linkname fuse_block_if cmd/compile/internal/ssa.fuseBlockIf
+//x:linkname fuse_block_if cmd/compile/internal/ssa.fuseBlockIf
 // fuse_block_if handles the following cases where s0 and s1 are empty blocks.
 // b        b           b       b
 // \ / \ /    | \  /    \ / |     | |
@@ -166,7 +166,7 @@ function fuse_block_if(mutable b: &Block) -> boolean {
     return true
 }
 
-//go:linkname is_empty cmd/compile/internal/ssa.isEmpty
+//x:linkname is_empty cmd/compile/internal/ssa.isEmpty
 // is_empty reports whether b contains any live values.
 // There may be false positives.
 function is_empty(b: &Block) -> boolean {
@@ -178,7 +178,7 @@ function is_empty(b: &Block) -> boolean {
     return true
 }
 
-//go:linkname fuse_block_plain cmd/compile/internal/ssa.fuseBlockPlain
+//x:linkname fuse_block_plain cmd/compile/internal/ssa.fuseBlockPlain
 // fuse_block_plain handles a run of blocks with length >= 2,
 // whose interior has single predecessors and successors,
 // b must be BlockPlain, allowing it to be any node except the

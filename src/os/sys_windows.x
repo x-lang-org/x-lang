@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/sys_windows.go
+// X 0.0.1 — src/os/sys_windows.x
 module os
 
 import internal.syscall.windows
 import syscall
 import unsafe as _
 
-//go:linkname hostname_inner os.hostname
+//x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     // Use PhysicalDnsHostname to uniquely identify host in a cluster
     const FORMAT = windows::COMPUTER_NAME_PHYSICAL_DNS_HOSTNAME

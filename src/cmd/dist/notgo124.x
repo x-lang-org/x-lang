@@ -14,7 +14,7 @@
 //
 // See go.dev/issue/44505 and go.dev/issue/54265 for more
 // background on why Go moved on from Go 1.4 for bootstrap.
-//go:build !go1.24
+//x:build !go1.24
 
-// Translated from go1.27.5 src/cmd/dist/notgo124.go
+// X 0.0.1 — src/cmd/dist/notgo124.x
 module building_Go_requires_Go_1_24_6_or_later

@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/obj7.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/obj7.x
 module arm64
 
 import cmd.internal.obj
@@ -41,7 +41,7 @@ import log
 import math
 import unsafe as _
 
-//go:linkname zr_replace cmd/internal/obj/arm64.zrReplace
+//x:linkname zr_replace cmd/internal/obj/arm64.zrReplace
 // zr_replace is the set of instructions for which $0 in the From operand
 // should be replaced with REGZERO.
 let zr_replace = {
@@ -741,10 +741,10 @@ function nocache(mutable p: &obj::Prog) {
     p.to.class = 0
 }
 
-//go:linkname unary_dst cmd/internal/obj/arm64.unaryDst
+//x:linkname unary_dst cmd/internal/obj/arm64.unaryDst
 let unary_dst = { AWORD: true, ADWORD: true, ABL: true, AB: true, ACLREX: true }
 
-//go:linkname linkarm64 cmd/internal/obj/arm64.Linkarm64
+//x:linkname linkarm64 cmd/internal/obj/arm64.Linkarm64
 export let linkarm64 = obj::LinkArch {
     arch: sys::arch_arm64,
     init: buildop,

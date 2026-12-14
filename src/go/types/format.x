@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements (error and trace) message formatting support.
 
-// Translated from go1.27.5 src/go/types/format.go
+// X 0.0.1 — src/go/types/format.x
 module types
 
 import bytes

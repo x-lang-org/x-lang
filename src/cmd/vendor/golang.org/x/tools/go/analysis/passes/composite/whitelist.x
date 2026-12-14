@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/composite/whitelist.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/composite/whitelist.x
 module composite
 
 // unkeyed_literal is a white list of types in the standard packages

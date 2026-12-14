@@ -9,7 +9,7 @@
 // Windows paths with drive letters or backslashes; to manipulate
 // operating system paths, use the [path/filepath] package.
 
-// Translated from go1.27.5 src/path/path.go
+// X 0.0.1 — src/path/path.x
 module path
 
 import internal.bytealg

@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/phiopt_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/phiopt_test.x
 module ssa
 
 import testing
 import cmd.compile.internal.types
 import unsafe as _
 
-//go:linkname test_phiopt_special_case cmd/compile/internal/ssa.TestPhioptSpecialCase
+//x:linkname test_phiopt_special_case cmd/compile/internal/ssa.TestPhioptSpecialCase
 export function test_phiopt_special_case(mutable t: &testing::T) {
     for layout in [struct { name: string, reverse_preds: boolean, direct_true: boolean } { name: "pred0/true", reverse_preds: false, direct_true: true }, struct { name: string, reverse_preds: boolean, direct_true: boolean } { name: "pred0/false", reverse_preds: false, direct_true: false }, struct { name: string, reverse_preds: boolean, direct_true: boolean } { name: "pred1/true", reverse_preds: true, direct_true: true }, struct { name: string, reverse_preds: boolean, direct_true: boolean } { name: "pred1/false", reverse_preds: true, direct_true: false }] {
         for cyclic in [false, true] {

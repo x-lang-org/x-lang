@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/coro.go
+// X 0.0.1 — src/runtime/coro.x
 module runtime
 
 import internal.runtime.sys
@@ -169,5 +169,5 @@ function coroswitch_m(mutable gp: &G) {
     gogo(&gnext.sched)
 }
 
-//go:linknamestd newcoro runtime.newcoro
-//go:linknamestd coroswitch runtime.coroswitch
+//x:linknamestd newcoro runtime.newcoro
+//x:linknamestd coroswitch runtime.coroswitch

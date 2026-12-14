@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type parameter inference.
 
-// Translated from go1.27.5 src/go/types/infer.go
+// X 0.0.1 — src/go/types/infer.x
 module types
 
 import fmt

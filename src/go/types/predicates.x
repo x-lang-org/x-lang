@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements commonly used type predicates.
 
-// Translated from go1.27.5 src/go/types/predicates.go
+// X 0.0.1 — src/go/types/predicates.x
 module types
 
 import slices

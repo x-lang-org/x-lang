@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/sys_windows.go
+// X 0.0.1 — src/cmd/dist/sys_windows.x
 module main
 
 import syscall
@@ -10,7 +10,7 @@ import unsafe
 
 let mutable modkernel32 = syscall::new_lazy_dll("kernel32.dll")
 
-//go:linkname proc_get_system_info cmd/dist.procGetSystemInfo
+//x:linkname proc_get_system_info cmd/dist.procGetSystemInfo
 let mutable proc_get_system_info = modkernel32.new_proc("GetSystemInfo")
 
 // see https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-system_info

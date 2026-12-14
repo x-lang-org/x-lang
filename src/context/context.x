@@ -55,7 +55,7 @@
 // See https://go.dev/blog/context for example code for a server that uses
 // Contexts.
 
-// Translated from go1.27.5 src/context/context.go
+// X 0.0.1 — src/context/context.x
 module context
 
 import errors

@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/x86/obj6.go
+// X 0.0.1 — src/cmd/internal/obj/x86/obj6.x
 module x86
 
 import cmd.internal.obj

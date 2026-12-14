@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Plan 9-specific system calls
 
-// Translated from go1.27.5 src/runtime/os2_plan9.go
+// X 0.0.1 — src/runtime/os2_plan9.x
 module runtime
 
 const OREAD = 0

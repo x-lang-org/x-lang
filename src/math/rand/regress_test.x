@@ -8,7 +8,7 @@
 // in the underlying code, find ways to fix them that do not affect the
 // outputs.
 
-// Translated from go1.27.5 src/math/rand/regress_test.go
+// X 0.0.1 — src/math/rand/regress_test.x
 module rand_test
 
 import flag

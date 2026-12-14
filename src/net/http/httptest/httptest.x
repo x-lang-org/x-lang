@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package httptest provides utilities for HTTP testing.
 
-// Translated from go1.27.5 src/net/http/httptest/httptest.go
+// X 0.0.1 — src/net/http/httptest/httptest.x
 module httptest
 
 import bufio

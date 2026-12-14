@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // TLS low level connection and record layer
 
-// Translated from go1.27.5 src/crypto/tls/conn.go
+// X 0.0.1 — src/crypto/tls/conn.x
 module tls
 
 import bytes

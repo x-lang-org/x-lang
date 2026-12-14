@@ -5,7 +5,7 @@
 // Notably, parsing pprof profiles and serializing/deserializing from a custom
 // intermediate representation.
 
-// Translated from go1.27.5 src/cmd/internal/pgo/pgo.go
+// X 0.0.1 — src/cmd/internal/pgo/pgo.x
 module pgo
 
 // Profile contains the processed data from the PGO profile.

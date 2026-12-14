@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/nonblocking_windows.go
+// X 0.0.1 — src/internal/syscall/windows/nonblocking_windows.x
 module windows
 
 import syscall
 import unsafe
 
-//go:linkname is_nonblock internal/syscall/windows.IsNonblock
+//x:linkname is_nonblock internal/syscall/windows.IsNonblock
 // is_nonblock returns whether the file descriptor fd is opened
 // in non-blocking mode, that is, the `windows::O_FILE_FLAG_OVERLAPPED` flag
 // was set when the file was opened.

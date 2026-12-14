@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/os/stat_unix.go
+// X 0.0.1 — src/os/stat_unix.x
 module os
 
 import syscall
@@ -24,7 +24,7 @@ export function (mutable f: &File).stat() -> (FileInfo, Error) {
     return (&fs, nil)
 }
 
-//go:linkname stat_nolog os.statNolog
+//x:linkname stat_nolog os.statNolog
 // stat_nolog stats a file with no test logging.
 function stat_nolog(name: string) -> (FileInfo, Error) {
     let mutable fs = FileStat {}
@@ -38,7 +38,7 @@ function stat_nolog(name: string) -> (FileInfo, Error) {
     return (&fs, nil)
 }
 
-//go:linkname lstat_nolog os.lstatNolog
+//x:linkname lstat_nolog os.lstatNolog
 // lstat_nolog lstats a file with no test logging.
 function lstat_nolog(name: string) -> (FileInfo, Error) {
     let mutable fs = FileStat {}

@@ -6,7 +6,7 @@
 // It records whether a function cannot return.
 // By itself, it does not report any diagnostics.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ctrlflow/ctrlflow.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/ctrlflow/ctrlflow.x
 module ctrlflow
 
 import go.ast

@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/executable.go
+// X 0.0.1 — src/os/executable.x
 module os
 
 import unsafe as _
 
-//go:linkname executable os.Executable
+//x:linkname executable os.Executable
 // executable returns the path name for the executable that started
 // the current process. There is no guarantee that the path is still
 // pointing to the correct executable. If a symlink was used to start

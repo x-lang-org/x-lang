@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // This file is used with build tag timetzdata to embed tzdata into
 // the binary.
-//go:build timetzdata
+//x:build timetzdata
 
-// Translated from go1.27.5 src/time/embed.go
+// X 0.0.1 — src/time/embed.x
 module time
 
 import time.tzdata as _

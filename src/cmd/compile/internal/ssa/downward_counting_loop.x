@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/downward_counting_loop.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/downward_counting_loop.x
 module ssa
 
 import fmt
 import unsafe as _
 
-//go:linkname maybe_rewrite_loop_to_downward_counting_loop cmd/compile/internal/ssa.maybeRewriteLoopToDownwardCountingLoop
+//x:linkname maybe_rewrite_loop_to_downward_counting_loop cmd/compile/internal/ssa.maybeRewriteLoopToDownwardCountingLoop
 // maybe_rewrite_loop_to_downward_counting_loop tries to rewrite the loop to a
 // downward counting loop checking against start if the loop body does
 // not depend on ind or nxt and end is known before the loop.

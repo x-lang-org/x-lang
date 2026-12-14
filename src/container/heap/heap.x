@@ -13,7 +13,7 @@
 // highest-priority item from the queue. The Examples include such an
 // implementation; the file example_pq_test.go has the complete source.
 
-// Translated from go1.27.5 src/container/heap/heap.go
+// X 0.0.1 — src/container/heap/heap.x
 module heap
 
 import sort

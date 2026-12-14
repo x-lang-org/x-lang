@@ -4,7 +4,7 @@
 // Package debug contains facilities for programs to debug themselves while
 // they are running.
 
-// Translated from go1.27.5 src/runtime/debug/stack.go
+// X 0.0.1 — src/runtime/debug/stack.x
 module debug
 
 import internal.poll
@@ -12,13 +12,13 @@ import os
 import runtime
 import unsafe as _
 
-//go:linkname print_stack runtime/debug.PrintStack
+//x:linkname print_stack runtime/debug.PrintStack
 // print_stack prints to standard error the stack trace returned by `runtime::stack`.
 export function print_stack() {
     os::stderr.write(stack())
 }
 
-//go:linkname stack runtime/debug.Stack
+//x:linkname stack runtime/debug.Stack
 // stack returns a formatted stack trace of the task that calls it.
 // It calls `runtime::stack` with a large enough buffer to capture the entire trace.
 export function stack() -> [byte] {
@@ -36,7 +36,7 @@ export function stack() -> [byte] {
 // fatal crash message.
 export struct CrashOptions {}
 
-//go:linkname set_crash_output runtime/debug.SetCrashOutput
+//x:linkname set_crash_output runtime/debug.SetCrashOutput
 // set_crash_output configures a single additional file where unhandled
 // panics and other fatal errors are printed, in addition to standard error.
 // There is only one additional file: calling SetCrashOutput again overrides
@@ -65,5 +65,5 @@ export function set_crash_output(mutable f: &os::File, opts: CrashOptions) -> Er
     return nil
 }
 
-//go:linkname runtime_set_crash_fd runtime.setCrashFD
+//x:linkname runtime_set_crash_fd runtime.setCrashFD
 extern function runtime_set_crash_fd(_: uintptr) -> uintptr

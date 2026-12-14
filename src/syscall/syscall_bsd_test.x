@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || openbsd
+//x:build darwin || dragonfly || freebsd || openbsd
 
-// Translated from go1.27.5 src/syscall/syscall_bsd_test.go
+// X 0.0.1 — src/syscall/syscall_bsd_test.x
 module syscall_test
 
 import os.exec
@@ -15,7 +15,7 @@ export const MNT_WAIT = 1
 
 export const MNT_NOWAIT = 2
 
-//go:linkname test_getfsstat syscall.TestGetfsstat
+//x:linkname test_getfsstat syscall.TestGetfsstat
 export function test_getfsstat(mutable t: &testing::T) {
     const FLAGS = MNT_NOWAIT
     let (n, mutable err) = syscall::getfsstat(nil, FLAGS)

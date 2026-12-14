@@ -1,4 +1,4 @@
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/plan9/const_plan9.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/plan9/const_plan9.x
 module plan9
 
 export const O_RDONLY = 0

@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !wasm
+//x:build !wasm
 
-// Translated from go1.27.5 src/runtime/lock_spinbit.go
+// X 0.0.1 — src/runtime/lock_spinbit.x
 module runtime
 
 import internal.goarch
@@ -44,7 +44,7 @@ const MUTEX_TAIL_WAKE_PERIOD = 16
 // reasons.
 const MUTEX_M_LOCKS_DELTA = 16
 
-//go:nosplit
+//x:nosplit
 function key8(p: &uintptr) -> &uint8 {
     if goarch::BIG_ENDIAN {
         return &(p as unsafe::Pointer as &[uint8; 8])[goarch::PTR_SIZE / 1 - 1]
@@ -63,7 +63,7 @@ struct MWaitList {
     start_ticks: int64,
 }
 
-//go:linkname lock_verify_m_size runtime.lockVerifyMSize
+//x:linkname lock_verify_m_size runtime.lockVerifyMSize
 // lock_verify_m_size confirms that we can recreate the low bits of the M pointer.
 function lock_verify_m_size() {
     let size = roundupsize(unsafe::sizeof(MPadded {}), false) + gc_pkg::MALLOC_HEADER_SIZE
@@ -73,14 +73,14 @@ function lock_verify_m_size() {
     }
 }
 
-//go:linkname mutex_wait_list_head runtime.mutexWaitListHead
+//x:linkname mutex_wait_list_head runtime.mutexWaitListHead
 // mutex_wait_list_head recovers a full muintptr that was missing its low bits.
 // With the exception of the static m0 value, it requires allocating runtime.m
 // values in a size class with a particular minimum alignment. The 2048-byte
 // size class allows recovering the full muintptr value even after overwriting
 // the low 11 bits with flags. We can use those 11 bits as 3 flags and an
 // atomically-swapped byte.
-//go:nosplit
+//x:nosplit
 function mutex_wait_list_head(v: uintptr) -> Muintptr {
     {
         let high_bits = v & ~(MUTEX_M_MASK as uintptr)
@@ -99,7 +99,7 @@ function mutex_wait_list_head(v: uintptr) -> Muintptr {
     }
 }
 
-//go:linkname mutex_prefer_low_latency runtime.mutexPreferLowLatency
+//x:linkname mutex_prefer_low_latency runtime.mutexPreferLowLatency
 // mutex_prefer_low_latency reports if this mutex prefers low latency at the risk
 // of performance collapse. If so, we can allow all waiting threads to spin on
 // the state word rather than go to sleep.
@@ -109,7 +109,7 @@ function mutex_wait_list_head(v: uintptr) -> Muintptr {
 // could make use of a more specialized lock2/unlock2 implementation. Otherwise,
 // we're constrained to what we can fit within a single uintptr with no
 // additional storage on the M for each lock held.
-//go:nosplit
+//x:nosplit
 function mutex_prefer_low_latency(l: &Mutex) -> boolean {
     when l is {
         &sched.lock => {
@@ -121,7 +121,7 @@ function mutex_prefer_low_latency(l: &Mutex) -> boolean {
     }
 }
 
-//go:linkname mutex_contended runtime.mutexContended
+//x:linkname mutex_contended runtime.mutexContended
 function mutex_contended(mutable l: &Mutex) -> boolean {
     return atomic::loaduintptr(&l.key) & ~(MUTEX_M_MASK as uintptr) != 0
 }
@@ -225,7 +225,7 @@ function unlock(l: &Mutex) {
 }
 
 // We might not be holding a p in this code.
-//go:nowritebarrier
+//x:nowritebarrier
 function unlock2(mutable l: &Mutex) {
     let mutable gp = getg()
     let mutable prev8: uint8 = 0
@@ -270,7 +270,7 @@ function unlock2(mutable l: &Mutex) {
     }
 }
 
-//go:linkname mutex_sample_contention runtime.mutexSampleContention
+//x:linkname mutex_sample_contention runtime.mutexSampleContention
 // mutex_sample_contention returns whether the current mutex operation should
 // report any contention it discovers.
 function mutex_sample_contention() -> boolean {
@@ -278,9 +278,9 @@ function mutex_sample_contention() -> boolean {
     return rate > 0 and cheaprandu64() % rate == 0
 }
 
-//go:linkname unlock2_wake runtime.unlock2Wake
+//x:linkname unlock2_wake runtime.unlock2Wake
 // unlock2_wake updates the list of Ms waiting on l, waking an M if necessary.
-//go:nowritebarrier
+//x:nowritebarrier
 function unlock2_wake(mutable l: &Mutex, have_stack_lock: boolean, end_ticks: int64) {
     let mutable v = atomic::loaduintptr(&l.key)
     let anti_starve = cheaprandn(MUTEX_TAIL_WAKE_PERIOD) == 0

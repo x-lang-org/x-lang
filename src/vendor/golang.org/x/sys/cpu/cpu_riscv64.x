@@ -1,16 +1,16 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build riscv64
+//x:build riscv64
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_riscv64.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_riscv64.x
 module cpu
 
 import unsafe as _
 
 const CACHE_LINE_SIZE = 64
 
-//go:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "fastmisaligned", feature: &riscv64.has_fast_misaligned },

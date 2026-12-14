@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go run decgen.go -output dec_helpers.go
+//x:generate go run decgen.go -output dec_helpers.go
 
-// Translated from go1.27.5 src/encoding/gob/decode.go
+// X 0.0.1 — src/encoding/gob/decode.x
 module gob
 
 import encoding

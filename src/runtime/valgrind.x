@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build valgrind && linux && (arm64 || amd64)
+//x:build valgrind && linux && (arm64 || amd64)
 
-// Translated from go1.27.5 src/runtime/valgrind.go
+// X 0.0.1 — src/runtime/valgrind.x
 module runtime
 
 import unsafe
@@ -40,72 +40,72 @@ const VALGRIND_MEMPOOL_AUTO_FREE = 1
 
 const VALGRIND_MEMPOOL_METAPOOL = 2
 
-//go:linkname valgrind_client_request runtime.valgrindClientRequest
-//go:noescape
+//x:linkname valgrind_client_request runtime.valgrindClientRequest
+//x:noescape
 extern function valgrind_client_request(_: uintptr, _: uintptr, _: uintptr, _: uintptr, _: uintptr, _: uintptr) -> uintptr
 
-//go:linkname valgrind_register_stack runtime.valgrindRegisterStack
-//go:nosplit
+//x:linkname valgrind_register_stack runtime.valgrindRegisterStack
+//x:nosplit
 function valgrind_register_stack(start: unsafe::Pointer, end: unsafe::Pointer) -> uintptr {
     return valgrind_client_request(VG_USERREQ_STACK_REGISTER, start as uintptr, end as uintptr, 0, 0, 0)
 }
 
-//go:linkname valgrind_deregister_stack runtime.valgrindDeregisterStack
-//go:nosplit
+//x:linkname valgrind_deregister_stack runtime.valgrindDeregisterStack
+//x:nosplit
 function valgrind_deregister_stack(id: uintptr) {
     valgrind_client_request(VG_USERREQ_STACK_DEREGISTER, id, 0, 0, 0, 0)
 }
 
-//go:linkname valgrind_change_stack runtime.valgrindChangeStack
-//go:nosplit
+//x:linkname valgrind_change_stack runtime.valgrindChangeStack
+//x:nosplit
 function valgrind_change_stack(id: uintptr, start: unsafe::Pointer, end: unsafe::Pointer) {
     valgrind_client_request(VG_USERREQ_STACK_CHANGE, id, start as uintptr, end as uintptr, 0, 0)
 }
 
-//go:linkname valgrind_malloc runtime.valgrindMalloc
-//go:nosplit
+//x:linkname valgrind_malloc runtime.valgrindMalloc
+//x:nosplit
 function valgrind_malloc(addr: unsafe::Pointer, size: uintptr) {
     valgrind_client_request(VG_USERREQ_MALLOCLIKE_BLOCK, addr as uintptr, size, 0, 1, 0)
 }
 
-//go:linkname valgrind_free runtime.valgrindFree
-//go:nosplit
+//x:linkname valgrind_free runtime.valgrindFree
+//x:nosplit
 function valgrind_free(addr: unsafe::Pointer) {
     valgrind_client_request(VG_USERREQ_FREELIKE_BLOCK, addr as uintptr, 0, 0, 0, 0)
 }
 
-//go:linkname valgrind_create_mempool runtime.valgrindCreateMempool
-//go:nosplit
+//x:linkname valgrind_create_mempool runtime.valgrindCreateMempool
+//x:nosplit
 function valgrind_create_mempool(addr: unsafe::Pointer) {
     valgrind_client_request(VG_USERREQ_CREATE_MEMPOOL, addr as uintptr, 0, 1, VALGRIND_MEMPOOL_AUTO_FREE | VALGRIND_MEMPOOL_METAPOOL, 0)
 }
 
-//go:linkname valgrind_mempool_malloc runtime.valgrindMempoolMalloc
-//go:nosplit
+//x:linkname valgrind_mempool_malloc runtime.valgrindMempoolMalloc
+//x:nosplit
 function valgrind_mempool_malloc(pool: unsafe::Pointer, addr: unsafe::Pointer, size: uintptr) {
     valgrind_client_request(VG_USERREQ_MEMPOOL_ALLOC, pool as uintptr, addr as uintptr, size, 0, 0)
 }
 
-//go:linkname valgrind_mempool_free runtime.valgrindMempoolFree
-//go:nosplit
+//x:linkname valgrind_mempool_free runtime.valgrindMempoolFree
+//x:nosplit
 function valgrind_mempool_free(pool: unsafe::Pointer, addr: unsafe::Pointer) {
     valgrind_client_request(VG_USERREQ_MEMPOOL_FREE, pool as uintptr, addr as uintptr, 0, 0, 0)
 }
 
-//go:linkname valgrind_make_mem_undefined runtime.valgrindMakeMemUndefined
-//go:nosplit
+//x:linkname valgrind_make_mem_undefined runtime.valgrindMakeMemUndefined
+//x:nosplit
 function valgrind_make_mem_undefined(addr: unsafe::Pointer, size: uintptr) {
     valgrind_client_request(VG_USERREQ_MAKE_MEM_UNDEFINED, addr as uintptr, size, 0, 0, 0)
 }
 
-//go:linkname valgrind_make_mem_defined runtime.valgrindMakeMemDefined
-//go:nosplit
+//x:linkname valgrind_make_mem_defined runtime.valgrindMakeMemDefined
+//x:nosplit
 function valgrind_make_mem_defined(addr: unsafe::Pointer, size: uintptr) {
     valgrind_client_request(VG_USERREQ_MAKE_MEM_DEFINED, addr as uintptr, size, 0, 0, 0)
 }
 
-//go:linkname valgrind_make_mem_no_access runtime.valgrindMakeMemNoAccess
-//go:nosplit
+//x:linkname valgrind_make_mem_no_access runtime.valgrindMakeMemNoAccess
+//x:nosplit
 function valgrind_make_mem_no_access(addr: unsafe::Pointer, size: uintptr) {
     valgrind_client_request(VG_USERREQ_MAKE_MEM_NOACCESS, addr as uintptr, size, 0, 0, 0)
 }

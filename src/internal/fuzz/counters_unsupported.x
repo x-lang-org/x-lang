@@ -7,9 +7,9 @@
 //
 // If you update this constraint, also update internal/platform.FuzzInstrumented.
 //
-//go:build !((darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64))
+//x:build !((darwin || linux || windows || freebsd || openbsd) && (amd64 || arm64 || loong64))
 
-// Translated from go1.27.5 src/internal/fuzz/counters_unsupported.go
+// X 0.0.1 — src/internal/fuzz/counters_unsupported.x
 module fuzz
 
 // coverage returns a [byte] containing unique 8-bit counters for each edge of

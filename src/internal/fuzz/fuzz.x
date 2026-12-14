@@ -5,7 +5,7 @@
 // "go test" and for programs that use fuzzing functionality in the testing
 // package.
 
-// Translated from go1.27.5 src/internal/fuzz/fuzz.go
+// X 0.0.1 — src/internal/fuzz/fuzz.x
 module fuzz
 
 import bytes

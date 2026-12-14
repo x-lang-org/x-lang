@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/likelyadjust.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/likelyadjust.x
 module ssa
 
 import fmt
@@ -55,7 +55,7 @@ const BL_EXIT = 3
 
 let bllikelies = ([string; 4]) { "default", "call", "ret", "exit" }
 
-//go:linkname describe_prediction_agrees cmd/compile/internal/ssa.describePredictionAgrees
+//x:linkname describe_prediction_agrees cmd/compile/internal/ssa.describePredictionAgrees
 function describe_prediction_agrees(b: &Block, prediction: BranchPrediction) -> string {
     let mutable s = ""
     if prediction == b.likely {
@@ -66,7 +66,7 @@ function describe_prediction_agrees(b: &Block, prediction: BranchPrediction) -> 
     return s
 }
 
-//go:linkname describe_branch_prediction cmd/compile/internal/ssa.describeBranchPrediction
+//x:linkname describe_branch_prediction cmd/compile/internal/ssa.describeBranchPrediction
 function describe_branch_prediction(mutable f: &Func, b: &Block, likely: int8, negate: int8, prediction: BranchPrediction) {
     f.warnl(b.pos, "Branch prediction rule %s < %s%s", bllikelies[likely - BL_MIN], bllikelies[negate - BL_MIN], describe_prediction_agrees(b, prediction))
 }

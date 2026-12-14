@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package arch defines architecture-specific information and support functions.
 
-// Translated from go1.27.5 src/cmd/asm/internal/arch/arch.go
+// X 0.0.1 — src/cmd/asm/internal/arch/arch.x
 module arch
 
 import cmd.internal.obj

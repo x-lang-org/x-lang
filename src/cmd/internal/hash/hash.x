@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package hash implements hash functions used in the compiler toolchain.
 
-// Translated from go1.27.5 src/cmd/internal/hash/hash.go
+// X 0.0.1 — src/cmd/internal/hash/hash.x
 module hash
 
 import crypto.sha256

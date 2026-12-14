@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo.go
+// X 0.0.1 — src/time/zoneinfo.x
 module time
 
 import errors
@@ -46,17 +46,17 @@ const ALPHA = -1 << 63
 
 const OMEGA = (1 << 63) - 1
 
-//go:linkname utc time.UTC
+//x:linkname utc time.UTC
 // utc represents Universal Coordinated Time (UTC).
 export let utc: &Location = &utc_loc
 
-//go:linkname utc_loc time.utcLoc
+//x:linkname utc_loc time.utcLoc
 // utc_loc is separate so that get can refer to &utcLoc
 // and ensure that it never returns a nil *Location,
 // even if a badly behaved client has changed UTC.
 let mutable utc_loc = Location { name: "UTC" }
 
-//go:linkname local time.Local
+//x:linkname local time.Local
 // local represents the system's local time zone.
 // On Unix systems, Local consults the TZ environment
 // variable to find the time zone to use. No TZ means
@@ -65,12 +65,12 @@ let mutable utc_loc = Location { name: "UTC" }
 // TZ="foo" means use file foo in the system timezone directory.
 export let mutable local: &Location = &local_loc
 
-//go:linkname local_loc time.localLoc
+//x:linkname local_loc time.localLoc
 // local_loc is separate so that initLocal can initialize
 // it even if a client has changed Local.
 let mutable local_loc: Location
 
-//go:linkname local_once time.localOnce
+//x:linkname local_once time.localOnce
 let mutable local_once: sync::Once
 
 function (l: &Location).get() -> &Location {
@@ -89,13 +89,13 @@ export function (mutable l: &Location).string() -> string {
     return l.get().name
 }
 
-//go:linkname unnamed_fixed_zones time.unnamedFixedZones
+//x:linkname unnamed_fixed_zones time.unnamedFixedZones
 let mutable unnamed_fixed_zones: [&Location]
 
-//go:linkname unnamed_fixed_zones_once time.unnamedFixedZonesOnce
+//x:linkname unnamed_fixed_zones_once time.unnamedFixedZonesOnce
 let mutable unnamed_fixed_zones_once: sync::Once
 
-//go:linkname fixed_zone time.FixedZone
+//x:linkname fixed_zone time.FixedZone
 // fixed_zone returns a `Location` that always uses
 // the given zone name and offset (seconds east of UTC).
 export function fixed_zone(name: string, offset: integer) -> &Location {
@@ -120,7 +120,7 @@ export function fixed_zone(name: string, offset: integer) -> &Location {
     return fixed_zone_inner(name, offset)
 }
 
-//go:linkname fixed_zone_inner time.fixedZone
+//x:linkname fixed_zone_inner time.fixedZone
 function fixed_zone_inner(name: string, offset: integer) -> &Location {
     let mutable l = &Location {
         name: name,
@@ -335,7 +335,7 @@ function tzset(mutable s: string, last_tx_sec: int64, sec: int64) -> (string, in
     }
 }
 
-//go:linkname tzset_name time.tzsetName
+//x:linkname tzset_name time.tzsetName
 // tzset_name returns the timezone name at the start of the tzset string s,
 // and the remainder of s, and reports whether the parsing is OK.
 function tzset_name(s: string) -> (string, string, boolean) {
@@ -367,7 +367,7 @@ function tzset_name(s: string) -> (string, string, boolean) {
     }
 }
 
-//go:linkname tzset_offset time.tzsetOffset
+//x:linkname tzset_offset time.tzsetOffset
 // tzset_offset returns the timezone offset at the start of the tzset string s,
 // and the remainder of s, and reports whether the parsing is OK.
 // The timezone offset is returned as a number of seconds.
@@ -437,7 +437,7 @@ struct Rule {
     time: integer,
 }
 
-//go:linkname tzset_rule time.tzsetRule
+//x:linkname tzset_rule time.tzsetRule
 // tzset_rule parses a rule from a tzset string.
 // It returns the rule, and the remainder of the string, and reports success.
 function tzset_rule(mutable s: string) -> (Rule, string, boolean) {
@@ -496,7 +496,7 @@ function tzset_rule(mutable s: string) -> (Rule, string, boolean) {
     return (r, s, true)
 }
 
-//go:linkname tzset_num time.tzsetNum
+//x:linkname tzset_num time.tzsetNum
 // tzset_num parses a number from a tzset string.
 // It returns the number, and the remainder of the string, and reports success.
 // The number must be between min and max.
@@ -525,7 +525,7 @@ function tzset_num(s: string, min: integer, max: integer) -> (integer, string, b
     return (num, "", true)
 }
 
-//go:linkname tzrule_time time.tzruleTime
+//x:linkname tzrule_time time.tzruleTime
 // tzrule_time takes a year, a rule, and a timezone offset,
 // and returns the number of seconds since the start of the year
 // that the rule takes effect.
@@ -602,15 +602,15 @@ function (mutable l: &Location).lookup_name(name: string, unix: int64) -> (integ
     return (offset, ok)
 }
 
-//go:linkname err_location time.errLocation
+//x:linkname err_location time.errLocation
 let err_location = errors::new("time: invalid location name")
 
 let mutable zoneinfo: &string
 
-//go:linkname zoneinfo_once time.zoneinfoOnce
+//x:linkname zoneinfo_once time.zoneinfoOnce
 let mutable zoneinfo_once: sync::Once
 
-//go:linkname load_location time.LoadLocation
+//x:linkname load_location time.LoadLocation
 // load_location returns a `Location` with the given name.
 // If the name is "" or "UTC", LoadLocation returns `utc`.
 // If the name is "Local", LoadLocation returns `local`.
@@ -665,7 +665,7 @@ export function load_location(name: string) -> (&Location, Error) {
     return (nil, first_err)
 }
 
-//go:linkname contains_dot_dot time.containsDotDot
+//x:linkname contains_dot_dot time.containsDotDot
 // contains_dot_dot reports whether s contains "..".
 function contains_dot_dot(s: string) -> boolean {
     if s.length() < 2 {

@@ -396,7 +396,7 @@
 // [go help test]: https://pkg.go.dev/cmd/go#hdr-Test_packages
 // [go help testflag]: https://pkg.go.dev/cmd/go#hdr-Testing_flags
 
-// Translated from go1.27.5 src/testing/testing.go
+// X 0.0.1 — src/testing/testing.x
 module testing
 
 import bytes
@@ -422,13 +422,13 @@ import time
 import unicode
 import unsafe as _
 
-//go:linkname init_ran testing.initRan
+//x:linkname init_ran testing.initRan
 let mutable init_ran: boolean
 
-//go:linkname parallel_start testing.parallelStart
+//x:linkname parallel_start testing.parallelStart
 let mutable parallel_start: atomic::Int64
 
-//go:linkname parallel_stop testing.parallelStop
+//x:linkname parallel_stop testing.parallelStop
 let mutable parallel_stop: atomic::Int64
 
 // init registers testing flags. These flags are automatically registered by
@@ -470,14 +470,14 @@ export function init() {
     init_fuzz_flags()
 }
 
-//go:linkname short_inner testing.short
+//x:linkname short_inner testing.short
 // Flags, registered during Init.
 let mutable short_inner: &boolean
 
-//go:linkname fail_fast testing.failFast
+//x:linkname fail_fast testing.failFast
 let mutable fail_fast: &boolean
 
-//go:linkname output_dir testing.outputDir
+//x:linkname output_dir testing.outputDir
 let mutable output_dir: &string
 
 let mutable artifacts: &boolean
@@ -486,48 +486,48 @@ let mutable chatty: ChattyFlag
 
 let mutable count: &uint
 
-//go:linkname cover_profile testing.coverProfile
+//x:linkname cover_profile testing.coverProfile
 let mutable cover_profile: &string
 
 let mutable gocoverdir: &string
 
-//go:linkname match_list testing.matchList
+//x:linkname match_list testing.matchList
 let mutable match_list: &string
 
 let mutable match: &string
 
 let mutable skip: &string
 
-//go:linkname mem_profile testing.memProfile
+//x:linkname mem_profile testing.memProfile
 let mutable mem_profile: &string
 
-//go:linkname mem_profile_rate testing.memProfileRate
+//x:linkname mem_profile_rate testing.memProfileRate
 let mutable mem_profile_rate: &integer
 
-//go:linkname cpu_profile testing.cpuProfile
+//x:linkname cpu_profile testing.cpuProfile
 let mutable cpu_profile: &string
 
-//go:linkname block_profile testing.blockProfile
+//x:linkname block_profile testing.blockProfile
 let mutable block_profile: &string
 
-//go:linkname block_profile_rate testing.blockProfileRate
+//x:linkname block_profile_rate testing.blockProfileRate
 let mutable block_profile_rate: &integer
 
-//go:linkname mutex_profile testing.mutexProfile
+//x:linkname mutex_profile testing.mutexProfile
 let mutable mutex_profile: &string
 
-//go:linkname mutex_profile_fraction testing.mutexProfileFraction
+//x:linkname mutex_profile_fraction testing.mutexProfileFraction
 let mutable mutex_profile_fraction: &integer
 
-//go:linkname panic_on_exit0 testing.panicOnExit0
+//x:linkname panic_on_exit0 testing.panicOnExit0
 let mutable panic_on_exit0: &boolean
 
-//go:linkname trace_file testing.traceFile
+//x:linkname trace_file testing.traceFile
 let mutable trace_file: &string
 
 let mutable timeout: &time::Duration
 
-//go:linkname cpu_list_str testing.cpuListStr
+//x:linkname cpu_list_str testing.cpuListStr
 let mutable cpu_list_str: &string
 
 let mutable parallel: &integer
@@ -536,22 +536,22 @@ let mutable shuffle: &string
 
 let mutable testlog: &string
 
-//go:linkname full_path testing.fullPath
+//x:linkname full_path testing.fullPath
 let mutable full_path: &boolean
 
-//go:linkname have_examples testing.haveExamples
+//x:linkname have_examples testing.haveExamples
 let mutable have_examples: boolean
 
-//go:linkname cpu_list testing.cpuList
+//x:linkname cpu_list testing.cpuList
 let mutable cpu_list: [integer]
 
-//go:linkname testlog_file testing.testlogFile
+//x:linkname testlog_file testing.testlogFile
 let mutable testlog_file: &os::File
 
-//go:linkname artifact_dir testing.artifactDir
+//x:linkname artifact_dir testing.artifactDir
 let mutable artifact_dir: string
 
-//go:linkname num_failed testing.numFailed
+//x:linkname num_failed testing.numFailed
 let mutable num_failed: atomic::Uint32
 
 let mutable running: sync::Map
@@ -621,7 +621,7 @@ struct ChattyPrinter {
     json: boolean,
 }
 
-//go:linkname new_chatty_printer testing.newChattyPrinter
+//x:linkname new_chatty_printer testing.newChattyPrinter
 function new_chatty_printer(w: io::Writer) -> &ChattyPrinter {
     return &ChattyPrinter { w: w, json: chatty.json }
 }
@@ -764,7 +764,7 @@ struct Common {
     cancel_ctx: context::CancelFunc,
 }
 
-//go:linkname short testing.Short
+//x:linkname short testing.Short
 // short reports whether the -test.short flag is set.
 export function short() -> boolean {
     if short_inner == nil {
@@ -776,7 +776,7 @@ export function short() -> boolean {
     return *short_inner
 }
 
-//go:linkname test_binary testing.testBinary
+//x:linkname test_binary testing.testBinary
 // test_binary is set by cmd/go to "1" if this is a binary built by "go test".
 // The value is set to "1" by a -X option to cmd/link. We assume that
 // because this is possible, the compiler will not optimize testBinary
@@ -786,7 +786,7 @@ export function short() -> boolean {
 // as "changed by a cmd/link -X option".
 let test_binary = "0"
 
-//go:linkname testing testing.Testing
+//x:linkname testing testing.Testing
 // testing reports whether the current code is being run in a test.
 // This will report true in programs created by "go test",
 // false in programs created by "go build".
@@ -794,7 +794,7 @@ export function testing() -> boolean {
     return test_binary == "1"
 }
 
-//go:linkname cover_mode testing.CoverMode
+//x:linkname cover_mode testing.CoverMode
 // cover_mode reports what the test coverage mode is set to. The
 // values are "set", "count", or "atomic". The return value will be
 // empty if test coverage is not enabled.
@@ -802,7 +802,7 @@ export function cover_mode() -> string {
     return cover.mode
 }
 
-//go:linkname verbose testing.Verbose
+//x:linkname verbose testing.Verbose
 // verbose reports whether the -test.v flag is set.
 export function verbose() -> boolean {
     if not flag::parsed() {
@@ -965,7 +965,7 @@ export function (mutable w: Indenter).write(mutable b: [byte]) -> (integer, Erro
     return (n, err)
 }
 
-//go:linkname fmt_duration testing.fmtDuration
+//x:linkname fmt_duration testing.fmtDuration
 // fmt_duration returns a string representing d in the form "87.00s".
 function fmt_duration(d: time::Duration) -> string {
     return fmt::sprintf("%.2fs", d.seconds())
@@ -1377,7 +1377,7 @@ function (mutable o: &OutputWriter).write_line(mutable b: [byte], err_begin: boo
     }
 }
 
-//go:linkname escape_markers testing.escapeMarkers
+//x:linkname escape_markers testing.escapeMarkers
 function escape_markers(b: [byte]) -> [byte] {
     let mutable j = next_mark(b)
     if j < 0 {
@@ -1399,7 +1399,7 @@ function escape_markers(b: [byte]) -> [byte] {
     return c
 }
 
-//go:linkname next_mark testing.nextMark
+//x:linkname next_mark testing.nextMark
 function next_mark(b: [byte]) -> integer {
     for (i, b) in b {
         when b is {
@@ -1569,7 +1569,7 @@ export function (mutable c: &Common).artifact_dir() -> string {
     return c.artifact_dir_field
 }
 
-//go:linkname hash_string testing.hashString
+//x:linkname hash_string testing.hashString
 function hash_string(s: string) -> uint64 {
     let mutable h: uint64 = 0
     {
@@ -1634,7 +1634,7 @@ function (c: &Common).relative_artifact_base() -> string {
     return base
 }
 
-//go:linkname remove_symbols_except testing.removeSymbolsExcept
+//x:linkname remove_symbols_except testing.removeSymbolsExcept
 function remove_symbols_except(s: string, allowed: string) -> string {
     let mapper = function(r: character) -> character {
         if unicode::is_letter(r) or unicode::is_number(r) or strings::contains_rune(allowed, r) {
@@ -1712,7 +1712,7 @@ function (mutable c: &Common).make_temp_dir() -> (string, Error) {
     return (dir, nil)
 }
 
-//go:linkname remove_all testing.removeAll
+//x:linkname remove_all testing.removeAll
 // remove_all is like os.RemoveAll, but retries Windows "Access is denied."
 // errors up to an arbitrary timeout.
 // Those errors have been known to occur spuriously on at least the
@@ -1938,7 +1938,7 @@ function (mutable c: &Common).check_races() -> int64 {
     return race_errors
 }
 
-//go:linkname caller_name testing.callerName
+//x:linkname caller_name testing.callerName
 // caller_name gives the function name (qualified with a package path)
 // for the caller after skip frames (where 0 means the current function).
 function caller_name(skip: integer) -> string {
@@ -1950,7 +1950,7 @@ function caller_name(skip: integer) -> string {
     return pc_to_name(pc[0])
 }
 
-//go:linkname pc_to_name testing.pcToName
+//x:linkname pc_to_name testing.pcToName
 function pc_to_name(pc: uintptr) -> string {
     let pcs: [uintptr] = [pc]
     let mutable frames = runtime::callers_frames(pcs)
@@ -1998,7 +1998,7 @@ export function (mutable t: &T).parallel() {
 }
 
 // check_parallel is called by [testing/cryptotest.SetGlobalRandom].
-//go:linkname check_parallel testing.checkParallel
+//x:linkname check_parallel testing.checkParallel
 function check_parallel(mutable t: &T) {
     t.check_parallel()
 }
@@ -2043,10 +2043,10 @@ export struct InternalTest {
     export f: (&T) -> unit,
 }
 
-//go:linkname err_nil_panic_or_goexit testing.errNilPanicOrGoexit
+//x:linkname err_nil_panic_or_goexit testing.errNilPanicOrGoexit
 let err_nil_panic_or_goexit = errors::new("test executed panic(nil) or runtime.Goexit")
 
-//go:linkname t_runner testing.tRunner
+//x:linkname t_runner testing.tRunner
 function t_runner(mutable t: &T, fn: (&T) -> unit) {
     t.common.runner = caller_name(0)
     defer function() {
@@ -2235,7 +2235,7 @@ export function (mutable t: &T).run(name: string, f: (&T) -> unit) -> boolean {
 
 // testing_synctest_test runs f within a synctest bubble.
 // It is called by synctest.Test, from within an already-created bubble.
-//go:linkname testing_synctest_test testing/synctest.testingSynctestTest
+//x:linkname testing_synctest_test testing/synctest.testingSynctestTest
 function testing_synctest_test(mutable t: &T, f: (&T) -> unit) -> boolean {
     if t.common.cleanup_started.load() {
         panic("testing: synctest.Run called during t.Cleanup")
@@ -2287,7 +2287,7 @@ struct TestState {
     max_parallel: integer,
 }
 
-//go:linkname new_test_state testing.newTestState
+//x:linkname new_test_state testing.newTestState
 function new_test_state(max_parallel: integer, m: &Matcher) -> &TestState {
     return &TestState { match: m, start_parallel: Channel<boolean>::new(), max_parallel: max_parallel, running: 1 }
 }
@@ -2316,7 +2316,7 @@ function (mutable s: &TestState).release() {
     s.start_parallel.send(true)
 }
 
-//go:linkname err_main testing.errMain
+//x:linkname err_main testing.errMain
 // No one should be using func Main anymore.
 // See the doc comment on func Main and use MainStart instead.
 let err_main = errors::new("testing: unexpected use of func Main")
@@ -2431,7 +2431,7 @@ interface TestDeps {
     function init_runtime_coverage() -> (string, (string, string) -> (string, Error), () -> float)
 }
 
-//go:linkname main_start testing.MainStart
+//x:linkname main_start testing.MainStart
 // main_start is meant for use by tests generated by 'go test'.
 // It is not meant to be called directly and is not subject to the Go 1 compatibility document.
 // It may change signature from release to release.
@@ -2441,10 +2441,10 @@ export function main_start(deps: TestDeps, tests: [InternalTest], benchmarks: [I
     return &M { deps: deps, tests: tests, benchmarks: benchmarks, fuzz_targets: fuzz_targets, examples: examples }
 }
 
-//go:linkname testing_testing testing.testingTesting
+//x:linkname testing_testing testing.testingTesting
 let mutable testing_testing: boolean
 
-//go:linkname real_stderr testing.realStderr
+//x:linkname real_stderr testing.realStderr
 let mutable real_stderr: &os::File
 
 // M.run runs the tests. It returns an exit code to pass to os.Exit.
@@ -2568,7 +2568,7 @@ function (mutable t: &T).report() {
     }
 }
 
-//go:linkname list_tests testing.listTests
+//x:linkname list_tests testing.listTests
 function list_tests(match_string: (string, string) -> (boolean, Error), tests: [InternalTest], benchmarks: [InternalBenchmark], fuzz_targets: [InternalFuzzTarget], examples: [InternalExample]) {
     {
         let (_, err) = match_string(*match_list, "non-empty")
@@ -2611,7 +2611,7 @@ function list_tests(match_string: (string, string) -> (boolean, Error), tests: [
     }
 }
 
-//go:linkname run_tests testing.RunTests
+//x:linkname run_tests testing.RunTests
 // run_tests is an internal function but exported because it is cross-package;
 // it is part of the implementation of the "go test" command.
 export function run_tests(match_string: (string, string) -> (boolean, Error), tests: [InternalTest]) -> boolean {
@@ -2628,7 +2628,7 @@ export function run_tests(match_string: (string, string) -> (boolean, Error), te
     return ok
 }
 
-//go:linkname run_tests_inner testing.runTests
+//x:linkname run_tests_inner testing.runTests
 function run_tests_inner(module_path: string, import_path: string, match_string: (string, string) -> (boolean, Error), tests: [InternalTest], deadline: time::Time) -> (boolean, boolean) {
     let mutable ran: boolean = false
     let mutable ok: boolean = false
@@ -2851,7 +2851,7 @@ function (m: &M).write_profiles() {
     }
 }
 
-//go:linkname to_output_dir testing.toOutputDir
+//x:linkname to_output_dir testing.toOutputDir
 // to_output_dir returns the file name relocated, if required, to outputDir.
 // Simple implementation to avoid pulling in path/filepath.
 function to_output_dir(path: string) -> string {
@@ -2898,7 +2898,7 @@ function (mutable m: &M).start_alarm() -> time::Time {
     return deadline
 }
 
-//go:linkname running_list testing.runningList
+//x:linkname running_list testing.runningList
 // running_list returns the list of running tests.
 function running_list() -> [string] {
     let mutable list: [string] = nil
@@ -2917,7 +2917,7 @@ function (mutable m: &M).stop_alarm() {
     }
 }
 
-//go:linkname parse_cpu_list testing.parseCpuList
+//x:linkname parse_cpu_list testing.parseCpuList
 function parse_cpu_list() {
     for val in strings::split_seq(*cpu_list_str, ",") {
         val = strings::trim_space(val)
@@ -2936,7 +2936,7 @@ function parse_cpu_list() {
     }
 }
 
-//go:linkname should_fail_fast testing.shouldFailFast
+//x:linkname should_fail_fast testing.shouldFailFast
 function should_fail_fast() -> boolean {
     return *fail_fast and num_failed.load() > 0
 }

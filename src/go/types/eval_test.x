@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests for Eval.
 
-// Translated from go1.27.5 src/go/types/eval_test.go
+// X 0.0.1 — src/go/types/eval_test.x
 module types_test
 
 import fmt

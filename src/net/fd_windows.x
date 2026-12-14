@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/net/fd_windows.go
+// X 0.0.1 — src/net/fd_windows.x
 module net
 
 import context
@@ -219,7 +219,7 @@ function (mutable fd: &NetFD).accept() -> (&NetFD, Error) {
     return (netfd, nil)
 }
 
-//go:linkname new_windows_file net.newWindowsFile
+//x:linkname new_windows_file net.newWindowsFile
 // Defined in os package.
 extern function new_windows_file(h: syscall::Handle, name: string) -> &os::File
 

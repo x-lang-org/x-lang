@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Flow control
 
-// Translated from go1.27.5 src/net/http/internal/http2/flow.go
+// X 0.0.1 — src/net/http/internal/http2/flow.x
 module http2
 
 // INFLOW_MIN_REFRESH is the minimum number of bytes we'll send for a

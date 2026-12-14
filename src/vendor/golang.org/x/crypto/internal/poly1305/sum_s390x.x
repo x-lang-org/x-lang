@@ -1,19 +1,19 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build gc && !purego
+//x:build gc && !purego
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/internal/poly1305/sum_s390x.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/sum_s390x.x
 module poly1305
 
 import "golang.org/x/sys/cpu"
 import unsafe as _
 
-//go:linkname update_vx golang.org/x/crypto/internal/poly1305.updateVX
+//x:linkname update_vx golang.org/x/crypto/internal/poly1305.updateVX
 // update_vx is an assembly implementation of Poly1305 that uses vector
 // instructions. It must only be called if the vector facility (vx) is
 // available.
-//go:noescape
+//x:noescape
 extern function update_vx(state: &MacState, msg: [byte])
 
 // Mac is a replacement for macGeneric that uses a larger buffer and redirects

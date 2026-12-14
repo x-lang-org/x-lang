@@ -4,7 +4,7 @@
 // Package bootstrap_test verifies that the current GOROOT can be used to bootstrap
 // itself.
 
-// Translated from go1.27.5 src/cmd/internal/bootstrap_test/reboot_test.go
+// X 0.0.1 — src/cmd/internal/bootstrap_test/reboot_test.x
 module bootstrap_test
 
 import fmt

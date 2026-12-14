@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/math/math.go
+// X 0.0.1 — src/internal/runtime/math/math.x
 module math
 
 import internal.goarch
@@ -18,7 +18,7 @@ export const MAX_UINTPTR = ~(0 as uintptr)
 
 export const MAX_INT64 = (MAX_UINT64 >> 1) as int64
 
-//go:linkname mul_uintptr internal/runtime/math.MulUintptr
+//x:linkname mul_uintptr internal/runtime/math.MulUintptr
 // mul_uintptr returns a * b and whether the multiplication overflowed.
 // On supported platforms this is an intrinsic lowered by the compiler.
 export function mul_uintptr(a: uintptr, b: uintptr) -> (uintptr, boolean) {
@@ -29,7 +29,7 @@ export function mul_uintptr(a: uintptr, b: uintptr) -> (uintptr, boolean) {
     return (a * b, overflow)
 }
 
-//go:linkname add64 internal/runtime/math.Add64
+//x:linkname add64 internal/runtime/math.Add64
 // add64 returns the sum with carry of x, y and carry: sum = x + y + carry.
 // The carry input must be 0 or 1; otherwise the behavior is undefined.
 // The carryOut output is guaranteed to be 0 or 1.

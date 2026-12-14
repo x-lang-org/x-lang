@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Garbage collector: finalizers and block profiling.
 
-// Translated from go1.27.5 src/runtime/mfinal.go
+// X 0.0.1 — src/runtime/mfinal.x
 module runtime
 
 import internal.abi
@@ -29,7 +29,7 @@ struct FinBlock {
     fin: [Finalizer; (FIN_BLOCK_SIZE - 2 * goarch::PTR_SIZE - 2 * 4) / unsafe::sizeof(Finalizer {})],
 }
 
-//go:linkname fing_status runtime.fingStatus
+//x:linkname fing_status runtime.fingStatus
 let mutable fing_status: atomic::Uint32
 
 const FING_UNINITIALIZED: uint32 = 0
@@ -69,7 +69,7 @@ struct Finalizer {
 
 let finalizer1 = ([byte; 5]) { (1 << 0) | (1 << 1) | (0 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (0 << 7), (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (0 << 4) | (1 << 5) | (1 << 6) | (1 << 7), (1 << 0) | (0 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (0 << 6) | (1 << 7), (1 << 0) | (1 << 1) | (1 << 2) | (0 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 7), (0 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (0 << 5) | (1 << 6) | (1 << 7) }
 
-//go:linkname lock_rank_may_queue_finalizer runtime.lockRankMayQueueFinalizer
+//x:linkname lock_rank_may_queue_finalizer runtime.lockRankMayQueueFinalizer
 // lock_rank_may_queue_finalizer records the lock ranking effects of a
 // function that may call queuefinalizer.
 function lock_rank_may_queue_finalizer() {
@@ -112,7 +112,7 @@ function queuefinalizer(p: unsafe::Pointer, fn: &Funcval, nret: uintptr, fint: &
     fing_status.or(FING_WAKE)
 }
 
-//go:nowritebarrier
+//x:nowritebarrier
 function iterate_finq(callback: (&Funcval, unsafe::Pointer, uintptr, &Type, &Ptrtype) -> unit) {
     {
         let mutable fb = allfin
@@ -152,7 +152,7 @@ function finalizercommit(gp: &G, lock: unsafe::Pointer) -> boolean {
     return true
 }
 
-//go:linkname fin_read_queue_stats runtime.finReadQueueStats
+//x:linkname fin_read_queue_stats runtime.finReadQueueStats
 function fin_read_queue_stats() -> (uint64, uint64) {
     let mutable queued: uint64 = 0
     let mutable executed: uint64 = 0
@@ -163,7 +163,7 @@ function fin_read_queue_stats() -> (uint64, uint64) {
     return (queued, executed)
 }
 
-//go:linkname run_finalizers runtime.runFinalizers
+//x:linkname run_finalizers runtime.runFinalizers
 // This is the task that runs all of the finalizers.
 function run_finalizers() {
     let mutable frame: unsafe::Pointer = nil
@@ -244,7 +244,7 @@ function run_finalizers() {
     }
 }
 
-//go:linkname is_go_pointer_without_span runtime.isGoPointerWithoutSpan
+//x:linkname is_go_pointer_without_span runtime.isGoPointerWithoutSpan
 function is_go_pointer_without_span(p: unsafe::Pointer) -> boolean {
     if p == (&zerobase) as unsafe::Pointer {
         return true
@@ -280,7 +280,7 @@ function block_until_empty_finalizer_queue(timeout: int64) -> boolean {
     return false
 }
 
-//go:linkname set_finalizer runtime.SetFinalizer
+//x:linkname set_finalizer runtime.SetFinalizer
 // set_finalizer sets the finalizer associated with obj to the provided
 // finalizer function. When the garbage collector finds an unreachable block
 // with an associated finalizer, it clears the association and runs
@@ -458,7 +458,7 @@ export function set_finalizer(mutable obj: any, mutable finalizer: any) {
     })
 }
 
-//go:linkname keep_alive runtime.KeepAlive
+//x:linkname keep_alive runtime.KeepAlive
 // keep_alive marks its argument as currently reachable.
 // This ensures that the object is not freed, and its finalizer is not run,
 // before the point in the program where KeepAlive is called.

@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/signal/example_unix_test.go
+// X 0.0.1 — src/os/signal/example_unix_test.x
 module signal_test
 
 import context
@@ -13,10 +13,10 @@ import os
 import os.signal
 import unsafe as _
 
-//go:linkname never_ready os/signal.neverReady
+//x:linkname never_ready os/signal.neverReady
 let never_ready = Channel<struct {}>::new()
 
-//go:linkname example_notify_context os/signal.ExampleNotifyContext
+//x:linkname example_notify_context os/signal.ExampleNotifyContext
 // This example passes a context with a signal to tell a blocking function that
 // it should abandon its work after a signal is received.
 export function example_notify_context() {

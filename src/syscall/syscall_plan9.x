@@ -8,7 +8,7 @@
 // Note that sometimes we use a lowercase //sys name and
 // wrap it in our own nicer implementation.
 
-// Translated from go1.27.5 src/syscall/syscall_plan9.go
+// X 0.0.1 — src/syscall/syscall_plan9.x
 module syscall
 
 import errors
@@ -52,7 +52,7 @@ export function (e: ErrorString).error() -> string {
     return e as string
 }
 
-//go:linkname new_error syscall.NewError
+//x:linkname new_error syscall.NewError
 // new_error converts s to an ErrorString, which satisfies the Error interface.
 export function new_error(s: string) -> Error {
     return s as ErrorString
@@ -76,7 +76,7 @@ export function (e: ErrorString).is(target: Error) -> boolean {
     return false
 }
 
-//go:linkname check_err_message_content syscall.checkErrMessageContent
+//x:linkname check_err_message_content syscall.checkErrMessageContent
 // check_err_message_content checks if err message contains one of msgs.
 function check_err_message_content(e: ErrorString, msgs: [string]...) -> boolean {
     for msg in msgs {
@@ -124,16 +124,16 @@ export function (n: Note).string() -> string {
     return n as string
 }
 
-//go:linkname stdin syscall.Stdin
+//x:linkname stdin syscall.Stdin
 export let mutable stdin = 0
 
-//go:linkname stdout syscall.Stdout
+//x:linkname stdout syscall.Stdout
 export let mutable stdout = 1
 
-//go:linkname stderr syscall.Stderr
+//x:linkname stderr syscall.Stderr
 export let mutable stderr = 2
 
-//go:linkname socket_disable_i_pv6 syscall.SocketDisableIPv6
+//x:linkname socket_disable_i_pv6 syscall.SocketDisableIPv6
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return `eafnosupport`.
 export let mutable socket_disable_i_pv6: boolean
@@ -146,7 +146,7 @@ export extern function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: 
 
 export extern function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr)
 
-//go:nosplit
+//x:nosplit
 function atoi(b: [byte]) -> uint {
     let mutable n: uint = 0
     n = 0
@@ -195,24 +195,24 @@ function readnum(path: string) -> (uint, Error) {
     return (atoi(b[m..<n - 1]), nil)
 }
 
-//go:linkname getpid syscall.Getpid
+//x:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     let (n, _) = readnum("#c/pid")
     return n as integer
 }
 
-//go:linkname getppid syscall.Getppid
+//x:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     let (n, _) = readnum("#c/ppid")
     return n as integer
 }
 
-//go:linkname read syscall.Read
+//x:linkname read syscall.Read
 export function read(fd: integer, p: [byte]) -> (integer, Error) {
     return pread(fd, p, -1)
 }
 
-//go:linkname write syscall.Write
+//x:linkname write syscall.Write
 export function write(fd: integer, p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     if FAKETIME and (fd == 1 or fd == 2) {
@@ -225,10 +225,10 @@ export function write(fd: integer, p: [byte]) -> (integer, Error) {
     return pwrite(fd, p, -1)
 }
 
-//go:linkname io_sync syscall.ioSync
+//x:linkname io_sync syscall.ioSync
 let mutable io_sync: int64
 
-//go:linkname fd2path syscall.Fd2path
+//x:linkname fd2path syscall.Fd2path
 export function fd2path(fd: integer) -> (string, Error) {
     let buf: [byte; 512] = ([byte; 512])::zero()
     let e = fd2path_inner(fd, buf[..])
@@ -238,7 +238,7 @@ export function fd2path(fd: integer) -> (string, Error) {
     return (cstring(buf[..]), nil)
 }
 
-//go:linkname pipe syscall.Pipe
+//x:linkname pipe syscall.Pipe
 export function pipe(mutable p: [integer]) -> Error {
     let mutable err: Error = nil
     if p.length() != 2 {
@@ -256,10 +256,10 @@ export function pipe(mutable p: [integer]) -> Error {
 // Underlying system call writes to newoffset via pointer.
 // Implemented in assembly to avoid allocation.
 // Accessed via assembly from x/sys/plan9.
-//go:linkname seek_inner syscall.seek
+//x:linkname seek_inner syscall.seek
 extern function seek_inner(placeholder: uintptr, fd: integer, offset: int64, whence: integer) -> (int64, string)
 
-//go:linkname seek syscall.Seek
+//x:linkname seek syscall.Seek
 export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Error) {
     let mutable newoffset: int64 = 0
     let mutable err: Error = nil
@@ -271,7 +271,7 @@ export function seek(fd: integer, offset: int64, whence: integer) -> (int64, Err
     return (newoffset, err)
 }
 
-//go:linkname mkdir syscall.Mkdir
+//x:linkname mkdir syscall.Mkdir
 export function mkdir(path: string, mode: uint32) -> Error {
     let mutable err: Error = nil
     let statbuf = ([byte])::with_length(BIT_SIZE16)
@@ -312,7 +312,7 @@ export function (w: Waitmsg).exit_status() -> integer {
     return 1
 }
 
-//go:linkname await_val syscall.Await
+//x:linkname await_val syscall.Await
 export function await_val(mutable w: &Waitmsg) -> Error {
     let mutable err: Error = nil
     let buf: [byte; 512] = ([byte; 512])::zero()
@@ -351,7 +351,7 @@ export function await_val(mutable w: &Waitmsg) -> Error {
     return err
 }
 
-//go:linkname unmount syscall.Unmount
+//x:linkname unmount syscall.Unmount
 export function unmount(name: string, old: string) -> Error {
     let mutable err: Error = nil
     if fixwd_inner(name, old) {
@@ -380,7 +380,7 @@ export function unmount(name: string, old: string) -> Error {
     return err
 }
 
-//go:linkname fchdir syscall.Fchdir
+//x:linkname fchdir syscall.Fchdir
 export function fchdir(fd: integer) -> Error {
     let mutable err: Error = nil
     let mutable path: string = ""
@@ -401,7 +401,7 @@ export struct Timeval {
     export usec: int32,
 }
 
-//go:linkname nsec_to_timeval syscall.NsecToTimeval
+//x:linkname nsec_to_timeval syscall.NsecToTimeval
 export function nsec_to_timeval(mutable nsec: int64) -> Timeval {
     let mutable tv = Timeval {}
     nsec += 999
@@ -419,39 +419,39 @@ function nsec() -> int64 {
     return r0 as int64
 }
 
-//go:linkname gettimeofday syscall.Gettimeofday
+//x:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(mutable tv: &Timeval) -> Error {
     let nsec_1 = nsec()
     *tv = nsec_to_timeval(nsec_1)
     return nil
 }
 
-//go:linkname getegid syscall.Getegid
+//x:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     return -1
 }
 
-//go:linkname geteuid syscall.Geteuid
+//x:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     return -1
 }
 
-//go:linkname getgid syscall.Getgid
+//x:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     return -1
 }
 
-//go:linkname getuid syscall.Getuid
+//x:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     return -1
 }
 
-//go:linkname getgroups syscall.Getgroups
+//x:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     return (([integer])::with_length(0), nil)
 }
 
-//go:linkname open syscall.Open
+//x:linkname open syscall.Open
 export function open(path: string, mode: integer) -> (integer, Error) {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()
@@ -459,7 +459,7 @@ export function open(path: string, mode: integer) -> (integer, Error) {
     return open_inner(path, mode)
 }
 
-//go:linkname create syscall.Create
+//x:linkname create syscall.Create
 export function create(path: string, mode: integer, perm: uint32) -> (integer, Error) {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()
@@ -467,7 +467,7 @@ export function create(path: string, mode: integer, perm: uint32) -> (integer, E
     return create_inner(path, mode, perm)
 }
 
-//go:linkname remove syscall.Remove
+//x:linkname remove syscall.Remove
 export function remove(path: string) -> Error {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()
@@ -475,7 +475,7 @@ export function remove(path: string) -> Error {
     return remove_inner(path)
 }
 
-//go:linkname stat syscall.Stat
+//x:linkname stat syscall.Stat
 export function stat(path: string, edir: [byte]) -> (integer, Error) {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()
@@ -483,7 +483,7 @@ export function stat(path: string, edir: [byte]) -> (integer, Error) {
     return stat_inner(path, edir)
 }
 
-//go:linkname bind syscall.Bind
+//x:linkname bind syscall.Bind
 export function bind(name: string, old: string, flag: integer) -> Error {
     if fixwd_inner(name, old) {
         defer runtime::unlock_os_thread()
@@ -491,7 +491,7 @@ export function bind(name: string, old: string, flag: integer) -> Error {
     return bind_inner(name, old, flag)
 }
 
-//go:linkname mount syscall.Mount
+//x:linkname mount syscall.Mount
 export function mount(fd: integer, afd: integer, old: string, flag: integer, aname: string) -> Error {
     if fixwd_inner(old) {
         defer runtime::unlock_os_thread()
@@ -499,7 +499,7 @@ export function mount(fd: integer, afd: integer, old: string, flag: integer, ana
     return mount_inner(fd, afd, old, flag, aname)
 }
 
-//go:linkname wstat syscall.Wstat
+//x:linkname wstat syscall.Wstat
 export function wstat(path: string, edir: [byte]) -> Error {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()
@@ -507,7 +507,7 @@ export function wstat(path: string, edir: [byte]) -> Error {
     return wstat_inner(path, edir)
 }
 
-//go:linkname syscall syscall.Syscall
-//go:linkname syscall6 syscall.Syscall6
-//go:linkname raw_syscall syscall.RawSyscall
-//go:linkname raw_syscall6 syscall.RawSyscall6
+//x:linkname syscall syscall.Syscall
+//x:linkname syscall6 syscall.Syscall6
+//x:linkname raw_syscall syscall.RawSyscall
+//x:linkname raw_syscall6 syscall.RawSyscall6

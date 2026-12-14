@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (amd64 || arm64) && !purego
+//x:build (amd64 || arm64) && !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm_asm.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm_asm.x
 module gcm
 
 import crypto.internal.fips140.aes
@@ -12,27 +12,27 @@ import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
 import unsafe as _
 
-//go:linkname gcm_aes_init crypto/internal/fips140/aes/gcm.gcmAesInit
-//go:noescape
+//x:linkname gcm_aes_init crypto/internal/fips140/aes/gcm.gcmAesInit
+//x:noescape
 extern function gcm_aes_init(product_table: &[byte; 256], ks: [uint32])
 
-//go:linkname gcm_aes_data crypto/internal/fips140/aes/gcm.gcmAesData
-//go:noescape
+//x:linkname gcm_aes_data crypto/internal/fips140/aes/gcm.gcmAesData
+//x:noescape
 extern function gcm_aes_data(product_table: &[byte; 256], data: [byte], t: &[byte; 16])
 
-//go:linkname gcm_aes_enc crypto/internal/fips140/aes/gcm.gcmAesEnc
-//go:noescape
+//x:linkname gcm_aes_enc crypto/internal/fips140/aes/gcm.gcmAesEnc
+//x:noescape
 extern function gcm_aes_enc(product_table: &[byte; 256], dst: [byte], src: [byte], ctr: &[byte; 16], t: &[byte; 16], ks: [uint32])
 
-//go:linkname gcm_aes_dec crypto/internal/fips140/aes/gcm.gcmAesDec
-//go:noescape
+//x:linkname gcm_aes_dec crypto/internal/fips140/aes/gcm.gcmAesDec
+//x:noescape
 extern function gcm_aes_dec(product_table: &[byte; 256], dst: [byte], src: [byte], ctr: &[byte; 16], t: &[byte; 16], ks: [uint32])
 
-//go:linkname gcm_aes_finish crypto/internal/fips140/aes/gcm.gcmAesFinish
-//go:noescape
+//x:linkname gcm_aes_finish crypto/internal/fips140/aes/gcm.gcmAesFinish
+//x:noescape
 extern function gcm_aes_finish(product_table: &[byte; 256], tag_mask: &[byte; 16], t: &[byte; 16], p_len: uint64, d_len: uint64)
 
-//go:linkname supports_aesgcm crypto/internal/fips140/aes/gcm.supportsAESGCM
+//x:linkname supports_aesgcm crypto/internal/fips140/aes/gcm.supportsAESGCM
 // Keep in sync with crypto/tls.hasAESGCMHardwareSupport.
 let mutable supports_aesgcm = (cpu::x86_has_aes and cpu::x86_has_pclmulqdq and cpu::x86_has_sse41 and cpu::x86_has_ssse3) or (cpu::arm64_has_aes and cpu::arm64_has_pmull)
 
@@ -45,7 +45,7 @@ function init() {
     }
 }
 
-//go:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
+//x:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
 // check_generic_is_expected is called by the variable-time implementation to make
 // sure it is not used when hardware support is available. It shouldn't happen,
 // but this way it's more evidently correct.
@@ -59,7 +59,7 @@ struct GcmPlatformData {
     product_table: [byte; 256],
 }
 
-//go:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
+//x:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
 function init_gcm(mutable g: &GCM) {
     if not supports_aesgcm {
         return

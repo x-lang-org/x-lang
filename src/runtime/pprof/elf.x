@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/elf.go
+// X 0.0.1 — src/runtime/pprof/elf.x
 module pprof
 
 import encoding.binary
@@ -11,13 +11,13 @@ import fmt
 import os
 import unsafe as _
 
-//go:linkname err_bad_elf runtime/pprof.errBadELF
+//x:linkname err_bad_elf runtime/pprof.errBadELF
 let err_bad_elf = errors::new("malformed ELF binary")
 
-//go:linkname err_no_build_id runtime/pprof.errNoBuildID
+//x:linkname err_no_build_id runtime/pprof.errNoBuildID
 let err_no_build_id = errors::new("no NT_GNU_BUILD_ID found in ELF binary")
 
-//go:linkname elf_build_id runtime/pprof.elfBuildID
+//x:linkname elf_build_id runtime/pprof.elfBuildID
 // elf_build_id returns the GNU build ID of the named ELF binary,
 // without introducing a dependency on debug/elf and its dependencies.
 function elf_build_id(file: string) -> (string, Error) {

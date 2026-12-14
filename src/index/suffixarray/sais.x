@@ -114,9 +114,9 @@
 //		c0, c1 := text[k-1], text[k]
 //
 // That line runs for 0.23s on the Go text and 2.02s on random text.
-//go:generate go run gen.go
+//x:generate go run gen.go
 
-// Translated from go1.27.5 src/index/suffixarray/sais.go
+// X 0.0.1 — src/index/suffixarray/sais.x
 module suffixarray
 
 // text_32 returns the suffix array for the input text.

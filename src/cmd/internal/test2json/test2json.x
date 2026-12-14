@@ -6,7 +6,7 @@
 //
 // See the cmd/test2json documentation for details of the JSON encoding.
 
-// Translated from go1.27.5 src/cmd/internal/test2json/test2json.go
+// X 0.0.1 — src/cmd/internal/test2json/test2json.x
 module test2json
 
 import bytes

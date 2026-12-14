@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // When using GOEXPERIMENT=boringcrypto, the test program links in the boringcrypto syso,
 // which does not respect GOAMD64, so we skip the test if boringcrypto is enabled.
-//go:build !boringcrypto
+//x:build !boringcrypto
 
-// Translated from go1.27.5 src/cmd/compile/internal/amd64/versions_test.go
+// X 0.0.1 — src/cmd/compile/internal/amd64/versions_test.x
 module amd64_test
 
 import bufio
@@ -437,7 +437,7 @@ export function test_loop(t: &testing::T) {
     test_loop3(6, 7)
 }
 
-//go:noinline
+//x:noinline
 function test_loop1(n: integer, x: uint64) -> integer {
     let mutable r: integer = 0
     for _ in 0..<n {

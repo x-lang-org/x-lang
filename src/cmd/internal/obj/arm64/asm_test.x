@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/asm_test.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/asm_test.x
 module arm64
 
 import bytes
@@ -14,7 +14,7 @@ import regexp
 import testing
 import unsafe as _
 
-//go:linkname run_assembler cmd/internal/obj/arm64.runAssembler
+//x:linkname run_assembler cmd/internal/obj/arm64.runAssembler
 function run_assembler(mutable t: &testing::T, srcdata: string) -> [byte] {
     let dir = t.temp_dir()
     defer os::remove_all(dir)
@@ -30,7 +30,7 @@ function run_assembler(mutable t: &testing::T, srcdata: string) -> [byte] {
     return out
 }
 
-//go:linkname test_split_imm24u_scaled cmd/internal/obj/arm64.TestSplitImm24uScaled
+//x:linkname test_split_imm24u_scaled cmd/internal/obj/arm64.TestSplitImm24uScaled
 export function test_split_imm24u_scaled(mutable t: &testing::T) {
     let tests: [struct { v: int32, shift: integer, want_err: boolean, want_hi: int32, want_lo: int32 }] = [struct { v: int32, shift: integer, want_err: boolean, want_hi: int32, want_lo: int32 } {
         v: 0,
@@ -271,7 +271,7 @@ export function test_split_imm24u_scaled(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large cmd/internal/obj/arm64.TestLarge
+//x:linkname test_large cmd/internal/obj/arm64.TestLarge
 // test_large generates a very large file to verify that large
 // program builds successfully, in particular, too-far
 // conditional branches are fixed, and also verify that the
@@ -309,13 +309,13 @@ export function test_large(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_no_ret cmd/internal/obj/arm64.TestNoRet
+//x:linkname test_no_ret cmd/internal/obj/arm64.TestNoRet
 // Issue 20348.
 export function test_no_ret(t: &testing::T) {
     run_assembler(t, "TEXT ·stub(SB),$0-0\nNOP\n")
 }
 
-//go:linkname test_pcalign cmd/internal/obj/arm64.TestPCALIGN
+//x:linkname test_pcalign cmd/internal/obj/arm64.TestPCALIGN
 // test_pcalign verifies the correctness of the PCALIGN by checking if the
 // code can be aligned to the alignment value.
 export function test_pcalign(mutable t: &testing::T) {

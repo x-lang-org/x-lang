@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // illumos system calls not present on Solaris.
-//go:build amd64 && illumos
+//x:build amd64 && illumos
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_illumos.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_illumos.x
 module unix
 
 import unsafe
@@ -22,7 +22,7 @@ function bytes2iovec(bs: [[byte]]) -> [Iovec] {
     return iovecs
 }
 
-//go:linkname readv golang.org/x/sys/unix.Readv
+//x:linkname readv golang.org/x/sys/unix.Readv
 export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -31,7 +31,7 @@ export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname preadv golang.org/x/sys/unix.Preadv
+//x:linkname preadv golang.org/x/sys/unix.Preadv
 export function preadv(fd: integer, iovs: [[byte]], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -40,7 +40,7 @@ export function preadv(fd: integer, iovs: [[byte]], off: int64) -> (integer, Err
     return (n, err)
 }
 
-//go:linkname writev golang.org/x/sys/unix.Writev
+//x:linkname writev golang.org/x/sys/unix.Writev
 export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -49,7 +49,7 @@ export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname pwritev golang.org/x/sys/unix.Pwritev
+//x:linkname pwritev golang.org/x/sys/unix.Pwritev
 export function pwritev(fd: integer, iovs: [[byte]], off: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -58,7 +58,7 @@ export function pwritev(fd: integer, iovs: [[byte]], off: int64) -> (integer, Er
     return (n, err)
 }
 
-//go:linkname accept4 golang.org/x/sys/unix.Accept4
+//x:linkname accept4 golang.org/x/sys/unix.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil

@@ -10,7 +10,7 @@
 // If you need a different suite, define your own tool
 // and run "go vet -vettool=mytool".
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/suite/vet/vet.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/suite/vet/vet.x
 module vet
 
 import "golang.org/x/tools/go/analysis"

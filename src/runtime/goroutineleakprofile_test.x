@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/goroutineleakprofile_test.go
+// X 0.0.1 — src/runtime/goroutineleakprofile_test.x
 module runtime_test
 
 import fmt
@@ -13,7 +13,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_goroutine_leak_profile runtime.TestGoroutineLeakProfile
+//x:linkname test_goroutine_leak_profile runtime.TestGoroutineLeakProfile
 export function test_goroutine_leak_profile(mutable t: &testing::T) {
     for cfg in ["mayMoreStackPreempt", "mayMoreStackMove"] {
         if strings::contains(os::getenv("GOFLAGS"), cfg) {

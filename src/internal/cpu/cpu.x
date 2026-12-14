@@ -4,7 +4,7 @@
 // Package cpu implements processor feature detection
 // used by the Go standard library.
 
-// Translated from go1.27.5 src/internal/cpu/cpu.go
+// X 0.0.1 — src/internal/cpu/cpu.x
 module cpu
 
 import unsafe as _
@@ -14,7 +14,7 @@ export struct CacheLinePad {
     _pad0: [byte; CACHE_LINE_PAD_SIZE],
 }
 
-//go:linkname cache_line_size internal/cpu.CacheLineSize
+//x:linkname cache_line_size internal/cpu.CacheLineSize
 // cache_line_size is the CPU's assumed cache line size.
 // There is currently no runtime detection of the real cache line size
 // so we use the constant per GOARCH CacheLinePadSize as an approximation.
@@ -55,12 +55,12 @@ export let mutable s390_x: struct { _cache_line_pad: CacheLinePad, export has_za
 // The struct is padded to avoid false sharing.
 export let mutable riscv64: struct { _cache_line_pad: CacheLinePad, export has_fast_misaligned: boolean, export has_v: boolean, export has_zbb: boolean, export has_zbc: boolean, export has_zvbb: boolean, export has_zvbc: boolean, export has_zvkg: boolean, export has_zvkned: boolean, export has_zvknha: boolean, export has_zvknhb: boolean, export has_zvksed: boolean, export has_zvksh: boolean, export has_zvkt: boolean, _cache_line_pad_1: CacheLinePad }
 
-//go:linkname do_derived internal/cpu.doDerived
+//x:linkname do_derived internal/cpu.doDerived
 // doDerived, if non-nil, is called after processing GODEBUG to set "derived"
 // feature flags.
 let mutable do_derived: () -> unit
 
-//go:linkname initialize internal/cpu.Initialize
+//x:linkname initialize internal/cpu.Initialize
 // initialize examines the processor and sets the relevant variables above.
 // This is called by the runtime package early in program initialization,
 // before normal init functions are run. env is set by runtime if the OS supports
@@ -87,7 +87,7 @@ struct Option {
     export enable: boolean,
 }
 
-//go:linkname process_options internal/cpu.processOptions
+//x:linkname process_options internal/cpu.processOptions
 // process_options enables or disables CPU feature values based on the parsed env string.
 // The env string is expected to be of the form cpu.feature1=value1,cpu.feature2=value2...
 // where feature names is one of the architecture specific list stored in the
@@ -155,7 +155,7 @@ function process_options(mutable env: string) {
     }
 }
 
-//go:linkname index_byte internal/cpu.indexByte
+//x:linkname index_byte internal/cpu.indexByte
 // index_byte returns the index of the first instance of c in s,
 // or -1 if c is not present in s.
 // indexByte is semantically the same as [strings.IndexByte].
@@ -173,11 +173,11 @@ function index_byte(s: string, c: byte) -> integer {
     return -1
 }
 
-//go:linkname x86 internal/cpu.X86
-//go:linkname arm internal/cpu.ARM
-//go:linkname arm64 internal/cpu.ARM64
-//go:linkname loong64 internal/cpu.Loong64
-//go:linkname mips64_x internal/cpu.MIPS64X
-//go:linkname ppc64 internal/cpu.PPC64
-//go:linkname s390_x internal/cpu.S390X
-//go:linkname riscv64 internal/cpu.RISCV64
+//x:linkname x86 internal/cpu.X86
+//x:linkname arm internal/cpu.ARM
+//x:linkname arm64 internal/cpu.ARM64
+//x:linkname loong64 internal/cpu.Loong64
+//x:linkname mips64_x internal/cpu.MIPS64X
+//x:linkname ppc64 internal/cpu.PPC64
+//x:linkname s390_x internal/cpu.S390X
+//x:linkname riscv64 internal/cpu.RISCV64

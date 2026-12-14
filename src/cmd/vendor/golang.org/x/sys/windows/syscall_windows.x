@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Windows system calls.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/windows/syscall_windows.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/windows/syscall_windows.x
 module windows
 
 import errors as errorspkg

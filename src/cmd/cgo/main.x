@@ -6,7 +6,7 @@
 //	Emit correct line number annotations.
 //	Make gc understand the annotations.
 
-// Translated from go1.27.5 src/cmd/cgo/main.go
+// X 0.0.1 — src/cmd/cgo/main.x
 module main
 
 import flag

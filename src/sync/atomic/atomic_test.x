@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/atomic/atomic_test.go
+// X 0.0.1 — src/sync/atomic/atomic_test.x
 module atomic_test
 
 import fmt
@@ -18,7 +18,7 @@ const MAGIC32 = 0xdedbeef
 
 const MAGIC64 = 0xdeddeadbeefbeef
 
-//go:linkname test_swap_int32 sync/atomic.TestSwapInt32
+//x:linkname test_swap_int32 sync/atomic.TestSwapInt32
 export function test_swap_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -40,7 +40,7 @@ export function test_swap_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_int32_method sync/atomic.TestSwapInt32Method
+//x:linkname test_swap_int32_method sync/atomic.TestSwapInt32Method
 export function test_swap_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -62,7 +62,7 @@ export function test_swap_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uint32 sync/atomic.TestSwapUint32
+//x:linkname test_swap_uint32 sync/atomic.TestSwapUint32
 export function test_swap_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -84,7 +84,7 @@ export function test_swap_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uint32_method sync/atomic.TestSwapUint32Method
+//x:linkname test_swap_uint32_method sync/atomic.TestSwapUint32Method
 export function test_swap_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -106,7 +106,7 @@ export function test_swap_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_int64 sync/atomic.TestSwapInt64
+//x:linkname test_swap_int64 sync/atomic.TestSwapInt64
 export function test_swap_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -129,7 +129,7 @@ export function test_swap_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_int64_method sync/atomic.TestSwapInt64Method
+//x:linkname test_swap_int64_method sync/atomic.TestSwapInt64Method
 export function test_swap_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -152,7 +152,7 @@ export function test_swap_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uint64 sync/atomic.TestSwapUint64
+//x:linkname test_swap_uint64 sync/atomic.TestSwapUint64
 export function test_swap_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -175,7 +175,7 @@ export function test_swap_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uint64_method sync/atomic.TestSwapUint64Method
+//x:linkname test_swap_uint64_method sync/atomic.TestSwapUint64Method
 export function test_swap_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -198,7 +198,7 @@ export function test_swap_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uintptr sync/atomic.TestSwapUintptr
+//x:linkname test_swap_uintptr sync/atomic.TestSwapUintptr
 export function test_swap_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -222,7 +222,7 @@ export function test_swap_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_uintptr_method sync/atomic.TestSwapUintptrMethod
+//x:linkname test_swap_uintptr_method sync/atomic.TestSwapUintptrMethod
 export function test_swap_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -248,7 +248,7 @@ export function test_swap_uintptr_method(mutable t: &testing::T) {
 
 let mutable global: [byte; 1024]
 
-//go:linkname test_pointers sync/atomic.testPointers
+//x:linkname test_pointers sync/atomic.testPointers
 function test_pointers() -> [unsafe::Pointer] {
     let mutable pointers: [unsafe::Pointer] = nil
     {
@@ -263,7 +263,7 @@ function test_pointers() -> [unsafe::Pointer] {
     return pointers
 }
 
-//go:linkname test_swap_pointer sync/atomic.TestSwapPointer
+//x:linkname test_swap_pointer sync/atomic.TestSwapPointer
 export function test_swap_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -283,7 +283,7 @@ export function test_swap_pointer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_swap_pointer_method sync/atomic.TestSwapPointerMethod
+//x:linkname test_swap_pointer_method sync/atomic.TestSwapPointerMethod
 export function test_swap_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -304,7 +304,7 @@ export function test_swap_pointer_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_int32 sync/atomic.TestAddInt32
+//x:linkname test_add_int32 sync/atomic.TestAddInt32
 export function test_add_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -326,7 +326,7 @@ export function test_add_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_int32_method sync/atomic.TestAddInt32Method
+//x:linkname test_add_int32_method sync/atomic.TestAddInt32Method
 export function test_add_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -348,7 +348,7 @@ export function test_add_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uint32 sync/atomic.TestAddUint32
+//x:linkname test_add_uint32 sync/atomic.TestAddUint32
 export function test_add_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -370,7 +370,7 @@ export function test_add_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uint32_method sync/atomic.TestAddUint32Method
+//x:linkname test_add_uint32_method sync/atomic.TestAddUint32Method
 export function test_add_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -392,7 +392,7 @@ export function test_add_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_int64 sync/atomic.TestAddInt64
+//x:linkname test_add_int64 sync/atomic.TestAddInt64
 export function test_add_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -415,7 +415,7 @@ export function test_add_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_int64_method sync/atomic.TestAddInt64Method
+//x:linkname test_add_int64_method sync/atomic.TestAddInt64Method
 export function test_add_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -438,7 +438,7 @@ export function test_add_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uint64 sync/atomic.TestAddUint64
+//x:linkname test_add_uint64 sync/atomic.TestAddUint64
 export function test_add_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -461,7 +461,7 @@ export function test_add_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uint64_method sync/atomic.TestAddUint64Method
+//x:linkname test_add_uint64_method sync/atomic.TestAddUint64Method
 export function test_add_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -484,7 +484,7 @@ export function test_add_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uintptr sync/atomic.TestAddUintptr
+//x:linkname test_add_uintptr sync/atomic.TestAddUintptr
 export function test_add_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -508,7 +508,7 @@ export function test_add_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_uintptr_method sync/atomic.TestAddUintptrMethod
+//x:linkname test_add_uintptr_method sync/atomic.TestAddUintptrMethod
 export function test_add_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -532,7 +532,7 @@ export function test_add_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_int32 sync/atomic.TestAndInt32
+//x:linkname test_and_int32 sync/atomic.TestAndInt32
 export function test_and_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -556,7 +556,7 @@ export function test_and_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_int32_method sync/atomic.TestAndInt32Method
+//x:linkname test_and_int32_method sync/atomic.TestAndInt32Method
 export function test_and_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -580,7 +580,7 @@ export function test_and_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uint32 sync/atomic.TestAndUint32
+//x:linkname test_and_uint32 sync/atomic.TestAndUint32
 export function test_and_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -604,7 +604,7 @@ export function test_and_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uint32_method sync/atomic.TestAndUint32Method
+//x:linkname test_and_uint32_method sync/atomic.TestAndUint32Method
 export function test_and_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -628,7 +628,7 @@ export function test_and_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_int64 sync/atomic.TestAndInt64
+//x:linkname test_and_int64 sync/atomic.TestAndInt64
 export function test_and_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -653,7 +653,7 @@ export function test_and_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_int64_method sync/atomic.TestAndInt64Method
+//x:linkname test_and_int64_method sync/atomic.TestAndInt64Method
 export function test_and_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -678,7 +678,7 @@ export function test_and_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uint64 sync/atomic.TestAndUint64
+//x:linkname test_and_uint64 sync/atomic.TestAndUint64
 export function test_and_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -703,7 +703,7 @@ export function test_and_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uint64_method sync/atomic.TestAndUint64Method
+//x:linkname test_and_uint64_method sync/atomic.TestAndUint64Method
 export function test_and_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -728,7 +728,7 @@ export function test_and_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uintptr sync/atomic.TestAndUintptr
+//x:linkname test_and_uintptr sync/atomic.TestAndUintptr
 export function test_and_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -754,7 +754,7 @@ export function test_and_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_uintptr_method sync/atomic.TestAndUintptrMethod
+//x:linkname test_and_uintptr_method sync/atomic.TestAndUintptrMethod
 export function test_and_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -780,7 +780,7 @@ export function test_and_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_int32 sync/atomic.TestOrInt32
+//x:linkname test_or_int32 sync/atomic.TestOrInt32
 export function test_or_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -803,7 +803,7 @@ export function test_or_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_int32_method sync/atomic.TestOrInt32Method
+//x:linkname test_or_int32_method sync/atomic.TestOrInt32Method
 export function test_or_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -826,7 +826,7 @@ export function test_or_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uint32 sync/atomic.TestOrUint32
+//x:linkname test_or_uint32 sync/atomic.TestOrUint32
 export function test_or_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -849,7 +849,7 @@ export function test_or_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uint32_method sync/atomic.TestOrUint32Method
+//x:linkname test_or_uint32_method sync/atomic.TestOrUint32Method
 export function test_or_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -872,7 +872,7 @@ export function test_or_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_int64 sync/atomic.TestOrInt64
+//x:linkname test_or_int64 sync/atomic.TestOrInt64
 export function test_or_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -896,7 +896,7 @@ export function test_or_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_int64_method sync/atomic.TestOrInt64Method
+//x:linkname test_or_int64_method sync/atomic.TestOrInt64Method
 export function test_or_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -920,7 +920,7 @@ export function test_or_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uint64 sync/atomic.TestOrUint64
+//x:linkname test_or_uint64 sync/atomic.TestOrUint64
 export function test_or_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -944,7 +944,7 @@ export function test_or_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uint64_method sync/atomic.TestOrUint64Method
+//x:linkname test_or_uint64_method sync/atomic.TestOrUint64Method
 export function test_or_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -968,7 +968,7 @@ export function test_or_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uintptr sync/atomic.TestOrUintptr
+//x:linkname test_or_uintptr sync/atomic.TestOrUintptr
 export function test_or_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -993,7 +993,7 @@ export function test_or_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_or_uintptr_method sync/atomic.TestOrUintptrMethod
+//x:linkname test_or_uintptr_method sync/atomic.TestOrUintptrMethod
 export function test_or_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1018,7 +1018,7 @@ export function test_or_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_int32 sync/atomic.TestCompareAndSwapInt32
+//x:linkname test_compare_and_swap_int32 sync/atomic.TestCompareAndSwapInt32
 export function test_compare_and_swap_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -1048,7 +1048,7 @@ export function test_compare_and_swap_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_int32_method sync/atomic.TestCompareAndSwapInt32Method
+//x:linkname test_compare_and_swap_int32_method sync/atomic.TestCompareAndSwapInt32Method
 export function test_compare_and_swap_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1078,7 +1078,7 @@ export function test_compare_and_swap_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_uint32 sync/atomic.TestCompareAndSwapUint32
+//x:linkname test_compare_and_swap_uint32 sync/atomic.TestCompareAndSwapUint32
 export function test_compare_and_swap_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1108,7 +1108,7 @@ export function test_compare_and_swap_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_uint32_method sync/atomic.TestCompareAndSwapUint32Method
+//x:linkname test_compare_and_swap_uint32_method sync/atomic.TestCompareAndSwapUint32Method
 export function test_compare_and_swap_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1138,7 +1138,7 @@ export function test_compare_and_swap_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_int64 sync/atomic.TestCompareAndSwapInt64
+//x:linkname test_compare_and_swap_int64 sync/atomic.TestCompareAndSwapInt64
 export function test_compare_and_swap_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1169,7 +1169,7 @@ export function test_compare_and_swap_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_int64_method sync/atomic.TestCompareAndSwapInt64Method
+//x:linkname test_compare_and_swap_int64_method sync/atomic.TestCompareAndSwapInt64Method
 export function test_compare_and_swap_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1200,7 +1200,7 @@ export function test_compare_and_swap_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_uint64_inner sync/atomic.testCompareAndSwapUint64
+//x:linkname test_compare_and_swap_uint64_inner sync/atomic.testCompareAndSwapUint64
 function test_compare_and_swap_uint64_inner(mutable t: &testing::T, cas: (&uint64, uint64, uint64) -> boolean) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1231,12 +1231,12 @@ function test_compare_and_swap_uint64_inner(mutable t: &testing::T, cas: (&uint6
     }
 }
 
-//go:linkname test_compare_and_swap_uint64 sync/atomic.TestCompareAndSwapUint64
+//x:linkname test_compare_and_swap_uint64 sync/atomic.TestCompareAndSwapUint64
 export function test_compare_and_swap_uint64(t: &testing::T) {
     test_compare_and_swap_uint64_inner(t, compare_and_swap_uint64)
 }
 
-//go:linkname test_compare_and_swap_uint64_method sync/atomic.TestCompareAndSwapUint64Method
+//x:linkname test_compare_and_swap_uint64_method sync/atomic.TestCompareAndSwapUint64Method
 export function test_compare_and_swap_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1267,7 +1267,7 @@ export function test_compare_and_swap_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_uintptr sync/atomic.TestCompareAndSwapUintptr
+//x:linkname test_compare_and_swap_uintptr sync/atomic.TestCompareAndSwapUintptr
 export function test_compare_and_swap_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1299,7 +1299,7 @@ export function test_compare_and_swap_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_uintptr_method sync/atomic.TestCompareAndSwapUintptrMethod
+//x:linkname test_compare_and_swap_uintptr_method sync/atomic.TestCompareAndSwapUintptrMethod
 export function test_compare_and_swap_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1331,7 +1331,7 @@ export function test_compare_and_swap_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_pointer sync/atomic.TestCompareAndSwapPointer
+//x:linkname test_compare_and_swap_pointer sync/atomic.TestCompareAndSwapPointer
 export function test_compare_and_swap_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1359,7 +1359,7 @@ export function test_compare_and_swap_pointer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_and_swap_pointer_method sync/atomic.TestCompareAndSwapPointerMethod
+//x:linkname test_compare_and_swap_pointer_method sync/atomic.TestCompareAndSwapPointerMethod
 export function test_compare_and_swap_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1388,7 +1388,7 @@ export function test_compare_and_swap_pointer_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_int32 sync/atomic.TestLoadInt32
+//x:linkname test_load_int32 sync/atomic.TestLoadInt32
 export function test_load_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -1409,7 +1409,7 @@ export function test_load_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_int32_method sync/atomic.TestLoadInt32Method
+//x:linkname test_load_int32_method sync/atomic.TestLoadInt32Method
 export function test_load_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1432,7 +1432,7 @@ export function test_load_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uint32 sync/atomic.TestLoadUint32
+//x:linkname test_load_uint32 sync/atomic.TestLoadUint32
 export function test_load_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1453,7 +1453,7 @@ export function test_load_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uint32_method sync/atomic.TestLoadUint32Method
+//x:linkname test_load_uint32_method sync/atomic.TestLoadUint32Method
 export function test_load_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1476,7 +1476,7 @@ export function test_load_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_int64 sync/atomic.TestLoadInt64
+//x:linkname test_load_int64 sync/atomic.TestLoadInt64
 export function test_load_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1498,7 +1498,7 @@ export function test_load_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_int64_method sync/atomic.TestLoadInt64Method
+//x:linkname test_load_int64_method sync/atomic.TestLoadInt64Method
 export function test_load_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1522,7 +1522,7 @@ export function test_load_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uint64 sync/atomic.TestLoadUint64
+//x:linkname test_load_uint64 sync/atomic.TestLoadUint64
 export function test_load_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1544,7 +1544,7 @@ export function test_load_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uint64_method sync/atomic.TestLoadUint64Method
+//x:linkname test_load_uint64_method sync/atomic.TestLoadUint64Method
 export function test_load_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1568,7 +1568,7 @@ export function test_load_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uintptr sync/atomic.TestLoadUintptr
+//x:linkname test_load_uintptr sync/atomic.TestLoadUintptr
 export function test_load_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1591,7 +1591,7 @@ export function test_load_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_uintptr_method sync/atomic.TestLoadUintptrMethod
+//x:linkname test_load_uintptr_method sync/atomic.TestLoadUintptrMethod
 export function test_load_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1616,7 +1616,7 @@ export function test_load_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_pointer sync/atomic.TestLoadPointer
+//x:linkname test_load_pointer sync/atomic.TestLoadPointer
 export function test_load_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1635,7 +1635,7 @@ export function test_load_pointer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_pointer_method sync/atomic.TestLoadPointerMethod
+//x:linkname test_load_pointer_method sync/atomic.TestLoadPointerMethod
 export function test_load_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1655,7 +1655,7 @@ export function test_load_pointer_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_int32 sync/atomic.TestStoreInt32
+//x:linkname test_store_int32 sync/atomic.TestStoreInt32
 export function test_store_int32(mutable t: &testing::T) {
     let mutable x = struct { before: int32, i: int32, after: int32 } {}
     x.before = MAGIC32
@@ -1677,7 +1677,7 @@ export function test_store_int32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_int32_method sync/atomic.TestStoreInt32Method
+//x:linkname test_store_int32_method sync/atomic.TestStoreInt32Method
 export function test_store_int32_method(mutable t: &testing::T) {
     let mutable x: struct { before: int32, i: Int32, after: int32 } = struct { before: int32, i: atomic::Int32, after: int32 } {}
     x.before = MAGIC32
@@ -1699,7 +1699,7 @@ export function test_store_int32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uint32 sync/atomic.TestStoreUint32
+//x:linkname test_store_uint32 sync/atomic.TestStoreUint32
 export function test_store_uint32(mutable t: &testing::T) {
     let mutable x = struct { before: uint32, i: uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1721,7 +1721,7 @@ export function test_store_uint32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uint32_method sync/atomic.TestStoreUint32Method
+//x:linkname test_store_uint32_method sync/atomic.TestStoreUint32Method
 export function test_store_uint32_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint32, i: Uint32, after: uint32 } = struct { before: uint32, i: atomic::Uint32, after: uint32 } {}
     x.before = MAGIC32
@@ -1743,7 +1743,7 @@ export function test_store_uint32_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_int64 sync/atomic.TestStoreInt64
+//x:linkname test_store_int64 sync/atomic.TestStoreInt64
 export function test_store_int64(mutable t: &testing::T) {
     let mutable x = struct { before: int64, i: int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1766,7 +1766,7 @@ export function test_store_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_int64_method sync/atomic.TestStoreInt64Method
+//x:linkname test_store_int64_method sync/atomic.TestStoreInt64Method
 export function test_store_int64_method(mutable t: &testing::T) {
     let mutable x: struct { before: int64, i: Int64, after: int64 } = struct { before: int64, i: atomic::Int64, after: int64 } {}
     let magic64 = MAGIC64 as int64
@@ -1789,7 +1789,7 @@ export function test_store_int64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uint64 sync/atomic.TestStoreUint64
+//x:linkname test_store_uint64 sync/atomic.TestStoreUint64
 export function test_store_uint64(mutable t: &testing::T) {
     let mutable x = struct { before: uint64, i: uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1812,7 +1812,7 @@ export function test_store_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uint64_method sync/atomic.TestStoreUint64Method
+//x:linkname test_store_uint64_method sync/atomic.TestStoreUint64Method
 export function test_store_uint64_method(mutable t: &testing::T) {
     let mutable x: struct { before: uint64, i: Uint64, after: uint64 } = struct { before: uint64, i: atomic::Uint64, after: uint64 } {}
     let magic64 = MAGIC64 as uint64
@@ -1835,7 +1835,7 @@ export function test_store_uint64_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uintptr sync/atomic.TestStoreUintptr
+//x:linkname test_store_uintptr sync/atomic.TestStoreUintptr
 export function test_store_uintptr(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1859,7 +1859,7 @@ export function test_store_uintptr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_uintptr_method sync/atomic.TestStoreUintptrMethod
+//x:linkname test_store_uintptr_method sync/atomic.TestStoreUintptrMethod
 export function test_store_uintptr_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Uintptr, after: uintptr } = struct { before: uintptr, i: atomic::Uintptr, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1883,7 +1883,7 @@ export function test_store_uintptr_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_pointer sync/atomic.TestStorePointer
+//x:linkname test_store_pointer sync/atomic.TestStorePointer
 export function test_store_pointer(mutable t: &testing::T) {
     let mutable x = struct { before: uintptr, i: unsafe::Pointer, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1901,7 +1901,7 @@ export function test_store_pointer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_store_pointer_method sync/atomic.TestStorePointerMethod
+//x:linkname test_store_pointer_method sync/atomic.TestStorePointerMethod
 export function test_store_pointer_method(mutable t: &testing::T) {
     let mutable x: struct { before: uintptr, i: Pointer<byte>, after: uintptr } = struct { before: uintptr, i: atomic::Pointer<byte>, after: uintptr } {}
     let m: uint64 = MAGIC64
@@ -1953,7 +1953,7 @@ function init() {
     }
 }
 
-//go:linkname hammer_swap_int32 sync/atomic.hammerSwapInt32
+//x:linkname hammer_swap_int32 sync/atomic.hammerSwapInt32
 function hammer_swap_int32(uaddr: &uint32, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1970,7 +1970,7 @@ function hammer_swap_int32(uaddr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_int32_method sync/atomic.hammerSwapInt32Method
+//x:linkname hammer_swap_int32_method sync/atomic.hammerSwapInt32Method
 function hammer_swap_int32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -1987,7 +1987,7 @@ function hammer_swap_int32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uint32 sync/atomic.hammerSwapUint32
+//x:linkname hammer_swap_uint32 sync/atomic.hammerSwapUint32
 function hammer_swap_uint32(addr: &uint32, mutable count: integer) {
     let seed = (&count) as unsafe::Pointer as uintptr as integer
     {
@@ -2003,7 +2003,7 @@ function hammer_swap_uint32(addr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uint32_method sync/atomic.hammerSwapUint32Method
+//x:linkname hammer_swap_uint32_method sync/atomic.hammerSwapUint32Method
 function hammer_swap_uint32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2020,7 +2020,7 @@ function hammer_swap_uint32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uintptr32 sync/atomic.hammerSwapUintptr32
+//x:linkname hammer_swap_uintptr32 sync/atomic.hammerSwapUintptr32
 function hammer_swap_uintptr32(uaddr: &uint32, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2037,7 +2037,7 @@ function hammer_swap_uintptr32(uaddr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uintptr32_method sync/atomic.hammerSwapUintptr32Method
+//x:linkname hammer_swap_uintptr32_method sync/atomic.hammerSwapUintptr32Method
 function hammer_swap_uintptr32_method(uaddr: &uint32, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2054,7 +2054,7 @@ function hammer_swap_uintptr32_method(uaddr: &uint32, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_add_int32 sync/atomic.hammerAddInt32
+//x:linkname hammer_add_int32 sync/atomic.hammerAddInt32
 function hammer_add_int32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     {
@@ -2066,7 +2066,7 @@ function hammer_add_int32(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_add_int32_method sync/atomic.hammerAddInt32Method
+//x:linkname hammer_add_int32_method sync/atomic.hammerAddInt32Method
 function hammer_add_int32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     {
@@ -2078,7 +2078,7 @@ function hammer_add_int32_method(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uint32 sync/atomic.hammerAddUint32
+//x:linkname hammer_add_uint32 sync/atomic.hammerAddUint32
 function hammer_add_uint32(addr: &uint32, count: integer) {
     {
         let mutable i = 0
@@ -2089,7 +2089,7 @@ function hammer_add_uint32(addr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uint32_method sync/atomic.hammerAddUint32Method
+//x:linkname hammer_add_uint32_method sync/atomic.hammerAddUint32Method
 function hammer_add_uint32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     {
@@ -2101,7 +2101,7 @@ function hammer_add_uint32_method(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uintptr32 sync/atomic.hammerAddUintptr32
+//x:linkname hammer_add_uintptr32 sync/atomic.hammerAddUintptr32
 function hammer_add_uintptr32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2113,7 +2113,7 @@ function hammer_add_uintptr32(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uintptr32_method sync/atomic.hammerAddUintptr32Method
+//x:linkname hammer_add_uintptr32_method sync/atomic.hammerAddUintptr32Method
 function hammer_add_uintptr32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2125,7 +2125,7 @@ function hammer_add_uintptr32_method(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_int32 sync/atomic.hammerCompareAndSwapInt32
+//x:linkname hammer_compare_and_swap_int32 sync/atomic.hammerCompareAndSwapInt32
 function hammer_compare_and_swap_int32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int32
     {
@@ -2142,7 +2142,7 @@ function hammer_compare_and_swap_int32(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_int32_method sync/atomic.hammerCompareAndSwapInt32Method
+//x:linkname hammer_compare_and_swap_int32_method sync/atomic.hammerCompareAndSwapInt32Method
 function hammer_compare_and_swap_int32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int32
     {
@@ -2159,7 +2159,7 @@ function hammer_compare_and_swap_int32_method(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uint32 sync/atomic.hammerCompareAndSwapUint32
+//x:linkname hammer_compare_and_swap_uint32 sync/atomic.hammerCompareAndSwapUint32
 function hammer_compare_and_swap_uint32(addr: &uint32, count: integer) {
     {
         let mutable i = 0
@@ -2175,7 +2175,7 @@ function hammer_compare_and_swap_uint32(addr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uint32_method sync/atomic.hammerCompareAndSwapUint32Method
+//x:linkname hammer_compare_and_swap_uint32_method sync/atomic.hammerCompareAndSwapUint32Method
 function hammer_compare_and_swap_uint32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint32
     {
@@ -2192,7 +2192,7 @@ function hammer_compare_and_swap_uint32_method(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uintptr32 sync/atomic.hammerCompareAndSwapUintptr32
+//x:linkname hammer_compare_and_swap_uintptr32 sync/atomic.hammerCompareAndSwapUintptr32
 function hammer_compare_and_swap_uintptr32(uaddr: &uint32, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2209,7 +2209,7 @@ function hammer_compare_and_swap_uintptr32(uaddr: &uint32, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uintptr32_method sync/atomic.hammerCompareAndSwapUintptr32Method
+//x:linkname hammer_compare_and_swap_uintptr32_method sync/atomic.hammerCompareAndSwapUintptr32Method
 function hammer_compare_and_swap_uintptr32_method(uaddr: &uint32, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2226,7 +2226,7 @@ function hammer_compare_and_swap_uintptr32_method(uaddr: &uint32, count: integer
     }
 }
 
-//go:linkname test_hammer32 sync/atomic.TestHammer32
+//x:linkname test_hammer32 sync/atomic.TestHammer32
 export function test_hammer32(mutable t: &testing::T) {
     const P = 4
     let mutable n = 100000
@@ -2301,7 +2301,7 @@ function init() {
     }
 }
 
-//go:linkname hammer_swap_int64 sync/atomic.hammerSwapInt64
+//x:linkname hammer_swap_int64 sync/atomic.hammerSwapInt64
 function hammer_swap_int64(uaddr: &uint64, mutable count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2318,7 +2318,7 @@ function hammer_swap_int64(uaddr: &uint64, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_int64_method sync/atomic.hammerSwapInt64Method
+//x:linkname hammer_swap_int64_method sync/atomic.hammerSwapInt64Method
 function hammer_swap_int64_method(uaddr: &uint64, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2335,7 +2335,7 @@ function hammer_swap_int64_method(uaddr: &uint64, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uint64 sync/atomic.hammerSwapUint64
+//x:linkname hammer_swap_uint64 sync/atomic.hammerSwapUint64
 function hammer_swap_uint64(addr: &uint64, mutable count: integer) {
     let seed = (&count) as unsafe::Pointer as uintptr as integer
     {
@@ -2351,7 +2351,7 @@ function hammer_swap_uint64(addr: &uint64, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uint64_method sync/atomic.hammerSwapUint64Method
+//x:linkname hammer_swap_uint64_method sync/atomic.hammerSwapUint64Method
 function hammer_swap_uint64_method(uaddr: &uint64, mutable count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     let seed = (&count) as unsafe::Pointer as uintptr as integer
@@ -2370,7 +2370,7 @@ function hammer_swap_uint64_method(uaddr: &uint64, mutable count: integer) {
 
 const ARCH32 = unsafe::sizeof(0 as uintptr) == 4
 
-//go:linkname hammer_swap_uintptr64 sync/atomic.hammerSwapUintptr64
+//x:linkname hammer_swap_uintptr64 sync/atomic.hammerSwapUintptr64
 function hammer_swap_uintptr64(uaddr: &uint64, mutable count: integer) {
     if not ARCH32 {
         let addr = uaddr as unsafe::Pointer as &uintptr
@@ -2389,7 +2389,7 @@ function hammer_swap_uintptr64(uaddr: &uint64, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_swap_uintptr64_method sync/atomic.hammerSwapUintptr64Method
+//x:linkname hammer_swap_uintptr64_method sync/atomic.hammerSwapUintptr64Method
 function hammer_swap_uintptr64_method(uaddr: &uint64, mutable count: integer) {
     if not ARCH32 {
         let mutable addr = uaddr as unsafe::Pointer as &Uintptr
@@ -2408,7 +2408,7 @@ function hammer_swap_uintptr64_method(uaddr: &uint64, mutable count: integer) {
     }
 }
 
-//go:linkname hammer_add_int64 sync/atomic.hammerAddInt64
+//x:linkname hammer_add_int64 sync/atomic.hammerAddInt64
 function hammer_add_int64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     {
@@ -2420,7 +2420,7 @@ function hammer_add_int64(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_add_int64_method sync/atomic.hammerAddInt64Method
+//x:linkname hammer_add_int64_method sync/atomic.hammerAddInt64Method
 function hammer_add_int64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     {
@@ -2432,7 +2432,7 @@ function hammer_add_int64_method(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uint64 sync/atomic.hammerAddUint64
+//x:linkname hammer_add_uint64 sync/atomic.hammerAddUint64
 function hammer_add_uint64(addr: &uint64, count: integer) {
     {
         let mutable i = 0
@@ -2443,7 +2443,7 @@ function hammer_add_uint64(addr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uint64_method sync/atomic.hammerAddUint64Method
+//x:linkname hammer_add_uint64_method sync/atomic.hammerAddUint64Method
 function hammer_add_uint64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     {
@@ -2455,7 +2455,7 @@ function hammer_add_uint64_method(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uintptr64 sync/atomic.hammerAddUintptr64
+//x:linkname hammer_add_uintptr64 sync/atomic.hammerAddUintptr64
 function hammer_add_uintptr64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2467,7 +2467,7 @@ function hammer_add_uintptr64(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_add_uintptr64_method sync/atomic.hammerAddUintptr64Method
+//x:linkname hammer_add_uintptr64_method sync/atomic.hammerAddUintptr64Method
 function hammer_add_uintptr64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2479,7 +2479,7 @@ function hammer_add_uintptr64_method(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_int64 sync/atomic.hammerCompareAndSwapInt64
+//x:linkname hammer_compare_and_swap_int64 sync/atomic.hammerCompareAndSwapInt64
 function hammer_compare_and_swap_int64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &int64
     {
@@ -2496,7 +2496,7 @@ function hammer_compare_and_swap_int64(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_int64_method sync/atomic.hammerCompareAndSwapInt64Method
+//x:linkname hammer_compare_and_swap_int64_method sync/atomic.hammerCompareAndSwapInt64Method
 function hammer_compare_and_swap_int64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Int64
     {
@@ -2513,7 +2513,7 @@ function hammer_compare_and_swap_int64_method(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uint64 sync/atomic.hammerCompareAndSwapUint64
+//x:linkname hammer_compare_and_swap_uint64 sync/atomic.hammerCompareAndSwapUint64
 function hammer_compare_and_swap_uint64(addr: &uint64, count: integer) {
     {
         let mutable i = 0
@@ -2529,7 +2529,7 @@ function hammer_compare_and_swap_uint64(addr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uint64_method sync/atomic.hammerCompareAndSwapUint64Method
+//x:linkname hammer_compare_and_swap_uint64_method sync/atomic.hammerCompareAndSwapUint64Method
 function hammer_compare_and_swap_uint64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uint64
     {
@@ -2546,7 +2546,7 @@ function hammer_compare_and_swap_uint64_method(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uintptr64 sync/atomic.hammerCompareAndSwapUintptr64
+//x:linkname hammer_compare_and_swap_uintptr64 sync/atomic.hammerCompareAndSwapUintptr64
 function hammer_compare_and_swap_uintptr64(uaddr: &uint64, count: integer) {
     let addr = uaddr as unsafe::Pointer as &uintptr
     {
@@ -2563,7 +2563,7 @@ function hammer_compare_and_swap_uintptr64(uaddr: &uint64, count: integer) {
     }
 }
 
-//go:linkname hammer_compare_and_swap_uintptr64_method sync/atomic.hammerCompareAndSwapUintptr64Method
+//x:linkname hammer_compare_and_swap_uintptr64_method sync/atomic.hammerCompareAndSwapUintptr64Method
 function hammer_compare_and_swap_uintptr64_method(uaddr: &uint64, count: integer) {
     let mutable addr = uaddr as unsafe::Pointer as &Uintptr
     {
@@ -2580,7 +2580,7 @@ function hammer_compare_and_swap_uintptr64_method(uaddr: &uint64, count: integer
     }
 }
 
-//go:linkname test_hammer64 sync/atomic.TestHammer64
+//x:linkname test_hammer64 sync/atomic.TestHammer64
 export function test_hammer64(mutable t: &testing::T) {
     const P = 4
     let mutable n = 100000
@@ -2622,7 +2622,7 @@ export function test_hammer64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname hammer_store_load_int32 sync/atomic.hammerStoreLoadInt32
+//x:linkname hammer_store_load_int32 sync/atomic.hammerStoreLoadInt32
 function hammer_store_load_int32(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int32
     let v = load_int32(addr)
@@ -2638,7 +2638,7 @@ function hammer_store_load_int32(mutable t: &testing::T, paddr: unsafe::Pointer)
     store_int32(addr, new)
 }
 
-//go:linkname hammer_store_load_int32_method sync/atomic.hammerStoreLoadInt32Method
+//x:linkname hammer_store_load_int32_method sync/atomic.hammerStoreLoadInt32Method
 function hammer_store_load_int32_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int32
     let v = load_int32(addr)
@@ -2654,7 +2654,7 @@ function hammer_store_load_int32_method(mutable t: &testing::T, paddr: unsafe::P
     store_int32(addr, new)
 }
 
-//go:linkname hammer_store_load_uint32 sync/atomic.hammerStoreLoadUint32
+//x:linkname hammer_store_load_uint32 sync/atomic.hammerStoreLoadUint32
 function hammer_store_load_uint32(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uint32
     let v = load_uint32(addr)
@@ -2670,7 +2670,7 @@ function hammer_store_load_uint32(mutable t: &testing::T, paddr: unsafe::Pointer
     store_uint32(addr, new)
 }
 
-//go:linkname hammer_store_load_uint32_method sync/atomic.hammerStoreLoadUint32Method
+//x:linkname hammer_store_load_uint32_method sync/atomic.hammerStoreLoadUint32Method
 function hammer_store_load_uint32_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uint32
     let v = addr.load()
@@ -2686,7 +2686,7 @@ function hammer_store_load_uint32_method(mutable t: &testing::T, paddr: unsafe::
     addr.store(new)
 }
 
-//go:linkname hammer_store_load_int64 sync/atomic.hammerStoreLoadInt64
+//x:linkname hammer_store_load_int64 sync/atomic.hammerStoreLoadInt64
 function hammer_store_load_int64(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &int64
     let v = load_int64(addr)
@@ -2699,7 +2699,7 @@ function hammer_store_load_int64(mutable t: &testing::T, paddr: unsafe::Pointer)
     store_int64(addr, new)
 }
 
-//go:linkname hammer_store_load_int64_method sync/atomic.hammerStoreLoadInt64Method
+//x:linkname hammer_store_load_int64_method sync/atomic.hammerStoreLoadInt64Method
 function hammer_store_load_int64_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Int64
     let v = addr.load()
@@ -2712,7 +2712,7 @@ function hammer_store_load_int64_method(mutable t: &testing::T, paddr: unsafe::P
     addr.store(new)
 }
 
-//go:linkname hammer_store_load_uint64 sync/atomic.hammerStoreLoadUint64
+//x:linkname hammer_store_load_uint64 sync/atomic.hammerStoreLoadUint64
 function hammer_store_load_uint64(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uint64
     let v = load_uint64(addr)
@@ -2725,7 +2725,7 @@ function hammer_store_load_uint64(mutable t: &testing::T, paddr: unsafe::Pointer
     store_uint64(addr, new)
 }
 
-//go:linkname hammer_store_load_uint64_method sync/atomic.hammerStoreLoadUint64Method
+//x:linkname hammer_store_load_uint64_method sync/atomic.hammerStoreLoadUint64Method
 function hammer_store_load_uint64_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uint64
     let v = addr.load()
@@ -2738,7 +2738,7 @@ function hammer_store_load_uint64_method(mutable t: &testing::T, paddr: unsafe::
     addr.store(new)
 }
 
-//go:linkname hammer_store_load_uintptr sync/atomic.hammerStoreLoadUintptr
+//x:linkname hammer_store_load_uintptr sync/atomic.hammerStoreLoadUintptr
 function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &uintptr
     let v = load_uintptr(addr)
@@ -2765,8 +2765,8 @@ function hammer_store_load_uintptr(mutable t: &testing::T, paddr: unsafe::Pointe
     store_uintptr(addr, new)
 }
 
-//go:linkname hammer_store_load_uintptr_method sync/atomic.hammerStoreLoadUintptrMethod
-//go:nocheckptr
+//x:linkname hammer_store_load_uintptr_method sync/atomic.hammerStoreLoadUintptrMethod
+//x:nocheckptr
 function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Uintptr
     let v = addr.load()
@@ -2793,10 +2793,10 @@ function hammer_store_load_uintptr_method(mutable t: &testing::T, paddr: unsafe:
     addr.store(new)
 }
 
-//go:linkname hammer_store_load_pointer sync/atomic.hammerStoreLoadPointer
+//x:linkname hammer_store_load_pointer sync/atomic.hammerStoreLoadPointer
 // This code is just testing that LoadPointer/StorePointer operate
 // atomically; it's not actually calculating pointers.
-//go:nocheckptr
+//x:nocheckptr
 function hammer_store_load_pointer(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let addr = paddr as &unsafe::Pointer
     let v = load_pointer(addr) as uintptr
@@ -2823,10 +2823,10 @@ function hammer_store_load_pointer(mutable t: &testing::T, paddr: unsafe::Pointe
     store_pointer(addr, new as unsafe::Pointer)
 }
 
-//go:linkname hammer_store_load_pointer_method sync/atomic.hammerStoreLoadPointerMethod
+//x:linkname hammer_store_load_pointer_method sync/atomic.hammerStoreLoadPointerMethod
 // This code is just testing that LoadPointer/StorePointer operate
 // atomically; it's not actually calculating pointers.
-//go:nocheckptr
+//x:nocheckptr
 function hammer_store_load_pointer_method(mutable t: &testing::T, paddr: unsafe::Pointer) {
     let mutable addr = paddr as &Pointer<byte>
     let v = addr.load() as unsafe::Pointer as uintptr
@@ -2853,7 +2853,7 @@ function hammer_store_load_pointer_method(mutable t: &testing::T, paddr: unsafe:
     addr.store(new as unsafe::Pointer as &byte)
 }
 
-//go:linkname test_hammer_store_load sync/atomic.TestHammerStoreLoad
+//x:linkname test_hammer_store_load sync/atomic.TestHammerStoreLoad
 export function test_hammer_store_load(t: &testing::T) {
     let tests: [(&testing::T, unsafe::Pointer) -> unit] = [
         hammer_store_load_int32, hammer_store_load_uint32, hammer_store_load_uintptr,
@@ -2899,7 +2899,7 @@ export function test_hammer_store_load(t: &testing::T) {
     }
 }
 
-//go:linkname test_store_load_seq_cst32 sync/atomic.TestStoreLoadSeqCst32
+//x:linkname test_store_load_seq_cst32 sync/atomic.TestStoreLoadSeqCst32
 export function test_store_load_seq_cst32(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
@@ -2954,7 +2954,7 @@ export function test_store_load_seq_cst32(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_store_load_seq_cst64 sync/atomic.TestStoreLoadSeqCst64
+//x:linkname test_store_load_seq_cst64 sync/atomic.TestStoreLoadSeqCst64
 export function test_store_load_seq_cst64(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
@@ -3009,7 +3009,7 @@ export function test_store_load_seq_cst64(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_store_load_rel_acq32 sync/atomic.TestStoreLoadRelAcq32
+//x:linkname test_store_load_rel_acq32 sync/atomic.TestStoreLoadRelAcq32
 export function test_store_load_rel_acq32(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
@@ -3068,7 +3068,7 @@ export function test_store_load_rel_acq32(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_store_load_rel_acq64 sync/atomic.TestStoreLoadRelAcq64
+//x:linkname test_store_load_rel_acq64 sync/atomic.TestStoreLoadRelAcq64
 export function test_store_load_rel_acq64(mutable t: &testing::T) {
     if runtime::num_cpu() == 1 {
         t.skipf("Skipping test on %v processor machine", runtime::num_cpu())
@@ -3127,7 +3127,7 @@ export function test_store_load_rel_acq64(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname should_panic sync/atomic.shouldPanic
+//x:linkname should_panic sync/atomic.shouldPanic
 function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     defer function() {
         runtime::gc()
@@ -3147,7 +3147,7 @@ function should_panic(mutable t: &testing::T, name: string, f: () -> unit) {
     f()
 }
 
-//go:linkname test_unaligned64 sync/atomic.TestUnaligned64
+//x:linkname test_unaligned64 sync/atomic.TestUnaligned64
 export function test_unaligned64(mutable t: &testing::T) {
     if not ARCH32 {
         t.skip("test only runs on 32-bit systems")
@@ -3180,7 +3180,7 @@ export function test_unaligned64(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_auto_aligned64 sync/atomic.TestAutoAligned64
+//x:linkname test_auto_aligned64 sync/atomic.TestAutoAligned64
 export function test_auto_aligned64(mutable t: &testing::T) {
     let mutable signed: struct { _uint32: uint32, i: Int64 } = struct { _uint32: uint32, i: atomic::Int64 } {}
     {
@@ -3210,7 +3210,7 @@ export function test_auto_aligned64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nil_deref sync/atomic.TestNilDeref
+//x:linkname test_nil_deref sync/atomic.TestNilDeref
 export function test_nil_deref(t: &testing::T) {
     let funcs = ([() -> unit; 58]) { function() {
         compare_and_swap_int32(nil, 0, 0)

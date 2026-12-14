@@ -8,7 +8,7 @@
 // [FIPS 202]: https://doi.org/10.6028/NIST.FIPS.202
 // [SP 800-185]: https://doi.org/10.6028/NIST.SP.800-185
 
-// Translated from go1.27.5 src/crypto/internal/fips140/sha3/sha3.go
+// X 0.0.1 — src/crypto/internal/fips140/sha3/sha3.x
 module sha3
 
 import crypto.internal.fips140

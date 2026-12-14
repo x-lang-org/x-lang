@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/value.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/value.x
 module ssa
 
 import cmd.compile.internal.ir
@@ -255,7 +255,7 @@ function (mutable v: &Value).aux_string() -> string {
 
 // If/when midstack inlining is enabled (-l=4), the compiler gets both larger and slower.
 // Not-inlining this method is a help (*Value.reset and *Block.NewValue0 are similar).
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg(mutable w: &Value) {
     if v.args == nil {
         v.reset_args()
@@ -264,7 +264,7 @@ export function (mutable v: &Value).add_arg(mutable w: &Value) {
     w.uses += 1
 }
 
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg2(mutable w1: &Value, mutable w2: &Value) {
     if v.args == nil {
         v.reset_args()
@@ -274,7 +274,7 @@ export function (mutable v: &Value).add_arg2(mutable w1: &Value, mutable w2: &Va
     w2.uses += 1
 }
 
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg3(mutable w1: &Value, mutable w2: &Value, mutable w3: &Value) {
     if v.args == nil {
         v.reset_args()
@@ -285,7 +285,7 @@ export function (mutable v: &Value).add_arg3(mutable w1: &Value, mutable w2: &Va
     w3.uses += 1
 }
 
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg4(mutable w1: &Value, mutable w2: &Value, mutable w3: &Value, mutable w4: &Value) {
     v.args = v.args.appending_all([w1, w2, w3, w4])
     w1.uses += 1
@@ -294,7 +294,7 @@ export function (mutable v: &Value).add_arg4(mutable w1: &Value, mutable w2: &Va
     w4.uses += 1
 }
 
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg5(mutable w1: &Value, mutable w2: &Value, mutable w3: &Value, mutable w4: &Value, mutable w5: &Value) {
     v.args = v.args.appending_all([w1, w2, w3, w4, w5])
     w1.uses += 1
@@ -304,7 +304,7 @@ export function (mutable v: &Value).add_arg5(mutable w1: &Value, mutable w2: &Va
     w5.uses += 1
 }
 
-//go:noinline
+//x:noinline
 export function (mutable v: &Value).add_arg6(mutable w1: &Value, mutable w2: &Value, mutable w3: &Value, mutable w4: &Value, mutable w5: &Value, mutable w6: &Value) {
     v.args = v.args.appending_all([w1, w2, w3, w4, w5, w6])
     w1.uses += 1
@@ -370,7 +370,7 @@ function (mutable v: &Value).reset_args() {
 // Value.reset is called from most rewrite rules.
 // Allowing it to be inlined increases the size
 // of cmd/compile by almost 10%, and slows it down.
-//go:noinline
+//x:noinline
 function (mutable v: &Value).reset(op: Op) {
     if v.in_cache {
         v.block.func.un_cache(v)
@@ -412,7 +412,7 @@ function (mutable v: &Value).invalidate_recursively() -> boolean {
 
 // Value.copy_of is called from rewrite rules.
 // It modifies v to be (Copy a).
-//go:noinline
+//x:noinline
 function (mutable v: &Value).copy_of(a: &Value) {
     if v == a {
         return
@@ -591,7 +591,7 @@ function (mutable v: &Value).removeable() -> boolean {
     return true
 }
 
-//go:linkname auto_var cmd/compile/internal/ssa.AutoVar
+//x:linkname auto_var cmd/compile/internal/ssa.AutoVar
 // auto_var returns a *Name and int64 representing the auto variable and offset within it
 // where v should be spilled.
 export function auto_var(mutable v: &Value) -> (&ir::Name, int64) {
@@ -608,7 +608,7 @@ export function auto_var(mutable v: &Value) -> (&ir::Name, int64) {
     return (name_off.name, name_off.offset)
 }
 
-//go:linkname can_ssa cmd/compile/internal/ssa.CanSSA
+//x:linkname can_ssa cmd/compile/internal/ssa.CanSSA
 // can_ssa reports whether values of type t can be represented as a Value.
 export function can_ssa(mutable t: &types::Type) -> boolean {
     types::calc_size(t)

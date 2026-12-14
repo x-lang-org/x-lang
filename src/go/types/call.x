@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of call and selector expressions.
 
-// Translated from go1.27.5 src/go/types/call.go
+// X 0.0.1 — src/go/types/call.x
 module types
 
 import go.ast

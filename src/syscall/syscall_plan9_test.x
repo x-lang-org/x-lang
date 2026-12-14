@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_plan9_test.go
+// X 0.0.1 — src/syscall/syscall_plan9_test.x
 module syscall_test
 
 import syscall
@@ -20,7 +20,7 @@ function testalias(mutable t: &testing::T, fn: string, sys1: () -> Error, sys2: 
     }
 }
 
-//go:linkname test_plan9_syserr syscall.TestPlan9Syserr
+//x:linkname test_plan9_syserr syscall.TestPlan9Syserr
 export function test_plan9_syserr(t: &testing::T) {
     testalias(t, "Syscall", function() -> Error {
         return syscall::mkdir("/", 0)

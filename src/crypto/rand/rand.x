@@ -4,7 +4,7 @@
 // Package rand implements a cryptographically secure
 // random number generator.
 
-// Translated from go1.27.5 src/crypto/rand/rand.go
+// X 0.0.1 — src/crypto/rand/rand.x
 module rand
 
 import crypto.internal.boring
@@ -14,7 +14,7 @@ import io
 import unsafe as _
 import crypto.internal.rand as _
 
-//go:linkname reader crypto/rand.Reader
+//x:linkname reader crypto/rand.Reader
 // reader is a global, shared instance of a cryptographically
 // secure random number generator. It is safe for concurrent use.
 // - On Linux, FreeBSD, Dragonfly, and Solaris, Reader uses getrandom(2).
@@ -29,10 +29,10 @@ import crypto.internal.rand as _
 export let reader: io::Reader = rand::reader
 
 // fatal is [runtime.fatal], pushed via linkname.
-//go:linkname fatal crypto/rand.fatal
+//x:linkname fatal crypto/rand.fatal
 extern function fatal(_: string)
 
-//go:linkname read crypto/rand.Read
+//x:linkname read crypto/rand.Read
 // read fills b with cryptographically secure random bytes. It never returns an
 // error, and always fills b entirely.
 // Read calls `io::read_full` on `reader` and crashes the program irrecoverably if

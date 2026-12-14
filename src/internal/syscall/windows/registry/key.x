@@ -1,7 +1,7 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 // Package registry provides access to the Windows registry.
 //
 // Here is a simple example, opening a registry key and reading a string value from it.
@@ -21,7 +21,7 @@
 // NOTE: This package is a copy of golang.org/x/sys/windows/registry
 // with KeyInfo.ModTime removed to prevent dependency cycles.
 
-// Translated from go1.27.5 src/internal/syscall/windows/registry/key.go
+// X 0.0.1 — src/internal/syscall/windows/registry/key.x
 module registry
 
 import runtime
@@ -80,7 +80,7 @@ export function (k: Key).close() -> Error {
     return syscall::reg_close_key(k as syscall::Handle)
 }
 
-//go:linkname open_key internal/syscall/windows/registry.OpenKey
+//x:linkname open_key internal/syscall/windows/registry.OpenKey
 // open_key opens a new key with path name relative to key k.
 // It accepts any open key, including CURRENT_USER and others,
 // and returns the new key and an error.
@@ -130,7 +130,7 @@ export function (k: Key).read_sub_key_names() -> ([string], Error) {
     return (names, nil)
 }
 
-//go:linkname create_key internal/syscall/windows/registry.CreateKey
+//x:linkname create_key internal/syscall/windows/registry.CreateKey
 // create_key creates a key named path under open key k.
 // CreateKey returns the new key and a boolean flag that reports
 // whether the key already existed.
@@ -152,7 +152,7 @@ export function create_key(k: Key, path: string, access: uint32) -> (Key, boolea
     return (h as Key, d == REG_OPENED_EXISTING_KEY, nil)
 }
 
-//go:linkname delete_key internal/syscall/windows/registry.DeleteKey
+//x:linkname delete_key internal/syscall/windows/registry.DeleteKey
 // delete_key deletes the subkey path of key k and its values.
 export function delete_key(k: Key, path: string) -> Error {
     let (pathp, err) = syscall::utf16_ptr_from_string(path)

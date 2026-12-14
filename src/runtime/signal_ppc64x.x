@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (aix || linux || openbsd) && (ppc64 || ppc64le)
+//x:build (aix || linux || openbsd) && (ppc64 || ppc64le)
 
-// Translated from go1.27.5 src/runtime/signal_ppc64x.go
+// X 0.0.1 — src/runtime/signal_ppc64x.x
 module runtime
 
 import internal.abi
@@ -51,8 +51,8 @@ function dumpregs(mutable c: &Sigctxt) {
     print("trap ", c.trap() as Hex, "\n")
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).sigpc() -> uintptr {
     return c.pc() as uintptr
 }

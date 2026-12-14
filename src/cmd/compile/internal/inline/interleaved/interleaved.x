@@ -4,7 +4,7 @@
 // Package interleaved implements the interleaved devirtualization and
 // inlining pass.
 
-// Translated from go1.27.5 src/cmd/compile/internal/inline/interleaved/interleaved.go
+// X 0.0.1 — src/cmd/compile/internal/inline/interleaved/interleaved.x
 module interleaved
 
 import cmd.compile.internal.base

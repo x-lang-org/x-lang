@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/expm1.go
+// X 0.0.1 — src/math/expm1.x
 module math
 
 import unsafe as _
 
-//go:linkname expm1 math.Expm1
+//x:linkname expm1 math.Expm1
 // expm1 returns e**x - 1, the base-e exponential of x minus 1.
 // It is more accurate than [Exp](x) - 1 when x is near zero.
 // Special cases are:
@@ -22,7 +22,7 @@ export function expm1(x: float) -> float {
     return expm1_inner(x)
 }
 
-//go:linkname expm1_inner math.expm1
+//x:linkname expm1_inner math.expm1
 function expm1_inner(mutable x: float) -> float {
     const OTHRESHOLD = 7.09782712893383973096e+02
     const LN2_X56 = 3.88162421113569373274e+01

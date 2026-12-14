@@ -14,7 +14,7 @@
 // The hash functions are not cryptographically secure.
 // (See crypto/sha256 and crypto/sha512 for cryptographic use.)
 
-// Translated from go1.27.5 src/hash/maphash/maphash.go
+// X 0.0.1 — src/hash/maphash/maphash.x
 module maphash
 
 import hash
@@ -35,7 +35,7 @@ export struct Seed {
     s: uint64,
 }
 
-//go:linkname bytes hash/maphash.Bytes
+//x:linkname bytes hash/maphash.Bytes
 // bytes returns the hash of b with the given seed.
 // Bytes is equivalent to, but more convenient and efficient than:
 // var h Hash
@@ -57,7 +57,7 @@ export function bytes(seed: Seed, mutable b: [byte]) -> uint64 {
     return rthash(b, state)
 }
 
-//go:linkname string_val hash/maphash.String
+//x:linkname string_val hash/maphash.String
 // string_val returns the hash of s with the given seed.
 // String is equivalent to, but more convenient and efficient than:
 // var h Hash
@@ -230,7 +230,7 @@ export function (mutable h: &Hash).sum64() -> uint64 {
     return rthash(h.buf[..<h.n], h.state.s)
 }
 
-//go:linkname make_seed hash/maphash.MakeSeed
+//x:linkname make_seed hash/maphash.MakeSeed
 // make_seed returns a new random seed.
 export function make_seed() -> Seed {
     let mutable s: uint64 = 0
@@ -288,11 +288,11 @@ export function write_comparable<T: Comparable>(h: &Hash, x: T) {
     write_comparable_inner(h, x)
 }
 
-//go:linkname runtime_rand runtime.rand
+//x:linkname runtime_rand runtime.rand
 extern function runtime_rand() -> uint64
 
-//go:linkname runtime_memhash runtime.memhash
-//go:noescape
+//x:linkname runtime_memhash runtime.memhash
+//x:noescape
 extern function runtime_memhash(p: unsafe::Pointer, seed: uintptr, s: uintptr) -> uintptr
 
 function rthash(mutable buf: [byte], seed: uint64) -> uint64 {
@@ -308,13 +308,13 @@ function rthash(mutable buf: [byte], seed: uint64) -> uint64 {
     return ((hi as uint64) << 32) | (lo as uint64)
 }
 
-//go:linkname rthash_string hash/maphash.rthashString
+//x:linkname rthash_string hash/maphash.rthashString
 function rthash_string(s: string, state: uint64) -> uint64 {
     let buf = unsafe::slice(unsafe::string_data(s), s.length())
     return rthash(buf, state)
 }
 
-//go:linkname rand_uint64 hash/maphash.randUint64
+//x:linkname rand_uint64 hash/maphash.randUint64
 function rand_uint64() -> uint64 {
     return runtime_rand()
 }

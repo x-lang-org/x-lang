@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1 || windows
+//x:build unix || (js && wasm) || wasip1 || windows
 
-// Translated from go1.27.5 src/internal/poll/fd_posix.go
+// X 0.0.1 — src/internal/poll/fd_posix.x
 module poll
 
 import io
@@ -73,7 +73,7 @@ export function (mutable fd: &FD).raw_control(f: (uintptr) -> unit) -> Error {
     return nil
 }
 
-//go:linkname ignoring_eintr internal/poll.ignoringEINTR
+//x:linkname ignoring_eintr internal/poll.ignoringEINTR
 // ignoring_eintr makes a function call and repeats it if it returns
 // an EINTR error. This appears to be required even though we install all
 // signal handlers with SA_RESTART: see #22838, #38033, #38836, #40846.

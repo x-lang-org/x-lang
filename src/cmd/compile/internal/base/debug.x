@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Debug arguments, set by -d flag.
 
-// Translated from go1.27.5 src/cmd/compile/internal/base/debug.go
+// X 0.0.1 — src/cmd/compile/internal/base/debug.x
 module base
 
 // debug holds the parsed debugging configuration values.

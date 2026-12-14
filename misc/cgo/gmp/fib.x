@@ -1,13 +1,13 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Compute Fibonacci numbers with two goroutines
 // that pass integers back and forth.  No actual
 // concurrency, just threads and synchronization
 // and foreign code on multiple pthreads.
 
-// Translated from go1.27.5 misc/cgo/gmp/fib.go
+// X 0.0.1 — misc/cgo/gmp/fib.x
 module main
 
 import "." as big

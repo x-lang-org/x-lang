@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !purego
+//x:build !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm_s390x.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm_s390x.x
 module gcm
 
 import crypto.internal.fips140.aes
@@ -13,11 +13,11 @@ import crypto.internal.fips140deps.cpu
 import crypto.internal.impl
 import unsafe as _
 
-//go:linkname use_ghash crypto/internal/fips140/aes/gcm.useGHASH
+//x:linkname use_ghash crypto/internal/fips140/aes/gcm.useGHASH
 // Keep in sync with crypto/tls.hasAESGCMHardwareSupport.
 let mutable use_ghash = cpu::s390_x_has_aes and cpu::s390_x_has_aesctr and cpu::s390_x_has_ghash
 
-//go:linkname use_gcm crypto/internal/fips140/aes/gcm.useGCM
+//x:linkname use_gcm crypto/internal/fips140/aes/gcm.useGCM
 let mutable use_gcm = use_ghash and cpu::s390_x_has_aesgcm
 
 function init() {
@@ -25,14 +25,14 @@ function init() {
     impl::register("gcm", "CPACF/KMA", &use_gcm)
 }
 
-//go:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
+//x:linkname check_generic_is_expected crypto/internal/fips140/aes/gcm.checkGenericIsExpected
 function check_generic_is_expected() {
     if use_ghash or use_gcm {
         panic("gcm: internal error: using generic implementation despite hardware support")
     }
 }
 
-//go:linkname gcm_lengths crypto/internal/fips140/aes/gcm.gcmLengths
+//x:linkname gcm_lengths crypto/internal/fips140/aes/gcm.gcmLengths
 // gcm_lengths writes len0 || len1 as big-endian values to a 16-byte array.
 function gcm_lengths(len0: uint64, len1: uint64) -> [byte; 16] {
     let v = ([byte; 16])::zero()
@@ -48,7 +48,7 @@ struct GcmPlatformData {
     hash_key: GcmHashKey,
 }
 
-//go:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
+//x:linkname init_gcm crypto/internal/fips140/aes/gcm.initGCM
 function init_gcm(mutable g: &GCM) {
     if not use_gcm and not use_ghash {
         return
@@ -56,14 +56,14 @@ function init_gcm(mutable g: &GCM) {
     aes::encrypt_block_internal(&g.cipher, g.gcm_platform_data.hash_key[..], g.gcm_platform_data.hash_key[..])
 }
 
-//go:linkname ghash_asm crypto/internal/fips140/aes/gcm.ghashAsm
+//x:linkname ghash_asm crypto/internal/fips140/aes/gcm.ghashAsm
 // ghash_asm uses the GHASH algorithm to hash data with the given key. The initial
 // hash value is given by hash which will be updated with the new hash value.
 // The length of data must be a multiple of 16-bytes.
-//go:noescape
+//x:noescape
 extern function ghash_asm(key: &GcmHashKey, hash: &[byte; 16], data: [byte])
 
-//go:linkname padded_ghash crypto/internal/fips140/aes/gcm.paddedGHASH
+//x:linkname padded_ghash crypto/internal/fips140/aes/gcm.paddedGHASH
 // padded_ghash pads data with zeroes until its length is a multiple of
 // 16-bytes. It then calculates a new value for hash using the GHASH algorithm.
 function padded_ghash(hash_key: &GcmHashKey, hash: &[byte; 16], mutable data: [byte]) {
@@ -79,7 +79,7 @@ function padded_ghash(hash_key: &GcmHashKey, hash: &[byte; 16], mutable data: [b
     }
 }
 
-//go:linkname crypt_blocks_gcm crypto/internal/fips140/aes/gcm.cryptBlocksGCM
+//x:linkname crypt_blocks_gcm crypto/internal/fips140/aes/gcm.cryptBlocksGCM
 // crypt_blocks_gcm encrypts src using AES in counter mode using the given
 // function code and key. The rightmost 32-bits of the counter are incremented
 // between each block as required by the GCM spec. The initial counter value
@@ -88,10 +88,10 @@ function padded_ghash(hash_key: &GcmHashKey, hash: &[byte; 16], mutable data: [b
 // The lengths of both dst and buf must be greater than or equal to the length
 // of src. buf may be partially or completely overwritten during the execution
 // of the function.
-//go:noescape
+//x:noescape
 extern function crypt_blocks_gcm(fn: integer, key: [byte], dst: [byte], src: [byte], buf: [byte], cnt: &[byte; GCM_BLOCK_SIZE])
 
-//go:linkname counter_crypt crypto/internal/fips140/aes/gcm.counterCrypt
+//x:linkname counter_crypt crypto/internal/fips140/aes/gcm.counterCrypt
 // counter_crypt encrypts src using AES in counter mode and places the result
 // into dst. cnt is the initial count value and will be updated with the next
 // count value. The length of dst must be greater than or equal to the length
@@ -120,7 +120,7 @@ function counter_crypt(mutable g: &GCM, mutable dst: [byte], mutable src: [byte]
     }
 }
 
-//go:linkname derive_counter crypto/internal/fips140/aes/gcm.deriveCounter
+//x:linkname derive_counter crypto/internal/fips140/aes/gcm.deriveCounter
 // derive_counter computes the initial GCM counter state from the given nonce.
 // See NIST SP 800-38D, section 7.1 and deriveCounterGeneric in gcm_generic.go.
 function derive_counter(h: &GcmHashKey, mutable counter: &[byte; GCM_BLOCK_SIZE], nonce: [byte]) {
@@ -136,7 +136,7 @@ function derive_counter(h: &GcmHashKey, mutable counter: &[byte; GCM_BLOCK_SIZE]
     }
 }
 
-//go:linkname gcm_auth crypto/internal/fips140/aes/gcm.gcmAuth
+//x:linkname gcm_auth crypto/internal/fips140/aes/gcm.gcmAuth
 // gcm_auth calculates GHASH(additionalData, ciphertext), masks the result
 // with tagMask and writes the result to out.
 function gcm_auth(mutable out: [byte], h: &GcmHashKey, tag_mask: &[byte; GCM_BLOCK_SIZE], ciphertext: [byte], additional_data: [byte]) {
@@ -165,7 +165,7 @@ function seal(out: [byte], g: &GCM, nonce: [byte], plaintext: [byte], data: [byt
     }
 }
 
-//go:linkname seal_asm crypto/internal/fips140/aes/gcm.sealAsm
+//x:linkname seal_asm crypto/internal/fips140/aes/gcm.sealAsm
 function seal_asm(out: [byte], mutable g: &GCM, nonce: [byte], plaintext: [byte], additional_data: [byte]) {
     let mutable counter: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     let mutable tag_mask: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
@@ -191,7 +191,7 @@ function open(out: [byte], g: &GCM, nonce: [byte], ciphertext: [byte], data: [by
     }
 }
 
-//go:linkname open_asm crypto/internal/fips140/aes/gcm.openAsm
+//x:linkname open_asm crypto/internal/fips140/aes/gcm.openAsm
 function open_asm(out: [byte], mutable g: &GCM, nonce: [byte], mutable ciphertext: [byte], additional_data: [byte]) -> Error {
     let mutable counter: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     let mutable tag_mask: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
@@ -216,15 +216,15 @@ const KMA_LPC = 1 << 8
 
 const KMA_DECRYPT = 1 << 7
 
-//go:linkname kma_gcm crypto/internal/fips140/aes/gcm.kmaGCM
+//x:linkname kma_gcm crypto/internal/fips140/aes/gcm.kmaGCM
 // kma_gcm executes the encryption or decryption operation given by fn. The tag
 // will be calculated and written to tag. cnt should contain the current
 // counter state and will be overwritten with the updated counter state.
 // TODO(mundaym): could pass in hash subkey
-//go:noescape
+//x:noescape
 extern function kma_gcm(fn: integer, key: [byte], dst: [byte], src: [byte], aad: [byte], tag: &[byte; 16], cnt: &[byte; GCM_BLOCK_SIZE])
 
-//go:linkname seal_kma crypto/internal/fips140/aes/gcm.sealKMA
+//x:linkname seal_kma crypto/internal/fips140/aes/gcm.sealKMA
 function seal_kma(out: [byte], mutable g: &GCM, nonce: [byte], plaintext: [byte], data: [byte]) {
     let mutable counter: [byte; GCM_BLOCK_SIZE] = ([byte; 16])::zero()
     derive_counter(&g.gcm_platform_data.hash_key, &counter, nonce)
@@ -234,7 +234,7 @@ function seal_kma(out: [byte], mutable g: &GCM, nonce: [byte], plaintext: [byte]
     out[plaintext.length()..].copy_from(tag[..])
 }
 
-//go:linkname open_kma crypto/internal/fips140/aes/gcm.openKMA
+//x:linkname open_kma crypto/internal/fips140/aes/gcm.openKMA
 function open_kma(out: [byte], mutable g: &GCM, nonce: [byte], mutable ciphertext: [byte], data: [byte]) -> Error {
     let tag = ciphertext[ciphertext.length() - g.tag_size..]
     ciphertext = ciphertext[..<ciphertext.length() - g.tag_size]

@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // This file implements accept for platforms that do not provide a fast path for
 // setting SetNonblock and CloseOnExec.
-//go:build aix || darwin || (js && wasm) || wasip1
+//x:build aix || darwin || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/internal/poll/sys_cloexec.go
+// X 0.0.1 — src/internal/poll/sys_cloexec.x
 module poll
 
 import syscall

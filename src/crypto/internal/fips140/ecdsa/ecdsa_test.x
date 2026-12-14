@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/ecdsa/ecdsa_test.go
+// X 0.0.1 — src/crypto/internal/fips140/ecdsa/ecdsa_test.x
 module ecdsa
 
 import bytes
@@ -12,7 +12,7 @@ import io
 import testing
 import unsafe as _
 
-//go:linkname test_random_point crypto/internal/fips140/ecdsa.TestRandomPoint
+//x:linkname test_random_point crypto/internal/fips140/ecdsa.TestRandomPoint
 export function test_random_point(mutable t: &testing::T) {
     t.run("P-224", function(t: &testing::T) {
         test_random_point_inner(t, p224())
@@ -93,7 +93,7 @@ function test_random_point_inner<P: Point<P>>(mutable t: &testing::T, c: &Curve<
     }
 }
 
-//go:linkname test_hash_to_nat crypto/internal/fips140/ecdsa.TestHashToNat
+//x:linkname test_hash_to_nat crypto/internal/fips140/ecdsa.TestHashToNat
 export function test_hash_to_nat(mutable t: &testing::T) {
     t.run("P-224", function(t: &testing::T) {
         test_hash_to_nat_inner(t, p224())

@@ -1,7 +1,7 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // This program converts CSV calibration data printed by
 //
 //	go test -run=Calibrate/Name -calibrate >file.csv
@@ -12,7 +12,7 @@
 //
 // See calibrate.md for more details.
 
-// Translated from go1.27.5 src/math/big/calibrate_graph.go
+// X 0.0.1 — src/math/big/calibrate_graph.x
 module main
 
 import bytes
@@ -47,10 +47,10 @@ export struct Graph {
     export max: Point,
 }
 
-//go:linkname y_max math/big.yMax
+//x:linkname y_max math/big.yMax
 let y_max = flag::float64_val("ymax", 1.2, "maximum y axis value")
 
-//go:linkname alpha_norm math/big.alphaNorm
+//x:linkname alpha_norm math/big.alphaNorm
 let alpha_norm = flag::float64_val("alphanorm", 0.1, "alpha for a single norm line")
 
 function main() {
@@ -134,7 +134,7 @@ function main() {
     os::stdout.write(g.svg())
 }
 
-//go:linkname parse_floats math/big.parseFloats
+//x:linkname parse_floats math/big.parseFloats
 // parse_floats parses rec[1:] as floating point values.
 // If a field is the empty string, it is represented as +Inf.
 function parse_floats(rec: [string]) -> [float] {
@@ -153,7 +153,7 @@ function parse_floats(rec: [string]) -> [float] {
     return floats
 }
 
-//go:linkname floats_to_line math/big.floatsToLine
+//x:linkname floats_to_line math/big.floatsToLine
 // floats_to_line converts a sequence of floats into a line, ignoring missing (infinite) values.
 function floats_to_line(x: [float], y: [float]) -> [Point] {
     let mutable line: [Point] = nil

@@ -1,35 +1,26 @@
-# Contributing to Go
+# Contributing to X
 
-Go is an open source project.
+X is an open source programming language project.
 
-It is the work of hundreds of contributors. We appreciate your help!
+We welcome contributions across the compiler, runtime, standard library, and `x` / `xfmt` CLI tooling.
 
-## Before filing an issue
+## Before Filing an Issue
 
-If you are unsure whether you have found a bug, please consider asking in the [golang-nuts mailing
-list](https://groups.google.com/forum/#!forum/golang-nuts) or [other forums](https://golang.org/help/) first. If
-the behavior you are seeing is confirmed as a bug or issue, it can easily be re-raised in the issue tracker.
+If you are unsure whether you have found a bug, check reproducible steps against the current `x0.0.1` toolchain first.
 
-## Filing issues
+## Filing Issues
 
-Sensitive security-related issues should be reported to [security@golang.org](mailto:security@golang.org).
-See the [security policy](https://golang.org/security) for details.
+The recommended way to file an issue is by running `x bug` or reporting directly in the repository issue tracker.
+When filing a bug report, please include:
 
-The recommended way to file an issue is by running `go bug`.
-Otherwise, when filing an issue, make sure to answer these five questions:
+1. Output of `x version` and `x env`
+2. Your operating system and processor architecture
+3. Minimal reproduction `.x` code and `x.mod`
+4. What you expected to see
+5. What you observed instead
 
-1. What version of Go are you using (`go version`)?
-2. What operating system and processor architecture are you using?
-3. What did you do?
-4. What did you expect to see?
-5. What did you see instead?
+## Contributing Code
 
-For change proposals, see [Proposing Changes To Go](https://go.dev/s/proposal-process).
-
-## Contributing code
-
-Please read the [Contribution Guidelines](https://golang.org/doc/contribute.html) before sending patches.
-
-Unless otherwise noted, the Go source files are distributed under
-the BSD-style license found in the LICENSE file.
-
+- Keep X source files readable and formatted with `xfmt`.
+- Follow the project guidelines and tests (`x test ...`).
+- Unless otherwise noted, source files are distributed under the license found in [`LICENSE`](LICENSE).

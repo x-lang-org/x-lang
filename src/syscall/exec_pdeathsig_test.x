@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd || linux
+//x:build freebsd || linux
 
-// Translated from go1.27.5 src/syscall/exec_pdeathsig_test.go
+// X 0.0.1 — src/syscall/exec_pdeathsig_test.x
 module syscall_test
 
 import bufio
@@ -21,7 +21,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_death_signal_setuid syscall.TestDeathSignalSetuid
+//x:linkname test_death_signal_setuid syscall.TestDeathSignalSetuid
 // test_death_signal_setuid verifies that a command run with a different UID still
 // receives PDeathsig; it is a regression test for https://go.dev/issue/9686.
 export function test_death_signal_setuid(mutable t: &testing::T) {
@@ -96,7 +96,7 @@ export function test_death_signal_setuid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname death_signal_parent syscall.deathSignalParent
+//x:linkname death_signal_parent syscall.deathSignalParent
 function death_signal_parent() {
     let mutable u: &user::User = nil
     let mutable err: Error = nil
@@ -154,7 +154,7 @@ function death_signal_parent() {
     os::exit(0)
 }
 
-//go:linkname death_signal_child syscall.deathSignalChild
+//x:linkname death_signal_child syscall.deathSignalChild
 function death_signal_child() {
     let c = Channel<os::Signal>::new(1)
     signal::notify(c, syscall::SIGUSR1)

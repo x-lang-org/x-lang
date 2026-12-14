@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/os/stat_wasip1.go
+// X 0.0.1 — src/os/stat_wasip1.x
 module os
 
 import internal.filepathlite
@@ -11,7 +11,7 @@ import syscall
 import time
 import unsafe as _
 
-//go:linkname fill_file_stat_from_sys os.fillFileStatFromSys
+//x:linkname fill_file_stat_from_sys os.fillFileStatFromSys
 function fill_file_stat_from_sys(mutable fs: &FileStat, name: string) {
     fs.name_field = filepathlite::base(name)
     fs.size_field = fs.sys_field.size as int64

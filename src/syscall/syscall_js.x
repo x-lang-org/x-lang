@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/syscall/syscall_js.go
+// X 0.0.1 — src/syscall/syscall_js.x
 module syscall
 
 import errors as errorspkg
@@ -19,17 +19,17 @@ export struct Dirent {
     export name: [byte; 256],
 }
 
-//go:linkname dirent_ino syscall.direntIno
+//x:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return (1, true)
 }
 
-//go:linkname dirent_reclen syscall.direntReclen
+//x:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
-//go:linkname dirent_namlen syscall.direntNamlen
+//x:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     let (reclen, ok) = dirent_reclen(buf)
     if not ok {
@@ -273,7 +273,7 @@ export struct Stat_t {
     export ctime_nsec: int64,
 }
 
-//go:linkname fork_lock syscall.ForkLock
+//x:linkname fork_lock syscall.ForkLock
 export let mutable fork_lock: sync::RWMutex
 
 export type WaitStatus = uint32
@@ -330,27 +330,27 @@ export struct ProcAttr {
 
 export struct SysProcAttr {}
 
-//go:linkname syscall syscall.Syscall
+//x:linkname syscall syscall.Syscall
 export function syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname syscall6 syscall.Syscall6
+//x:linkname syscall6 syscall.Syscall6
 export function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname raw_syscall syscall.RawSyscall
+//x:linkname raw_syscall syscall.RawSyscall
 export function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname raw_syscall6 syscall.RawSyscall6
+//x:linkname raw_syscall6 syscall.RawSyscall6
 export function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname sysctl syscall.Sysctl
+//x:linkname sysctl syscall.Sysctl
 export function sysctl(key: string) -> (string, Error) {
     if key == "kern.hostname" {
         return ("js", nil)
@@ -360,7 +360,7 @@ export function sysctl(key: string) -> (string, Error) {
 
 export const IMPLEMENTS_GETWD = true
 
-//go:linkname getwd syscall.Getwd
+//x:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let mutable err: Error = nil
     let buf: [byte; PATH_MAX] = ([byte; 256])::zero()
@@ -372,27 +372,27 @@ export function getwd() -> (string, Error) {
     return (buf[..<n] as string, nil)
 }
 
-//go:linkname getuid syscall.Getuid
+//x:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     return js_process.call("getuid").int()
 }
 
-//go:linkname getgid syscall.Getgid
+//x:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     return js_process.call("getgid").int()
 }
 
-//go:linkname geteuid syscall.Geteuid
+//x:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     return js_process.call("geteuid").int()
 }
 
-//go:linkname getegid syscall.Getegid
+//x:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     return js_process.call("getegid").int()
 }
 
-//go:linkname getgroups syscall.Getgroups
+//x:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     let mutable groups: [integer] = nil
     let mutable err: Error = nil
@@ -405,42 +405,42 @@ export function getgroups() -> ([integer], Error) {
     return (groups, nil)
 }
 
-//go:linkname getpid syscall.Getpid
+//x:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     return js_process.get("pid").int()
 }
 
-//go:linkname getppid syscall.Getppid
+//x:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     return js_process.get("ppid").int()
 }
 
-//go:linkname umask syscall.Umask
+//x:linkname umask syscall.Umask
 export function umask(mask: integer) -> integer {
     return js_process.call("umask", mask).int()
 }
 
-//go:linkname gettimeofday syscall.Gettimeofday
+//x:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(tv: &Timeval) -> Error {
     return ENOSYS
 }
 
-//go:linkname kill syscall.Kill
+//x:linkname kill syscall.Kill
 export function kill(pid: integer, signum: Signal) -> Error {
     return ENOSYS
 }
 
-//go:linkname sendfile syscall.Sendfile
+//x:linkname sendfile syscall.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (0, ENOSYS)
 }
 
-//go:linkname start_process syscall.StartProcess
+//x:linkname start_process syscall.StartProcess
 export function start_process(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, uintptr, Error) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname wait4 syscall.Wait4
+//x:linkname wait4 syscall.Wait4
 export function wait4(pid: integer, wstatus: &WaitStatus, options: integer, rusage: &Rusage) -> (integer, Error) {
     return (0, ENOSYS)
 }
@@ -457,12 +457,12 @@ export struct Timeval {
     export usec: int64,
 }
 
-//go:linkname set_timespec syscall.setTimespec
+//x:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval syscall.setTimeval
+//x:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }

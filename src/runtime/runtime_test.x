@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime_test.go
+// X 0.0.1 — src/runtime/runtime_test.x
 module runtime_test
 
 import flag
@@ -23,7 +23,7 @@ import testing
 import time
 import unsafe
 
-//go:linkname flag_quick runtime.flagQuick
+//x:linkname flag_quick runtime.flagQuick
 // flag_quick is set by the -quick option to skip some relatively slow tests.
 // This is used by the cmd/dist test runtime:cpu124.
 // The cmd/dist test passes both -test.short and -quick;
@@ -45,7 +45,7 @@ function errfn1() -> Error {
     return io::eof
 }
 
-//go:linkname benchmark_iface_cmp100 runtime.BenchmarkIfaceCmp100
+//x:linkname benchmark_iface_cmp100 runtime.BenchmarkIfaceCmp100
 export function benchmark_iface_cmp100(mutable b: &testing::B) {
     {
         let mutable i = 0
@@ -64,7 +64,7 @@ export function benchmark_iface_cmp100(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_iface_cmp_nil100 runtime.BenchmarkIfaceCmpNil100
+//x:linkname benchmark_iface_cmp_nil100 runtime.BenchmarkIfaceCmpNil100
 export function benchmark_iface_cmp_nil100(mutable b: &testing::B) {
     {
         let mutable i = 0
@@ -83,13 +83,13 @@ export function benchmark_iface_cmp_nil100(mutable b: &testing::B) {
     }
 }
 
-//go:linkname eface_cmp1 runtime.efaceCmp1
+//x:linkname eface_cmp1 runtime.efaceCmp1
 let mutable eface_cmp1: any
 
-//go:linkname eface_cmp2 runtime.efaceCmp2
+//x:linkname eface_cmp2 runtime.efaceCmp2
 let mutable eface_cmp2: any
 
-//go:linkname benchmark_eface_cmp_diff runtime.BenchmarkEfaceCmpDiff
+//x:linkname benchmark_eface_cmp_diff runtime.BenchmarkEfaceCmpDiff
 export function benchmark_eface_cmp_diff(mutable b: &testing::B) {
     let mutable x = 5
     eface_cmp1 = &x
@@ -112,7 +112,7 @@ export function benchmark_eface_cmp_diff(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_eface_cmp_diff_indirect runtime.BenchmarkEfaceCmpDiffIndirect
+//x:linkname benchmark_eface_cmp_diff_indirect runtime.BenchmarkEfaceCmpDiffIndirect
 export function benchmark_eface_cmp_diff_indirect(mutable b: &testing::B) {
     eface_cmp1 = ([integer; 2]) { 1, 2 }
     eface_cmp2 = ([integer; 2]) { 1, 2 }
@@ -133,7 +133,7 @@ export function benchmark_eface_cmp_diff_indirect(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_defer runtime.BenchmarkDefer
+//x:linkname benchmark_defer runtime.BenchmarkDefer
 export function benchmark_defer(b: &testing::B) {
     {
         let mutable i = 0
@@ -152,7 +152,7 @@ function defer1() {
     }(1, 2, 3)
 }
 
-//go:linkname benchmark_defer10 runtime.BenchmarkDefer10
+//x:linkname benchmark_defer10 runtime.BenchmarkDefer10
 export function benchmark_defer10(b: &testing::B) {
     {
         let mutable i = 0
@@ -177,7 +177,7 @@ function defer2() {
     }
 }
 
-//go:linkname benchmark_defer_many runtime.BenchmarkDeferMany
+//x:linkname benchmark_defer_many runtime.BenchmarkDeferMany
 export function benchmark_defer_many(b: &testing::B) {
     {
         let mutable i = 0
@@ -192,7 +192,7 @@ export function benchmark_defer_many(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_panic_recover runtime.BenchmarkPanicRecover
+//x:linkname benchmark_panic_recover runtime.BenchmarkPanicRecover
 export function benchmark_panic_recover(b: &testing::B) {
     {
         let mutable i = 0
@@ -212,13 +212,13 @@ function defer3() {
     panic("hi")
 }
 
-//go:linkname test_stop_cpu_profiling_with_profiler_off runtime.TestStopCPUProfilingWithProfilerOff
+//x:linkname test_stop_cpu_profiling_with_profiler_off runtime.TestStopCPUProfilingWithProfilerOff
 // golang.org/issue/7063
 export function test_stop_cpu_profiling_with_profiler_off(t: &testing::T) {
     set_cpu_profile_rate(0)
 }
 
-//go:linkname fault_addrs runtime.faultAddrs
+//x:linkname fault_addrs runtime.faultAddrs
 let fault_addrs: [uint64] = [
     0, 1, 0xfff, 0xffffffffffffffff, 0xfffffffffffff001, 0xffffffffffff0001,
     0xfffffffffff00001, 0xffffffffff000001, 0xfffffffff0000001, 0xffffffff00000001,
@@ -226,7 +226,7 @@ let fault_addrs: [uint64] = [
     0xfff0000000000001, 0xff00000000000001, 0xf000000000000001, 0x8000000000000001
 ]
 
-//go:linkname test_set_panic_on_fault runtime.TestSetPanicOnFault
+//x:linkname test_set_panic_on_fault runtime.TestSetPanicOnFault
 export function test_set_panic_on_fault(mutable t: &testing::T) {
     let old = debug::set_panic_on_fault(true)
     defer debug::set_panic_on_fault(old)
@@ -239,11 +239,11 @@ export function test_set_panic_on_fault(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_panic_on_fault_inner runtime.testSetPanicOnFault
+//x:linkname test_set_panic_on_fault_inner runtime.testSetPanicOnFault
 // test_set_panic_on_fault_inner tests one potentially faulting address.
 // It deliberately constructs and uses an invalid pointer,
 // so mark it as nocheckptr.
-//go:nocheckptr
+//x:nocheckptr
 function test_set_panic_on_fault_inner(mutable t: &testing::T, addr: uintptr, mutable nfault: &integer) {
     if GOOS == "js" or GOOS == "wasip1" {
         t.skip(GOOS + " does not support catching faults")
@@ -276,7 +276,7 @@ function eqstring_generic(s1: string, s2: string) -> boolean {
     return true
 }
 
-//go:linkname test_eq_string runtime.TestEqString
+//x:linkname test_eq_string runtime.TestEqString
 export function test_eq_string(mutable t: &testing::T) {
     let s = ["", "a", "c", "aaa", "ccc", "cccc"[..<3], "1234567890"]
     for s1 in s {
@@ -290,7 +290,7 @@ export function test_eq_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trailing_zero runtime.TestTrailingZero
+//x:linkname test_trailing_zero runtime.TestTrailingZero
 export function test_trailing_zero(mutable t: &testing::T) {
     // make sure we add padding for structs with trailing zero-sized fields
     struct T1 {
@@ -331,7 +331,7 @@ export function test_trailing_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_append_growth_heap runtime.TestAppendGrowthHeap
+//x:linkname test_append_growth_heap runtime.TestAppendGrowthHeap
 export function test_append_growth_heap(mutable t: &testing::T) {
     let mutable x: [int64] = nil
     let check = function(want: integer) {
@@ -355,7 +355,7 @@ export function test_append_growth_heap(mutable t: &testing::T) {
     escape(&x[0])
 }
 
-//go:linkname test_append_growth_stack runtime.TestAppendGrowthStack
+//x:linkname test_append_growth_stack runtime.TestAppendGrowthStack
 export function test_append_growth_stack(mutable t: &testing::T) {
     if race::ENABLED or asan::ENABLED or msan::ENABLED {
         t.skip("instrumentation breaks this optimization")
@@ -384,10 +384,10 @@ export function test_append_growth_stack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname one runtime.One
+//x:linkname one runtime.One
 export let one: [int64] = [1]
 
-//go:linkname test_append_slice_growth runtime.TestAppendSliceGrowth
+//x:linkname test_append_slice_growth runtime.TestAppendSliceGrowth
 export function test_append_slice_growth(mutable t: &testing::T) {
     let mutable x: [int64] = nil
     let check = function(want: integer) {
@@ -410,7 +410,7 @@ export function test_append_slice_growth(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goroutine_profile_trivial runtime.TestGoroutineProfileTrivial
+//x:linkname test_goroutine_profile_trivial runtime.TestGoroutineProfileTrivial
 export function test_goroutine_profile_trivial(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -433,7 +433,7 @@ export function test_goroutine_profile_trivial(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_goroutine_profile runtime.BenchmarkGoroutineProfile
+//x:linkname benchmark_goroutine_profile runtime.BenchmarkGoroutineProfile
 export function benchmark_goroutine_profile(mutable b: &testing::B) {
     let run = function(fn: () -> boolean) -> (&testing::B) -> unit {
         let run_one = function(mutable b: &testing::B) {
@@ -518,7 +518,7 @@ export function benchmark_goroutine_profile(mutable b: &testing::B) {
     }))
 }
 
-//go:linkname test_version runtime.TestVersion
+//x:linkname test_version runtime.TestVersion
 export function test_version(mutable t: &testing::T) {
     let vers = version()
     if strings::contains(vers, "\r") or strings::contains(vers, "\n") {
@@ -526,7 +526,7 @@ export function test_version(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_proc_yield runtime.BenchmarkProcYield
+//x:linkname benchmark_proc_yield runtime.BenchmarkProcYield
 export function benchmark_proc_yield(mutable b: &testing::B) {
     let bench_n = function(n: uint32) -> (&testing::B) -> unit {
         return function(b: &testing::B) {
@@ -546,7 +546,7 @@ export function benchmark_proc_yield(mutable b: &testing::B) {
     b.run("1000", bench_n(1000))
 }
 
-//go:linkname benchmark_os_yield runtime.BenchmarkOSYield
+//x:linkname benchmark_os_yield runtime.BenchmarkOSYield
 export function benchmark_os_yield(b: &testing::B) {
     {
         let mutable i = 0
@@ -557,7 +557,7 @@ export function benchmark_os_yield(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mutex_contention runtime.BenchmarkMutexContention
+//x:linkname benchmark_mutex_contention runtime.BenchmarkMutexContention
 export function benchmark_mutex_contention(b: &testing::B) {
     let mutable state: struct { _cache_line_pad: cpu::CacheLinePad, lock: Mutex, _cache_line_pad_1: cpu::CacheLinePad, count: atomic::Int64, _cache_line_pad_2: cpu::CacheLinePad } = struct { _cache_line_pad: cpu::CacheLinePad, lock: any, _cache_line_pad_1: cpu::CacheLinePad, count: atomic::Int64, _cache_line_pad_2: cpu::CacheLinePad } {}
     let procs = gomaxprocs(0)
@@ -579,7 +579,7 @@ export function benchmark_mutex_contention(b: &testing::B) {
     wg.wait()
 }
 
-//go:linkname benchmark_mutex_capture runtime.BenchmarkMutexCapture
+//x:linkname benchmark_mutex_capture runtime.BenchmarkMutexCapture
 export function benchmark_mutex_capture(mutable b: &testing::B) {
     let mutable state: struct { _cache_line_pad: cpu::CacheLinePad, lock: Mutex, _cache_line_pad_1: cpu::CacheLinePad, count: atomic::Int64, _cache_line_pad_2: cpu::CacheLinePad } = struct { _cache_line_pad: cpu::CacheLinePad, lock: any, _cache_line_pad_1: cpu::CacheLinePad, count: atomic::Int64, _cache_line_pad_2: cpu::CacheLinePad } {}
     let procs = gomaxprocs(0)
@@ -650,7 +650,7 @@ export function benchmark_mutex_capture(mutable b: &testing::B) {
     b.report_metric(per_op * (percentile(histogram[1], 0.9) as float), "ns/starve-p90")
 }
 
-//go:linkname benchmark_mutex_handoff runtime.BenchmarkMutexHandoff
+//x:linkname benchmark_mutex_handoff runtime.BenchmarkMutexHandoff
 export function benchmark_mutex_handoff(mutable b: &testing::B) {
     let testcase = function(delay: (&Mutex) -> unit) -> (&testing::B) -> unit {
         return function(mutable b: &testing::B) {

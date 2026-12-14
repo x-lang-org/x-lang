@@ -2,11 +2,11 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Note: the file data_test.go that is generated should not be checked in.
-//go:generate go run maketables.go triegen.go
-//go:generate go test -tags test
+//x:generate go run maketables.go triegen.go
+//x:generate go test -tags test
 // Package norm contains types and functions for normalizing Unicode strings.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/text/unicode/norm/normalize.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/text/unicode/norm/normalize.x
 module norm
 
 import unicode.utf8

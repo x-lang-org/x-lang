@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This example demonstrates decoding a JPEG image and examining its pixels.
 
-// Translated from go1.27.5 src/image/decode_example_test.go
+// X 0.0.1 — src/image/decode_example_test.x
 module image_test
 
 import bytes

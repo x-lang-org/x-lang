@@ -63,5 +63,5 @@
 // pc=7534345 func=6 file=3 line=64
 // 
 
-// Translated from go1.27.5 src/internal/trace/raw/doc.go
+// X 0.0.1 — src/internal/trace/raw/doc.x
 module raw

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/zerorange_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/zerorange_test.x
 module test
 
 import testing
@@ -139,7 +139,7 @@ export struct L {
     q: uint64,
 }
 
-//go:noinline
+//x:noinline
 function trigger_zerorange_large(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
     let mutable rv0: uint64 = 0
     let ll = L { p: &f }
@@ -151,7 +151,7 @@ function trigger_zerorange_large(mutable f: uint64, g: uint64, h: uint64) -> uin
     return rv0
 }
 
-//go:noinline
+//x:noinline
 function trigger_zerorange_medium(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
     let mutable rv0: uint64 = 0
     let ll = M { p: &f }
@@ -162,7 +162,7 @@ function trigger_zerorange_medium(mutable f: uint64, g: uint64, h: uint64) -> ui
     return rv0
 }
 
-//go:noinline
+//x:noinline
 function trigger_zerorange_small(mutable f: uint64, g: uint64, h: uint64) -> uint64 {
     let mutable rv0: uint64 = 0
     let ll = S { p: &f }

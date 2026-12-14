@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/internal/obj/arm64/a.out.go
+// X 0.0.1 — src/cmd/internal/obj/arm64/a.out.x
 module arm64
 
 import cmd.internal.obj
@@ -458,7 +458,7 @@ export const FREGMAX = REG_F26
 
 export const FREGEXT = REG_F26
 
-//go:linkname arm64_dwarf_registers cmd/internal/obj/arm64.ARM64DWARFRegisters
+//x:linkname arm64_dwarf_registers cmd/internal/obj/arm64.ARM64DWARFRegisters
 // http://infocenter.arm.com/help/topic/com.arm.doc.ecm0665627/abi_sve_aadwarf_100985_0000_00_en.pdf
 export let arm64_dwarf_registers = {
     REG_R0: 0,
@@ -2266,7 +2266,7 @@ export const PRED_M = 14
 
 export const PRED_Z = 15
 
-//go:generate stringer -type SpecialOperand -trimprefix SPOP_
+//x:generate stringer -type SpecialOperand -trimprefix SPOP_
 export type SpecialOperand = integer
 
 // PRFM

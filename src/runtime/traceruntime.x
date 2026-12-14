@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Runtime -> tracer API.
 
-// Translated from go1.27.5 src/runtime/traceruntime.go
+// X 0.0.1 — src/runtime/traceruntime.x
 module runtime
 
 import internal.runtime.atomic
@@ -80,7 +80,7 @@ function (self_recv: &PTraceState).status_was_traced(gen: uintptr) -> boolean {
     return self_recv.trace_sched_resource_state.status_was_traced(gen)
 }
 
-//go:linkname trace_lock_init runtime.traceLockInit
+//x:linkname trace_lock_init runtime.traceLockInit
 // trace_lock_init initializes global trace locks.
 function trace_lock_init() {
     lock_init(&trace.string_tab[0].lock, LOCK_RANK_TRACE_STRINGS)
@@ -94,11 +94,11 @@ function trace_lock_init() {
     lock_init(&trace.lock, LOCK_RANK_TRACE)
 }
 
-//go:linkname lock_rank_may_trace_flush runtime.lockRankMayTraceFlush
+//x:linkname lock_rank_may_trace_flush runtime.lockRankMayTraceFlush
 // lock_rank_may_trace_flush records the lock ranking effects of a
 // potential call to traceFlush.
 // nosplit because traceAcquire is nosplit.
-//go:nosplit
+//x:nosplit
 function lock_rank_may_trace_flush() {
     lock_with_rank_may_acquire(&trace.lock, get_lock_rank(&trace.lock))
 }
@@ -145,7 +145,7 @@ const TRACE_BLOCK_GC_WEAK_TO_STRONG_WAIT: TraceBlockReason = 15
 
 const TRACE_BLOCK_SYNCTEST: TraceBlockReason = 16
 
-//go:linkname trace_block_reason_strings runtime.traceBlockReasonStrings
+//x:linkname trace_block_reason_strings runtime.traceBlockReasonStrings
 let trace_block_reason_strings = ([string; 17]) { "unspecified", "forever", "network", "select", "sync.(*Cond).Wait", "sync", "chan send", "chan receive", "GC mark assist wait for work", "GC background sweeper wait", "system goroutine wait", "preempted", "wait for debug call", "wait until GC ends", "sleep", "GC weak to strong wait", "synctest" }
 
 // TraceGoStopReason is an enumeration of reasons a task might yield.
@@ -159,25 +159,25 @@ const TRACE_GO_STOP_GO_SCHED: TraceGoStopReason = 1
 
 const TRACE_GO_STOP_PREEMPTED: TraceGoStopReason = 2
 
-//go:linkname trace_go_stop_reason_strings runtime.traceGoStopReasonStrings
+//x:linkname trace_go_stop_reason_strings runtime.traceGoStopReasonStrings
 let trace_go_stop_reason_strings = ([string; 3]) { "unspecified", "runtime.Gosched", "preempted" }
 
-//go:linkname trace_enabled runtime.traceEnabled
+//x:linkname trace_enabled runtime.traceEnabled
 // trace_enabled returns true if the trace is currently enabled.
-//go:nosplit
+//x:nosplit
 function trace_enabled() -> boolean {
     return trace.enabled
 }
 
-//go:linkname trace_alloc_free_enabled runtime.traceAllocFreeEnabled
+//x:linkname trace_alloc_free_enabled runtime.traceAllocFreeEnabled
 // trace_alloc_free_enabled returns true if the trace is currently enabled
 // and alloc/free events are also enabled.
-//go:nosplit
+//x:nosplit
 function trace_alloc_free_enabled() -> boolean {
     return trace.enabled_with_alloc_free
 }
 
-//go:linkname trace_shutting_down runtime.traceShuttingDown
+//x:linkname trace_shutting_down runtime.traceShuttingDown
 // trace_shutting_down returns true if the trace is currently shutting down.
 function trace_shutting_down() -> boolean {
     return trace.shutdown.load()
@@ -197,10 +197,10 @@ struct TraceLocker {
 // low overhead when the trace is disabled.
 const DEBUG_TRACE_REENTRANCY = false
 
-//go:linkname trace_acquire runtime.traceAcquire
+//x:linkname trace_acquire runtime.traceAcquire
 // trace_acquire prepares this M for writing one or more trace events.
 // nosplit because it's called on the syscall path when stack movement is forbidden.
-//go:nosplit
+//x:nosplit
 function trace_acquire() -> TraceLocker {
     if not trace_enabled() {
         return TraceLocker {}
@@ -208,12 +208,12 @@ function trace_acquire() -> TraceLocker {
     return trace_acquire_enabled()
 }
 
-//go:linkname trace_acquire_enabled runtime.traceAcquireEnabled
+//x:linkname trace_acquire_enabled runtime.traceAcquireEnabled
 // trace_acquire_enabled is the traceEnabled path for traceAcquire. It's explicitly
 // broken out to make traceAcquire inlineable to keep the overhead of the tracer
 // when it's disabled low.
 // nosplit because it's called by traceAcquire, which is nosplit.
-//go:nosplit
+//x:nosplit
 function trace_acquire_enabled() -> TraceLocker {
     lock_rank_may_trace_flush()
     let mutable mp = acquirem()
@@ -234,15 +234,15 @@ function trace_acquire_enabled() -> TraceLocker {
 
 // TraceLocker.ok returns true if the traceLocker is valid (i.e. tracing is enabled).
 // nosplit because it's called on the syscall path when stack movement is forbidden.
-//go:nosplit
+//x:nosplit
 function (tl: TraceLocker).ok() -> boolean {
     return tl.gen != 0
 }
 
-//go:linkname trace_release runtime.traceRelease
+//x:linkname trace_release runtime.traceRelease
 // trace_release indicates that this M is done writing trace events.
 // nosplit because it's called on the syscall path when stack movement is forbidden.
-//go:nosplit
+//x:nosplit
 function trace_release(mutable tl: TraceLocker) {
     if tl.mp.trace.reentered > 0 {
         tl.mp.trace.reentered -= 1
@@ -252,14 +252,14 @@ function trace_release(mutable tl: TraceLocker) {
     releasem(tl.mp)
 }
 
-//go:linkname trace_exiting_syscall runtime.traceExitingSyscall
+//x:linkname trace_exiting_syscall runtime.traceExitingSyscall
 // trace_exiting_syscall marks a task as exiting the syscall slow path.
 // Must be paired with a traceExitedSyscall call.
 function trace_exiting_syscall() {
     trace.exiting_syscall.add(1)
 }
 
-//go:linkname trace_exited_syscall runtime.traceExitedSyscall
+//x:linkname trace_exited_syscall runtime.traceExitedSyscall
 // trace_exited_syscall marks a task as having exited the syscall slow path.
 function trace_exited_syscall() {
     trace.exiting_syscall.add(-1)
@@ -530,7 +530,7 @@ export function (tl: TraceLocker).go_destroy_syscall() {
 }
 
 // trace_user_task_create emits a UserTaskCreate event.
-//go:linkname trace_user_task_create runtime/trace.userTaskCreate
+//x:linkname trace_user_task_create runtime/trace.userTaskCreate
 function trace_user_task_create(id: uint64, parent_id: uint64, task_type: string) {
     let tl = trace_acquire()
     if not tl.ok() {
@@ -541,7 +541,7 @@ function trace_user_task_create(id: uint64, parent_id: uint64, task_type: string
 }
 
 // trace_user_task_end emits a UserTaskEnd event.
-//go:linkname trace_user_task_end runtime/trace.userTaskEnd
+//x:linkname trace_user_task_end runtime/trace.userTaskEnd
 function trace_user_task_end(id: uint64) {
     let tl = trace_acquire()
     if not tl.ok() {
@@ -554,7 +554,7 @@ function trace_user_task_end(id: uint64) {
 // trace_user_region emits a UserRegionBegin or UserRegionEnd event,
 // depending on mode (0 == Begin, 1 == End).
 // TODO(mknyszek): Just make this two functions.
-//go:linkname trace_user_region runtime/trace.userRegion
+//x:linkname trace_user_region runtime/trace.userRegion
 function trace_user_region(id: uint64, mode: uint64, name: string) {
     let tl = trace_acquire()
     if not tl.ok() {
@@ -577,7 +577,7 @@ function trace_user_region(id: uint64, mode: uint64, name: string) {
 }
 
 // trace_user_log emits a UserRegionBegin or UserRegionEnd event.
-//go:linkname trace_user_log runtime/trace.userLog
+//x:linkname trace_user_log runtime/trace.userLog
 function trace_user_log(id: uint64, category: string, message: string) {
     let tl = trace_acquire()
     if not tl.ok() {
@@ -587,7 +587,7 @@ function trace_user_log(id: uint64, category: string, message: string) {
     trace_release(tl)
 }
 
-//go:linkname trace_thread_destroy runtime.traceThreadDestroy
+//x:linkname trace_thread_destroy runtime.traceThreadDestroy
 // trace_thread_destroy is called when a thread is removed from
 // sched.freem.
 // mp must not be able to emit trace events anymore.

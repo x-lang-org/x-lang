@@ -1,9 +1,9 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build solaris
+//x:build solaris
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/lif/link.go
+// X 0.0.1 — src/vendor/golang.org/x/net/lif/link.x
 module lif
 
 import syscall
@@ -69,7 +69,7 @@ function (mutable ll: &Link).fetch(s: uintptr) {
     }
 }
 
-//go:linkname links golang.org/x/net/lif.Links
+//x:linkname links golang.org/x/net/lif.Links
 // links returns a list of logical data links.
 // The provided af must be an address family and name must be a data
 // link name. The zero value of af or name means a wildcard.
@@ -86,7 +86,7 @@ export function links(af: integer, name: string) -> ([Link], Error) {
     return links_inner(eps, name)
 }
 
-//go:linkname links_inner golang.org/x/net/lif.links
+//x:linkname links_inner golang.org/x/net/lif.links
 function links_inner(eps: [Endpoint], name: string) -> ([Link], Error) {
     let mutable lls: [Link] = nil
     let mutable lifn = Lifnum { flags: SYS_LIFC_NOXMIT | SYS_LIFC_TEMPORARY | SYS_LIFC_ALLZONES | SYS_LIFC_UNDER_IPMP }
@@ -150,7 +150,7 @@ function links_inner(eps: [Endpoint], name: string) -> ([Link], Error) {
     return (lls, nil)
 }
 
-//go:linkname is_dup_link golang.org/x/net/lif.isDupLink
+//x:linkname is_dup_link golang.org/x/net/lif.isDupLink
 function is_dup_link(lls: [Link], name: string) -> boolean {
     for ll in lls {
         if ll.name == name {

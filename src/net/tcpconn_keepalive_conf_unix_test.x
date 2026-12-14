@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || dragonfly || freebsd || illumos || linux || netbsd
+//x:build aix || dragonfly || freebsd || illumos || linux || netbsd
 
-// Translated from go1.27.5 src/net/tcpconn_keepalive_conf_unix_test.go
+// X 0.0.1 — src/net/tcpconn_keepalive_conf_unix_test.x
 module net
 
 import syscall

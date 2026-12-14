@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || wasip1
+//x:build unix || wasip1
 
-// Translated from go1.27.5 src/internal/syscall/unix/fchmodat_test.go
+// X 0.0.1 — src/internal/syscall/unix/fchmodat_test.x
 module unix_test
 
 import internal.syscall.unix
@@ -12,7 +12,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_fchmodat_symlink_nofollow internal/syscall/unix.TestFchmodatSymlinkNofollow
+//x:linkname test_fchmodat_symlink_nofollow internal/syscall/unix.TestFchmodatSymlinkNofollow
 // TestFchmodAtSymlinkNofollow verifies that Fchmodat honors the AT_SYMLINK_NOFOLLOW flag.
 export function test_fchmodat_symlink_nofollow(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {

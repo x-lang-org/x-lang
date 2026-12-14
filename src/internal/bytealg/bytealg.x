@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/bytealg/bytealg.go
+// X 0.0.1 — src/internal/bytealg/bytealg.x
 module bytealg
 
 import internal.cpu
@@ -24,7 +24,7 @@ const OFFSET_X86_HAS_AVX2 = unsafe::offsetof(cpu::x86.has_avx2)
 
 const OFFSET_X86_HAS_POPCNT = unsafe::offsetof(cpu::x86.has_popcnt)
 
-//go:linkname max_len internal/bytealg.MaxLen
+//x:linkname max_len internal/bytealg.MaxLen
 // max_len is the maximum length of the string to be searched for (argument b) in Index.
 // If MaxLen is not 0, make sure MaxLen >= 4.
 export let mutable max_len: integer
@@ -147,7 +147,7 @@ export function last_index_rabin_karp<T: string | [byte]>(s: T, sep: T) -> integ
     return -1
 }
 
-//go:linkname make_no_zero internal/bytealg.MakeNoZero
+//x:linkname make_no_zero internal/bytealg.MakeNoZero
 // make_no_zero makes a slice of length n and capacity of at least n Bytes
 // without zeroing the bytes (including the bytes between len and cap).
 // It is the caller's responsibility to ensure uninitialized bytes

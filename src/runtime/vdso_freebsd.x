@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd
+//x:build freebsd
 
-// Translated from go1.27.5 src/runtime/vdso_freebsd.go
+// X 0.0.1 — src/runtime/vdso_freebsd.x
 module runtime
 
 import internal.runtime.atomic
@@ -11,10 +11,10 @@ import unsafe
 
 const VDSO_TH_NUM = 4
 
-//go:linkname timekeep_shared_page runtime.timekeepSharedPage
+//x:linkname timekeep_shared_page runtime.timekeepSharedPage
 let mutable timekeep_shared_page: &VdsoTimekeep
 
-//go:nosplit
+//x:nosplit
 export function (mutable bt: &Bintime).add(bt2: &Bintime) {
     let u = bt.frac
     bt.frac += bt2.frac
@@ -24,7 +24,7 @@ export function (mutable bt: &Bintime).add(bt2: &Bintime) {
     bt.sec += bt2.sec
 }
 
-//go:nosplit
+//x:nosplit
 export function (mutable bt: &Bintime).add_x(x: uint64) {
     let u = bt.frac
     bt.frac += x
@@ -33,17 +33,17 @@ export function (mutable bt: &Bintime).add_x(x: uint64) {
     }
 }
 
-//go:linkname binuptime_dummy runtime.binuptimeDummy
+//x:linkname binuptime_dummy runtime.binuptimeDummy
 // binuptime_dummy is used in binuptime as the address of an atomic.Load, to simulate
 // an atomic_thread_fence_acq() call which behaves as an instruction reordering and
 // memory barrier.
 let mutable binuptime_dummy: uint32
 
-//go:linkname zero_bintime runtime.zeroBintime
+//x:linkname zero_bintime runtime.zeroBintime
 let mutable zero_bintime: Bintime
 
 // based on /usr/src/lib/libc/sys/__vdso_gettimeofday.c
-//go:nosplit
+//x:nosplit
 function binuptime(abs: boolean) -> Bintime {
     let mutable bt = Bintime {}
     let mutable timehands = add(timekeep_shared_page as unsafe::Pointer, VDSO_TIMEKEEP_SIZE) as &[VdsoTimehands; VDSO_TH_NUM]
@@ -78,8 +78,8 @@ function binuptime(abs: boolean) -> Bintime {
     return bt
 }
 
-//go:linkname vdso_clock_gettime runtime.vdsoClockGettime
-//go:nosplit
+//x:linkname vdso_clock_gettime runtime.vdsoClockGettime
+//x:nosplit
 function vdso_clock_gettime(clock_id: int32) -> Bintime {
     if timekeep_shared_page == nil or timekeep_shared_page.ver != VDSO_TK_VER_CURR {
         return zero_bintime
@@ -102,7 +102,7 @@ extern function fallback_nanotime() -> int64
 
 extern function fallback_walltime() -> (int64, int32)
 
-//go:nosplit
+//x:nosplit
 function nanotime1() -> int64 {
     let bt = vdso_clock_gettime(CLOCK_MONOTONIC)
     if bt == zero_bintime {

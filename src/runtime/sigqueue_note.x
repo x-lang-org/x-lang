@@ -5,24 +5,24 @@
 // so on Darwin the sigqueue code uses different functions to wake up the
 // signal_recv thread. This file holds the non-Darwin implementations of
 // those functions. These functions will never be called.
-//go:build !darwin && !plan9
+//x:build !darwin && !plan9
 
-// Translated from go1.27.5 src/runtime/sigqueue_note.go
+// X 0.0.1 — src/runtime/sigqueue_note.x
 module runtime
 
 import unsafe as _
 
-//go:linkname sig_note_setup runtime.sigNoteSetup
+//x:linkname sig_note_setup runtime.sigNoteSetup
 function sig_note_setup(_: &Note) {
     throw("sigNoteSetup")
 }
 
-//go:linkname sig_note_sleep runtime.sigNoteSleep
+//x:linkname sig_note_sleep runtime.sigNoteSleep
 function sig_note_sleep(_: &Note) {
     throw("sigNoteSleep")
 }
 
-//go:linkname sig_note_wakeup runtime.sigNoteWakeup
+//x:linkname sig_note_wakeup runtime.sigNoteWakeup
 function sig_note_wakeup(_: &Note) {
     throw("sigNoteWakeup")
 }

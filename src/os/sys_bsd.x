@@ -1,15 +1,15 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || (js && wasm) || netbsd || openbsd || wasip1
+//x:build darwin || dragonfly || freebsd || (js && wasm) || netbsd || openbsd || wasip1
 
-// Translated from go1.27.5 src/os/sys_bsd.go
+// X 0.0.1 — src/os/sys_bsd.x
 module os
 
 import syscall
 import unsafe as _
 
-//go:linkname hostname_inner os.hostname
+//x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable name: string = ""
     let mutable err: Error = nil

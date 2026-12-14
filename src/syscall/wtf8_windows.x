@@ -17,7 +17,7 @@
 //
 // See go.dev/issues/59971 for more info.
 
-// Translated from go1.27.5 src/syscall/wtf8_windows.go
+// X 0.0.1 — src/syscall/wtf8_windows.x
 module syscall
 
 import unicode.utf16
@@ -42,7 +42,7 @@ const RUNE1_MAX = (1 << 7) - 1
 
 const RUNE2_MAX = (1 << 11) - 1
 
-//go:linkname encode_wtf16 syscall.encodeWTF16
+//x:linkname encode_wtf16 syscall.encodeWTF16
 // encode_wtf16 returns the potentially ill-formed
 // UTF-16 encoding of s.
 function encode_wtf16(s: string, mutable buf: [uint16]) -> [uint16] {
@@ -68,7 +68,7 @@ function encode_wtf16(s: string, mutable buf: [uint16]) -> [uint16] {
     return buf
 }
 
-//go:linkname decode_wtf16 syscall.decodeWTF16
+//x:linkname decode_wtf16 syscall.decodeWTF16
 // decode_wtf16 returns the WTF-8 encoding of
 // the potentially ill-formed UTF-16 s.
 function decode_wtf16(s: [uint16], mutable buf: [byte]) -> [byte] {

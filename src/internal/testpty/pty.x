@@ -4,7 +4,7 @@
 // Package testpty is a simple pseudo-terminal package for Unix systems,
 // implemented by calling C functions via cgo.
 
-// Translated from go1.27.5 src/internal/testpty/pty.go
+// X 0.0.1 — src/internal/testpty/pty.x
 module testpty
 
 import errors

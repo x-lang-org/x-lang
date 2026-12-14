@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/html.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/html.x
 module ssa
 
 import bytes
@@ -28,7 +28,7 @@ export struct HTMLWriter {
     pending_titles: [string],
 }
 
-//go:linkname new_html_writer cmd/compile/internal/ssa.NewHTMLWriter
+//x:linkname new_html_writer cmd/compile/internal/ssa.NewHTMLWriter
 export function new_html_writer(mutable path: string, mutable f: &Func, cfg_mask: string) -> &HTMLWriter {
     path = strings::replace_all(path, "/", filepath::SEPARATOR as string)
     let (out, err) = os::open_file(path, os::O_WRONLY | os::O_CREATE | os::O_TRUNC, 0o644)
@@ -121,7 +121,7 @@ export struct FuncLines {
     export lines: [string],
 }
 
-//go:linkname by_topo_cmp cmd/compile/internal/ssa.ByTopoCmp
+//x:linkname by_topo_cmp cmd/compile/internal/ssa.ByTopoCmp
 // by_topo_cmp sorts topologically: target function is on top,
 // followed by inlined functions sorted by filename and line numbers.
 export function by_topo_cmp(a: &FuncLines, b: &FuncLines) -> integer {
@@ -553,7 +553,7 @@ struct DotWriter {
     phases: {string: boolean},
 }
 
-//go:linkname new_dot_writer cmd/compile/internal/ssa.newDotWriter
+//x:linkname new_dot_writer cmd/compile/internal/ssa.newDotWriter
 // new_dot_writer returns non-nil value when mask is valid.
 // dotWriter will generate SVGs only for the phases specified in the mask.
 // mask can contain following patterns and combinations of them:
@@ -602,7 +602,7 @@ function new_dot_writer(mutable mask: string) -> &DotWriter {
     return &DotWriter { path: path, phases: ph }
 }
 
-//go:linkname pass_idx_by_name cmd/compile/internal/ssa.passIdxByName
+//x:linkname pass_idx_by_name cmd/compile/internal/ssa.passIdxByName
 function pass_idx_by_name(name: string) -> integer {
     for (i, p) in passes {
         if p.name == name {

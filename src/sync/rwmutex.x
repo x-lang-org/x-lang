@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/rwmutex.go
+// X 0.0.1 — src/sync/rwmutex.x
 module sync
 
 import internal.race
@@ -199,7 +199,7 @@ export function (mutable rw: &RWMutex).unlock() {
 // We don't need or want RWMutex semantics for ForkLock, and we use
 // this private API to avoid having to change the type of ForkLock.
 // For more details see the syscall package.
-//go:linkname syscall_has_waiting_readers syscall.hasWaitingReaders
+//x:linkname syscall_has_waiting_readers syscall.hasWaitingReaders
 function syscall_has_waiting_readers(mutable rw: &RWMutex) -> boolean {
     let r = rw.reader_count.load()
     return r < 0 and r + RWMUTEX_MAX_READERS > 0

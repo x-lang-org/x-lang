@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/sys_linux.go
+// X 0.0.1 — src/os/sys_linux.x
 module os
 
 import runtime
 import syscall
 import unsafe as _
 
-//go:linkname hostname_inner os.hostname
+//x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable name: string = ""
     let mutable err: Error = nil

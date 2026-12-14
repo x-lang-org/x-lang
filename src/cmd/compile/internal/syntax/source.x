@@ -9,7 +9,7 @@
 // This file is self-contained (go tool compile source.go
 // compiles) and thus could be made into its own package.
 
-// Translated from go1.27.5 src/cmd/compile/internal/syntax/source.go
+// X 0.0.1 — src/cmd/compile/internal/syntax/source.x
 module syntax
 
 import io

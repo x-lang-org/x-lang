@@ -13,7 +13,7 @@
 // Operations involving private keys are implemented using constant-time
 // algorithms.
 
-// Translated from go1.27.5 src/crypto/ed25519/ed25519.go
+// X 0.0.1 — src/crypto/ed25519/ed25519.x
 module ed25519
 
 import crypto

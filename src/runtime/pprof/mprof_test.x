@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !js
+//x:build !js
 
-// Translated from go1.27.5 src/runtime/pprof/mprof_test.go
+// X 0.0.1 — src/runtime/pprof/mprof_test.x
 module pprof
 
 import bytes
@@ -16,10 +16,10 @@ import runtime
 import testing
 import unsafe
 
-//go:linkname mem_sink runtime/pprof.memSink
+//x:linkname mem_sink runtime/pprof.memSink
 let mutable mem_sink: any
 
-//go:linkname allocate_transient1_m runtime/pprof.allocateTransient1M
+//x:linkname allocate_transient1_m runtime/pprof.allocateTransient1M
 function allocate_transient1_m() {
     {
         let mutable i = 0
@@ -30,13 +30,13 @@ function allocate_transient1_m() {
     }
 }
 
-//go:linkname allocate_transient2_m runtime/pprof.allocateTransient2M
-//go:noinline
+//x:linkname allocate_transient2_m runtime/pprof.allocateTransient2M
+//x:noinline
 function allocate_transient2_m() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
 
-//go:linkname allocate_transient2_m_inline runtime/pprof.allocateTransient2MInline
+//x:linkname allocate_transient2_m_inline runtime/pprof.allocateTransient2MInline
 function allocate_transient2_m_inline() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
@@ -46,10 +46,10 @@ export struct Obj32 {
     pad: [byte; 32 - unsafe::sizeof(0 as uintptr)],
 }
 
-//go:linkname persistent_mem_sink runtime/pprof.persistentMemSink
+//x:linkname persistent_mem_sink runtime/pprof.persistentMemSink
 let mutable persistent_mem_sink: &Obj32
 
-//go:linkname allocate_persistent1_k runtime/pprof.allocatePersistent1K
+//x:linkname allocate_persistent1_k runtime/pprof.allocatePersistent1K
 function allocate_persistent1_k() {
     {
         let mutable i = 0
@@ -61,21 +61,21 @@ function allocate_persistent1_k() {
     }
 }
 
-//go:linkname allocate_reflect_transient runtime/pprof.allocateReflectTransient
+//x:linkname allocate_reflect_transient runtime/pprof.allocateReflectTransient
 function allocate_reflect_transient() {
     mem_sink = ([byte])::with_length(2 << 20)
 }
 
-//go:linkname allocate_reflect runtime/pprof.allocateReflect
+//x:linkname allocate_reflect runtime/pprof.allocateReflect
 function allocate_reflect() {
     let rv = reflect::value_of(allocate_reflect_transient)
     rv.call(nil)
 }
 
-//go:linkname memory_profiler_run runtime/pprof.memoryProfilerRun
+//x:linkname memory_profiler_run runtime/pprof.memoryProfilerRun
 let mutable memory_profiler_run = 0
 
-//go:linkname test_memory_profiler runtime/pprof.TestMemoryProfiler
+//x:linkname test_memory_profiler runtime/pprof.TestMemoryProfiler
 export function test_memory_profiler(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations with -asan throw off the test; see #70079")

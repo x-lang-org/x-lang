@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/exec_unix_test.go
+// X 0.0.1 — src/syscall/exec_unix_test.x
 module syscall_test
 
 import bytes
@@ -71,7 +71,7 @@ function parent() -> (integer, integer) {
     return (syscall::getpid(), syscall::getpgrp())
 }
 
-//go:linkname test_zero_sys_proc_attr syscall.TestZeroSysProcAttr
+//x:linkname test_zero_sys_proc_attr syscall.TestZeroSysProcAttr
 export function test_zero_sys_proc_attr(mutable t: &testing::T) {
     let (ppid, ppgrp) = parent()
     let mutable cmd = create(t)
@@ -86,7 +86,7 @@ export function test_zero_sys_proc_attr(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_setpgid syscall.TestSetpgid
+//x:linkname test_setpgid syscall.TestSetpgid
 export function test_setpgid(mutable t: &testing::T) {
     let (ppid, ppgrp) = parent()
     let mutable cmd = create(t)
@@ -105,7 +105,7 @@ export function test_setpgid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pgid syscall.TestPgid
+//x:linkname test_pgid syscall.TestPgid
 export function test_pgid(mutable t: &testing::T) {
     let (ppid, ppgrp) = parent()
     let mutable cmd1 = create(t)
@@ -144,7 +144,7 @@ export function test_pgid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_foreground syscall.TestForeground
+//x:linkname test_foreground syscall.TestForeground
 export function test_foreground(mutable t: &testing::T) {
     signal::ignore(syscall::SIGTTIN, syscall::SIGTTOU)
     defer signal::reset()
@@ -180,7 +180,7 @@ export function test_foreground(mutable t: &testing::T) {
     syscall::tcsetpgrp(tty_fd, fpgrp)
 }
 
-//go:linkname test_foreground_signal syscall.TestForegroundSignal
+//x:linkname test_foreground_signal syscall.TestForegroundSignal
 export function test_foreground_signal(mutable t: &testing::T) {
     let (mutable tty, mutable err) = os::open_file("/dev/tty", os::O_RDWR, 0)
     if err != nil {
@@ -229,7 +229,7 @@ export function test_foreground_signal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invalid_exec syscall.TestInvalidExec
+//x:linkname test_invalid_exec syscall.TestInvalidExec
 // Test a couple of cases that SysProcAttr can't handle. Issue 29458.
 export function test_invalid_exec(mutable t: &testing::T) {
     t.parallel()
@@ -257,7 +257,7 @@ export function test_invalid_exec(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_exec syscall.TestExec
+//x:linkname test_exec syscall.TestExec
 // test_exec is for issue #41702.
 export function test_exec(mutable t: &testing::T) {
     let mutable cmd = exec::command(testenv::executable(t), "-test.run=^TestExecHelper$")
@@ -268,7 +268,7 @@ export function test_exec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_exec_helper syscall.TestExecHelper
+//x:linkname test_exec_helper syscall.TestExecHelper
 // test_exec_helper is used by TestExec. It does nothing by itself.
 // In testing on macOS 10.14, this used to fail with
 // "signal: illegal instruction" more than half the time.
@@ -296,7 +296,7 @@ export function test_exec_helper(mutable t: &testing::T) {
     t.error("syscall.Exec returned")
 }
 
-//go:linkname test_rlimit_restored syscall.TestRlimitRestored
+//x:linkname test_rlimit_restored syscall.TestRlimitRestored
 // Test that rlimit values are restored by exec.
 export function test_rlimit_restored(mutable t: &testing::T) {
     if os::getenv("GO_WANT_HELPER_PROCESS") != "" {
@@ -329,7 +329,7 @@ export function test_rlimit_restored(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fork_exec_nil_argv syscall.TestForkExecNilArgv
+//x:linkname test_fork_exec_nil_argv syscall.TestForkExecNilArgv
 export function test_fork_exec_nil_argv(mutable t: &testing::T) {
     defer function() {
         {

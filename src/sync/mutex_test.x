@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // GOMAXPROCS=10 go test
 
-// Translated from go1.27.5 src/sync/mutex_test.go
+// X 0.0.1 — src/sync/mutex_test.x
 module sync_test
 
 import fmt
@@ -17,7 +17,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname hammer_semaphore sync.HammerSemaphore
+//x:linkname hammer_semaphore sync.HammerSemaphore
 export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -30,7 +30,7 @@ export function hammer_semaphore(s: &uint32, loops: integer, cdone: Channel<bool
     cdone.send(true)
 }
 
-//go:linkname test_semaphore sync.TestSemaphore
+//x:linkname test_semaphore sync.TestSemaphore
 export function test_semaphore(t: &testing::T) {
     let mutable s = &uint32::zero()
     *s = 1
@@ -51,14 +51,14 @@ export function test_semaphore(t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_uncontended_semaphore sync.BenchmarkUncontendedSemaphore
+//x:linkname benchmark_uncontended_semaphore sync.BenchmarkUncontendedSemaphore
 export function benchmark_uncontended_semaphore(b: &testing::B) {
     let mutable s = &uint32::zero()
     *s = 1
     hammer_semaphore(s, b.n, Channel<boolean>::new(2))
 }
 
-//go:linkname benchmark_contended_semaphore sync.BenchmarkContendedSemaphore
+//x:linkname benchmark_contended_semaphore sync.BenchmarkContendedSemaphore
 export function benchmark_contended_semaphore(mutable b: &testing::B) {
     b.stop_timer()
     let mutable s = &uint32::zero()
@@ -72,7 +72,7 @@ export function benchmark_contended_semaphore(mutable b: &testing::B) {
     c.receive()
 }
 
-//go:linkname hammer_mutex sync.HammerMutex
+//x:linkname hammer_mutex sync.HammerMutex
 export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<boolean>) {
     {
         let mutable i = 0
@@ -92,7 +92,7 @@ export function hammer_mutex(mutable m: &Mutex, loops: integer, cdone: Channel<b
     cdone.send(true)
 }
 
-//go:linkname test_mutex sync.TestMutex
+//x:linkname test_mutex sync.TestMutex
 export function test_mutex(mutable t: &testing::T) {
     {
         let n = runtime::set_mutex_profile_fraction(1)
@@ -128,7 +128,7 @@ export function test_mutex(mutable t: &testing::T) {
     }
 }
 
-//go:linkname misuse_tests sync.misuseTests
+//x:linkname misuse_tests sync.misuseTests
 let misuse_tests: [struct { name: string, f: () -> unit }] = [struct { name: string, f: () -> unit } { name: "Mutex.Unlock", f: function() {
     let mutable mu: Mutex = sync::Mutex {}
     mu.unlock()
@@ -182,7 +182,7 @@ function init() {
     }
 }
 
-//go:linkname test_mutex_misuse sync.TestMutexMisuse
+//x:linkname test_mutex_misuse sync.TestMutexMisuse
 export function test_mutex_misuse(mutable t: &testing::T) {
     for test in misuse_tests {
         let (out, err) = exec::command(testenv::executable(t), "TESTMISUSE", test.name).combined_output()
@@ -192,7 +192,7 @@ export function test_mutex_misuse(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mutex_fairness sync.TestMutexFairness
+//x:linkname test_mutex_fairness sync.TestMutexFairness
 export function test_mutex_fairness(mutable t: &testing::T) {
     let mutable mu: Mutex = sync::Mutex {}
     let stop = Channel<boolean>::new()
@@ -233,7 +233,7 @@ export function test_mutex_fairness(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_mutex_uncontended sync.BenchmarkMutexUncontended
+//x:linkname benchmark_mutex_uncontended sync.BenchmarkMutexUncontended
 export function benchmark_mutex_uncontended(mutable b: &testing::B) {
     struct PaddedMutex {
         export mutex: Mutex,
@@ -248,7 +248,7 @@ export function benchmark_mutex_uncontended(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_mutex_inner sync.benchmarkMutex
+//x:linkname benchmark_mutex_inner sync.benchmarkMutex
 function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boolean) {
     let mutable mu: Mutex = sync::Mutex {}
     if slack {
@@ -274,27 +274,27 @@ function benchmark_mutex_inner(mutable b: &testing::B, slack: boolean, work: boo
     })
 }
 
-//go:linkname benchmark_mutex sync.BenchmarkMutex
+//x:linkname benchmark_mutex sync.BenchmarkMutex
 export function benchmark_mutex(b: &testing::B) {
     benchmark_mutex_inner(b, false, false)
 }
 
-//go:linkname benchmark_mutex_slack sync.BenchmarkMutexSlack
+//x:linkname benchmark_mutex_slack sync.BenchmarkMutexSlack
 export function benchmark_mutex_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, false)
 }
 
-//go:linkname benchmark_mutex_work sync.BenchmarkMutexWork
+//x:linkname benchmark_mutex_work sync.BenchmarkMutexWork
 export function benchmark_mutex_work(b: &testing::B) {
     benchmark_mutex_inner(b, false, true)
 }
 
-//go:linkname benchmark_mutex_work_slack sync.BenchmarkMutexWorkSlack
+//x:linkname benchmark_mutex_work_slack sync.BenchmarkMutexWorkSlack
 export function benchmark_mutex_work_slack(b: &testing::B) {
     benchmark_mutex_inner(b, true, true)
 }
 
-//go:linkname benchmark_mutex_no_spin sync.BenchmarkMutexNoSpin
+//x:linkname benchmark_mutex_no_spin sync.BenchmarkMutexNoSpin
 export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable acc0: uint64 = 0
@@ -330,7 +330,7 @@ export function benchmark_mutex_no_spin(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_mutex_spin sync.BenchmarkMutexSpin
+//x:linkname benchmark_mutex_spin sync.BenchmarkMutexSpin
 export function benchmark_mutex_spin(mutable b: &testing::B) {
     let mutable m: Mutex = sync::Mutex {}
     let mutable acc0: uint64 = 0

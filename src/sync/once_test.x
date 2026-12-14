@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/once_test.go
+// X 0.0.1 — src/sync/once_test.x
 module sync_test
 
 import sync as .
@@ -28,7 +28,7 @@ function run(mutable t: &testing::T, mutable once: &Once, mutable o: &One, c: Ch
     c.send(true)
 }
 
-//go:linkname test_once sync.TestOnce
+//x:linkname test_once sync.TestOnce
 export function test_once(mutable t: &testing::T) {
     let o = &One::zero()
     let once = &Once {}
@@ -53,7 +53,7 @@ export function test_once(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_once_panic sync.TestOncePanic
+//x:linkname test_once_panic sync.TestOncePanic
 export function test_once_panic(mutable t: &testing::T) {
     let mutable once: Once = sync::Once {}
     function() {
@@ -74,7 +74,7 @@ export function test_once_panic(mutable t: &testing::T) {
     })
 }
 
-//go:linkname benchmark_once sync.BenchmarkOnce
+//x:linkname benchmark_once sync.BenchmarkOnce
 export function benchmark_once(mutable b: &testing::B) {
     let mutable once: Once = sync::Once {}
     let f = function() {

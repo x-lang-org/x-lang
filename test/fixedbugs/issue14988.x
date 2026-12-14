@@ -1,0 +1,13 @@
+// errorcheck
+// Copyright 2016 The Go Authors.  All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// Issue 14988: defining a map with an invalid forward declaration array
+//              key doesn't cause a fatal.
+
+// X 0.0.1 — test/fixedbugs/issue14988.x
+module main
+
+type M = {K: integer}
+
+type K = [M; 1]

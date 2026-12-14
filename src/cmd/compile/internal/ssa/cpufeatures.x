@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/cpufeatures.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/cpufeatures.x
 module ssa
 
 import cmd.compile.internal.types
@@ -22,7 +22,7 @@ export function (e: LocalEffect).string() -> string {
     return fmt::sprintf("visited=%v, start=%v, internal=%v, end[0]=%v, end[1]=%v", e.visited, e.start, e.internal, e.end[0], e.end[1])
 }
 
-//go:linkname if_effect cmd/compile/internal/ssa.ifEffect
+//x:linkname if_effect cmd/compile/internal/ssa.ifEffect
 // if_effect pattern matches for a BlockIf conditional on a load
 // of a field from internal/cpu.X86 and returns the corresponding
 // effect.

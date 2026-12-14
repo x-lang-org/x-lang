@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || linux || openbsd
+//x:build darwin || linux || openbsd
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/readv_unix.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/readv_unix.x
 module unix
 
 import unsafe
@@ -15,7 +15,7 @@ import unsafe
 // heap allocations.
 const MIN_IOVEC = 8
 
-//go:linkname append_bytes golang.org/x/sys/unix.appendBytes
+//x:linkname append_bytes golang.org/x/sys/unix.appendBytes
 // append_bytes converts bs to Iovecs and appends them to vecs.
 function append_bytes(mutable vecs: [Iovec], bs: [[byte]]) -> [Iovec] {
     for b in bs {
@@ -31,7 +31,7 @@ function append_bytes(mutable vecs: [Iovec], bs: [[byte]]) -> [Iovec] {
     return vecs
 }
 
-//go:linkname writev_race_detect golang.org/x/sys/unix.writevRaceDetect
+//x:linkname writev_race_detect golang.org/x/sys/unix.writevRaceDetect
 // writev_race_detect tells the race detector that the program
 // has read the first n bytes stored in iovecs.
 function writev_race_detect(iovecs: [Iovec], mutable n: integer) {
@@ -51,7 +51,7 @@ function writev_race_detect(iovecs: [Iovec], mutable n: integer) {
     }
 }
 
-//go:linkname readv_race_detect golang.org/x/sys/unix.readvRaceDetect
+//x:linkname readv_race_detect golang.org/x/sys/unix.readvRaceDetect
 // readv_race_detect tells the race detector that the program
 // has written to the first n bytes stored in iovecs.
 function readv_race_detect(iovecs: [Iovec], mutable n: integer, err: Error) {
@@ -74,7 +74,7 @@ function readv_race_detect(iovecs: [Iovec], mutable n: integer, err: Error) {
     }
 }
 
-//go:linkname readv golang.org/x/sys/unix.Readv
+//x:linkname readv golang.org/x/sys/unix.Readv
 export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -85,7 +85,7 @@ export function readv(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname preadv golang.org/x/sys/unix.Preadv
+//x:linkname preadv golang.org/x/sys/unix.Preadv
 export function preadv(fd: integer, iovs: [[byte]], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -96,7 +96,7 @@ export function preadv(fd: integer, iovs: [[byte]], offset: int64) -> (integer, 
     return (n, err)
 }
 
-//go:linkname writev golang.org/x/sys/unix.Writev
+//x:linkname writev golang.org/x/sys/unix.Writev
 export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -110,7 +110,7 @@ export function writev(fd: integer, iovs: [[byte]]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname pwritev golang.org/x/sys/unix.Pwritev
+//x:linkname pwritev golang.org/x/sys/unix.Pwritev
 export function pwritev(fd: integer, iovs: [[byte]], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil

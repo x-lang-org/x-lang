@@ -15,7 +15,7 @@
 //
 // This package is a simplified fork of github.com/google/pprof/internal/graph.
 
-// Translated from go1.27.5 src/internal/profile/graph.go
+// X 0.0.1 — src/internal/profile/graph.x
 module profile
 
 import fmt

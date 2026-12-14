@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/link/internal/s390x/obj.go
+// X 0.0.1 — src/cmd/link/internal/s390x/obj.x
 module s390x
 
 import cmd.internal.objabi

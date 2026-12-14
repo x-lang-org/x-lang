@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os3_plan9.go
+// X 0.0.1 — src/runtime/os3_plan9.x
 module runtime
 
 import internal.abi
@@ -11,7 +11,7 @@ import internal.stringslite
 import unsafe
 
 // May run during STW, so write barriers are not allowed.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function sighandler(ureg: &Ureg, note: &byte, mutable gp: &G) -> integer {
     let gsignal = getg()
     let mutable mp = gsignal.m
@@ -123,11 +123,11 @@ function sigdisable(sig: uint32) {
 function sigignore(sig: uint32) {
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     getg().m.profilehz = hz
 }

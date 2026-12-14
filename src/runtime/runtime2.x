@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime2.go
+// X 0.0.1 — src/runtime/runtime2.x
 module runtime
 
 import internal.abi
@@ -164,7 +164,7 @@ struct Eface {
     data: unsafe::Pointer,
 }
 
-//go:linkname eface_of runtime.efaceOf
+//x:linkname eface_of runtime.efaceOf
 function eface_of(ep: &any) -> &Eface {
     return ep as unsafe::Pointer as &Eface
 }
@@ -190,43 +190,43 @@ function eface_of(ep: &any) -> &Eface {
 // so they would need to be updated too if g's start moving.
 type Guintptr = uintptr
 
-//go:nosplit
+//x:nosplit
 function (gp: Guintptr).ptr() -> &G {
     return gp as unsafe::Pointer as &G
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable gp: &Guintptr).set(g: &G) {
     *gp = g as unsafe::Pointer as Guintptr
 }
 
-//go:nosplit
+//x:nosplit
 function (gp: &Guintptr).cas(old: Guintptr, new: Guintptr) -> boolean {
     return atomic::casuintptr(gp as unsafe::Pointer as &uintptr, old as uintptr, new as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function (gp: &G).guintptr() -> Guintptr {
     return gp as unsafe::Pointer as Guintptr
 }
 
-//go:linkname set_g_no_wb runtime.setGNoWB
+//x:linkname set_g_no_wb runtime.setGNoWB
 // set_g_no_wb performs *gp = new without a write barrier.
 // For times when it's impractical to use a guintptr.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function set_g_no_wb(gp: &&G, new: &G) {
     (gp as unsafe::Pointer as &Guintptr).set(new)
 }
 
 type Puintptr = uintptr
 
-//go:nosplit
+//x:nosplit
 function (pp: Puintptr).ptr() -> &P {
     return pp as unsafe::Pointer as &P
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable pp: &Puintptr).set(p: &P) {
     *pp = p as unsafe::Pointer as Puintptr
 }
@@ -239,21 +239,21 @@ function (mutable pp: &Puintptr).set(p: &P) {
 // ensure it is not in use when the last true *m is released.
 type Muintptr = uintptr
 
-//go:nosplit
+//x:nosplit
 function (mp: Muintptr).ptr() -> &M {
     return mp as unsafe::Pointer as &M
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable mp: &Muintptr).set(m: &M) {
     *mp = m as unsafe::Pointer as Muintptr
 }
 
-//go:linkname set_m_no_wb runtime.setMNoWB
+//x:linkname set_m_no_wb runtime.setMNoWB
 // set_m_no_wb performs *mp = new without a write barrier.
 // For times when it's impractical to use an muintptr.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function set_m_no_wb(mp: &&M, new: &M) {
     (mp as unsafe::Pointer as &Muintptr).set(new)
 }
@@ -283,33 +283,33 @@ struct MaybeTraceablePtr {
 
 // untrack unsets the pointer but preserves the address.
 // This is used to hide the pointer from the GC.
-//go:nosplit
+//x:nosplit
 function (mutable p: &MaybeTraceablePtr).set_untraceable() {
     p.vp = nil
 }
 
 // MaybeTraceablePtr.set_traceable resets the pointer to the stored address.
 // This is used to make the pointer visible to the GC.
-//go:nosplit
+//x:nosplit
 function (mutable p: &MaybeTraceablePtr).set_traceable() {
     p.vp = p.vu as unsafe::Pointer
 }
 
 // MaybeTraceablePtr.set sets the pointer to the data element and updates the address.
-//go:nosplit
+//x:nosplit
 function (mutable p: &MaybeTraceablePtr).set(v: unsafe::Pointer) {
     p.vp = v
     p.vu = v as uintptr
 }
 
 // MaybeTraceablePtr.get retrieves the pointer to the data element.
-//go:nosplit
+//x:nosplit
 function (p: &MaybeTraceablePtr).get() -> unsafe::Pointer {
     return p.vu as unsafe::Pointer
 }
 
 // MaybeTraceablePtr.uintptr returns the uintptr address of the pointer.
-//go:nosplit
+//x:nosplit
 function (p: &MaybeTraceablePtr).uintptr() -> uintptr {
     return p.vu
 }
@@ -333,12 +333,12 @@ function (self_recv: &MaybeTraceableChan).uintptr() -> uintptr {
     return self_recv.maybe_traceable_ptr.uintptr()
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable p: &MaybeTraceableChan).set(c: &Hchan) {
     p.maybe_traceable_ptr.set(c as unsafe::Pointer)
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable p: &MaybeTraceableChan).get() -> &Hchan {
     return p.maybe_traceable_ptr.get() as &Hchan
 }
@@ -586,7 +586,7 @@ struct MWeakPointer {
     m: &atomic::Pointer<M>,
 }
 
-//go:linkname new_m_weak_pointer runtime.newMWeakPointer
+//x:linkname new_m_weak_pointer runtime.newMWeakPointer
 function new_m_weak_pointer(mp: &M) -> MWeakPointer {
     let mutable w = MWeakPointer { m: &atomic::Pointer<M> {} }
     w.m.store(mp)
@@ -929,7 +929,7 @@ const WAIT_REASON_SYNCTEST_WAIT_GROUP_WAIT: WaitReason = 45
 
 const WAIT_REASON_CLEANUP_WAIT: WaitReason = 46
 
-//go:linkname wait_reason_strings runtime.waitReasonStrings
+//x:linkname wait_reason_strings runtime.waitReasonStrings
 let wait_reason_strings = ([string; 47]) { "", "GC assist marking", "IO wait", "dumping heap", "garbage collection", "garbage collection scan", "panicwait", "GC assist wait", "GC sweep wait", "GC scavenge wait", "finalizer wait", "force gc (idle)", "GOMAXPROCS updater (idle)", "semacquire", "sleep", "chan receive (nil chan)", "chan send (nil chan)", "select (no cases)", "select", "chan receive", "chan send", "sync.Cond.Wait", "sync.Mutex.Lock", "sync.RWMutex.RLock", "sync.RWMutex.Lock", "sync.WaitGroup.Wait", "trace reader (blocked)", "wait for GC cycle", "GC worker (idle)", "GC worker (active)", "preempted", "debug call", "GC mark termination", "stopping the world", "flushing proc caches", "trace goroutine status", "trace proc status", "page trace flush", "coroutine", "GC weak to strong wait", "synctest.Run", "synctest.Wait", "chan receive (durable)", "chan send (durable)", "select (durable)", "sync.WaitGroup.Wait (durable)", "cleanup wait" }
 
 export function (w: WaitReason).string() -> string {
@@ -941,21 +941,21 @@ export function (w: WaitReason).string() -> string {
 
 // WaitReason.is_mutex_wait returns true if the task is blocked because of
 // sync.Mutex.Lock or sync.RWMutex.[R]Lock.
-//go:nosplit
+//x:nosplit
 function (w: WaitReason).is_mutex_wait() -> boolean {
     return w == WAIT_REASON_SYNC_MUTEX_LOCK or w == WAIT_REASON_SYNC_RW_MUTEX_R_LOCK or w == WAIT_REASON_SYNC_RW_MUTEX_LOCK
 }
 
 // WaitReason.is_sync_wait returns true if the task is blocked because of
 // sync library primitive operations.
-//go:nosplit
+//x:nosplit
 function (w: WaitReason).is_sync_wait() -> boolean {
     return WAIT_REASON_SYNC_COND_WAIT <= w and w <= WAIT_REASON_SYNC_WAIT_GROUP_WAIT
 }
 
 // WaitReason.is_chan_wait is true if the task is blocked because of non-nil
 // channel operations or a select statement with at least one case.
-//go:nosplit
+//x:nosplit
 function (w: WaitReason).is_chan_wait() -> boolean {
     return w == WAIT_REASON_SELECT or w == WAIT_REASON_CHAN_RECEIVE or w == WAIT_REASON_CHAN_SEND
 }
@@ -964,7 +964,7 @@ function (w: WaitReason).is_waiting_for_suspend_g() -> boolean {
     return is_waiting_for_suspend_g[w]
 }
 
-//go:linkname is_waiting_for_suspend_g runtime.isWaitingForSuspendG
+//x:linkname is_waiting_for_suspend_g runtime.isWaitingForSuspendG
 // is_waiting_for_suspend_g indicates that a task is only entering _Gwaiting and
 // setting a waitReason because it needs to be able to let the suspendG
 // (used by the GC and the execution tracer) take ownership of its stack.
@@ -976,17 +976,17 @@ function (w: WaitReason).is_idle_in_synctest() -> boolean {
     return is_idle_in_synctest[w]
 }
 
-//go:linkname is_idle_in_synctest runtime.isIdleInSynctest
+//x:linkname is_idle_in_synctest runtime.isIdleInSynctest
 // is_idle_in_synctest indicates that a task is considered idle by synctest.Wait.
 let is_idle_in_synctest = ([boolean; wait_reason_strings.length()]) { false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, true, true, true, false, false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, true, false, true, true, true, true, true, true, false }
 
 // Linked-list of all Ms. Written under sched.lock, read atomically.
 let mutable allm: &M
 
-//go:linkname gomaxprocs_inner runtime.gomaxprocs
+//x:linkname gomaxprocs_inner runtime.gomaxprocs
 let mutable gomaxprocs_inner: int32
 
-//go:linkname num_cpu_startup runtime.numCPUStartup
+//x:linkname num_cpu_startup runtime.numCPUStartup
 let mutable num_cpu_startup: int32
 
 let mutable forcegc: Forcegcstate
@@ -995,7 +995,7 @@ let mutable sched: Schedt
 
 let mutable newprocs: int32
 
-//go:linkname allp_lock runtime.allpLock
+//x:linkname allp_lock runtime.allpLock
 // allp_lock protects P-less reads and size changes of allp, idlepMask,
 // and timerpMask, and all writes to allp.
 let mutable allp_lock: Mutex
@@ -1004,7 +1004,7 @@ let mutable allp_lock: Mutex
 // immutable.
 let mutable allp: [&P]
 
-//go:linkname idlep_mask runtime.idlepMask
+//x:linkname idlep_mask runtime.idlepMask
 // Bitmask of Ps in _Pidle list, one bit per P. Reads and writes must
 // be atomic. Length may change at safe points.
 // Each P must update only its own bit. In order to maintain
@@ -1015,7 +1015,7 @@ let mutable allp: [&P]
 // N.B., procresize takes ownership of all Ps in stopTheWorldWithSema.
 let mutable idlep_mask: PMask
 
-//go:linkname timerp_mask runtime.timerpMask
+//x:linkname timerp_mask runtime.timerpMask
 // Bitmask of Ps that may have a timer, one bit per P. Reads and writes
 // must be atomic. Length may change at safe points.
 // Ideally, the timer mask would be kept immediately consistent on any timer
@@ -1038,23 +1038,23 @@ let mutable idlep_mask: PMask
 // e.g., updating the mask when stealing a timer.
 let mutable timerp_mask: PMask
 
-//go:linkname gc_bg_mark_worker_pool runtime.gcBgMarkWorkerPool
+//x:linkname gc_bg_mark_worker_pool runtime.gcBgMarkWorkerPool
 // Pool of GC parked background workers. Entries are type
 // *gcBgMarkWorkerNode.
 let mutable gc_bg_mark_worker_pool: Lfstack
 
-//go:linkname gc_bg_mark_worker_count runtime.gcBgMarkWorkerCount
+//x:linkname gc_bg_mark_worker_count runtime.gcBgMarkWorkerCount
 // Total number of gcBgMarkWorker tasks. Protected by worldsema.
 let mutable gc_bg_mark_worker_count: int32
 
-//go:linkname processor_version_info runtime.processorVersionInfo
+//x:linkname processor_version_info runtime.processorVersionInfo
 // Information about what cpu features are available.
 // Packages outside the runtime should not use these
 // as they are not an external api.
 // Set on startup in asm_{386,amd64}.s
 let mutable processor_version_info: uint32
 
-//go:linkname is_intel runtime.isIntel
+//x:linkname is_intel runtime.isIntel
 let mutable is_intel: boolean
 
 let mutable goarm: uint8
@@ -1070,8 +1070,8 @@ const FRAMEPOINTER_ENABLED = GOARCH == "amd64" or GOARCH == "arm64"
 
 // getcallerfp returns the frame pointer of the caller of the caller
 // of this function.
-//go:nosplit
-//go:noinline
+//x:nosplit
+//x:noinline
 function getcallerfp() -> uintptr {
     let mutable fp = getfp()
     if fp != 0 {
@@ -1081,4 +1081,4 @@ function getcallerfp() -> uintptr {
     return fp
 }
 
-//go:linkname goarmsoftfp runtime.goarmsoftfp
+//x:linkname goarmsoftfp runtime.goarmsoftfp

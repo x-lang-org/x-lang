@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || dragonfly || freebsd || netbsd || openbsd || solaris
+//x:build aix || darwin || dragonfly || freebsd || netbsd || openbsd || solaris
 
-// Translated from go1.27.5 src/net/sockoptip4_bsdvar.go
+// X 0.0.1 — src/net/sockoptip4_bsdvar.x
 module net
 
 import runtime

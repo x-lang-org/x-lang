@@ -1,12 +1,12 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (darwin || dragonfly || freebsd || (linux && !android) || netbsd || openbsd) && cgo
+//x:build (darwin || dragonfly || freebsd || (linux && !android) || netbsd || openbsd) && cgo
 // Note that this test does not work on Solaris: issue #22849.
 // Don't run the test on Android because at least some versions of the
 // C library do not define the posix_openpt function.
 
-// Translated from go1.27.5 src/os/signal/signal_cgo_test.go
+// X 0.0.1 — src/os/signal/signal_cgo_test.x
 module signal_test
 
 import context
@@ -28,7 +28,7 @@ const PTY_FD = 3
 
 const CONTROL_FD = 4
 
-//go:linkname test_terminal_signal os/signal.TestTerminalSignal
+//x:linkname test_terminal_signal os/signal.TestTerminalSignal
 // test_terminal_signal tests that read from a pseudo-terminal does not return an
 // error if the process is SIGSTOP'd and put in the background during the read.
 // This test simulates stopping a Go process running in a shell with ^Z and
@@ -185,7 +185,7 @@ export function test_terminal_signal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname run_session_leader os/signal.runSessionLeader
+//x:linkname run_session_leader os/signal.runSessionLeader
 // GO_TEST_TERMINAL_SIGNALS=1 subprocess above.
 function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     signal::ignore(syscall::SIGTTOU)
@@ -275,7 +275,7 @@ function run_session_leader(mutable t: &testing::T, pause: time::Duration) {
     os::exit(0)
 }
 
-//go:linkname run_stopping_child os/signal.runStoppingChild
+//x:linkname run_stopping_child os/signal.runStoppingChild
 // GO_TEST_TERMINAL_SIGNALS=2 subprocess above.
 function run_stopping_child() {
     let mutable pty = os::new_file(PTY_FD, "pty")

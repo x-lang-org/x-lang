@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package bio implements common I/O abstractions used within the Go toolchain.
 
-// Translated from go1.27.5 src/cmd/internal/bio/buf.go
+// X 0.0.1 — src/cmd/internal/bio/buf.x
 module bio
 
 import bufio

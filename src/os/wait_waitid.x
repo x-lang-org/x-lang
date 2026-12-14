@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // We used to use this code for Darwin, but according to issue #19314
 // waitid returns if the process is stopped, even when using WEXITED.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/os/wait_waitid.go
+// X 0.0.1 — src/os/wait_waitid.x
 module os
 
 import internal.syscall.unix

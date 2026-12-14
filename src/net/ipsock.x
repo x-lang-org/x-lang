@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/net/ipsock.go
+// X 0.0.1 — src/net/ipsock.x
 module net
 
 import context
@@ -22,10 +22,10 @@ export function (self_recv: &IpStackCapabilities).do(f: () -> unit) {
     self_recv.once.do(f)
 }
 
-//go:linkname ip_stack_caps net.ipStackCaps
+//x:linkname ip_stack_caps net.ipStackCaps
 let mutable ip_stack_caps: IpStackCapabilities
 
-//go:linkname supports_i_pv4 net.supportsIPv4
+//x:linkname supports_i_pv4 net.supportsIPv4
 // supports_i_pv4 reports whether the platform supports IPv4 networking
 // functionality.
 function supports_i_pv4() -> boolean {
@@ -33,7 +33,7 @@ function supports_i_pv4() -> boolean {
     return ip_stack_caps.ipv4_enabled
 }
 
-//go:linkname supports_i_pv6 net.supportsIPv6
+//x:linkname supports_i_pv6 net.supportsIPv6
 // supports_i_pv6 reports whether the platform supports IPv6 networking
 // functionality.
 function supports_i_pv6() -> boolean {
@@ -41,7 +41,7 @@ function supports_i_pv6() -> boolean {
     return ip_stack_caps.ipv6_enabled
 }
 
-//go:linkname supports_i_pv4map net.supportsIPv4map
+//x:linkname supports_i_pv4map net.supportsIPv4map
 // supports_i_pv4map reports whether the platform supports mapping an
 // IPv4 address inside an IPv6 address at transport layer
 // protocols. See RFC 4291, RFC 4038 and RFC 3493.
@@ -58,7 +58,7 @@ function supports_i_pv4map() -> boolean {
 // An addrList represents a list of network endpoint addresses.
 type AddrList = [Addr]
 
-//go:linkname is_i_pv4 net.isIPv4
+//x:linkname is_i_pv4 net.isIPv4
 // is_i_pv4 reports whether addr contains an IPv4 address.
 function is_i_pv4(addr: Addr) -> boolean {
     when addr is {
@@ -75,7 +75,7 @@ function is_i_pv4(addr: Addr) -> boolean {
     return false
 }
 
-//go:linkname is_not_i_pv4 net.isNotIPv4
+//x:linkname is_not_i_pv4 net.isNotIPv4
 // is_not_i_pv4 reports whether addr does not contain an IPv4 address.
 function is_not_i_pv4(addr: Addr) -> boolean {
     return not is_i_pv4(addr)
@@ -133,7 +133,7 @@ function (addrs: AddrList).partition(strategy: (Addr) -> boolean) -> (AddrList, 
     return (primaries, fallbacks)
 }
 
-//go:linkname filter_addr_list net.filterAddrList
+//x:linkname filter_addr_list net.filterAddrList
 // filter_addr_list applies a filter to a list of IP addresses,
 // yielding a list of Addr objects. Known filters are nil, ipv4only,
 // and ipv6only. It returns every address when the filter is nil.
@@ -161,7 +161,7 @@ function ipv6only(addr: IPAddr) -> boolean {
     return addr.ip.length() == I_PV6LEN and addr.ip.to4() == nil
 }
 
-//go:linkname split_host_port net.SplitHostPort
+//x:linkname split_host_port net.SplitHostPort
 // split_host_port splits a network address of the form "host:port",
 // "host%zone:port", "[host]:port" or "[host%zone]:port" into host or
 // host%zone and port.
@@ -219,7 +219,7 @@ export function split_host_port(hostport: string) -> (string, string, Error) {
     return (host, port, nil)
 }
 
-//go:linkname split_host_zone net.splitHostZone
+//x:linkname split_host_zone net.splitHostZone
 function split_host_zone(s: string) -> (string, string) {
     let mutable host: string = ""
     let mutable zone: string = ""
@@ -234,7 +234,7 @@ function split_host_zone(s: string) -> (string, string) {
     return (host, zone)
 }
 
-//go:linkname join_host_port net.JoinHostPort
+//x:linkname join_host_port net.JoinHostPort
 // join_host_port combines host and port into a network address of the
 // form "host:port". If host contains a colon, as found in literal
 // IPv6 addresses, then JoinHostPort returns "[host]:port".
@@ -326,7 +326,7 @@ function (mutable r: &Resolver).internet_addr_list(ctx: context::Context, net: s
 // - github.com/sagernet/tfo-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname loopback_ip net.loopbackIP
+//x:linkname loopback_ip net.loopbackIP
 function loopback_ip(net: string) -> IP {
     if net != "" and net[net.length() - 1] == '6' {
         return i_pv6loopback

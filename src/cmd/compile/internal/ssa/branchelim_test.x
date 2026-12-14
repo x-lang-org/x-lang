@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/branchelim_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/branchelim_test.x
 module ssa
 
 import cmd.compile.internal.types
 import testing
 import unsafe as _
 
-//go:linkname test_branch_elim_if cmd/compile/internal/ssa.TestBranchElimIf
+//x:linkname test_branch_elim_if cmd/compile/internal/ssa.TestBranchElimIf
 // Test that a trivial 'if' is eliminated
 export function test_branch_elim_if(mutable t: &testing::T) {
     let test_data: [struct { arch: string, int_type: string, ok: boolean }] = [struct { arch: string, int_type: string, ok: boolean } { arch: "arm64", int_type: "int32", ok: true }, struct { arch: string, int_type: string, ok: boolean } { arch: "amd64", int_type: "int32", ok: true }, struct { arch: string, int_type: string, ok: boolean } { arch: "amd64", int_type: "int8", ok: false }]
@@ -57,7 +57,7 @@ export function test_branch_elim_if(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_branch_elim_if_else cmd/compile/internal/ssa.TestBranchElimIfElse
+//x:linkname test_branch_elim_if_else cmd/compile/internal/ssa.TestBranchElimIfElse
 // Test that a trivial if/else is eliminated
 export function test_branch_elim_if_else(mutable t: &testing::T) {
     for arch in ["arm64", "amd64"] {
@@ -87,7 +87,7 @@ export function test_branch_elim_if_else(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_no_branch_elim_loop cmd/compile/internal/ssa.TestNoBranchElimLoop
+//x:linkname test_no_branch_elim_loop cmd/compile/internal/ssa.TestNoBranchElimLoop
 // Test that an if/else CFG that loops back
 // into itself does *not* get eliminated.
 export function test_no_branch_elim_loop(mutable t: &testing::T) {

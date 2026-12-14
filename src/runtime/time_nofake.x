@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !faketime
+//x:build !faketime
 
-// Translated from go1.27.5 src/runtime/time_nofake.go
+// X 0.0.1 — src/runtime/time_nofake.x
 module runtime
 
 import unsafe
@@ -21,8 +21,8 @@ let mutable faketime: int64
 // However, all the code linknaming nanotime is never going to go away.
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname nanotime runtime.nanotime
-//go:nosplit
+//x:linkname nanotime runtime.nanotime
+//x:nosplit
 function nanotime() -> int64 {
     return nanotime1()
 }
@@ -35,11 +35,11 @@ function nanotime() -> int64 {
 // - golang.zx2c4.com/wireguard/windows
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname override_write runtime.overrideWrite
+//x:linkname override_write runtime.overrideWrite
 let mutable override_write: (uintptr, unsafe::Pointer, int32) -> int32
 
 // write must be nosplit on Windows (see write1)
-//go:nosplit
+//x:nosplit
 function write(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     if override_write != nil {
         return override_write(fd, noescape(p), n)

@@ -4,7 +4,7 @@
 // Package bytes implements functions for the manipulation of byte slices.
 // It is analogous to the facilities of the [strings] package.
 
-// Translated from go1.27.5 src/bytes/bytes.go
+// X 0.0.1 — src/bytes/bytes.x
 module bytes
 
 import internal.bytealg
@@ -13,7 +13,7 @@ import unicode
 import unicode.utf8
 import unsafe as _
 
-//go:linkname equal bytes.Equal
+//x:linkname equal bytes.Equal
 // equal reports whether a and b
 // are the same length and contain the same bytes.
 // A nil argument is equivalent to an empty slice.
@@ -21,7 +21,7 @@ export function equal(a: [byte], b: [byte]) -> boolean {
     return a as string == b as string
 }
 
-//go:linkname compare bytes.Compare
+//x:linkname compare bytes.Compare
 // compare returns an integer comparing two byte slices lexicographically.
 // The result will be 0 if a == b, -1 if a < b, and +1 if a > b.
 // A nil argument is equivalent to an empty slice.
@@ -52,7 +52,7 @@ function explode(mutable s: [byte], mutable n: integer) -> [[byte]] {
     return a[0..<na]
 }
 
-//go:linkname count bytes.Count
+//x:linkname count bytes.Count
 // count counts the number of non-overlapping instances of sep in s.
 // If sep is an empty slice, Count returns 1 + the number of UTF-8-encoded code points in s.
 export function count(mutable s: [byte], sep: [byte]) -> integer {
@@ -73,38 +73,38 @@ export function count(mutable s: [byte], sep: [byte]) -> integer {
     }
 }
 
-//go:linkname contains bytes.Contains
+//x:linkname contains bytes.Contains
 // contains reports whether subslice is within b.
 export function contains(b: [byte], subslice: [byte]) -> boolean {
     return index(b, subslice) != -1
 }
 
-//go:linkname contains_any bytes.ContainsAny
+//x:linkname contains_any bytes.ContainsAny
 // contains_any reports whether any of the UTF-8-encoded code points in chars are within b.
 export function contains_any(b: [byte], chars: string) -> boolean {
     return index_any(b, chars) >= 0
 }
 
-//go:linkname contains_rune bytes.ContainsRune
+//x:linkname contains_rune bytes.ContainsRune
 // contains_rune reports whether the character is contained in the UTF-8-encoded byte slice b.
 export function contains_rune(b: [byte], r: character) -> boolean {
     return index_rune(b, r) >= 0
 }
 
-//go:linkname contains_func bytes.ContainsFunc
+//x:linkname contains_func bytes.ContainsFunc
 // contains_func reports whether any of the UTF-8-encoded code points r within b satisfy f(r).
 // It stops as soon as a call to f returns true.
 export function contains_func(b: [byte], f: (character) -> boolean) -> boolean {
     return index_func(b, f) >= 0
 }
 
-//go:linkname index_byte bytes.IndexByte
+//x:linkname index_byte bytes.IndexByte
 // index_byte returns the index of the first instance of c in b, or -1 if c is not present in b.
 export function index_byte(b: [byte], c: byte) -> integer {
     return bytealg::index_byte(b, c)
 }
 
-//go:linkname last_index bytes.LastIndex
+//x:linkname last_index bytes.LastIndex
 // last_index returns the index of the last instance of sep in s, or -1 if sep is not present in s.
 export function last_index(s: [byte], sep: [byte]) -> integer {
     let n = sep.length()
@@ -128,13 +128,13 @@ export function last_index(s: [byte], sep: [byte]) -> integer {
     return bytealg::last_index_rabin_karp(s, sep)
 }
 
-//go:linkname last_index_byte bytes.LastIndexByte
+//x:linkname last_index_byte bytes.LastIndexByte
 // last_index_byte returns the index of the last instance of c in s, or -1 if c is not present in s.
 export function last_index_byte(s: [byte], c: byte) -> integer {
     return bytealg::last_index_byte(s, c)
 }
 
-//go:linkname index_rune bytes.IndexRune
+//x:linkname index_rune bytes.IndexRune
 // index_rune interprets s as a sequence of UTF-8-encoded code points.
 // It returns the byte index of the first occurrence in s of the given character.
 // It returns -1 if character is not present in s.
@@ -228,7 +228,7 @@ export function index_rune(s: [byte], r: character) -> integer {
     }
 }
 
-//go:linkname index_any bytes.IndexAny
+//x:linkname index_any bytes.IndexAny
 // index_any interprets s as a sequence of UTF-8-encoded Unicode code points.
 // It returns the byte index of the first occurrence in s of any of the Unicode
 // code points in chars. It returns -1 if chars is empty or if there is no code
@@ -314,7 +314,7 @@ export function index_any(s: [byte], chars: string) -> integer {
     return -1
 }
 
-//go:linkname last_index_any bytes.LastIndexAny
+//x:linkname last_index_any bytes.LastIndexAny
 // last_index_any interprets s as a sequence of UTF-8-encoded Unicode code
 // points. It returns the byte index of the last occurrence in s of any of
 // the Unicode code points in chars. It returns -1 if chars is empty or if
@@ -411,7 +411,7 @@ export function last_index_any(s: [byte], chars: string) -> integer {
     return -1
 }
 
-//go:linkname gen_split bytes.genSplit
+//x:linkname gen_split bytes.genSplit
 // Generic split: splits after each instance of sep,
 // including sepSave bytes of sep in the subslices.
 function gen_split(mutable s: [byte], sep: [byte], sep_save: integer, mutable n: integer) -> [[byte]] {
@@ -441,7 +441,7 @@ function gen_split(mutable s: [byte], sep: [byte], sep_save: integer, mutable n:
     return a[..<i + 1]
 }
 
-//go:linkname split_n bytes.SplitN
+//x:linkname split_n bytes.SplitN
 // split_n slices s into subslices separated by sep and returns a slice of
 // the subslices between those separators.
 // If sep is empty, SplitN splits after each UTF-8 sequence.
@@ -454,7 +454,7 @@ export function split_n(s: [byte], sep: [byte], n: integer) -> [[byte]] {
     return gen_split(s, sep, 0, n)
 }
 
-//go:linkname split_after_n bytes.SplitAfterN
+//x:linkname split_after_n bytes.SplitAfterN
 // split_after_n slices s into subslices after each instance of sep and
 // returns a slice of those subslices.
 // If sep is empty, SplitAfterN splits after each UTF-8 sequence.
@@ -466,7 +466,7 @@ export function split_after_n(s: [byte], sep: [byte], n: integer) -> [[byte]] {
     return gen_split(s, sep, sep.length(), n)
 }
 
-//go:linkname split bytes.Split
+//x:linkname split bytes.Split
 // split slices s into all subslices separated by sep and returns a slice of
 // the subslices between those separators.
 // If sep is empty, Split splits after each UTF-8 sequence.
@@ -476,7 +476,7 @@ export function split(s: [byte], sep: [byte]) -> [[byte]] {
     return gen_split(s, sep, 0, -1)
 }
 
-//go:linkname split_after bytes.SplitAfter
+//x:linkname split_after bytes.SplitAfter
 // split_after slices s into all subslices after each instance of sep and
 // returns a slice of those subslices.
 // If sep is empty, SplitAfter splits after each UTF-8 sequence.
@@ -485,10 +485,10 @@ export function split_after(s: [byte], sep: [byte]) -> [[byte]] {
     return gen_split(s, sep, sep.length(), -1)
 }
 
-//go:linkname ascii_space bytes.asciiSpace
+//x:linkname ascii_space bytes.asciiSpace
 let ascii_space = ([uint8; 256]) { 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 
-//go:linkname fields bytes.Fields
+//x:linkname fields bytes.Fields
 // fields interprets s as a sequence of UTF-8-encoded code points.
 // It splits the slice s around each instance of one or more consecutive white space
 // characters, as defined by `unicode::is_space`, returning a slice of subslices of s or an
@@ -540,7 +540,7 @@ export function fields(s: [byte]) -> [[byte]] {
     return a
 }
 
-//go:linkname fields_func bytes.FieldsFunc
+//x:linkname fields_func bytes.FieldsFunc
 // fields_func interprets s as a sequence of UTF-8-encoded code points.
 // It splits the slice s at each run of code points c satisfying f(c) and
 // returns a slice of subslices of s. If all code points in s satisfy f(c), or
@@ -585,7 +585,7 @@ export function fields_func(s: [byte], f: (character) -> boolean) -> [[byte]] {
     return a
 }
 
-//go:linkname join bytes.Join
+//x:linkname join bytes.Join
 // join concatenates the elements of s to create a new byte slice. The separator
 // sep is placed between elements in the resulting slice.
 export function join(s: [[byte]], sep: [byte]) -> [byte] {
@@ -617,19 +617,19 @@ export function join(s: [[byte]], sep: [byte]) -> [byte] {
     return b
 }
 
-//go:linkname has_prefix bytes.HasPrefix
+//x:linkname has_prefix bytes.HasPrefix
 // has_prefix reports whether the byte slice s begins with prefix.
 export function has_prefix(s: [byte], prefix: [byte]) -> boolean {
     return s.length() >= prefix.length() and equal(s[..<prefix.length()], prefix)
 }
 
-//go:linkname has_suffix bytes.HasSuffix
+//x:linkname has_suffix bytes.HasSuffix
 // has_suffix reports whether the byte slice s ends with suffix.
 export function has_suffix(s: [byte], suffix: [byte]) -> boolean {
     return s.length() >= suffix.length() and equal(s[s.length() - suffix.length()..], suffix)
 }
 
-//go:linkname map bytes.Map
+//x:linkname map bytes.Map
 // map returns a copy of the byte slice s with all its characters modified
 // according to the mapping function. If mapping returns a negative value, the character is
 // dropped from the byte slice with no replacement. The characters in s and the
@@ -695,7 +695,7 @@ export function repeat(b: [byte], count: integer) -> [byte] {
     return nb
 }
 
-//go:linkname to_upper bytes.ToUpper
+//x:linkname to_upper bytes.ToUpper
 // to_upper returns a copy of the byte slice s with all Unicode letters mapped to
 // their upper case.
 export function to_upper(s: [byte]) -> [byte] {
@@ -734,7 +734,7 @@ export function to_upper(s: [byte]) -> [byte] {
     return map(unicode::to_upper, s)
 }
 
-//go:linkname to_lower bytes.ToLower
+//x:linkname to_lower bytes.ToLower
 // to_lower returns a copy of the byte slice s with all Unicode letters mapped to
 // their lower case.
 export function to_lower(s: [byte]) -> [byte] {
@@ -773,34 +773,34 @@ export function to_lower(s: [byte]) -> [byte] {
     return map(unicode::to_lower, s)
 }
 
-//go:linkname to_title bytes.ToTitle
+//x:linkname to_title bytes.ToTitle
 // to_title treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their title case.
 export function to_title(s: [byte]) -> [byte] {
     return map(unicode::to_title, s)
 }
 
-//go:linkname to_upper_special bytes.ToUpperSpecial
+//x:linkname to_upper_special bytes.ToUpperSpecial
 // to_upper_special treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their
 // upper case, giving priority to the special casing rules.
 export function to_upper_special(c: unicode::SpecialCase, s: [byte]) -> [byte] {
     return map(c.to_upper, s)
 }
 
-//go:linkname to_lower_special bytes.ToLowerSpecial
+//x:linkname to_lower_special bytes.ToLowerSpecial
 // to_lower_special treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their
 // lower case, giving priority to the special casing rules.
 export function to_lower_special(c: unicode::SpecialCase, s: [byte]) -> [byte] {
     return map(c.to_lower, s)
 }
 
-//go:linkname to_title_special bytes.ToTitleSpecial
+//x:linkname to_title_special bytes.ToTitleSpecial
 // to_title_special treats s as UTF-8-encoded bytes and returns a copy with all the Unicode letters mapped to their
 // title case, giving priority to the special casing rules.
 export function to_title_special(c: unicode::SpecialCase, s: [byte]) -> [byte] {
     return map(c.to_title, s)
 }
 
-//go:linkname to_valid_utf8 bytes.ToValidUTF8
+//x:linkname to_valid_utf8 bytes.ToValidUTF8
 // to_valid_utf8 treats s as UTF-8-encoded bytes and returns a copy with each run of bytes
 // representing invalid UTF-8 replaced with the bytes in replacement, which may be empty.
 export function to_valid_utf8(s: [byte], replacement: [byte]) -> [byte] {
@@ -833,7 +833,7 @@ export function to_valid_utf8(s: [byte], replacement: [byte]) -> [byte] {
     return b
 }
 
-//go:linkname is_separator bytes.isSeparator
+//x:linkname is_separator bytes.isSeparator
 // is_separator reports whether the character could mark a word boundary.
 // TODO: update when package unicode captures more of the properties.
 function is_separator(r: character) -> boolean {
@@ -860,7 +860,7 @@ function is_separator(r: character) -> boolean {
     return unicode::is_space(r)
 }
 
-//go:linkname title bytes.Title
+//x:linkname title bytes.Title
 // title treats s as UTF-8-encoded bytes and returns a copy with all Unicode letters that begin
 // words mapped to their title case.
 // Deprecated: The rule Title uses for word boundaries does not handle Unicode
@@ -877,7 +877,7 @@ export function title(s: [byte]) -> [byte] {
     }, s)
 }
 
-//go:linkname trim_left_func bytes.TrimLeftFunc
+//x:linkname trim_left_func bytes.TrimLeftFunc
 // trim_left_func treats s as UTF-8-encoded bytes and returns a subslice of s by slicing off
 // all leading UTF-8-encoded code points c that satisfy f(c).
 export function trim_left_func(s: [byte], f: (character) -> boolean) -> [byte] {
@@ -888,7 +888,7 @@ export function trim_left_func(s: [byte], f: (character) -> boolean) -> [byte] {
     return s[i..]
 }
 
-//go:linkname trim_right_func bytes.TrimRightFunc
+//x:linkname trim_right_func bytes.TrimRightFunc
 // trim_right_func returns a subslice of s by slicing off all trailing
 // UTF-8-encoded code points c that satisfy f(c).
 export function trim_right_func(s: [byte], f: (character) -> boolean) -> [byte] {
@@ -902,14 +902,14 @@ export function trim_right_func(s: [byte], f: (character) -> boolean) -> [byte] 
     return s[0..<i]
 }
 
-//go:linkname trim_func bytes.TrimFunc
+//x:linkname trim_func bytes.TrimFunc
 // trim_func returns a subslice of s by slicing off all leading and trailing
 // UTF-8-encoded code points c that satisfy f(c).
 export function trim_func(s: [byte], f: (character) -> boolean) -> [byte] {
     return trim_right_func(trim_left_func(s, f), f)
 }
 
-//go:linkname trim_prefix bytes.TrimPrefix
+//x:linkname trim_prefix bytes.TrimPrefix
 // trim_prefix returns s without the provided leading prefix string.
 // If s doesn't start with prefix, s is returned unchanged.
 export function trim_prefix(s: [byte], prefix: [byte]) -> [byte] {
@@ -919,7 +919,7 @@ export function trim_prefix(s: [byte], prefix: [byte]) -> [byte] {
     return s
 }
 
-//go:linkname trim_suffix bytes.TrimSuffix
+//x:linkname trim_suffix bytes.TrimSuffix
 // trim_suffix returns s without the provided trailing suffix string.
 // If s doesn't end with suffix, s is returned unchanged.
 export function trim_suffix(s: [byte], suffix: [byte]) -> [byte] {
@@ -929,7 +929,7 @@ export function trim_suffix(s: [byte], suffix: [byte]) -> [byte] {
     return s
 }
 
-//go:linkname index_func bytes.IndexFunc
+//x:linkname index_func bytes.IndexFunc
 // index_func interprets s as a sequence of UTF-8-encoded code points.
 // It returns the byte index in s of the first Unicode
 // code point satisfying f(c), or -1 if none do.
@@ -937,7 +937,7 @@ export function index_func(s: [byte], f: (character) -> boolean) -> integer {
     return index_func_inner(s, f, true)
 }
 
-//go:linkname last_index_func bytes.LastIndexFunc
+//x:linkname last_index_func bytes.LastIndexFunc
 // last_index_func interprets s as a sequence of UTF-8-encoded code points.
 // It returns the byte index in s of the last Unicode
 // code point satisfying f(c), or -1 if none do.
@@ -945,7 +945,7 @@ export function last_index_func(s: [byte], f: (character) -> boolean) -> integer
     return last_index_func_inner(s, f, true)
 }
 
-//go:linkname index_func_inner bytes.indexFunc
+//x:linkname index_func_inner bytes.indexFunc
 // index_func_inner is the same as IndexFunc except that if
 // truth==false, the sense of the predicate function is
 // inverted.
@@ -961,7 +961,7 @@ function index_func_inner(s: [byte], f: (character) -> boolean, truth: boolean) 
     return -1
 }
 
-//go:linkname last_index_func_inner bytes.lastIndexFunc
+//x:linkname last_index_func_inner bytes.lastIndexFunc
 // last_index_func_inner is the same as LastIndexFunc except that if
 // truth==false, the sense of the predicate function is
 // inverted.
@@ -998,7 +998,7 @@ function last_index_func_inner(s: [byte], f: (character) -> boolean, truth: bool
 // of memory is a worthwhile tradeoff for the simpler, faster code.
 type AsciiSet = [boolean; 256]
 
-//go:linkname make_ascii_set bytes.makeASCIISet
+//x:linkname make_ascii_set bytes.makeASCIISet
 // make_ascii_set creates a set of ASCII characters and reports whether all
 // characters in chars are ASCII.
 function make_ascii_set(chars: string) -> (AsciiSet, boolean) {
@@ -1022,7 +1022,7 @@ function (as: &AsciiSet).contains(c: byte) -> boolean {
     return as[c]
 }
 
-//go:linkname should_use_ascii_set bytes.shouldUseASCIISet
+//x:linkname should_use_ascii_set bytes.shouldUseASCIISet
 // should_use_ascii_set returns whether to use the lookup table optimization.
 // The threshold of 8 bytes balances initialization cost against per-byte
 // search cost, performing well across all charset sizes.
@@ -1032,7 +1032,7 @@ function should_use_ascii_set(buf_len: integer) -> boolean {
     return buf_len > 8
 }
 
-//go:linkname contains_rune_inner bytes.containsRune
+//x:linkname contains_rune_inner bytes.containsRune
 // contains_rune_inner is a simplified version of strings.ContainsRune
 // to avoid importing the strings package.
 // We avoid bytes.ContainsRune to avoid allocating a temporary copy of s.
@@ -1045,7 +1045,7 @@ function contains_rune_inner(s: string, r: character) -> boolean {
     return false
 }
 
-//go:linkname trim bytes.Trim
+//x:linkname trim bytes.Trim
 // trim returns a subslice of s by slicing off all leading and
 // trailing UTF-8-encoded code points contained in cutset.
 export function trim(s: [byte], cutset: string) -> [byte] {
@@ -1067,7 +1067,7 @@ export function trim(s: [byte], cutset: string) -> [byte] {
     return trim_left_unicode(trim_right_unicode(s, cutset), cutset)
 }
 
-//go:linkname trim_left bytes.TrimLeft
+//x:linkname trim_left bytes.TrimLeft
 // trim_left returns a subslice of s by slicing off all leading
 // UTF-8-encoded code points contained in cutset.
 export function trim_left(s: [byte], cutset: string) -> [byte] {
@@ -1089,7 +1089,7 @@ export function trim_left(s: [byte], cutset: string) -> [byte] {
     return trim_left_unicode(s, cutset)
 }
 
-//go:linkname trim_left_byte bytes.trimLeftByte
+//x:linkname trim_left_byte bytes.trimLeftByte
 function trim_left_byte(mutable s: [byte], c: byte) -> [byte] {
     while s.length() > 0 and s[0] == c {
         s = s[1..]
@@ -1100,7 +1100,7 @@ function trim_left_byte(mutable s: [byte], c: byte) -> [byte] {
     return s
 }
 
-//go:linkname trim_left_ascii bytes.trimLeftASCII
+//x:linkname trim_left_ascii bytes.trimLeftASCII
 function trim_left_ascii(mutable s: [byte], mutable as: &AsciiSet) -> [byte] {
     while s.length() > 0 {
         if not as.contains(s[0]) {
@@ -1114,7 +1114,7 @@ function trim_left_ascii(mutable s: [byte], mutable as: &AsciiSet) -> [byte] {
     return s
 }
 
-//go:linkname trim_left_unicode bytes.trimLeftUnicode
+//x:linkname trim_left_unicode bytes.trimLeftUnicode
 function trim_left_unicode(mutable s: [byte], cutset: string) -> [byte] {
     while s.length() > 0 {
         let (r, n) = utf8::decode_rune(s)
@@ -1129,7 +1129,7 @@ function trim_left_unicode(mutable s: [byte], cutset: string) -> [byte] {
     return s
 }
 
-//go:linkname trim_right bytes.TrimRight
+//x:linkname trim_right bytes.TrimRight
 // trim_right returns a subslice of s by slicing off all trailing
 // UTF-8-encoded code points that are contained in cutset.
 export function trim_right(s: [byte], cutset: string) -> [byte] {
@@ -1148,7 +1148,7 @@ export function trim_right(s: [byte], cutset: string) -> [byte] {
     return trim_right_unicode(s, cutset)
 }
 
-//go:linkname trim_right_byte bytes.trimRightByte
+//x:linkname trim_right_byte bytes.trimRightByte
 function trim_right_byte(mutable s: [byte], c: byte) -> [byte] {
     while s.length() > 0 and s[s.length() - 1] == c {
         s = s[..<s.length() - 1]
@@ -1156,7 +1156,7 @@ function trim_right_byte(mutable s: [byte], c: byte) -> [byte] {
     return s
 }
 
-//go:linkname trim_right_ascii bytes.trimRightASCII
+//x:linkname trim_right_ascii bytes.trimRightASCII
 function trim_right_ascii(mutable s: [byte], mutable as: &AsciiSet) -> [byte] {
     while s.length() > 0 {
         if not as.contains(s[s.length() - 1]) {
@@ -1167,7 +1167,7 @@ function trim_right_ascii(mutable s: [byte], mutable as: &AsciiSet) -> [byte] {
     return s
 }
 
-//go:linkname trim_right_unicode bytes.trimRightUnicode
+//x:linkname trim_right_unicode bytes.trimRightUnicode
 function trim_right_unicode(mutable s: [byte], cutset: string) -> [byte] {
     while s.length() > 0 {
         let mutable r = s[s.length() - 1] as character
@@ -1183,7 +1183,7 @@ function trim_right_unicode(mutable s: [byte], cutset: string) -> [byte] {
     return s
 }
 
-//go:linkname trim_space bytes.TrimSpace
+//x:linkname trim_space bytes.TrimSpace
 // trim_space returns a subslice of s by slicing off all leading and
 // trailing white space, as defined by Unicode.
 export function trim_space(mutable s: [byte]) -> [byte] {
@@ -1212,7 +1212,7 @@ export function trim_space(mutable s: [byte]) -> [byte] {
     return nil
 }
 
-//go:linkname runes bytes.Runes
+//x:linkname runes bytes.Runes
 // characters interprets s as a sequence of UTF-8-encoded code points.
 // It returns a slice of characters (Unicode code points) equivalent to s.
 export function runes(mutable s: [byte]) -> [character] {
@@ -1227,7 +1227,7 @@ export function runes(mutable s: [byte]) -> [character] {
     return t
 }
 
-//go:linkname replace bytes.Replace
+//x:linkname replace bytes.Replace
 // replace returns a copy of the slice s with the first n
 // non-overlapping instances of old replaced by new.
 // If old is empty, it matches at the beginning of the slice
@@ -1269,7 +1269,7 @@ export function replace(s: [byte], old: [byte], new: [byte], mutable n: integer)
     return t[0..<w]
 }
 
-//go:linkname replace_all bytes.ReplaceAll
+//x:linkname replace_all bytes.ReplaceAll
 // replace_all returns a copy of the slice s with all
 // non-overlapping instances of old replaced by new.
 // If old is empty, it matches at the beginning of the slice
@@ -1279,7 +1279,7 @@ export function replace_all(s: [byte], old: [byte], new: [byte]) -> [byte] {
     return replace(s, old, new, -1)
 }
 
-//go:linkname equal_fold bytes.EqualFold
+//x:linkname equal_fold bytes.EqualFold
 // equal_fold reports whether s and t, interpreted as UTF-8 strings,
 // are equal under simple Unicode case-folding, which is a more general
 // form of case-insensitivity.
@@ -1342,7 +1342,7 @@ export function equal_fold(mutable s: [byte], mutable t: [byte]) -> boolean {
     return s.length() == t.length()
 }
 
-//go:linkname index bytes.Index
+//x:linkname index bytes.Index
 // index returns the index of the first instance of sep in s, or -1 if sep is not present in s.
 export function index(s: [byte], sep: [byte]) -> integer {
     let n = sep.length()
@@ -1424,7 +1424,7 @@ export function index(s: [byte], sep: [byte]) -> integer {
     return -1
 }
 
-//go:linkname cut bytes.Cut
+//x:linkname cut bytes.Cut
 // cut slices s around the first instance of sep,
 // returning the text before and after sep.
 // The found result reports whether sep appears in s.
@@ -1440,7 +1440,7 @@ export function cut(s: [byte], sep: [byte]) -> ([byte], [byte], boolean) {
     return (s, nil, false)
 }
 
-//go:linkname clone bytes.Clone
+//x:linkname clone bytes.Clone
 // clone returns a copy of b[:b.length()].
 // The result may have additional unused capacity.
 // Clone(nil) returns nil.
@@ -1451,7 +1451,7 @@ export function clone(b: [byte]) -> [byte] {
     return (nil as [byte]).extend(b)
 }
 
-//go:linkname cut_prefix bytes.CutPrefix
+//x:linkname cut_prefix bytes.CutPrefix
 // cut_prefix returns s without the provided leading prefix byte slice
 // and reports whether it found the prefix.
 // If s doesn't start with prefix, CutPrefix returns s, false.
@@ -1464,7 +1464,7 @@ export function cut_prefix(s: [byte], prefix: [byte]) -> ([byte], boolean) {
     return (s[prefix.length()..], true)
 }
 
-//go:linkname cut_suffix bytes.CutSuffix
+//x:linkname cut_suffix bytes.CutSuffix
 // cut_suffix returns s without the provided ending suffix byte slice
 // and reports whether it found the suffix.
 // If s doesn't end with suffix, CutSuffix returns s, false.
@@ -1477,7 +1477,7 @@ export function cut_suffix(s: [byte], suffix: [byte]) -> ([byte], boolean) {
     return (s[..<s.length() - suffix.length()], true)
 }
 
-//go:linkname cut_last bytes.CutLast
+//x:linkname cut_last bytes.CutLast
 // cut_last slices s around the last instance of sep,
 // returning the text before and after sep.
 // The found result reports whether sep appears in s.
@@ -1493,4 +1493,4 @@ export function cut_last(s: [byte], sep: [byte]) -> ([byte], [byte], boolean) {
     return (s, nil, false)
 }
 
-//go:linkname repeat bytes.Repeat
+//x:linkname repeat bytes.Repeat

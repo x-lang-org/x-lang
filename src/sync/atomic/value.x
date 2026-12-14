@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/atomic/value.go
+// X 0.0.1 — src/sync/atomic/value.x
 module atomic
 
 import unsafe
@@ -37,7 +37,7 @@ export function (v: &Value).load() -> any {
     return val
 }
 
-//go:linkname first_store_in_progress sync/atomic.firstStoreInProgress
+//x:linkname first_store_in_progress sync/atomic.firstStoreInProgress
 let mutable first_store_in_progress: byte
 
 // Value.store sets the value of the `Value` v to val.
@@ -156,9 +156,9 @@ export function (v: &Value).compare_and_swap(mutable old: any, mutable new: any)
     }
 }
 
-//go:linkname runtime_proc_pin sync/atomic.runtime_procPin
+//x:linkname runtime_proc_pin sync/atomic.runtime_procPin
 // Disable/enable preemption, implemented in runtime.
 extern function runtime_proc_pin() -> integer
 
-//go:linkname runtime_proc_unpin sync/atomic.runtime_procUnpin
+//x:linkname runtime_proc_unpin sync/atomic.runtime_procUnpin
 extern function runtime_proc_unpin()

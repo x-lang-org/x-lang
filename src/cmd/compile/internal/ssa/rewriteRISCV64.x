@@ -1,6 +1,6 @@
 // Code generated from _gen/RISCV64.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteRISCV64.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteRISCV64.x
 module ssa
 
 import internal.buildcfg
@@ -9,7 +9,7 @@ import math.bits
 import cmd.compile.internal.types
 import unsafe as _
 
-//go:linkname rewrite_value_riscv64 cmd/compile/internal/ssa.rewriteValueRISCV64
+//x:linkname rewrite_value_riscv64 cmd/compile/internal/ssa.rewriteValueRISCV64
 function rewrite_value_riscv64(mutable v: &Value) -> boolean {
     when v.op is {
         OP_ABS => {
@@ -1223,7 +1223,7 @@ function rewrite_value_riscv64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_addr cmd/compile/internal/ssa.rewriteValueRISCV64_OpAddr
+//x:linkname rewrite_value_riscv64_op_addr cmd/compile/internal/ssa.rewriteValueRISCV64_OpAddr
 function rewrite_value_riscv64_op_addr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -1237,7 +1237,7 @@ function rewrite_value_riscv64_op_addr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_atomic_and8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicAnd8
+//x:linkname rewrite_value_riscv64_op_atomic_and8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicAnd8
 function rewrite_value_riscv64_op_atomic_and8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1272,7 +1272,7 @@ function rewrite_value_riscv64_op_atomic_and8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicCompareAndSwap32
+//x:linkname rewrite_value_riscv64_op_atomic_compare_and_swap32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicCompareAndSwap32
 function rewrite_value_riscv64_op_atomic_compare_and_swap32(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -1293,7 +1293,7 @@ function rewrite_value_riscv64_op_atomic_compare_and_swap32(mutable v: &Value) -
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_atomic_or8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicOr8
+//x:linkname rewrite_value_riscv64_op_atomic_or8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpAtomicOr8
 function rewrite_value_riscv64_op_atomic_or8(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1323,7 +1323,7 @@ function rewrite_value_riscv64_op_atomic_or8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_avg64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpAvg64u
+//x:linkname rewrite_value_riscv64_op_avg64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpAvg64u
 function rewrite_value_riscv64_op_avg64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1351,7 +1351,7 @@ function rewrite_value_riscv64_op_avg64u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bit_len16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen16
+//x:linkname rewrite_value_riscv64_op_bit_len16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen16
 function rewrite_value_riscv64_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1366,7 +1366,7 @@ function rewrite_value_riscv64_op_bit_len16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bit_len32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen32
+//x:linkname rewrite_value_riscv64_op_bit_len32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen32
 function rewrite_value_riscv64_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1384,7 +1384,7 @@ function rewrite_value_riscv64_op_bit_len32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bit_len64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen64
+//x:linkname rewrite_value_riscv64_op_bit_len64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen64
 function rewrite_value_riscv64_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1402,7 +1402,7 @@ function rewrite_value_riscv64_op_bit_len64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bit_len8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen8
+//x:linkname rewrite_value_riscv64_op_bit_len8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBitLen8
 function rewrite_value_riscv64_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1417,7 +1417,7 @@ function rewrite_value_riscv64_op_bit_len8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bswap16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBswap16
+//x:linkname rewrite_value_riscv64_op_bswap16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBswap16
 function rewrite_value_riscv64_op_bswap16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1433,7 +1433,7 @@ function rewrite_value_riscv64_op_bswap16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_bswap32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBswap32
+//x:linkname rewrite_value_riscv64_op_bswap32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpBswap32
 function rewrite_value_riscv64_op_bswap32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1449,7 +1449,7 @@ function rewrite_value_riscv64_op_bswap32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_cond_select cmd/compile/internal/ssa.rewriteValueRISCV64_OpCondSelect
+//x:linkname rewrite_value_riscv64_op_cond_select cmd/compile/internal/ssa.rewriteValueRISCV64_OpCondSelect
 function rewrite_value_riscv64_op_cond_select(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -1473,7 +1473,7 @@ function rewrite_value_riscv64_op_cond_select(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst16
+//x:linkname rewrite_value_riscv64_op_const16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst16
 function rewrite_value_riscv64_op_const16(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int16(v.aux_int)
@@ -1483,7 +1483,7 @@ function rewrite_value_riscv64_op_const16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst32
+//x:linkname rewrite_value_riscv64_op_const32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst32
 function rewrite_value_riscv64_op_const32(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int32(v.aux_int)
@@ -1493,7 +1493,7 @@ function rewrite_value_riscv64_op_const32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst64
+//x:linkname rewrite_value_riscv64_op_const64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst64
 function rewrite_value_riscv64_op_const64(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int64(v.aux_int)
@@ -1503,7 +1503,7 @@ function rewrite_value_riscv64_op_const64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst8
+//x:linkname rewrite_value_riscv64_op_const8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpConst8
 function rewrite_value_riscv64_op_const8(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_int8(v.aux_int)
@@ -1513,7 +1513,7 @@ function rewrite_value_riscv64_op_const8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const_bool cmd/compile/internal/ssa.rewriteValueRISCV64_OpConstBool
+//x:linkname rewrite_value_riscv64_op_const_bool cmd/compile/internal/ssa.rewriteValueRISCV64_OpConstBool
 function rewrite_value_riscv64_op_const_bool(mutable v: &Value) -> boolean {
     loop {
         let val = aux_int_to_bool(v.aux_int)
@@ -1523,7 +1523,7 @@ function rewrite_value_riscv64_op_const_bool(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_const_nil cmd/compile/internal/ssa.rewriteValueRISCV64_OpConstNil
+//x:linkname rewrite_value_riscv64_op_const_nil cmd/compile/internal/ssa.rewriteValueRISCV64_OpConstNil
 function rewrite_value_riscv64_op_const_nil(mutable v: &Value) -> boolean {
     loop {
         v.reset(OP_RISCV64_MOV_DCONST)
@@ -1532,7 +1532,7 @@ function rewrite_value_riscv64_op_const_nil(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_ctz16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpCtz16
+//x:linkname rewrite_value_riscv64_op_ctz16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpCtz16
 function rewrite_value_riscv64_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1548,7 +1548,7 @@ function rewrite_value_riscv64_op_ctz16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_ctz8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpCtz8
+//x:linkname rewrite_value_riscv64_op_ctz8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpCtz8
 function rewrite_value_riscv64_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -1564,7 +1564,7 @@ function rewrite_value_riscv64_op_ctz8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_div16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv16
+//x:linkname rewrite_value_riscv64_op_div16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv16
 function rewrite_value_riscv64_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1587,7 +1587,7 @@ function rewrite_value_riscv64_op_div16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_div16u cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv16u
+//x:linkname rewrite_value_riscv64_op_div16u cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv16u
 function rewrite_value_riscv64_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1606,7 +1606,7 @@ function rewrite_value_riscv64_op_div16u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_div32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv32
+//x:linkname rewrite_value_riscv64_op_div32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv32
 function rewrite_value_riscv64_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1623,7 +1623,7 @@ function rewrite_value_riscv64_op_div32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_div64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv64
+//x:linkname rewrite_value_riscv64_op_div64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv64
 function rewrite_value_riscv64_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1640,7 +1640,7 @@ function rewrite_value_riscv64_op_div64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_div8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv8
+//x:linkname rewrite_value_riscv64_op_div8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv8
 function rewrite_value_riscv64_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1659,7 +1659,7 @@ function rewrite_value_riscv64_op_div8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_div8u cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv8u
+//x:linkname rewrite_value_riscv64_op_div8u cmd/compile/internal/ssa.rewriteValueRISCV64_OpDiv8u
 function rewrite_value_riscv64_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1678,7 +1678,7 @@ function rewrite_value_riscv64_op_div8u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_eq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq16
+//x:linkname rewrite_value_riscv64_op_eq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq16
 function rewrite_value_riscv64_op_eq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1699,7 +1699,7 @@ function rewrite_value_riscv64_op_eq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_eq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq32
+//x:linkname rewrite_value_riscv64_op_eq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq32
 function rewrite_value_riscv64_op_eq32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1756,7 +1756,7 @@ function rewrite_value_riscv64_op_eq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_eq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq64
+//x:linkname rewrite_value_riscv64_op_eq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq64
 function rewrite_value_riscv64_op_eq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1772,7 +1772,7 @@ function rewrite_value_riscv64_op_eq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_eq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq8
+//x:linkname rewrite_value_riscv64_op_eq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpEq8
 function rewrite_value_riscv64_op_eq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1793,7 +1793,7 @@ function rewrite_value_riscv64_op_eq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_eq_b cmd/compile/internal/ssa.rewriteValueRISCV64_OpEqB
+//x:linkname rewrite_value_riscv64_op_eq_b cmd/compile/internal/ssa.rewriteValueRISCV64_OpEqB
 function rewrite_value_riscv64_op_eq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1810,7 +1810,7 @@ function rewrite_value_riscv64_op_eq_b(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_eq_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpEqPtr
+//x:linkname rewrite_value_riscv64_op_eq_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpEqPtr
 function rewrite_value_riscv64_op_eq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1827,7 +1827,7 @@ function rewrite_value_riscv64_op_eq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_hmul32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpHmul32
+//x:linkname rewrite_value_riscv64_op_hmul32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpHmul32
 function rewrite_value_riscv64_op_hmul32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1849,7 +1849,7 @@ function rewrite_value_riscv64_op_hmul32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_hmul32u cmd/compile/internal/ssa.rewriteValueRISCV64_OpHmul32u
+//x:linkname rewrite_value_riscv64_op_hmul32u cmd/compile/internal/ssa.rewriteValueRISCV64_OpHmul32u
 function rewrite_value_riscv64_op_hmul32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1871,7 +1871,7 @@ function rewrite_value_riscv64_op_hmul32u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq16
+//x:linkname rewrite_value_riscv64_op_leq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq16
 function rewrite_value_riscv64_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1888,7 +1888,7 @@ function rewrite_value_riscv64_op_leq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq16_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq16U
+//x:linkname rewrite_value_riscv64_op_leq16_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq16U
 function rewrite_value_riscv64_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1905,7 +1905,7 @@ function rewrite_value_riscv64_op_leq16_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq32
+//x:linkname rewrite_value_riscv64_op_leq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq32
 function rewrite_value_riscv64_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1922,7 +1922,7 @@ function rewrite_value_riscv64_op_leq32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq32_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq32U
+//x:linkname rewrite_value_riscv64_op_leq32_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq32U
 function rewrite_value_riscv64_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1939,7 +1939,7 @@ function rewrite_value_riscv64_op_leq32_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq64
+//x:linkname rewrite_value_riscv64_op_leq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq64
 function rewrite_value_riscv64_op_leq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1956,7 +1956,7 @@ function rewrite_value_riscv64_op_leq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq64_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq64U
+//x:linkname rewrite_value_riscv64_op_leq64_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq64U
 function rewrite_value_riscv64_op_leq64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1973,7 +1973,7 @@ function rewrite_value_riscv64_op_leq64_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq8
+//x:linkname rewrite_value_riscv64_op_leq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq8
 function rewrite_value_riscv64_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -1990,7 +1990,7 @@ function rewrite_value_riscv64_op_leq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_leq8_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq8U
+//x:linkname rewrite_value_riscv64_op_leq8_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLeq8U
 function rewrite_value_riscv64_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2007,7 +2007,7 @@ function rewrite_value_riscv64_op_leq8_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess16
+//x:linkname rewrite_value_riscv64_op_less16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess16
 function rewrite_value_riscv64_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2026,7 +2026,7 @@ function rewrite_value_riscv64_op_less16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less16_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess16U
+//x:linkname rewrite_value_riscv64_op_less16_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess16U
 function rewrite_value_riscv64_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2045,7 +2045,7 @@ function rewrite_value_riscv64_op_less16_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess32
+//x:linkname rewrite_value_riscv64_op_less32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess32
 function rewrite_value_riscv64_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2064,7 +2064,7 @@ function rewrite_value_riscv64_op_less32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less32_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess32U
+//x:linkname rewrite_value_riscv64_op_less32_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess32U
 function rewrite_value_riscv64_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2083,7 +2083,7 @@ function rewrite_value_riscv64_op_less32_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess8
+//x:linkname rewrite_value_riscv64_op_less8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess8
 function rewrite_value_riscv64_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2102,7 +2102,7 @@ function rewrite_value_riscv64_op_less8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_less8_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess8U
+//x:linkname rewrite_value_riscv64_op_less8_u cmd/compile/internal/ssa.rewriteValueRISCV64_OpLess8U
 function rewrite_value_riscv64_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2121,7 +2121,7 @@ function rewrite_value_riscv64_op_less8_u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_load cmd/compile/internal/ssa.rewriteValueRISCV64_OpLoad
+//x:linkname rewrite_value_riscv64_op_load cmd/compile/internal/ssa.rewriteValueRISCV64_OpLoad
 function rewrite_value_riscv64_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2238,7 +2238,7 @@ function rewrite_value_riscv64_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_local_addr cmd/compile/internal/ssa.rewriteValueRISCV64_OpLocalAddr
+//x:linkname rewrite_value_riscv64_op_local_addr cmd/compile/internal/ssa.rewriteValueRISCV64_OpLocalAddr
 function rewrite_value_riscv64_op_local_addr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2274,7 +2274,7 @@ function rewrite_value_riscv64_op_local_addr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x16
+//x:linkname rewrite_value_riscv64_op_lsh16x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x16
 function rewrite_value_riscv64_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2313,7 +2313,7 @@ function rewrite_value_riscv64_op_lsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x32
+//x:linkname rewrite_value_riscv64_op_lsh16x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x32
 function rewrite_value_riscv64_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2352,7 +2352,7 @@ function rewrite_value_riscv64_op_lsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x64
+//x:linkname rewrite_value_riscv64_op_lsh16x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x64
 function rewrite_value_riscv64_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2388,7 +2388,7 @@ function rewrite_value_riscv64_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x8
+//x:linkname rewrite_value_riscv64_op_lsh16x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh16x8
 function rewrite_value_riscv64_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2427,7 +2427,7 @@ function rewrite_value_riscv64_op_lsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x16
+//x:linkname rewrite_value_riscv64_op_lsh32x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x16
 function rewrite_value_riscv64_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2466,7 +2466,7 @@ function rewrite_value_riscv64_op_lsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x32
+//x:linkname rewrite_value_riscv64_op_lsh32x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x32
 function rewrite_value_riscv64_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2505,7 +2505,7 @@ function rewrite_value_riscv64_op_lsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x64
+//x:linkname rewrite_value_riscv64_op_lsh32x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x64
 function rewrite_value_riscv64_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2541,7 +2541,7 @@ function rewrite_value_riscv64_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x8
+//x:linkname rewrite_value_riscv64_op_lsh32x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh32x8
 function rewrite_value_riscv64_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2580,7 +2580,7 @@ function rewrite_value_riscv64_op_lsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh64x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x16
+//x:linkname rewrite_value_riscv64_op_lsh64x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x16
 function rewrite_value_riscv64_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2619,7 +2619,7 @@ function rewrite_value_riscv64_op_lsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh64x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x32
+//x:linkname rewrite_value_riscv64_op_lsh64x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x32
 function rewrite_value_riscv64_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2658,7 +2658,7 @@ function rewrite_value_riscv64_op_lsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh64x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x64
+//x:linkname rewrite_value_riscv64_op_lsh64x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x64
 function rewrite_value_riscv64_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2694,7 +2694,7 @@ function rewrite_value_riscv64_op_lsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh64x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x8
+//x:linkname rewrite_value_riscv64_op_lsh64x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh64x8
 function rewrite_value_riscv64_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2733,7 +2733,7 @@ function rewrite_value_riscv64_op_lsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x16
+//x:linkname rewrite_value_riscv64_op_lsh8x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x16
 function rewrite_value_riscv64_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2772,7 +2772,7 @@ function rewrite_value_riscv64_op_lsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x32
+//x:linkname rewrite_value_riscv64_op_lsh8x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x32
 function rewrite_value_riscv64_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2811,7 +2811,7 @@ function rewrite_value_riscv64_op_lsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x64
+//x:linkname rewrite_value_riscv64_op_lsh8x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x64
 function rewrite_value_riscv64_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2847,7 +2847,7 @@ function rewrite_value_riscv64_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x8
+//x:linkname rewrite_value_riscv64_op_lsh8x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpLsh8x8
 function rewrite_value_riscv64_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2886,7 +2886,7 @@ function rewrite_value_riscv64_op_lsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_max64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMax64
+//x:linkname rewrite_value_riscv64_op_max64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMax64
 function rewrite_value_riscv64_op_max64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2903,7 +2903,7 @@ function rewrite_value_riscv64_op_max64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_max64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMax64u
+//x:linkname rewrite_value_riscv64_op_max64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMax64u
 function rewrite_value_riscv64_op_max64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2920,7 +2920,7 @@ function rewrite_value_riscv64_op_max64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_min64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMin64
+//x:linkname rewrite_value_riscv64_op_min64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMin64
 function rewrite_value_riscv64_op_min64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2937,7 +2937,7 @@ function rewrite_value_riscv64_op_min64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_min64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMin64u
+//x:linkname rewrite_value_riscv64_op_min64u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMin64u
 function rewrite_value_riscv64_op_min64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2954,7 +2954,7 @@ function rewrite_value_riscv64_op_min64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_mod16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod16
+//x:linkname rewrite_value_riscv64_op_mod16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod16
 function rewrite_value_riscv64_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2977,7 +2977,7 @@ function rewrite_value_riscv64_op_mod16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_mod16u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod16u
+//x:linkname rewrite_value_riscv64_op_mod16u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod16u
 function rewrite_value_riscv64_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -2996,7 +2996,7 @@ function rewrite_value_riscv64_op_mod16u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_mod32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod32
+//x:linkname rewrite_value_riscv64_op_mod32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod32
 function rewrite_value_riscv64_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3013,7 +3013,7 @@ function rewrite_value_riscv64_op_mod32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_mod64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod64
+//x:linkname rewrite_value_riscv64_op_mod64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod64
 function rewrite_value_riscv64_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3030,7 +3030,7 @@ function rewrite_value_riscv64_op_mod64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_mod8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod8
+//x:linkname rewrite_value_riscv64_op_mod8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod8
 function rewrite_value_riscv64_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3049,7 +3049,7 @@ function rewrite_value_riscv64_op_mod8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_mod8u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod8u
+//x:linkname rewrite_value_riscv64_op_mod8u cmd/compile/internal/ssa.rewriteValueRISCV64_OpMod8u
 function rewrite_value_riscv64_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3068,7 +3068,7 @@ function rewrite_value_riscv64_op_mod8u(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_move cmd/compile/internal/ssa.rewriteValueRISCV64_OpMove
+//x:linkname rewrite_value_riscv64_op_move cmd/compile/internal/ssa.rewriteValueRISCV64_OpMove
 function rewrite_value_riscv64_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -3366,7 +3366,7 @@ function rewrite_value_riscv64_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_neq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq16
+//x:linkname rewrite_value_riscv64_op_neq16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq16
 function rewrite_value_riscv64_op_neq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3383,7 +3383,7 @@ function rewrite_value_riscv64_op_neq16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_neq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq32
+//x:linkname rewrite_value_riscv64_op_neq32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq32
 function rewrite_value_riscv64_op_neq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3400,7 +3400,7 @@ function rewrite_value_riscv64_op_neq32(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_neq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq64
+//x:linkname rewrite_value_riscv64_op_neq64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq64
 function rewrite_value_riscv64_op_neq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3417,7 +3417,7 @@ function rewrite_value_riscv64_op_neq64(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_neq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq8
+//x:linkname rewrite_value_riscv64_op_neq8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeq8
 function rewrite_value_riscv64_op_neq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3434,7 +3434,7 @@ function rewrite_value_riscv64_op_neq8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_neq_b cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeqB
+//x:linkname rewrite_value_riscv64_op_neq_b cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeqB
 function rewrite_value_riscv64_op_neq_b(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3451,7 +3451,7 @@ function rewrite_value_riscv64_op_neq_b(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_neq_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeqPtr
+//x:linkname rewrite_value_riscv64_op_neq_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpNeqPtr
 function rewrite_value_riscv64_op_neq_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3468,7 +3468,7 @@ function rewrite_value_riscv64_op_neq_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_off_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpOffPtr
+//x:linkname rewrite_value_riscv64_op_off_ptr cmd/compile/internal/ssa.rewriteValueRISCV64_OpOffPtr
 function rewrite_value_riscv64_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3506,7 +3506,7 @@ function rewrite_value_riscv64_op_off_ptr(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_pop_count16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpPopCount16
+//x:linkname rewrite_value_riscv64_op_pop_count16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpPopCount16
 function rewrite_value_riscv64_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3521,7 +3521,7 @@ function rewrite_value_riscv64_op_pop_count16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_pop_count8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpPopCount8
+//x:linkname rewrite_value_riscv64_op_pop_count8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpPopCount8
 function rewrite_value_riscv64_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -3536,7 +3536,7 @@ function rewrite_value_riscv64_op_pop_count8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_add cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ADD
+//x:linkname rewrite_value_riscv64_op_riscv64_add cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ADD
 function rewrite_value_riscv64_op_riscv64_add(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3651,7 +3651,7 @@ function rewrite_value_riscv64_op_riscv64_add(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_addi cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ADDI
+//x:linkname rewrite_value_riscv64_op_riscv64_addi cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ADDI
 function rewrite_value_riscv64_op_riscv64_addi(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3710,7 +3710,7 @@ function rewrite_value_riscv64_op_riscv64_addi(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_and cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64AND
+//x:linkname rewrite_value_riscv64_op_riscv64_and cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64AND
 function rewrite_value_riscv64_op_riscv64_and(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3748,7 +3748,7 @@ function rewrite_value_riscv64_op_riscv64_and(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_andi cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ANDI
+//x:linkname rewrite_value_riscv64_op_riscv64_andi cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ANDI
 function rewrite_value_riscv64_op_riscv64_andi(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3792,7 +3792,7 @@ function rewrite_value_riscv64_op_riscv64_andi(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_czeroeqz cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64CZEROEQZ
+//x:linkname rewrite_value_riscv64_op_riscv64_czeroeqz cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64CZEROEQZ
 function rewrite_value_riscv64_op_riscv64_czeroeqz(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3845,7 +3845,7 @@ function rewrite_value_riscv64_op_riscv64_czeroeqz(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_czeronez cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64CZERONEZ
+//x:linkname rewrite_value_riscv64_op_riscv64_czeronez cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64CZERONEZ
 function rewrite_value_riscv64_op_riscv64_czeronez(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3899,7 +3899,7 @@ function rewrite_value_riscv64_op_riscv64_czeronez(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_faddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FADDD
+//x:linkname rewrite_value_riscv64_op_riscv64_faddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FADDD
 function rewrite_value_riscv64_op_riscv64_faddd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3929,7 +3929,7 @@ function rewrite_value_riscv64_op_riscv64_faddd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FADDS
+//x:linkname rewrite_value_riscv64_op_riscv64_fadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FADDS
 function rewrite_value_riscv64_op_riscv64_fadds(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3959,7 +3959,7 @@ function rewrite_value_riscv64_op_riscv64_fadds(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fcvtsd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FCVTSD
+//x:linkname rewrite_value_riscv64_op_riscv64_fcvtsd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FCVTSD
 function rewrite_value_riscv64_op_riscv64_fcvtsd(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -3991,7 +3991,7 @@ function rewrite_value_riscv64_op_riscv64_fcvtsd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_feqd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FEQD
+//x:linkname rewrite_value_riscv64_op_riscv64_feqd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FEQD
 function rewrite_value_riscv64_op_riscv64_feqd(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4042,7 +4042,7 @@ function rewrite_value_riscv64_op_riscv64_feqd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fled cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FLED
+//x:linkname rewrite_value_riscv64_op_riscv64_fled cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FLED
 function rewrite_value_riscv64_op_riscv64_fled(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4107,7 +4107,7 @@ function rewrite_value_riscv64_op_riscv64_fled(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fltd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FLTD
+//x:linkname rewrite_value_riscv64_op_riscv64_fltd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FLTD
 function rewrite_value_riscv64_op_riscv64_fltd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4170,7 +4170,7 @@ function rewrite_value_riscv64_op_riscv64_fltd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmaddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMADDD
+//x:linkname rewrite_value_riscv64_op_riscv64_fmaddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMADDD
 function rewrite_value_riscv64_op_riscv64_fmaddd(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4217,7 +4217,7 @@ function rewrite_value_riscv64_op_riscv64_fmaddd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMADDS
+//x:linkname rewrite_value_riscv64_op_riscv64_fmadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMADDS
 function rewrite_value_riscv64_op_riscv64_fmadds(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4264,7 +4264,7 @@ function rewrite_value_riscv64_op_riscv64_fmadds(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmov_dload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVDload
+//x:linkname rewrite_value_riscv64_op_riscv64_fmov_dload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVDload
 function rewrite_value_riscv64_op_riscv64_fmov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4326,7 +4326,7 @@ function rewrite_value_riscv64_op_riscv64_fmov_dload(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmov_dstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVDstore
+//x:linkname rewrite_value_riscv64_op_riscv64_fmov_dstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVDstore
 function rewrite_value_riscv64_op_riscv64_fmov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4375,7 +4375,7 @@ function rewrite_value_riscv64_op_riscv64_fmov_dstore(mutable v: &Value) -> bool
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmov_wload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVWload
+//x:linkname rewrite_value_riscv64_op_riscv64_fmov_wload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVWload
 function rewrite_value_riscv64_op_riscv64_fmov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4437,7 +4437,7 @@ function rewrite_value_riscv64_op_riscv64_fmov_wload(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmov_wstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVWstore
+//x:linkname rewrite_value_riscv64_op_riscv64_fmov_wstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMOVWstore
 function rewrite_value_riscv64_op_riscv64_fmov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4486,7 +4486,7 @@ function rewrite_value_riscv64_op_riscv64_fmov_wstore(mutable v: &Value) -> bool
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMSUBD
+//x:linkname rewrite_value_riscv64_op_riscv64_fmsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMSUBD
 function rewrite_value_riscv64_op_riscv64_fmsubd(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4533,7 +4533,7 @@ function rewrite_value_riscv64_op_riscv64_fmsubd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fmsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMSUBS
+//x:linkname rewrite_value_riscv64_op_riscv64_fmsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FMSUBS
 function rewrite_value_riscv64_op_riscv64_fmsubs(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4580,7 +4580,7 @@ function rewrite_value_riscv64_op_riscv64_fmsubs(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fned cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNED
+//x:linkname rewrite_value_riscv64_op_riscv64_fned cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNED
 function rewrite_value_riscv64_op_riscv64_fned(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4633,7 +4633,7 @@ function rewrite_value_riscv64_op_riscv64_fned(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fnmaddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMADDD
+//x:linkname rewrite_value_riscv64_op_riscv64_fnmaddd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMADDD
 function rewrite_value_riscv64_op_riscv64_fnmaddd(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4680,7 +4680,7 @@ function rewrite_value_riscv64_op_riscv64_fnmaddd(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fnmadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMADDS
+//x:linkname rewrite_value_riscv64_op_riscv64_fnmadds cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMADDS
 function rewrite_value_riscv64_op_riscv64_fnmadds(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4727,7 +4727,7 @@ function rewrite_value_riscv64_op_riscv64_fnmadds(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fnmsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMSUBD
+//x:linkname rewrite_value_riscv64_op_riscv64_fnmsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMSUBD
 function rewrite_value_riscv64_op_riscv64_fnmsubd(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4774,7 +4774,7 @@ function rewrite_value_riscv64_op_riscv64_fnmsubd(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fnmsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMSUBS
+//x:linkname rewrite_value_riscv64_op_riscv64_fnmsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FNMSUBS
 function rewrite_value_riscv64_op_riscv64_fnmsubs(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -4821,7 +4821,7 @@ function rewrite_value_riscv64_op_riscv64_fnmsubs(mutable v: &Value) -> boolean 
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FSUBD
+//x:linkname rewrite_value_riscv64_op_riscv64_fsubd cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FSUBD
 function rewrite_value_riscv64_op_riscv64_fsubd(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4856,7 +4856,7 @@ function rewrite_value_riscv64_op_riscv64_fsubd(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_fsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FSUBS
+//x:linkname rewrite_value_riscv64_op_riscv64_fsubs cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64FSUBS
 function rewrite_value_riscv64_op_riscv64_fsubs(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4891,7 +4891,7 @@ function rewrite_value_riscv64_op_riscv64_fsubs(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsCR
+//x:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_cr cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsCR
 function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_cr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4912,7 +4912,7 @@ function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_cr(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsRC
+//x:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rc cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsRC
 function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rc(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -4933,7 +4933,7 @@ function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rc(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsRR
+//x:linkname rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rr cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64LoweredPanicBoundsRR
 function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rr(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -4969,7 +4969,7 @@ function rewrite_value_riscv64_op_riscv64_lowered_panic_bounds_rr(mutable v: &Va
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movb_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBUload
+//x:linkname rewrite_value_riscv64_op_riscv64_movb_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBUload
 function rewrite_value_riscv64_op_riscv64_movb_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5031,7 +5031,7 @@ function rewrite_value_riscv64_op_riscv64_movb_uload(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movb_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBUreg
+//x:linkname rewrite_value_riscv64_op_riscv64_movb_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBUreg
 function rewrite_value_riscv64_op_riscv64_movb_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5247,7 +5247,7 @@ function rewrite_value_riscv64_op_riscv64_movb_ureg(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_bload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBload
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_bload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBload
 function rewrite_value_riscv64_op_riscv64_mov_bload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5309,7 +5309,7 @@ function rewrite_value_riscv64_op_riscv64_mov_bload(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_breg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBreg
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_breg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBreg
 function rewrite_value_riscv64_op_riscv64_mov_breg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5376,7 +5376,7 @@ function rewrite_value_riscv64_op_riscv64_mov_breg(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_bstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBstore
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_bstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBstore
 function rewrite_value_riscv64_op_riscv64_mov_bstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5529,7 +5529,7 @@ function rewrite_value_riscv64_op_riscv64_mov_bstore(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_bstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBstorezero
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_bstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVBstorezero
 function rewrite_value_riscv64_op_riscv64_mov_bstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5575,7 +5575,7 @@ function rewrite_value_riscv64_op_riscv64_mov_bstorezero(mutable v: &Value) -> b
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_dload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDload
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_dload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDload
 function rewrite_value_riscv64_op_riscv64_mov_dload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5653,7 +5653,7 @@ function rewrite_value_riscv64_op_riscv64_mov_dload(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_dnop cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDnop
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_dnop cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDnop
 function rewrite_value_riscv64_op_riscv64_mov_dnop(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5668,7 +5668,7 @@ function rewrite_value_riscv64_op_riscv64_mov_dnop(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_dreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDreg
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_dreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDreg
 function rewrite_value_riscv64_op_riscv64_mov_dreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -5683,7 +5683,7 @@ function rewrite_value_riscv64_op_riscv64_mov_dreg(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_dstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDstore
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_dstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDstore
 function rewrite_value_riscv64_op_riscv64_mov_dstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -5746,7 +5746,7 @@ function rewrite_value_riscv64_op_riscv64_mov_dstore(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_dstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDstorezero
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_dstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVDstorezero
 function rewrite_value_riscv64_op_riscv64_mov_dstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5792,7 +5792,7 @@ function rewrite_value_riscv64_op_riscv64_mov_dstorezero(mutable v: &Value) -> b
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movh_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHUload
+//x:linkname rewrite_value_riscv64_op_riscv64_movh_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHUload
 function rewrite_value_riscv64_op_riscv64_movh_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -5854,7 +5854,7 @@ function rewrite_value_riscv64_op_riscv64_movh_uload(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movh_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHUreg
+//x:linkname rewrite_value_riscv64_op_riscv64_movh_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHUreg
 function rewrite_value_riscv64_op_riscv64_movh_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -5953,7 +5953,7 @@ function rewrite_value_riscv64_op_riscv64_movh_ureg(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_hload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHload
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_hload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHload
 function rewrite_value_riscv64_op_riscv64_mov_hload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6015,7 +6015,7 @@ function rewrite_value_riscv64_op_riscv64_mov_hload(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_hreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHreg
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_hreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHreg
 function rewrite_value_riscv64_op_riscv64_mov_hreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6118,7 +6118,7 @@ function rewrite_value_riscv64_op_riscv64_mov_hreg(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_hstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHstore
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_hstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHstore
 function rewrite_value_riscv64_op_riscv64_mov_hstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6241,7 +6241,7 @@ function rewrite_value_riscv64_op_riscv64_mov_hstore(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_hstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHstorezero
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_hstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVHstorezero
 function rewrite_value_riscv64_op_riscv64_mov_hstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6287,7 +6287,7 @@ function rewrite_value_riscv64_op_riscv64_mov_hstorezero(mutable v: &Value) -> b
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movw_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWUload
+//x:linkname rewrite_value_riscv64_op_riscv64_movw_uload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWUload
 function rewrite_value_riscv64_op_riscv64_movw_uload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6368,7 +6368,7 @@ function rewrite_value_riscv64_op_riscv64_movw_uload(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_movw_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWUreg
+//x:linkname rewrite_value_riscv64_op_riscv64_movw_ureg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWUreg
 function rewrite_value_riscv64_op_riscv64_movw_ureg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6487,7 +6487,7 @@ function rewrite_value_riscv64_op_riscv64_movw_ureg(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_wload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWload
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_wload cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWload
 function rewrite_value_riscv64_op_riscv64_mov_wload(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6565,7 +6565,7 @@ function rewrite_value_riscv64_op_riscv64_mov_wload(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_wreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWreg
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_wreg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWreg
 function rewrite_value_riscv64_op_riscv64_mov_wreg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -6803,7 +6803,7 @@ function rewrite_value_riscv64_op_riscv64_mov_wreg(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_wstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWstore
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_wstore cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWstore
 function rewrite_value_riscv64_op_riscv64_mov_wstore(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -6896,7 +6896,7 @@ function rewrite_value_riscv64_op_riscv64_mov_wstore(mutable v: &Value) -> boole
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_mov_wstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWstorezero
+//x:linkname rewrite_value_riscv64_op_riscv64_mov_wstorezero cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64MOVWstorezero
 function rewrite_value_riscv64_op_riscv64_mov_wstorezero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -6942,7 +6942,7 @@ function rewrite_value_riscv64_op_riscv64_mov_wstorezero(mutable v: &Value) -> b
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_neg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64NEG
+//x:linkname rewrite_value_riscv64_op_riscv64_neg cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64NEG
 function rewrite_value_riscv64_op_riscv64_neg(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -7018,7 +7018,7 @@ function rewrite_value_riscv64_op_riscv64_neg(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_negw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64NEGW
+//x:linkname rewrite_value_riscv64_op_riscv64_negw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64NEGW
 function rewrite_value_riscv64_op_riscv64_negw(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7033,7 +7033,7 @@ function rewrite_value_riscv64_op_riscv64_negw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_or cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64OR
+//x:linkname rewrite_value_riscv64_op_riscv64_or cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64OR
 function rewrite_value_riscv64_op_riscv64_or(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -7875,7 +7875,7 @@ function rewrite_value_riscv64_op_riscv64_or(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_ori cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ORI
+//x:linkname rewrite_value_riscv64_op_riscv64_ori cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ORI
 function rewrite_value_riscv64_op_riscv64_ori(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7919,7 +7919,7 @@ function rewrite_value_riscv64_op_riscv64_ori(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_orn cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ORN
+//x:linkname rewrite_value_riscv64_op_riscv64_orn cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ORN
 function rewrite_value_riscv64_op_riscv64_orn(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7935,7 +7935,7 @@ function rewrite_value_riscv64_op_riscv64_orn(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_rol cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROL
+//x:linkname rewrite_value_riscv64_op_riscv64_rol cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROL
 function rewrite_value_riscv64_op_riscv64_rol(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7963,7 +7963,7 @@ function rewrite_value_riscv64_op_riscv64_rol(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_rolw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROLW
+//x:linkname rewrite_value_riscv64_op_riscv64_rolw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROLW
 function rewrite_value_riscv64_op_riscv64_rolw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -7991,7 +7991,7 @@ function rewrite_value_riscv64_op_riscv64_rolw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_ror cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROR
+//x:linkname rewrite_value_riscv64_op_riscv64_ror cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64ROR
 function rewrite_value_riscv64_op_riscv64_ror(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8009,7 +8009,7 @@ function rewrite_value_riscv64_op_riscv64_ror(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_rorw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64RORW
+//x:linkname rewrite_value_riscv64_op_riscv64_rorw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64RORW
 function rewrite_value_riscv64_op_riscv64_rorw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8027,7 +8027,7 @@ function rewrite_value_riscv64_op_riscv64_rorw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_seqz cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SEQZ
+//x:linkname rewrite_value_riscv64_op_riscv64_seqz cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SEQZ
 function rewrite_value_riscv64_op_riscv64_seqz(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8108,7 +8108,7 @@ function rewrite_value_riscv64_op_riscv64_seqz(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sll cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLL
+//x:linkname rewrite_value_riscv64_op_riscv64_sll cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLL
 function rewrite_value_riscv64_op_riscv64_sll(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8126,7 +8126,7 @@ function rewrite_value_riscv64_op_riscv64_sll(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_slli cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLLI
+//x:linkname rewrite_value_riscv64_op_riscv64_slli cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLLI
 function rewrite_value_riscv64_op_riscv64_slli(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8174,7 +8174,7 @@ function rewrite_value_riscv64_op_riscv64_slli(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sllw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLLW
+//x:linkname rewrite_value_riscv64_op_riscv64_sllw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLLW
 function rewrite_value_riscv64_op_riscv64_sllw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8192,7 +8192,7 @@ function rewrite_value_riscv64_op_riscv64_sllw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_slt cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLT
+//x:linkname rewrite_value_riscv64_op_riscv64_slt cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLT
 function rewrite_value_riscv64_op_riscv64_slt(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8222,7 +8222,7 @@ function rewrite_value_riscv64_op_riscv64_slt(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_slti cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTI
+//x:linkname rewrite_value_riscv64_op_riscv64_slti cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTI
 function rewrite_value_riscv64_op_riscv64_slti(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8251,7 +8251,7 @@ function rewrite_value_riscv64_op_riscv64_slti(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sltiu cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTIU
+//x:linkname rewrite_value_riscv64_op_riscv64_sltiu cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTIU
 function rewrite_value_riscv64_op_riscv64_sltiu(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8293,7 +8293,7 @@ function rewrite_value_riscv64_op_riscv64_sltiu(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sltu cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTU
+//x:linkname rewrite_value_riscv64_op_riscv64_sltu cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SLTU
 function rewrite_value_riscv64_op_riscv64_sltu(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8323,7 +8323,7 @@ function rewrite_value_riscv64_op_riscv64_sltu(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_snez cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SNEZ
+//x:linkname rewrite_value_riscv64_op_riscv64_snez cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SNEZ
 function rewrite_value_riscv64_op_riscv64_snez(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8404,7 +8404,7 @@ function rewrite_value_riscv64_op_riscv64_snez(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sra cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRA
+//x:linkname rewrite_value_riscv64_op_riscv64_sra cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRA
 function rewrite_value_riscv64_op_riscv64_sra(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8422,7 +8422,7 @@ function rewrite_value_riscv64_op_riscv64_sra(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_srai cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRAI
+//x:linkname rewrite_value_riscv64_op_riscv64_srai cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRAI
 function rewrite_value_riscv64_op_riscv64_srai(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -8503,7 +8503,7 @@ function rewrite_value_riscv64_op_riscv64_srai(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sraw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRAW
+//x:linkname rewrite_value_riscv64_op_riscv64_sraw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRAW
 function rewrite_value_riscv64_op_riscv64_sraw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8521,7 +8521,7 @@ function rewrite_value_riscv64_op_riscv64_sraw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_srl cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRL
+//x:linkname rewrite_value_riscv64_op_riscv64_srl cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRL
 function rewrite_value_riscv64_op_riscv64_srl(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8539,7 +8539,7 @@ function rewrite_value_riscv64_op_riscv64_srl(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_srli cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRLI
+//x:linkname rewrite_value_riscv64_op_riscv64_srli cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRLI
 function rewrite_value_riscv64_op_riscv64_srli(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -8605,7 +8605,7 @@ function rewrite_value_riscv64_op_riscv64_srli(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_srlw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRLW
+//x:linkname rewrite_value_riscv64_op_riscv64_srlw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SRLW
 function rewrite_value_riscv64_op_riscv64_srlw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8623,7 +8623,7 @@ function rewrite_value_riscv64_op_riscv64_srlw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_sub cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SUB
+//x:linkname rewrite_value_riscv64_op_riscv64_sub cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SUB
 function rewrite_value_riscv64_op_riscv64_sub(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8698,7 +8698,7 @@ function rewrite_value_riscv64_op_riscv64_sub(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_subw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SUBW
+//x:linkname rewrite_value_riscv64_op_riscv64_subw cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64SUBW
 function rewrite_value_riscv64_op_riscv64_subw(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8724,7 +8724,7 @@ function rewrite_value_riscv64_op_riscv64_subw(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_riscv64_xor cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64XOR
+//x:linkname rewrite_value_riscv64_op_riscv64_xor cmd/compile/internal/ssa.rewriteValueRISCV64_OpRISCV64XOR
 function rewrite_value_riscv64_op_riscv64_xor(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -8763,7 +8763,7 @@ function rewrite_value_riscv64_op_riscv64_xor(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRotateLeft16
+//x:linkname rewrite_value_riscv64_op_rotate_left16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRotateLeft16
 function rewrite_value_riscv64_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8793,7 +8793,7 @@ function rewrite_value_riscv64_op_rotate_left16(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRotateLeft8
+//x:linkname rewrite_value_riscv64_op_rotate_left8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRotateLeft8
 function rewrite_value_riscv64_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8823,7 +8823,7 @@ function rewrite_value_riscv64_op_rotate_left8(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux16
+//x:linkname rewrite_value_riscv64_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux16
 function rewrite_value_riscv64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8866,7 +8866,7 @@ function rewrite_value_riscv64_op_rsh16_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux32
+//x:linkname rewrite_value_riscv64_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux32
 function rewrite_value_riscv64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8909,7 +8909,7 @@ function rewrite_value_riscv64_op_rsh16_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux64
+//x:linkname rewrite_value_riscv64_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux64
 function rewrite_value_riscv64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8950,7 +8950,7 @@ function rewrite_value_riscv64_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux8
+//x:linkname rewrite_value_riscv64_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16Ux8
 function rewrite_value_riscv64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -8993,7 +8993,7 @@ function rewrite_value_riscv64_op_rsh16_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x16
+//x:linkname rewrite_value_riscv64_op_rsh16x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x16
 function rewrite_value_riscv64_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9038,7 +9038,7 @@ function rewrite_value_riscv64_op_rsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x32
+//x:linkname rewrite_value_riscv64_op_rsh16x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x32
 function rewrite_value_riscv64_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9083,7 +9083,7 @@ function rewrite_value_riscv64_op_rsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x64
+//x:linkname rewrite_value_riscv64_op_rsh16x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x64
 function rewrite_value_riscv64_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9126,7 +9126,7 @@ function rewrite_value_riscv64_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x8
+//x:linkname rewrite_value_riscv64_op_rsh16x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh16x8
 function rewrite_value_riscv64_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9171,7 +9171,7 @@ function rewrite_value_riscv64_op_rsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux16
+//x:linkname rewrite_value_riscv64_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux16
 function rewrite_value_riscv64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9210,7 +9210,7 @@ function rewrite_value_riscv64_op_rsh32_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux32
+//x:linkname rewrite_value_riscv64_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux32
 function rewrite_value_riscv64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9249,7 +9249,7 @@ function rewrite_value_riscv64_op_rsh32_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux64
+//x:linkname rewrite_value_riscv64_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux64
 function rewrite_value_riscv64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9285,7 +9285,7 @@ function rewrite_value_riscv64_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux8
+//x:linkname rewrite_value_riscv64_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32Ux8
 function rewrite_value_riscv64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9324,7 +9324,7 @@ function rewrite_value_riscv64_op_rsh32_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x16
+//x:linkname rewrite_value_riscv64_op_rsh32x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x16
 function rewrite_value_riscv64_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9365,7 +9365,7 @@ function rewrite_value_riscv64_op_rsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x32
+//x:linkname rewrite_value_riscv64_op_rsh32x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x32
 function rewrite_value_riscv64_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9406,7 +9406,7 @@ function rewrite_value_riscv64_op_rsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x64
+//x:linkname rewrite_value_riscv64_op_rsh32x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x64
 function rewrite_value_riscv64_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9444,7 +9444,7 @@ function rewrite_value_riscv64_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x8
+//x:linkname rewrite_value_riscv64_op_rsh32x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh32x8
 function rewrite_value_riscv64_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9485,7 +9485,7 @@ function rewrite_value_riscv64_op_rsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux16
+//x:linkname rewrite_value_riscv64_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux16
 function rewrite_value_riscv64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9524,7 +9524,7 @@ function rewrite_value_riscv64_op_rsh64_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux32
+//x:linkname rewrite_value_riscv64_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux32
 function rewrite_value_riscv64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9563,7 +9563,7 @@ function rewrite_value_riscv64_op_rsh64_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux64
+//x:linkname rewrite_value_riscv64_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux64
 function rewrite_value_riscv64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9599,7 +9599,7 @@ function rewrite_value_riscv64_op_rsh64_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux8
+//x:linkname rewrite_value_riscv64_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64Ux8
 function rewrite_value_riscv64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9638,7 +9638,7 @@ function rewrite_value_riscv64_op_rsh64_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x16
+//x:linkname rewrite_value_riscv64_op_rsh64x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x16
 function rewrite_value_riscv64_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9679,7 +9679,7 @@ function rewrite_value_riscv64_op_rsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x32
+//x:linkname rewrite_value_riscv64_op_rsh64x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x32
 function rewrite_value_riscv64_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9720,7 +9720,7 @@ function rewrite_value_riscv64_op_rsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x64
+//x:linkname rewrite_value_riscv64_op_rsh64x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x64
 function rewrite_value_riscv64_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9758,7 +9758,7 @@ function rewrite_value_riscv64_op_rsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh64x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x8
+//x:linkname rewrite_value_riscv64_op_rsh64x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh64x8
 function rewrite_value_riscv64_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9799,7 +9799,7 @@ function rewrite_value_riscv64_op_rsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux16
+//x:linkname rewrite_value_riscv64_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux16
 function rewrite_value_riscv64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9842,7 +9842,7 @@ function rewrite_value_riscv64_op_rsh8_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux32
+//x:linkname rewrite_value_riscv64_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux32
 function rewrite_value_riscv64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9885,7 +9885,7 @@ function rewrite_value_riscv64_op_rsh8_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux64
+//x:linkname rewrite_value_riscv64_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux64
 function rewrite_value_riscv64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9926,7 +9926,7 @@ function rewrite_value_riscv64_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux8
+//x:linkname rewrite_value_riscv64_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8Ux8
 function rewrite_value_riscv64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9969,7 +9969,7 @@ function rewrite_value_riscv64_op_rsh8_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x16
+//x:linkname rewrite_value_riscv64_op_rsh8x16 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x16
 function rewrite_value_riscv64_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10014,7 +10014,7 @@ function rewrite_value_riscv64_op_rsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x32
+//x:linkname rewrite_value_riscv64_op_rsh8x32 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x32
 function rewrite_value_riscv64_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10059,7 +10059,7 @@ function rewrite_value_riscv64_op_rsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x64
+//x:linkname rewrite_value_riscv64_op_rsh8x64 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x64
 function rewrite_value_riscv64_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10102,7 +10102,7 @@ function rewrite_value_riscv64_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x8
+//x:linkname rewrite_value_riscv64_op_rsh8x8 cmd/compile/internal/ssa.rewriteValueRISCV64_OpRsh8x8
 function rewrite_value_riscv64_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10147,7 +10147,7 @@ function rewrite_value_riscv64_op_rsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_select0 cmd/compile/internal/ssa.rewriteValueRISCV64_OpSelect0
+//x:linkname rewrite_value_riscv64_op_select0 cmd/compile/internal/ssa.rewriteValueRISCV64_OpSelect0
 function rewrite_value_riscv64_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10195,7 +10195,7 @@ function rewrite_value_riscv64_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_select1 cmd/compile/internal/ssa.rewriteValueRISCV64_OpSelect1
+//x:linkname rewrite_value_riscv64_op_select1 cmd/compile/internal/ssa.rewriteValueRISCV64_OpSelect1
 function rewrite_value_riscv64_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10255,7 +10255,7 @@ function rewrite_value_riscv64_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_slicemask cmd/compile/internal/ssa.rewriteValueRISCV64_OpSlicemask
+//x:linkname rewrite_value_riscv64_op_slicemask cmd/compile/internal/ssa.rewriteValueRISCV64_OpSlicemask
 function rewrite_value_riscv64_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -10271,7 +10271,7 @@ function rewrite_value_riscv64_op_slicemask(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_value_riscv64_op_store cmd/compile/internal/ssa.rewriteValueRISCV64_OpStore
+//x:linkname rewrite_value_riscv64_op_store cmd/compile/internal/ssa.rewriteValueRISCV64_OpStore
 function rewrite_value_riscv64_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -10351,7 +10351,7 @@ function rewrite_value_riscv64_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_riscv64_op_zero cmd/compile/internal/ssa.rewriteValueRISCV64_OpZero
+//x:linkname rewrite_value_riscv64_op_zero cmd/compile/internal/ssa.rewriteValueRISCV64_OpZero
 function rewrite_value_riscv64_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10596,7 +10596,7 @@ function rewrite_value_riscv64_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_block_riscv64 cmd/compile/internal/ssa.rewriteBlockRISCV64
+//x:linkname rewrite_block_riscv64 cmd/compile/internal/ssa.rewriteBlockRISCV64
 function rewrite_block_riscv64(mutable b: &Block) -> boolean {
     let typ = &b.func.config.types
     when b.kind is {

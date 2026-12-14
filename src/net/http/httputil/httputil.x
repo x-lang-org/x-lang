@@ -4,7 +4,7 @@
 // Package httputil provides HTTP utility functions, complementing the
 // more common ones in the net/http package.
 
-// Translated from go1.27.5 src/net/http/httputil/httputil.go
+// X 0.0.1 — src/net/http/httputil/httputil.x
 module httputil
 
 import io

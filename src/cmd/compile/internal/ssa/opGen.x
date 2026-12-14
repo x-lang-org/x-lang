@@ -1,6 +1,6 @@
 // Code generated from _gen/*Ops.go using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/opGen.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/opGen.x
 module ssa
 
 import cmd.internal.obj
@@ -301,7 +301,7 @@ export const BLOCK_JUMP_TABLE: BlockKind = 141
 
 export const BLOCK_FIRST: BlockKind = 142
 
-//go:linkname block_string cmd/compile/internal/ssa.blockString
+//x:linkname block_string cmd/compile/internal/ssa.blockString
 let block_string = ([string; 143]) { "BlockInvalid", "EQ", "NE", "LT", "LE", "GT", "GE", "OS", "OC", "ULT", "ULE", "UGT", "UGE", "EQF", "NEF", "ORD", "NAN", "EQ", "NE", "LT", "LE", "GT", "GE", "OS", "OC", "ULT", "ULE", "UGT", "UGE", "EQF", "NEF", "ORD", "NAN", "JUMPTABLE", "EQ", "NE", "LT", "LE", "GT", "GE", "ULT", "ULE", "UGT", "UGE", "LTnoov", "LEnoov", "GTnoov", "GEnoov", "EQ", "NE", "LT", "LE", "GT", "GE", "ULT", "ULE", "UGT", "UGE", "Z", "NZ", "ZW", "NZW", "TBZ", "TBNZ", "FLT", "FLE", "FGT", "FGE", "LTnoov", "LEnoov", "GTnoov", "GEnoov", "JUMPTABLE", "EQZ", "NEZ", "LTZ", "LEZ", "GTZ", "GEZ", "FPT", "FPF", "BEQ", "BNE", "BGE", "BLT", "BGEU", "BLTU", "JUMPTABLE", "EQ", "NE", "LTZ", "LEZ", "GTZ", "GEZ", "FPT", "FPF", "EQ", "NE", "LTZ", "LEZ", "GTZ", "GEZ", "FPT", "FPF", "EQ", "NE", "LT", "LE", "GT", "GE", "FLT", "FLE", "FGT", "FGE", "BEQ", "BNE", "BLT", "BGE", "BLTU", "BGEU", "BEQZ", "BNEZ", "BLEZ", "BGEZ", "BLTZ", "BGTZ", "BRC", "CRJ", "CGRJ", "CLRJ", "CLGRJ", "CIJ", "CGIJ", "CLIJ", "CLGIJ", "Plain", "If", "Defer", "Ret", "RetJmp", "Exit", "JumpTable", "First" }
 
 export function (k: BlockKind).string() -> string {
@@ -17150,7 +17150,7 @@ export const OPTERN_UINT64X4: Op = 8407
 
 export const OPTERN_UINT64X8: Op = 8408
 
-//go:linkname opcode_table cmd/compile/internal/ssa.opcodeTable
+//x:linkname opcode_table cmd/compile/internal/ssa.opcodeTable
 let mutable opcode_table = ([OpInfo; 8409]) { OpInfo { name: "OpInvalid" }, OpInfo {
     name: "ADDSS",
     arg_len: 2,
@@ -58657,278 +58657,278 @@ export function (o: Op).result_in_arg0() -> boolean {
 
 let registers386 = ([Register; 17]) { Register { num: 0, obj_num_field: x86::REG_AX, name: "AX" }, Register { num: 1, obj_num_field: x86::REG_CX, name: "CX" }, Register { num: 2, obj_num_field: x86::REG_DX, name: "DX" }, Register { num: 3, obj_num_field: x86::REG_BX, name: "BX" }, Register { num: 4, obj_num_field: x86::REGSP, name: "SP" }, Register { num: 5, obj_num_field: x86::REG_BP, name: "BP" }, Register { num: 6, obj_num_field: x86::REG_SI, name: "SI" }, Register { num: 7, obj_num_field: x86::REG_DI, name: "DI" }, Register { num: 8, obj_num_field: x86::REG_X0, name: "X0" }, Register { num: 9, obj_num_field: x86::REG_X1, name: "X1" }, Register { num: 10, obj_num_field: x86::REG_X2, name: "X2" }, Register { num: 11, obj_num_field: x86::REG_X3, name: "X3" }, Register { num: 12, obj_num_field: x86::REG_X4, name: "X4" }, Register { num: 13, obj_num_field: x86::REG_X5, name: "X5" }, Register { num: 14, obj_num_field: x86::REG_X6, name: "X6" }, Register { num: 15, obj_num_field: x86::REG_X7, name: "X7" }, Register { num: 16, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg386 cmd/compile/internal/ssa.paramIntReg386
+//x:linkname param_int_reg386 cmd/compile/internal/ssa.paramIntReg386
 let param_int_reg386 = nil as [int8]
 
-//go:linkname param_float_reg386 cmd/compile/internal/ssa.paramFloatReg386
+//x:linkname param_float_reg386 cmd/compile/internal/ssa.paramFloatReg386
 let param_float_reg386 = nil as [int8]
 
-//go:linkname gp_reg_mask386 cmd/compile/internal/ssa.gpRegMask386
+//x:linkname gp_reg_mask386 cmd/compile/internal/ssa.gpRegMask386
 let gp_reg_mask386 = RegMask { v1: 239, v2: 0 }
 
-//go:linkname fp_reg_mask386 cmd/compile/internal/ssa.fpRegMask386
+//x:linkname fp_reg_mask386 cmd/compile/internal/ssa.fpRegMask386
 let fp_reg_mask386 = RegMask { v1: 65280, v2: 0 }
 
-//go:linkname special_reg_mask386 cmd/compile/internal/ssa.specialRegMask386
+//x:linkname special_reg_mask386 cmd/compile/internal/ssa.specialRegMask386
 let special_reg_mask386 = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg386 cmd/compile/internal/ssa.framepointerReg386
+//x:linkname framepointer_reg386 cmd/compile/internal/ssa.framepointerReg386
 let framepointer_reg386 = 5 as int8
 
-//go:linkname link_reg386 cmd/compile/internal/ssa.linkReg386
+//x:linkname link_reg386 cmd/compile/internal/ssa.linkReg386
 let link_reg386 = (-1) as int8
 
-//go:linkname registers_amd64 cmd/compile/internal/ssa.registersAMD64
+//x:linkname registers_amd64 cmd/compile/internal/ssa.registersAMD64
 let registers_amd64 = ([Register; 57]) { Register { num: 0, obj_num_field: x86::REG_AX, name: "AX" }, Register { num: 1, obj_num_field: x86::REG_CX, name: "CX" }, Register { num: 2, obj_num_field: x86::REG_DX, name: "DX" }, Register { num: 3, obj_num_field: x86::REG_BX, name: "BX" }, Register { num: 4, obj_num_field: x86::REGSP, name: "SP" }, Register { num: 5, obj_num_field: x86::REG_BP, name: "BP" }, Register { num: 6, obj_num_field: x86::REG_SI, name: "SI" }, Register { num: 7, obj_num_field: x86::REG_DI, name: "DI" }, Register { num: 8, obj_num_field: x86::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: x86::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: x86::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: x86::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: x86::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: x86::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: x86::REGG, name: "g" }, Register { num: 15, obj_num_field: x86::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: x86::REG_X0, name: "X0" }, Register { num: 17, obj_num_field: x86::REG_X1, name: "X1" }, Register { num: 18, obj_num_field: x86::REG_X2, name: "X2" }, Register { num: 19, obj_num_field: x86::REG_X3, name: "X3" }, Register { num: 20, obj_num_field: x86::REG_X4, name: "X4" }, Register { num: 21, obj_num_field: x86::REG_X5, name: "X5" }, Register { num: 22, obj_num_field: x86::REG_X6, name: "X6" }, Register { num: 23, obj_num_field: x86::REG_X7, name: "X7" }, Register { num: 24, obj_num_field: x86::REG_X8, name: "X8" }, Register { num: 25, obj_num_field: x86::REG_X9, name: "X9" }, Register { num: 26, obj_num_field: x86::REG_X10, name: "X10" }, Register { num: 27, obj_num_field: x86::REG_X11, name: "X11" }, Register { num: 28, obj_num_field: x86::REG_X12, name: "X12" }, Register { num: 29, obj_num_field: x86::REG_X13, name: "X13" }, Register { num: 30, obj_num_field: x86::REG_X14, name: "X14" }, Register { num: 31, obj_num_field: x86::REG_X15, name: "X15" }, Register { num: 32, obj_num_field: x86::REG_X16, name: "X16" }, Register { num: 33, obj_num_field: x86::REG_X17, name: "X17" }, Register { num: 34, obj_num_field: x86::REG_X18, name: "X18" }, Register { num: 35, obj_num_field: x86::REG_X19, name: "X19" }, Register { num: 36, obj_num_field: x86::REG_X20, name: "X20" }, Register { num: 37, obj_num_field: x86::REG_X21, name: "X21" }, Register { num: 38, obj_num_field: x86::REG_X22, name: "X22" }, Register { num: 39, obj_num_field: x86::REG_X23, name: "X23" }, Register { num: 40, obj_num_field: x86::REG_X24, name: "X24" }, Register { num: 41, obj_num_field: x86::REG_X25, name: "X25" }, Register { num: 42, obj_num_field: x86::REG_X26, name: "X26" }, Register { num: 43, obj_num_field: x86::REG_X27, name: "X27" }, Register { num: 44, obj_num_field: x86::REG_X28, name: "X28" }, Register { num: 45, obj_num_field: x86::REG_X29, name: "X29" }, Register { num: 46, obj_num_field: x86::REG_X30, name: "X30" }, Register { num: 47, obj_num_field: x86::REG_X31, name: "X31" }, Register { num: 48, obj_num_field: x86::REG_K0, name: "K0" }, Register { num: 49, obj_num_field: x86::REG_K1, name: "K1" }, Register { num: 50, obj_num_field: x86::REG_K2, name: "K2" }, Register { num: 51, obj_num_field: x86::REG_K3, name: "K3" }, Register { num: 52, obj_num_field: x86::REG_K4, name: "K4" }, Register { num: 53, obj_num_field: x86::REG_K5, name: "K5" }, Register { num: 54, obj_num_field: x86::REG_K6, name: "K6" }, Register { num: 55, obj_num_field: x86::REG_K7, name: "K7" }, Register { num: 56, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_amd64 cmd/compile/internal/ssa.paramIntRegAMD64
+//x:linkname param_int_reg_amd64 cmd/compile/internal/ssa.paramIntRegAMD64
 let param_int_reg_amd64: [int8] = [0, 3, 1, 7, 6, 8, 9, 10, 11]
 
-//go:linkname param_float_reg_amd64 cmd/compile/internal/ssa.paramFloatRegAMD64
+//x:linkname param_float_reg_amd64 cmd/compile/internal/ssa.paramFloatRegAMD64
 let param_float_reg_amd64: [int8] = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
 
-//go:linkname gp_reg_mask_amd64 cmd/compile/internal/ssa.gpRegMaskAMD64
+//x:linkname gp_reg_mask_amd64 cmd/compile/internal/ssa.gpRegMaskAMD64
 let gp_reg_mask_amd64 = RegMask { v1: 49135, v2: 0 }
 
-//go:linkname fp_reg_mask_amd64 cmd/compile/internal/ssa.fpRegMaskAMD64
+//x:linkname fp_reg_mask_amd64 cmd/compile/internal/ssa.fpRegMaskAMD64
 let fp_reg_mask_amd64 = RegMask { v1: 2147418112, v2: 0 }
 
-//go:linkname simd_reg_mask_amd64 cmd/compile/internal/ssa.simdRegMaskAMD64
+//x:linkname simd_reg_mask_amd64 cmd/compile/internal/ssa.simdRegMaskAMD64
 let simd_reg_mask_amd64 = RegMask { v1: 2147418112, v2: 0 }
 
-//go:linkname special_reg_mask_amd64 cmd/compile/internal/ssa.specialRegMaskAMD64
+//x:linkname special_reg_mask_amd64 cmd/compile/internal/ssa.specialRegMaskAMD64
 let special_reg_mask_amd64 = RegMask { v1: 71776114766249984, v2: 0 }
 
-//go:linkname framepointer_reg_amd64 cmd/compile/internal/ssa.framepointerRegAMD64
+//x:linkname framepointer_reg_amd64 cmd/compile/internal/ssa.framepointerRegAMD64
 let framepointer_reg_amd64 = 5 as int8
 
-//go:linkname link_reg_amd64 cmd/compile/internal/ssa.linkRegAMD64
+//x:linkname link_reg_amd64 cmd/compile/internal/ssa.linkRegAMD64
 let link_reg_amd64 = (-1) as int8
 
-//go:linkname registers_arm cmd/compile/internal/ssa.registersARM
+//x:linkname registers_arm cmd/compile/internal/ssa.registersARM
 let registers_arm = ([Register; 33]) { Register { num: 0, obj_num_field: arm::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: arm::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: arm::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: arm::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: arm::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: arm::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: arm::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: arm::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: arm::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: arm::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: arm::REGG, name: "g" }, Register { num: 11, obj_num_field: arm::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: arm::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: arm::REGSP, name: "SP" }, Register { num: 14, obj_num_field: arm::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: arm::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: arm::REG_F0, name: "F0" }, Register { num: 17, obj_num_field: arm::REG_F1, name: "F1" }, Register { num: 18, obj_num_field: arm::REG_F2, name: "F2" }, Register { num: 19, obj_num_field: arm::REG_F3, name: "F3" }, Register { num: 20, obj_num_field: arm::REG_F4, name: "F4" }, Register { num: 21, obj_num_field: arm::REG_F5, name: "F5" }, Register { num: 22, obj_num_field: arm::REG_F6, name: "F6" }, Register { num: 23, obj_num_field: arm::REG_F7, name: "F7" }, Register { num: 24, obj_num_field: arm::REG_F8, name: "F8" }, Register { num: 25, obj_num_field: arm::REG_F9, name: "F9" }, Register { num: 26, obj_num_field: arm::REG_F10, name: "F10" }, Register { num: 27, obj_num_field: arm::REG_F11, name: "F11" }, Register { num: 28, obj_num_field: arm::REG_F12, name: "F12" }, Register { num: 29, obj_num_field: arm::REG_F13, name: "F13" }, Register { num: 30, obj_num_field: arm::REG_F14, name: "F14" }, Register { num: 31, obj_num_field: arm::REG_F15, name: "F15" }, Register { num: 32, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_arm cmd/compile/internal/ssa.paramIntRegARM
+//x:linkname param_int_reg_arm cmd/compile/internal/ssa.paramIntRegARM
 let param_int_reg_arm = nil as [int8]
 
-//go:linkname param_float_reg_arm cmd/compile/internal/ssa.paramFloatRegARM
+//x:linkname param_float_reg_arm cmd/compile/internal/ssa.paramFloatRegARM
 let param_float_reg_arm = nil as [int8]
 
-//go:linkname gp_reg_mask_arm cmd/compile/internal/ssa.gpRegMaskARM
+//x:linkname gp_reg_mask_arm cmd/compile/internal/ssa.gpRegMaskARM
 let gp_reg_mask_arm = RegMask { v1: 21503, v2: 0 }
 
-//go:linkname fp_reg_mask_arm cmd/compile/internal/ssa.fpRegMaskARM
+//x:linkname fp_reg_mask_arm cmd/compile/internal/ssa.fpRegMaskARM
 let fp_reg_mask_arm = RegMask { v1: 4294901760, v2: 0 }
 
-//go:linkname special_reg_mask_arm cmd/compile/internal/ssa.specialRegMaskARM
+//x:linkname special_reg_mask_arm cmd/compile/internal/ssa.specialRegMaskARM
 let special_reg_mask_arm = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_arm cmd/compile/internal/ssa.framepointerRegARM
+//x:linkname framepointer_reg_arm cmd/compile/internal/ssa.framepointerRegARM
 let framepointer_reg_arm = (-1) as int8
 
-//go:linkname link_reg_arm cmd/compile/internal/ssa.linkRegARM
+//x:linkname link_reg_arm cmd/compile/internal/ssa.linkRegARM
 let link_reg_arm = 14 as int8
 
-//go:linkname registers_arm64 cmd/compile/internal/ssa.registersARM64
+//x:linkname registers_arm64 cmd/compile/internal/ssa.registersARM64
 let registers_arm64 = ([Register; 64]) { Register { num: 0, obj_num_field: arm64::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: arm64::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: arm64::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: arm64::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: arm64::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: arm64::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: arm64::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: arm64::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: arm64::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: arm64::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: arm64::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: arm64::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: arm64::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: arm64::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: arm64::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: arm64::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: arm64::REG_R16, name: "R16" }, Register { num: 17, obj_num_field: arm64::REG_R17, name: "R17" }, Register { num: 18, obj_num_field: arm64::REG_R19, name: "R19" }, Register { num: 19, obj_num_field: arm64::REG_R20, name: "R20" }, Register { num: 20, obj_num_field: arm64::REG_R21, name: "R21" }, Register { num: 21, obj_num_field: arm64::REG_R22, name: "R22" }, Register { num: 22, obj_num_field: arm64::REG_R23, name: "R23" }, Register { num: 23, obj_num_field: arm64::REG_R24, name: "R24" }, Register { num: 24, obj_num_field: arm64::REG_R25, name: "R25" }, Register { num: 25, obj_num_field: arm64::REG_R26, name: "R26" }, Register { num: 26, obj_num_field: arm64::REGG, name: "g" }, Register { num: 27, obj_num_field: arm64::REG_R29, name: "R29" }, Register { num: 28, obj_num_field: arm64::REG_R30, name: "R30" }, Register { num: 29, obj_num_field: arm64::REGZERO, name: "ZERO" }, Register { num: 30, obj_num_field: arm64::REGSP, name: "SP" }, Register { num: 31, obj_num_field: arm64::REG_F0, name: "F0" }, Register { num: 32, obj_num_field: arm64::REG_F1, name: "F1" }, Register { num: 33, obj_num_field: arm64::REG_F2, name: "F2" }, Register { num: 34, obj_num_field: arm64::REG_F3, name: "F3" }, Register { num: 35, obj_num_field: arm64::REG_F4, name: "F4" }, Register { num: 36, obj_num_field: arm64::REG_F5, name: "F5" }, Register { num: 37, obj_num_field: arm64::REG_F6, name: "F6" }, Register { num: 38, obj_num_field: arm64::REG_F7, name: "F7" }, Register { num: 39, obj_num_field: arm64::REG_F8, name: "F8" }, Register { num: 40, obj_num_field: arm64::REG_F9, name: "F9" }, Register { num: 41, obj_num_field: arm64::REG_F10, name: "F10" }, Register { num: 42, obj_num_field: arm64::REG_F11, name: "F11" }, Register { num: 43, obj_num_field: arm64::REG_F12, name: "F12" }, Register { num: 44, obj_num_field: arm64::REG_F13, name: "F13" }, Register { num: 45, obj_num_field: arm64::REG_F14, name: "F14" }, Register { num: 46, obj_num_field: arm64::REG_F15, name: "F15" }, Register { num: 47, obj_num_field: arm64::REG_F16, name: "F16" }, Register { num: 48, obj_num_field: arm64::REG_F17, name: "F17" }, Register { num: 49, obj_num_field: arm64::REG_F18, name: "F18" }, Register { num: 50, obj_num_field: arm64::REG_F19, name: "F19" }, Register { num: 51, obj_num_field: arm64::REG_F20, name: "F20" }, Register { num: 52, obj_num_field: arm64::REG_F21, name: "F21" }, Register { num: 53, obj_num_field: arm64::REG_F22, name: "F22" }, Register { num: 54, obj_num_field: arm64::REG_F23, name: "F23" }, Register { num: 55, obj_num_field: arm64::REG_F24, name: "F24" }, Register { num: 56, obj_num_field: arm64::REG_F25, name: "F25" }, Register { num: 57, obj_num_field: arm64::REG_F26, name: "F26" }, Register { num: 58, obj_num_field: arm64::REG_F27, name: "F27" }, Register { num: 59, obj_num_field: arm64::REG_F28, name: "F28" }, Register { num: 60, obj_num_field: arm64::REG_F29, name: "F29" }, Register { num: 61, obj_num_field: arm64::REG_F30, name: "F30" }, Register { num: 62, obj_num_field: arm64::REG_F31, name: "F31" }, Register { num: 63, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_arm64 cmd/compile/internal/ssa.paramIntRegARM64
+//x:linkname param_int_reg_arm64 cmd/compile/internal/ssa.paramIntRegARM64
 let param_int_reg_arm64: [int8] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
 
-//go:linkname param_float_reg_arm64 cmd/compile/internal/ssa.paramFloatRegARM64
+//x:linkname param_float_reg_arm64 cmd/compile/internal/ssa.paramFloatRegARM64
 let param_float_reg_arm64: [int8] = [31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]
 
-//go:linkname gp_reg_mask_arm64 cmd/compile/internal/ssa.gpRegMaskARM64
+//x:linkname gp_reg_mask_arm64 cmd/compile/internal/ssa.gpRegMaskARM64
 let gp_reg_mask_arm64 = RegMask { v1: 335544319, v2: 0 }
 
-//go:linkname fp_reg_mask_arm64 cmd/compile/internal/ssa.fpRegMaskARM64
+//x:linkname fp_reg_mask_arm64 cmd/compile/internal/ssa.fpRegMaskARM64
 let fp_reg_mask_arm64 = RegMask { v1: 9223372034707292160, v2: 0 }
 
-//go:linkname simd_reg_mask_arm64 cmd/compile/internal/ssa.simdRegMaskARM64
+//x:linkname simd_reg_mask_arm64 cmd/compile/internal/ssa.simdRegMaskARM64
 let simd_reg_mask_arm64 = RegMask { v1: 9223372034707292160, v2: 0 }
 
-//go:linkname special_reg_mask_arm64 cmd/compile/internal/ssa.specialRegMaskARM64
+//x:linkname special_reg_mask_arm64 cmd/compile/internal/ssa.specialRegMaskARM64
 let special_reg_mask_arm64 = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_arm64 cmd/compile/internal/ssa.framepointerRegARM64
+//x:linkname framepointer_reg_arm64 cmd/compile/internal/ssa.framepointerRegARM64
 let framepointer_reg_arm64 = (-1) as int8
 
-//go:linkname link_reg_arm64 cmd/compile/internal/ssa.linkRegARM64
+//x:linkname link_reg_arm64 cmd/compile/internal/ssa.linkRegARM64
 let link_reg_arm64 = 28 as int8
 
-//go:linkname registers_loong64 cmd/compile/internal/ssa.registersLOONG64
+//x:linkname registers_loong64 cmd/compile/internal/ssa.registersLOONG64
 let registers_loong64 = ([Register; 63]) { Register { num: 0, obj_num_field: loong64::REGZERO, name: "ZERO" }, Register { num: 1, obj_num_field: loong64::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: loong64::REGSP, name: "SP" }, Register { num: 3, obj_num_field: loong64::REG_R4, name: "R4" }, Register { num: 4, obj_num_field: loong64::REG_R5, name: "R5" }, Register { num: 5, obj_num_field: loong64::REG_R6, name: "R6" }, Register { num: 6, obj_num_field: loong64::REG_R7, name: "R7" }, Register { num: 7, obj_num_field: loong64::REG_R8, name: "R8" }, Register { num: 8, obj_num_field: loong64::REG_R9, name: "R9" }, Register { num: 9, obj_num_field: loong64::REG_R10, name: "R10" }, Register { num: 10, obj_num_field: loong64::REG_R11, name: "R11" }, Register { num: 11, obj_num_field: loong64::REG_R12, name: "R12" }, Register { num: 12, obj_num_field: loong64::REG_R13, name: "R13" }, Register { num: 13, obj_num_field: loong64::REG_R14, name: "R14" }, Register { num: 14, obj_num_field: loong64::REG_R15, name: "R15" }, Register { num: 15, obj_num_field: loong64::REG_R16, name: "R16" }, Register { num: 16, obj_num_field: loong64::REG_R17, name: "R17" }, Register { num: 17, obj_num_field: loong64::REG_R18, name: "R18" }, Register { num: 18, obj_num_field: loong64::REG_R19, name: "R19" }, Register { num: 19, obj_num_field: loong64::REG_R20, name: "R20" }, Register { num: 20, obj_num_field: loong64::REG_R21, name: "R21" }, Register { num: 21, obj_num_field: loong64::REGG, name: "g" }, Register { num: 22, obj_num_field: loong64::REG_R23, name: "R23" }, Register { num: 23, obj_num_field: loong64::REG_R24, name: "R24" }, Register { num: 24, obj_num_field: loong64::REG_R25, name: "R25" }, Register { num: 25, obj_num_field: loong64::REG_R26, name: "R26" }, Register { num: 26, obj_num_field: loong64::REG_R27, name: "R27" }, Register { num: 27, obj_num_field: loong64::REG_R28, name: "R28" }, Register { num: 28, obj_num_field: loong64::REG_R29, name: "R29" }, Register { num: 29, obj_num_field: loong64::REG_R31, name: "R31" }, Register { num: 30, obj_num_field: loong64::REG_F0, name: "F0" }, Register { num: 31, obj_num_field: loong64::REG_F1, name: "F1" }, Register { num: 32, obj_num_field: loong64::REG_F2, name: "F2" }, Register { num: 33, obj_num_field: loong64::REG_F3, name: "F3" }, Register { num: 34, obj_num_field: loong64::REG_F4, name: "F4" }, Register { num: 35, obj_num_field: loong64::REG_F5, name: "F5" }, Register { num: 36, obj_num_field: loong64::REG_F6, name: "F6" }, Register { num: 37, obj_num_field: loong64::REG_F7, name: "F7" }, Register { num: 38, obj_num_field: loong64::REG_F8, name: "F8" }, Register { num: 39, obj_num_field: loong64::REG_F9, name: "F9" }, Register { num: 40, obj_num_field: loong64::REG_F10, name: "F10" }, Register { num: 41, obj_num_field: loong64::REG_F11, name: "F11" }, Register { num: 42, obj_num_field: loong64::REG_F12, name: "F12" }, Register { num: 43, obj_num_field: loong64::REG_F13, name: "F13" }, Register { num: 44, obj_num_field: loong64::REG_F14, name: "F14" }, Register { num: 45, obj_num_field: loong64::REG_F15, name: "F15" }, Register { num: 46, obj_num_field: loong64::REG_F16, name: "F16" }, Register { num: 47, obj_num_field: loong64::REG_F17, name: "F17" }, Register { num: 48, obj_num_field: loong64::REG_F18, name: "F18" }, Register { num: 49, obj_num_field: loong64::REG_F19, name: "F19" }, Register { num: 50, obj_num_field: loong64::REG_F20, name: "F20" }, Register { num: 51, obj_num_field: loong64::REG_F21, name: "F21" }, Register { num: 52, obj_num_field: loong64::REG_F22, name: "F22" }, Register { num: 53, obj_num_field: loong64::REG_F23, name: "F23" }, Register { num: 54, obj_num_field: loong64::REG_F24, name: "F24" }, Register { num: 55, obj_num_field: loong64::REG_F25, name: "F25" }, Register { num: 56, obj_num_field: loong64::REG_F26, name: "F26" }, Register { num: 57, obj_num_field: loong64::REG_F27, name: "F27" }, Register { num: 58, obj_num_field: loong64::REG_F28, name: "F28" }, Register { num: 59, obj_num_field: loong64::REG_F29, name: "F29" }, Register { num: 60, obj_num_field: loong64::REG_F30, name: "F30" }, Register { num: 61, obj_num_field: loong64::REG_F31, name: "F31" }, Register { num: 62, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_loong64 cmd/compile/internal/ssa.paramIntRegLOONG64
+//x:linkname param_int_reg_loong64 cmd/compile/internal/ssa.paramIntRegLOONG64
 let param_int_reg_loong64: [int8] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
 
-//go:linkname param_float_reg_loong64 cmd/compile/internal/ssa.paramFloatRegLOONG64
+//x:linkname param_float_reg_loong64 cmd/compile/internal/ssa.paramFloatRegLOONG64
 let param_float_reg_loong64: [int8] = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45]
 
-//go:linkname gp_reg_mask_loong64 cmd/compile/internal/ssa.gpRegMaskLOONG64
+//x:linkname gp_reg_mask_loong64 cmd/compile/internal/ssa.gpRegMaskLOONG64
 let gp_reg_mask_loong64 = RegMask { v1: 1071644664, v2: 0 }
 
-//go:linkname fp_reg_mask_loong64 cmd/compile/internal/ssa.fpRegMaskLOONG64
+//x:linkname fp_reg_mask_loong64 cmd/compile/internal/ssa.fpRegMaskLOONG64
 let fp_reg_mask_loong64 = RegMask { v1: 4611686017353646080, v2: 0 }
 
-//go:linkname special_reg_mask_loong64 cmd/compile/internal/ssa.specialRegMaskLOONG64
+//x:linkname special_reg_mask_loong64 cmd/compile/internal/ssa.specialRegMaskLOONG64
 let special_reg_mask_loong64 = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_loong64 cmd/compile/internal/ssa.framepointerRegLOONG64
+//x:linkname framepointer_reg_loong64 cmd/compile/internal/ssa.framepointerRegLOONG64
 let framepointer_reg_loong64 = (-1) as int8
 
-//go:linkname link_reg_loong64 cmd/compile/internal/ssa.linkRegLOONG64
+//x:linkname link_reg_loong64 cmd/compile/internal/ssa.linkRegLOONG64
 let link_reg_loong64 = 1 as int8
 
-//go:linkname registers_mips cmd/compile/internal/ssa.registersMIPS
+//x:linkname registers_mips cmd/compile/internal/ssa.registersMIPS
 let registers_mips = ([Register; 48]) { Register { num: 0, obj_num_field: mips::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: mips::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: mips::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: mips::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: mips::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: mips::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: mips::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: mips::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: mips::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: mips::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: mips::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: mips::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: mips::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: mips::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: mips::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: mips::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: mips::REG_R16, name: "R16" }, Register { num: 17, obj_num_field: mips::REG_R17, name: "R17" }, Register { num: 18, obj_num_field: mips::REG_R18, name: "R18" }, Register { num: 19, obj_num_field: mips::REG_R19, name: "R19" }, Register { num: 20, obj_num_field: mips::REG_R20, name: "R20" }, Register { num: 21, obj_num_field: mips::REG_R21, name: "R21" }, Register { num: 22, obj_num_field: mips::REG_R22, name: "R22" }, Register { num: 23, obj_num_field: mips::REG_R24, name: "R24" }, Register { num: 24, obj_num_field: mips::REG_R25, name: "R25" }, Register { num: 25, obj_num_field: mips::REG_R28, name: "R28" }, Register { num: 26, obj_num_field: mips::REGSP, name: "SP" }, Register { num: 27, obj_num_field: mips::REGG, name: "g" }, Register { num: 28, obj_num_field: mips::REG_R31, name: "R31" }, Register { num: 29, obj_num_field: mips::REG_F0, name: "F0" }, Register { num: 30, obj_num_field: mips::REG_F2, name: "F2" }, Register { num: 31, obj_num_field: mips::REG_F4, name: "F4" }, Register { num: 32, obj_num_field: mips::REG_F6, name: "F6" }, Register { num: 33, obj_num_field: mips::REG_F8, name: "F8" }, Register { num: 34, obj_num_field: mips::REG_F10, name: "F10" }, Register { num: 35, obj_num_field: mips::REG_F12, name: "F12" }, Register { num: 36, obj_num_field: mips::REG_F14, name: "F14" }, Register { num: 37, obj_num_field: mips::REG_F16, name: "F16" }, Register { num: 38, obj_num_field: mips::REG_F18, name: "F18" }, Register { num: 39, obj_num_field: mips::REG_F20, name: "F20" }, Register { num: 40, obj_num_field: mips::REG_F22, name: "F22" }, Register { num: 41, obj_num_field: mips::REG_F24, name: "F24" }, Register { num: 42, obj_num_field: mips::REG_F26, name: "F26" }, Register { num: 43, obj_num_field: mips::REG_F28, name: "F28" }, Register { num: 44, obj_num_field: mips::REG_F30, name: "F30" }, Register { num: 45, obj_num_field: mips::REG_HI, name: "HI" }, Register { num: 46, obj_num_field: mips::REG_LO, name: "LO" }, Register { num: 47, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_mips cmd/compile/internal/ssa.paramIntRegMIPS
+//x:linkname param_int_reg_mips cmd/compile/internal/ssa.paramIntRegMIPS
 let param_int_reg_mips = nil as [int8]
 
-//go:linkname param_float_reg_mips cmd/compile/internal/ssa.paramFloatRegMIPS
+//x:linkname param_float_reg_mips cmd/compile/internal/ssa.paramFloatRegMIPS
 let param_float_reg_mips = nil as [int8]
 
-//go:linkname gp_reg_mask_mips cmd/compile/internal/ssa.gpRegMaskMIPS
+//x:linkname gp_reg_mask_mips cmd/compile/internal/ssa.gpRegMaskMIPS
 let gp_reg_mask_mips = RegMask { v1: 335544318, v2: 0 }
 
-//go:linkname fp_reg_mask_mips cmd/compile/internal/ssa.fpRegMaskMIPS
+//x:linkname fp_reg_mask_mips cmd/compile/internal/ssa.fpRegMaskMIPS
 let fp_reg_mask_mips = RegMask { v1: 35183835217920, v2: 0 }
 
-//go:linkname special_reg_mask_mips cmd/compile/internal/ssa.specialRegMaskMIPS
+//x:linkname special_reg_mask_mips cmd/compile/internal/ssa.specialRegMaskMIPS
 let special_reg_mask_mips = RegMask { v1: 105553116266496, v2: 0 }
 
-//go:linkname framepointer_reg_mips cmd/compile/internal/ssa.framepointerRegMIPS
+//x:linkname framepointer_reg_mips cmd/compile/internal/ssa.framepointerRegMIPS
 let framepointer_reg_mips = (-1) as int8
 
-//go:linkname link_reg_mips cmd/compile/internal/ssa.linkRegMIPS
+//x:linkname link_reg_mips cmd/compile/internal/ssa.linkRegMIPS
 let link_reg_mips = 28 as int8
 
-//go:linkname registers_mips64 cmd/compile/internal/ssa.registersMIPS64
+//x:linkname registers_mips64 cmd/compile/internal/ssa.registersMIPS64
 let registers_mips64 = ([Register; 63]) { Register { num: 0, obj_num_field: mips::REGZERO, name: "ZERO" }, Register { num: 1, obj_num_field: mips::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: mips::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: mips::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: mips::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: mips::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: mips::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: mips::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: mips::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: mips::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: mips::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: mips::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: mips::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: mips::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: mips::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: mips::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: mips::REG_R16, name: "R16" }, Register { num: 17, obj_num_field: mips::REG_R17, name: "R17" }, Register { num: 18, obj_num_field: mips::REG_R18, name: "R18" }, Register { num: 19, obj_num_field: mips::REG_R19, name: "R19" }, Register { num: 20, obj_num_field: mips::REG_R20, name: "R20" }, Register { num: 21, obj_num_field: mips::REG_R21, name: "R21" }, Register { num: 22, obj_num_field: mips::REG_R22, name: "R22" }, Register { num: 23, obj_num_field: mips::REG_R24, name: "R24" }, Register { num: 24, obj_num_field: mips::REG_R25, name: "R25" }, Register { num: 25, obj_num_field: mips::REGSP, name: "SP" }, Register { num: 26, obj_num_field: mips::REGG, name: "g" }, Register { num: 27, obj_num_field: mips::REG_R31, name: "R31" }, Register { num: 28, obj_num_field: mips::REG_F0, name: "F0" }, Register { num: 29, obj_num_field: mips::REG_F1, name: "F1" }, Register { num: 30, obj_num_field: mips::REG_F2, name: "F2" }, Register { num: 31, obj_num_field: mips::REG_F3, name: "F3" }, Register { num: 32, obj_num_field: mips::REG_F4, name: "F4" }, Register { num: 33, obj_num_field: mips::REG_F5, name: "F5" }, Register { num: 34, obj_num_field: mips::REG_F6, name: "F6" }, Register { num: 35, obj_num_field: mips::REG_F7, name: "F7" }, Register { num: 36, obj_num_field: mips::REG_F8, name: "F8" }, Register { num: 37, obj_num_field: mips::REG_F9, name: "F9" }, Register { num: 38, obj_num_field: mips::REG_F10, name: "F10" }, Register { num: 39, obj_num_field: mips::REG_F11, name: "F11" }, Register { num: 40, obj_num_field: mips::REG_F12, name: "F12" }, Register { num: 41, obj_num_field: mips::REG_F13, name: "F13" }, Register { num: 42, obj_num_field: mips::REG_F14, name: "F14" }, Register { num: 43, obj_num_field: mips::REG_F15, name: "F15" }, Register { num: 44, obj_num_field: mips::REG_F16, name: "F16" }, Register { num: 45, obj_num_field: mips::REG_F17, name: "F17" }, Register { num: 46, obj_num_field: mips::REG_F18, name: "F18" }, Register { num: 47, obj_num_field: mips::REG_F19, name: "F19" }, Register { num: 48, obj_num_field: mips::REG_F20, name: "F20" }, Register { num: 49, obj_num_field: mips::REG_F21, name: "F21" }, Register { num: 50, obj_num_field: mips::REG_F22, name: "F22" }, Register { num: 51, obj_num_field: mips::REG_F23, name: "F23" }, Register { num: 52, obj_num_field: mips::REG_F24, name: "F24" }, Register { num: 53, obj_num_field: mips::REG_F25, name: "F25" }, Register { num: 54, obj_num_field: mips::REG_F26, name: "F26" }, Register { num: 55, obj_num_field: mips::REG_F27, name: "F27" }, Register { num: 56, obj_num_field: mips::REG_F28, name: "F28" }, Register { num: 57, obj_num_field: mips::REG_F29, name: "F29" }, Register { num: 58, obj_num_field: mips::REG_F30, name: "F30" }, Register { num: 59, obj_num_field: mips::REG_F31, name: "F31" }, Register { num: 60, obj_num_field: mips::REG_HI, name: "HI" }, Register { num: 61, obj_num_field: mips::REG_LO, name: "LO" }, Register { num: 62, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_mips64 cmd/compile/internal/ssa.paramIntRegMIPS64
+//x:linkname param_int_reg_mips64 cmd/compile/internal/ssa.paramIntRegMIPS64
 let param_int_reg_mips64 = nil as [int8]
 
-//go:linkname param_float_reg_mips64 cmd/compile/internal/ssa.paramFloatRegMIPS64
+//x:linkname param_float_reg_mips64 cmd/compile/internal/ssa.paramFloatRegMIPS64
 let param_float_reg_mips64 = nil as [int8]
 
-//go:linkname gp_reg_mask_mips64 cmd/compile/internal/ssa.gpRegMaskMIPS64
+//x:linkname gp_reg_mask_mips64 cmd/compile/internal/ssa.gpRegMaskMIPS64
 let gp_reg_mask_mips64 = RegMask { v1: 167772158, v2: 0 }
 
-//go:linkname fp_reg_mask_mips64 cmd/compile/internal/ssa.fpRegMaskMIPS64
+//x:linkname fp_reg_mask_mips64 cmd/compile/internal/ssa.fpRegMaskMIPS64
 let fp_reg_mask_mips64 = RegMask { v1: 1152921504338411520, v2: 0 }
 
-//go:linkname special_reg_mask_mips64 cmd/compile/internal/ssa.specialRegMaskMIPS64
+//x:linkname special_reg_mask_mips64 cmd/compile/internal/ssa.specialRegMaskMIPS64
 let special_reg_mask_mips64 = RegMask { v1: 3458764513820540928, v2: 0 }
 
-//go:linkname framepointer_reg_mips64 cmd/compile/internal/ssa.framepointerRegMIPS64
+//x:linkname framepointer_reg_mips64 cmd/compile/internal/ssa.framepointerRegMIPS64
 let framepointer_reg_mips64 = (-1) as int8
 
-//go:linkname link_reg_mips64 cmd/compile/internal/ssa.linkRegMIPS64
+//x:linkname link_reg_mips64 cmd/compile/internal/ssa.linkRegMIPS64
 let link_reg_mips64 = 27 as int8
 
-//go:linkname registers_ppc64 cmd/compile/internal/ssa.registersPPC64
+//x:linkname registers_ppc64 cmd/compile/internal/ssa.registersPPC64
 let registers_ppc64 = ([Register; 64]) { Register { num: 0, obj_num_field: ppc64::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: ppc64::REGSP, name: "SP" }, Register { num: 2, obj_num_field: 0, name: "SB" }, Register { num: 3, obj_num_field: ppc64::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: ppc64::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: ppc64::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: ppc64::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: ppc64::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: ppc64::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: ppc64::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: ppc64::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: ppc64::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: ppc64::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: ppc64::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: ppc64::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: ppc64::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: ppc64::REG_R16, name: "R16" }, Register { num: 17, obj_num_field: ppc64::REG_R17, name: "R17" }, Register { num: 18, obj_num_field: ppc64::REG_R18, name: "R18" }, Register { num: 19, obj_num_field: ppc64::REG_R19, name: "R19" }, Register { num: 20, obj_num_field: ppc64::REG_R20, name: "R20" }, Register { num: 21, obj_num_field: ppc64::REG_R21, name: "R21" }, Register { num: 22, obj_num_field: ppc64::REG_R22, name: "R22" }, Register { num: 23, obj_num_field: ppc64::REG_R23, name: "R23" }, Register { num: 24, obj_num_field: ppc64::REG_R24, name: "R24" }, Register { num: 25, obj_num_field: ppc64::REG_R25, name: "R25" }, Register { num: 26, obj_num_field: ppc64::REG_R26, name: "R26" }, Register { num: 27, obj_num_field: ppc64::REG_R27, name: "R27" }, Register { num: 28, obj_num_field: ppc64::REG_R28, name: "R28" }, Register { num: 29, obj_num_field: ppc64::REG_R29, name: "R29" }, Register { num: 30, obj_num_field: ppc64::REGG, name: "g" }, Register { num: 31, obj_num_field: ppc64::REG_R31, name: "R31" }, Register { num: 32, obj_num_field: ppc64::REG_F0, name: "F0" }, Register { num: 33, obj_num_field: ppc64::REG_F1, name: "F1" }, Register { num: 34, obj_num_field: ppc64::REG_F2, name: "F2" }, Register { num: 35, obj_num_field: ppc64::REG_F3, name: "F3" }, Register { num: 36, obj_num_field: ppc64::REG_F4, name: "F4" }, Register { num: 37, obj_num_field: ppc64::REG_F5, name: "F5" }, Register { num: 38, obj_num_field: ppc64::REG_F6, name: "F6" }, Register { num: 39, obj_num_field: ppc64::REG_F7, name: "F7" }, Register { num: 40, obj_num_field: ppc64::REG_F8, name: "F8" }, Register { num: 41, obj_num_field: ppc64::REG_F9, name: "F9" }, Register { num: 42, obj_num_field: ppc64::REG_F10, name: "F10" }, Register { num: 43, obj_num_field: ppc64::REG_F11, name: "F11" }, Register { num: 44, obj_num_field: ppc64::REG_F12, name: "F12" }, Register { num: 45, obj_num_field: ppc64::REG_F13, name: "F13" }, Register { num: 46, obj_num_field: ppc64::REG_F14, name: "F14" }, Register { num: 47, obj_num_field: ppc64::REG_F15, name: "F15" }, Register { num: 48, obj_num_field: ppc64::REG_F16, name: "F16" }, Register { num: 49, obj_num_field: ppc64::REG_F17, name: "F17" }, Register { num: 50, obj_num_field: ppc64::REG_F18, name: "F18" }, Register { num: 51, obj_num_field: ppc64::REG_F19, name: "F19" }, Register { num: 52, obj_num_field: ppc64::REG_F20, name: "F20" }, Register { num: 53, obj_num_field: ppc64::REG_F21, name: "F21" }, Register { num: 54, obj_num_field: ppc64::REG_F22, name: "F22" }, Register { num: 55, obj_num_field: ppc64::REG_F23, name: "F23" }, Register { num: 56, obj_num_field: ppc64::REG_F24, name: "F24" }, Register { num: 57, obj_num_field: ppc64::REG_F25, name: "F25" }, Register { num: 58, obj_num_field: ppc64::REG_F26, name: "F26" }, Register { num: 59, obj_num_field: ppc64::REG_F27, name: "F27" }, Register { num: 60, obj_num_field: ppc64::REG_F28, name: "F28" }, Register { num: 61, obj_num_field: ppc64::REG_F29, name: "F29" }, Register { num: 62, obj_num_field: ppc64::REG_F30, name: "F30" }, Register { num: 63, obj_num_field: ppc64::REG_XER, name: "XER" } }
 
-//go:linkname param_int_reg_ppc64 cmd/compile/internal/ssa.paramIntRegPPC64
+//x:linkname param_int_reg_ppc64 cmd/compile/internal/ssa.paramIntRegPPC64
 let param_int_reg_ppc64: [int8] = [3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17]
 
-//go:linkname param_float_reg_ppc64 cmd/compile/internal/ssa.paramFloatRegPPC64
+//x:linkname param_float_reg_ppc64 cmd/compile/internal/ssa.paramFloatRegPPC64
 let param_float_reg_ppc64: [int8] = [33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
 
-//go:linkname gp_reg_mask_ppc64 cmd/compile/internal/ssa.gpRegMaskPPC64
+//x:linkname gp_reg_mask_ppc64 cmd/compile/internal/ssa.gpRegMaskPPC64
 let gp_reg_mask_ppc64 = RegMask { v1: 1073733624, v2: 0 }
 
-//go:linkname fp_reg_mask_ppc64 cmd/compile/internal/ssa.fpRegMaskPPC64
+//x:linkname fp_reg_mask_ppc64 cmd/compile/internal/ssa.fpRegMaskPPC64
 let fp_reg_mask_ppc64 = RegMask { v1: 9223372032559808512, v2: 0 }
 
-//go:linkname special_reg_mask_ppc64 cmd/compile/internal/ssa.specialRegMaskPPC64
+//x:linkname special_reg_mask_ppc64 cmd/compile/internal/ssa.specialRegMaskPPC64
 let special_reg_mask_ppc64 = RegMask { v1: 9223372036854775808, v2: 0 }
 
-//go:linkname framepointer_reg_ppc64 cmd/compile/internal/ssa.framepointerRegPPC64
+//x:linkname framepointer_reg_ppc64 cmd/compile/internal/ssa.framepointerRegPPC64
 let framepointer_reg_ppc64 = (-1) as int8
 
-//go:linkname link_reg_ppc64 cmd/compile/internal/ssa.linkRegPPC64
+//x:linkname link_reg_ppc64 cmd/compile/internal/ssa.linkRegPPC64
 let link_reg_ppc64 = (-1) as int8
 
-//go:linkname registers_riscv64 cmd/compile/internal/ssa.registersRISCV64
+//x:linkname registers_riscv64 cmd/compile/internal/ssa.registersRISCV64
 let registers_riscv64 = ([Register; 64]) { Register { num: 0, obj_num_field: riscv::REG_X0, name: "X0" }, Register { num: 1, obj_num_field: riscv::REGSP, name: "SP" }, Register { num: 2, obj_num_field: riscv::REG_X3, name: "X3" }, Register { num: 3, obj_num_field: riscv::REG_X4, name: "X4" }, Register { num: 4, obj_num_field: riscv::REG_X5, name: "X5" }, Register { num: 5, obj_num_field: riscv::REG_X6, name: "X6" }, Register { num: 6, obj_num_field: riscv::REG_X7, name: "X7" }, Register { num: 7, obj_num_field: riscv::REG_X8, name: "X8" }, Register { num: 8, obj_num_field: riscv::REG_X9, name: "X9" }, Register { num: 9, obj_num_field: riscv::REG_X10, name: "X10" }, Register { num: 10, obj_num_field: riscv::REG_X11, name: "X11" }, Register { num: 11, obj_num_field: riscv::REG_X12, name: "X12" }, Register { num: 12, obj_num_field: riscv::REG_X13, name: "X13" }, Register { num: 13, obj_num_field: riscv::REG_X14, name: "X14" }, Register { num: 14, obj_num_field: riscv::REG_X15, name: "X15" }, Register { num: 15, obj_num_field: riscv::REG_X16, name: "X16" }, Register { num: 16, obj_num_field: riscv::REG_X17, name: "X17" }, Register { num: 17, obj_num_field: riscv::REG_X18, name: "X18" }, Register { num: 18, obj_num_field: riscv::REG_X19, name: "X19" }, Register { num: 19, obj_num_field: riscv::REG_X20, name: "X20" }, Register { num: 20, obj_num_field: riscv::REG_X21, name: "X21" }, Register { num: 21, obj_num_field: riscv::REG_X22, name: "X22" }, Register { num: 22, obj_num_field: riscv::REG_X23, name: "X23" }, Register { num: 23, obj_num_field: riscv::REG_X24, name: "X24" }, Register { num: 24, obj_num_field: riscv::REG_X25, name: "X25" }, Register { num: 25, obj_num_field: riscv::REG_X26, name: "X26" }, Register { num: 26, obj_num_field: riscv::REGG, name: "g" }, Register { num: 27, obj_num_field: riscv::REG_X28, name: "X28" }, Register { num: 28, obj_num_field: riscv::REG_X29, name: "X29" }, Register { num: 29, obj_num_field: riscv::REG_X30, name: "X30" }, Register { num: 30, obj_num_field: riscv::REG_X31, name: "X31" }, Register { num: 31, obj_num_field: riscv::REG_F0, name: "F0" }, Register { num: 32, obj_num_field: riscv::REG_F1, name: "F1" }, Register { num: 33, obj_num_field: riscv::REG_F2, name: "F2" }, Register { num: 34, obj_num_field: riscv::REG_F3, name: "F3" }, Register { num: 35, obj_num_field: riscv::REG_F4, name: "F4" }, Register { num: 36, obj_num_field: riscv::REG_F5, name: "F5" }, Register { num: 37, obj_num_field: riscv::REG_F6, name: "F6" }, Register { num: 38, obj_num_field: riscv::REG_F7, name: "F7" }, Register { num: 39, obj_num_field: riscv::REG_F8, name: "F8" }, Register { num: 40, obj_num_field: riscv::REG_F9, name: "F9" }, Register { num: 41, obj_num_field: riscv::REG_F10, name: "F10" }, Register { num: 42, obj_num_field: riscv::REG_F11, name: "F11" }, Register { num: 43, obj_num_field: riscv::REG_F12, name: "F12" }, Register { num: 44, obj_num_field: riscv::REG_F13, name: "F13" }, Register { num: 45, obj_num_field: riscv::REG_F14, name: "F14" }, Register { num: 46, obj_num_field: riscv::REG_F15, name: "F15" }, Register { num: 47, obj_num_field: riscv::REG_F16, name: "F16" }, Register { num: 48, obj_num_field: riscv::REG_F17, name: "F17" }, Register { num: 49, obj_num_field: riscv::REG_F18, name: "F18" }, Register { num: 50, obj_num_field: riscv::REG_F19, name: "F19" }, Register { num: 51, obj_num_field: riscv::REG_F20, name: "F20" }, Register { num: 52, obj_num_field: riscv::REG_F21, name: "F21" }, Register { num: 53, obj_num_field: riscv::REG_F22, name: "F22" }, Register { num: 54, obj_num_field: riscv::REG_F23, name: "F23" }, Register { num: 55, obj_num_field: riscv::REG_F24, name: "F24" }, Register { num: 56, obj_num_field: riscv::REG_F25, name: "F25" }, Register { num: 57, obj_num_field: riscv::REG_F26, name: "F26" }, Register { num: 58, obj_num_field: riscv::REG_F27, name: "F27" }, Register { num: 59, obj_num_field: riscv::REG_F28, name: "F28" }, Register { num: 60, obj_num_field: riscv::REG_F29, name: "F29" }, Register { num: 61, obj_num_field: riscv::REG_F30, name: "F30" }, Register { num: 62, obj_num_field: riscv::REG_F31, name: "F31" }, Register { num: 63, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_riscv64 cmd/compile/internal/ssa.paramIntRegRISCV64
+//x:linkname param_int_reg_riscv64 cmd/compile/internal/ssa.paramIntRegRISCV64
 let param_int_reg_riscv64: [int8] = [9, 10, 11, 12, 13, 14, 15, 16, 7, 8, 17, 18, 19, 20, 21, 22]
 
-//go:linkname param_float_reg_riscv64 cmd/compile/internal/ssa.paramFloatRegRISCV64
+//x:linkname param_float_reg_riscv64 cmd/compile/internal/ssa.paramFloatRegRISCV64
 let param_float_reg_riscv64: [int8] = [41, 42, 43, 44, 45, 46, 47, 48, 39, 40, 49, 50, 51, 52, 53, 54]
 
-//go:linkname gp_reg_mask_riscv64 cmd/compile/internal/ssa.gpRegMaskRISCV64
+//x:linkname gp_reg_mask_riscv64 cmd/compile/internal/ssa.gpRegMaskRISCV64
 let gp_reg_mask_riscv64 = RegMask { v1: 1006632944, v2: 0 }
 
-//go:linkname fp_reg_mask_riscv64 cmd/compile/internal/ssa.fpRegMaskRISCV64
+//x:linkname fp_reg_mask_riscv64 cmd/compile/internal/ssa.fpRegMaskRISCV64
 let fp_reg_mask_riscv64 = RegMask { v1: 9223372034707292160, v2: 0 }
 
-//go:linkname special_reg_mask_riscv64 cmd/compile/internal/ssa.specialRegMaskRISCV64
+//x:linkname special_reg_mask_riscv64 cmd/compile/internal/ssa.specialRegMaskRISCV64
 let special_reg_mask_riscv64 = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_riscv64 cmd/compile/internal/ssa.framepointerRegRISCV64
+//x:linkname framepointer_reg_riscv64 cmd/compile/internal/ssa.framepointerRegRISCV64
 let framepointer_reg_riscv64 = (-1) as int8
 
-//go:linkname link_reg_riscv64 cmd/compile/internal/ssa.linkRegRISCV64
+//x:linkname link_reg_riscv64 cmd/compile/internal/ssa.linkRegRISCV64
 let link_reg_riscv64 = 0 as int8
 
-//go:linkname registers_s390_x cmd/compile/internal/ssa.registersS390X
+//x:linkname registers_s390_x cmd/compile/internal/ssa.registersS390X
 let registers_s390_x = ([Register; 33]) { Register { num: 0, obj_num_field: s390x::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: s390x::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: s390x::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: s390x::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: s390x::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: s390x::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: s390x::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: s390x::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: s390x::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: s390x::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: s390x::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: s390x::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: s390x::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: s390x::REGG, name: "g" }, Register { num: 14, obj_num_field: s390x::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: s390x::REGSP, name: "SP" }, Register { num: 16, obj_num_field: s390x::REG_F0, name: "F0" }, Register { num: 17, obj_num_field: s390x::REG_F1, name: "F1" }, Register { num: 18, obj_num_field: s390x::REG_F2, name: "F2" }, Register { num: 19, obj_num_field: s390x::REG_F3, name: "F3" }, Register { num: 20, obj_num_field: s390x::REG_F4, name: "F4" }, Register { num: 21, obj_num_field: s390x::REG_F5, name: "F5" }, Register { num: 22, obj_num_field: s390x::REG_F6, name: "F6" }, Register { num: 23, obj_num_field: s390x::REG_F7, name: "F7" }, Register { num: 24, obj_num_field: s390x::REG_F8, name: "F8" }, Register { num: 25, obj_num_field: s390x::REG_F9, name: "F9" }, Register { num: 26, obj_num_field: s390x::REG_F10, name: "F10" }, Register { num: 27, obj_num_field: s390x::REG_F11, name: "F11" }, Register { num: 28, obj_num_field: s390x::REG_F12, name: "F12" }, Register { num: 29, obj_num_field: s390x::REG_F13, name: "F13" }, Register { num: 30, obj_num_field: s390x::REG_F14, name: "F14" }, Register { num: 31, obj_num_field: s390x::REG_F15, name: "F15" }, Register { num: 32, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_s390_x cmd/compile/internal/ssa.paramIntRegS390X
+//x:linkname param_int_reg_s390_x cmd/compile/internal/ssa.paramIntRegS390X
 let param_int_reg_s390_x: [int8] = [2, 3, 4, 5, 6, 7, 8, 9]
 
-//go:linkname param_float_reg_s390_x cmd/compile/internal/ssa.paramFloatRegS390X
+//x:linkname param_float_reg_s390_x cmd/compile/internal/ssa.paramFloatRegS390X
 let param_float_reg_s390_x: [int8] = [16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
 
-//go:linkname gp_reg_mask_s390_x cmd/compile/internal/ssa.gpRegMaskS390X
+//x:linkname gp_reg_mask_s390_x cmd/compile/internal/ssa.gpRegMaskS390X
 let gp_reg_mask_s390_x = RegMask { v1: 23551, v2: 0 }
 
-//go:linkname fp_reg_mask_s390_x cmd/compile/internal/ssa.fpRegMaskS390X
+//x:linkname fp_reg_mask_s390_x cmd/compile/internal/ssa.fpRegMaskS390X
 let fp_reg_mask_s390_x = RegMask { v1: 4294901760, v2: 0 }
 
-//go:linkname special_reg_mask_s390_x cmd/compile/internal/ssa.specialRegMaskS390X
+//x:linkname special_reg_mask_s390_x cmd/compile/internal/ssa.specialRegMaskS390X
 let special_reg_mask_s390_x = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_s390_x cmd/compile/internal/ssa.framepointerRegS390X
+//x:linkname framepointer_reg_s390_x cmd/compile/internal/ssa.framepointerRegS390X
 let framepointer_reg_s390_x = (-1) as int8
 
-//go:linkname link_reg_s390_x cmd/compile/internal/ssa.linkRegS390X
+//x:linkname link_reg_s390_x cmd/compile/internal/ssa.linkRegS390X
 let link_reg_s390_x = 14 as int8
 
-//go:linkname registers_wasm cmd/compile/internal/ssa.registersWasm
+//x:linkname registers_wasm cmd/compile/internal/ssa.registersWasm
 let registers_wasm = ([Register; 67]) { Register { num: 0, obj_num_field: wasm::REG_R0, name: "R0" }, Register { num: 1, obj_num_field: wasm::REG_R1, name: "R1" }, Register { num: 2, obj_num_field: wasm::REG_R2, name: "R2" }, Register { num: 3, obj_num_field: wasm::REG_R3, name: "R3" }, Register { num: 4, obj_num_field: wasm::REG_R4, name: "R4" }, Register { num: 5, obj_num_field: wasm::REG_R5, name: "R5" }, Register { num: 6, obj_num_field: wasm::REG_R6, name: "R6" }, Register { num: 7, obj_num_field: wasm::REG_R7, name: "R7" }, Register { num: 8, obj_num_field: wasm::REG_R8, name: "R8" }, Register { num: 9, obj_num_field: wasm::REG_R9, name: "R9" }, Register { num: 10, obj_num_field: wasm::REG_R10, name: "R10" }, Register { num: 11, obj_num_field: wasm::REG_R11, name: "R11" }, Register { num: 12, obj_num_field: wasm::REG_R12, name: "R12" }, Register { num: 13, obj_num_field: wasm::REG_R13, name: "R13" }, Register { num: 14, obj_num_field: wasm::REG_R14, name: "R14" }, Register { num: 15, obj_num_field: wasm::REG_R15, name: "R15" }, Register { num: 16, obj_num_field: wasm::REG_F0, name: "F0" }, Register { num: 17, obj_num_field: wasm::REG_F1, name: "F1" }, Register { num: 18, obj_num_field: wasm::REG_F2, name: "F2" }, Register { num: 19, obj_num_field: wasm::REG_F3, name: "F3" }, Register { num: 20, obj_num_field: wasm::REG_F4, name: "F4" }, Register { num: 21, obj_num_field: wasm::REG_F5, name: "F5" }, Register { num: 22, obj_num_field: wasm::REG_F6, name: "F6" }, Register { num: 23, obj_num_field: wasm::REG_F7, name: "F7" }, Register { num: 24, obj_num_field: wasm::REG_F8, name: "F8" }, Register { num: 25, obj_num_field: wasm::REG_F9, name: "F9" }, Register { num: 26, obj_num_field: wasm::REG_F10, name: "F10" }, Register { num: 27, obj_num_field: wasm::REG_F11, name: "F11" }, Register { num: 28, obj_num_field: wasm::REG_F12, name: "F12" }, Register { num: 29, obj_num_field: wasm::REG_F13, name: "F13" }, Register { num: 30, obj_num_field: wasm::REG_F14, name: "F14" }, Register { num: 31, obj_num_field: wasm::REG_F15, name: "F15" }, Register { num: 32, obj_num_field: wasm::REG_F16, name: "F16" }, Register { num: 33, obj_num_field: wasm::REG_F17, name: "F17" }, Register { num: 34, obj_num_field: wasm::REG_F18, name: "F18" }, Register { num: 35, obj_num_field: wasm::REG_F19, name: "F19" }, Register { num: 36, obj_num_field: wasm::REG_F20, name: "F20" }, Register { num: 37, obj_num_field: wasm::REG_F21, name: "F21" }, Register { num: 38, obj_num_field: wasm::REG_F22, name: "F22" }, Register { num: 39, obj_num_field: wasm::REG_F23, name: "F23" }, Register { num: 40, obj_num_field: wasm::REG_F24, name: "F24" }, Register { num: 41, obj_num_field: wasm::REG_F25, name: "F25" }, Register { num: 42, obj_num_field: wasm::REG_F26, name: "F26" }, Register { num: 43, obj_num_field: wasm::REG_F27, name: "F27" }, Register { num: 44, obj_num_field: wasm::REG_F28, name: "F28" }, Register { num: 45, obj_num_field: wasm::REG_F29, name: "F29" }, Register { num: 46, obj_num_field: wasm::REG_F30, name: "F30" }, Register { num: 47, obj_num_field: wasm::REG_F31, name: "F31" }, Register { num: 48, obj_num_field: wasm::REG_V0, name: "V0" }, Register { num: 49, obj_num_field: wasm::REG_V1, name: "V1" }, Register { num: 50, obj_num_field: wasm::REG_V2, name: "V2" }, Register { num: 51, obj_num_field: wasm::REG_V3, name: "V3" }, Register { num: 52, obj_num_field: wasm::REG_V4, name: "V4" }, Register { num: 53, obj_num_field: wasm::REG_V5, name: "V5" }, Register { num: 54, obj_num_field: wasm::REG_V6, name: "V6" }, Register { num: 55, obj_num_field: wasm::REG_V7, name: "V7" }, Register { num: 56, obj_num_field: wasm::REG_V8, name: "V8" }, Register { num: 57, obj_num_field: wasm::REG_V9, name: "V9" }, Register { num: 58, obj_num_field: wasm::REG_V10, name: "V10" }, Register { num: 59, obj_num_field: wasm::REG_V11, name: "V11" }, Register { num: 60, obj_num_field: wasm::REG_V12, name: "V12" }, Register { num: 61, obj_num_field: wasm::REG_V13, name: "V13" }, Register { num: 62, obj_num_field: wasm::REG_V14, name: "V14" }, Register { num: 63, obj_num_field: wasm::REG_V15, name: "V15" }, Register { num: 64, obj_num_field: wasm::REGSP, name: "SP" }, Register { num: 65, obj_num_field: wasm::REGG, name: "g" }, Register { num: 66, obj_num_field: 0, name: "SB" } }
 
-//go:linkname param_int_reg_wasm cmd/compile/internal/ssa.paramIntRegWasm
+//x:linkname param_int_reg_wasm cmd/compile/internal/ssa.paramIntRegWasm
 let param_int_reg_wasm = nil as [int8]
 
-//go:linkname param_float_reg_wasm cmd/compile/internal/ssa.paramFloatRegWasm
+//x:linkname param_float_reg_wasm cmd/compile/internal/ssa.paramFloatRegWasm
 let param_float_reg_wasm = nil as [int8]
 
-//go:linkname gp_reg_mask_wasm cmd/compile/internal/ssa.gpRegMaskWasm
+//x:linkname gp_reg_mask_wasm cmd/compile/internal/ssa.gpRegMaskWasm
 let gp_reg_mask_wasm = RegMask { v1: 65535, v2: 0 }
 
-//go:linkname fp_reg_mask_wasm cmd/compile/internal/ssa.fpRegMaskWasm
+//x:linkname fp_reg_mask_wasm cmd/compile/internal/ssa.fpRegMaskWasm
 let fp_reg_mask_wasm = RegMask { v1: 281474976645120, v2: 0 }
 
-//go:linkname fp32_reg_mask_wasm cmd/compile/internal/ssa.fp32RegMaskWasm
+//x:linkname fp32_reg_mask_wasm cmd/compile/internal/ssa.fp32RegMaskWasm
 let fp32_reg_mask_wasm = RegMask { v1: 4294901760, v2: 0 }
 
-//go:linkname fp64_reg_mask_wasm cmd/compile/internal/ssa.fp64RegMaskWasm
+//x:linkname fp64_reg_mask_wasm cmd/compile/internal/ssa.fp64RegMaskWasm
 let fp64_reg_mask_wasm = RegMask { v1: 281470681743360, v2: 0 }
 
-//go:linkname simd_reg_mask_wasm cmd/compile/internal/ssa.simdRegMaskWasm
+//x:linkname simd_reg_mask_wasm cmd/compile/internal/ssa.simdRegMaskWasm
 let simd_reg_mask_wasm = RegMask { v1: 18446462598732840960, v2: 0 }
 
-//go:linkname special_reg_mask_wasm cmd/compile/internal/ssa.specialRegMaskWasm
+//x:linkname special_reg_mask_wasm cmd/compile/internal/ssa.specialRegMaskWasm
 let special_reg_mask_wasm = RegMask { v1: 0, v2: 0 }
 
-//go:linkname framepointer_reg_wasm cmd/compile/internal/ssa.framepointerRegWasm
+//x:linkname framepointer_reg_wasm cmd/compile/internal/ssa.framepointerRegWasm
 let framepointer_reg_wasm = (-1) as int8
 
-//go:linkname link_reg_wasm cmd/compile/internal/ssa.linkRegWasm
+//x:linkname link_reg_wasm cmd/compile/internal/ssa.linkRegWasm
 let link_reg_wasm = (-1) as int8

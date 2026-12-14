@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_linux_riscv64.go
+// X 0.0.1 — src/runtime/os_linux_riscv64.x
 module runtime
 
 import internal.runtime.syscall.linux
@@ -10,7 +10,7 @@ import unsafe
 
 alias RiscvHWProbePairs = struct { key: int64, value: uint64 }
 
-//go:linkname internal_cpu_riscv_hw_probe internal/cpu.riscvHWProbe
+//x:linkname internal_cpu_riscv_hw_probe internal/cpu.riscvHWProbe
 function internal_cpu_riscv_hw_probe(mutable pairs: [RiscvHWProbePairs], flags: uint) -> boolean {
     // SYS_RISCV_HWPROBE is copied from golang.org/x/sys/unix/zsysnum_linux_riscv64.go.
     const SYS_RISCV_HWPROBE: uintptr = 258

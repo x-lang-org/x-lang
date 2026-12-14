@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // res_search, for cgo systems where that is thread-safe.
-//go:build cgo && !netgo && (linux || openbsd)
+//x:build cgo && !netgo && (linux || openbsd)
 
-// Translated from go1.27.5 src/net/cgo_unix_cgo_res.go
+// X 0.0.1 — src/net/cgo_unix_cgo_res.x
 module net
 
 import "C" as c

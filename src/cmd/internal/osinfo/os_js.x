@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js
+//x:build js
 
-// Translated from go1.27.5 src/cmd/internal/osinfo/os_js.go
+// X 0.0.1 — src/cmd/internal/osinfo/os_js.x
 module osinfo
 
 import fmt

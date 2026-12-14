@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type parameter substitution.
 
-// Translated from go1.27.5 src/go/types/subst.go
+// X 0.0.1 — src/go/types/subst.x
 module types
 
 import go.token

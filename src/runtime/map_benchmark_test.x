@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/map_benchmark_test.go
+// X 0.0.1 — src/runtime/map_benchmark_test.x
 module runtime_test
 
 import encoding.binary
@@ -20,7 +20,7 @@ let mapbench = flag::bool_val("mapbench", false, "enable the full set of map ben
 
 const SIZE = 10
 
-//go:linkname benchmark_hash_string_speed runtime.BenchmarkHashStringSpeed
+//x:linkname benchmark_hash_string_speed runtime.BenchmarkHashStringSpeed
 export function benchmark_hash_string_speed(mutable b: &testing::B) {
     let mutable strings = ([string])::with_length(SIZE)
     {
@@ -56,7 +56,7 @@ export function benchmark_hash_string_speed(mutable b: &testing::B) {
 
 type Chunk = [byte; 17]
 
-//go:linkname benchmark_hash_bytes_speed runtime.BenchmarkHashBytesSpeed
+//x:linkname benchmark_hash_bytes_speed runtime.BenchmarkHashBytesSpeed
 export function benchmark_hash_bytes_speed(mutable b: &testing::B) {
     let mutable chunks: [Chunk; SIZE] = ([Chunk; 10])::zero()
     {
@@ -87,7 +87,7 @@ export function benchmark_hash_bytes_speed(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_hash_int32_speed runtime.BenchmarkHashInt32Speed
+//x:linkname benchmark_hash_int32_speed runtime.BenchmarkHashInt32Speed
 export function benchmark_hash_int32_speed(mutable b: &testing::B) {
     let mutable ints = ([int32])::with_length(SIZE)
     {
@@ -121,7 +121,7 @@ export function benchmark_hash_int32_speed(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_hash_int64_speed runtime.BenchmarkHashInt64Speed
+//x:linkname benchmark_hash_int64_speed runtime.BenchmarkHashInt64Speed
 export function benchmark_hash_int64_speed(mutable b: &testing::B) {
     let mutable ints = ([int64])::with_length(SIZE)
     {
@@ -155,7 +155,7 @@ export function benchmark_hash_int64_speed(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_hash_string_array_speed runtime.BenchmarkHashStringArraySpeed
+//x:linkname benchmark_hash_string_array_speed runtime.BenchmarkHashStringArraySpeed
 export function benchmark_hash_string_array_speed(mutable b: &testing::B) {
     let mutable stringpairs = ([[string; 2]])::with_length(SIZE)
     {
@@ -195,7 +195,7 @@ export function benchmark_hash_string_array_speed(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_meg_map runtime.BenchmarkMegMap
+//x:linkname benchmark_meg_map runtime.BenchmarkMegMap
 export function benchmark_meg_map(mutable b: &testing::B) {
     let mutable m = ({string: boolean})::new()
     {
@@ -216,7 +216,7 @@ export function benchmark_meg_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_meg_one_map runtime.BenchmarkMegOneMap
+//x:linkname benchmark_meg_one_map runtime.BenchmarkMegOneMap
 export function benchmark_meg_one_map(mutable b: &testing::B) {
     let mutable m = ({string: boolean})::new()
     m[strings::repeat("X", 1 << 20)] = true
@@ -231,7 +231,7 @@ export function benchmark_meg_one_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_meg_eq_map runtime.BenchmarkMegEqMap
+//x:linkname benchmark_meg_eq_map runtime.BenchmarkMegEqMap
 export function benchmark_meg_eq_map(mutable b: &testing::B) {
     let mutable m = ({string: boolean})::new()
     let key1 = strings::repeat("X", 1 << 20)
@@ -247,7 +247,7 @@ export function benchmark_meg_eq_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_meg_empty_map runtime.BenchmarkMegEmptyMap
+//x:linkname benchmark_meg_empty_map runtime.BenchmarkMegEmptyMap
 export function benchmark_meg_empty_map(mutable b: &testing::B) {
     let m = ({string: boolean})::new()
     let key = strings::repeat("X", 1 << 20)
@@ -261,7 +261,7 @@ export function benchmark_meg_empty_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_meg_empty_map_with_interface_key runtime.BenchmarkMegEmptyMapWithInterfaceKey
+//x:linkname benchmark_meg_empty_map_with_interface_key runtime.BenchmarkMegEmptyMapWithInterfaceKey
 export function benchmark_meg_empty_map_with_interface_key(mutable b: &testing::B) {
     let m = ({any: boolean})::new()
     let key = strings::repeat("X", 1 << 20)
@@ -275,7 +275,7 @@ export function benchmark_meg_empty_map_with_interface_key(mutable b: &testing::
     }
 }
 
-//go:linkname benchmark_small_str_map runtime.BenchmarkSmallStrMap
+//x:linkname benchmark_small_str_map runtime.BenchmarkSmallStrMap
 export function benchmark_small_str_map(mutable b: &testing::B) {
     let mutable m = ({string: boolean})::new()
     {
@@ -296,37 +296,37 @@ export function benchmark_small_str_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_string_keys_eight_16 runtime.BenchmarkMapStringKeysEight_16
+//x:linkname benchmark_map_string_keys_eight_16 runtime.BenchmarkMapStringKeysEight_16
 export function benchmark_map_string_keys_eight_16(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 16)
 }
 
-//go:linkname benchmark_map_string_keys_eight_32 runtime.BenchmarkMapStringKeysEight_32
+//x:linkname benchmark_map_string_keys_eight_32 runtime.BenchmarkMapStringKeysEight_32
 export function benchmark_map_string_keys_eight_32(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 32)
 }
 
-//go:linkname benchmark_map_string_keys_eight_64 runtime.BenchmarkMapStringKeysEight_64
+//x:linkname benchmark_map_string_keys_eight_64 runtime.BenchmarkMapStringKeysEight_64
 export function benchmark_map_string_keys_eight_64(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 64)
 }
 
-//go:linkname benchmark_map_string_keys_eight_128 runtime.BenchmarkMapStringKeysEight_128
+//x:linkname benchmark_map_string_keys_eight_128 runtime.BenchmarkMapStringKeysEight_128
 export function benchmark_map_string_keys_eight_128(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 128)
 }
 
-//go:linkname benchmark_map_string_keys_eight_256 runtime.BenchmarkMapStringKeysEight_256
+//x:linkname benchmark_map_string_keys_eight_256 runtime.BenchmarkMapStringKeysEight_256
 export function benchmark_map_string_keys_eight_256(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 256)
 }
 
-//go:linkname benchmark_map_string_keys_eight_1_m runtime.BenchmarkMapStringKeysEight_1M
+//x:linkname benchmark_map_string_keys_eight_1_m runtime.BenchmarkMapStringKeysEight_1M
 export function benchmark_map_string_keys_eight_1_m(b: &testing::B) {
     benchmark_map_string_keys_eight(b, 1 << 20)
 }
 
-//go:linkname benchmark_map_string_keys_eight runtime.benchmarkMapStringKeysEight
+//x:linkname benchmark_map_string_keys_eight runtime.benchmarkMapStringKeysEight
 function benchmark_map_string_keys_eight(mutable b: &testing::B, key_size: integer) {
     let mutable m = ({string: boolean})::new()
     {
@@ -347,7 +347,7 @@ function benchmark_map_string_keys_eight(mutable b: &testing::B, key_size: integ
     }
 }
 
-//go:linkname benchmark_map_first runtime.BenchmarkMapFirst
+//x:linkname benchmark_map_first runtime.BenchmarkMapFirst
 export function benchmark_map_first(mutable b: &testing::B) {
     {
         let mutable n = 1
@@ -375,7 +375,7 @@ export function benchmark_map_first(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_mid runtime.BenchmarkMapMid
+//x:linkname benchmark_map_mid runtime.BenchmarkMapMid
 export function benchmark_map_mid(mutable b: &testing::B) {
     {
         let mutable n = 1
@@ -403,7 +403,7 @@ export function benchmark_map_mid(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_last runtime.BenchmarkMapLast
+//x:linkname benchmark_map_last runtime.BenchmarkMapLast
 export function benchmark_map_last(mutable b: &testing::B) {
     {
         let mutable n = 1
@@ -431,7 +431,7 @@ export function benchmark_map_last(mutable b: &testing::B) {
     }
 }
 
-//go:linkname cyclic_permutation runtime.cyclicPermutation
+//x:linkname cyclic_permutation runtime.cyclicPermutation
 function cyclic_permutation(n: integer) -> [integer] {
     let p = rand::new(rand::new_source(1)).perm(n)
     let mutable inc = ([integer])::with_length(n)
@@ -470,7 +470,7 @@ function cyclic_permutation(n: integer) -> [integer] {
     return res
 }
 
-//go:linkname benchmark_map_cycle runtime.BenchmarkMapCycle
+//x:linkname benchmark_map_cycle runtime.BenchmarkMapCycle
 export function benchmark_map_cycle(mutable b: &testing::B) {
     // Arrange map entries to be a permutation, so that
     // we hit all entries, and one lookup is data dependent
@@ -497,7 +497,7 @@ export function benchmark_map_cycle(mutable b: &testing::B) {
     sink = j as uint64
 }
 
-//go:linkname benchmark_repeated_lookup runtime.benchmarkRepeatedLookup
+//x:linkname benchmark_repeated_lookup runtime.benchmarkRepeatedLookup
 // Accessing the same keys in a row.
 function benchmark_repeated_lookup(mutable b: &testing::B, lookup_key_size: integer) {
     let mutable m = ({string: boolean})::new()
@@ -524,17 +524,17 @@ function benchmark_repeated_lookup(mutable b: &testing::B, lookup_key_size: inte
     }
 }
 
-//go:linkname benchmark_repeated_lookup_str_map_key32 runtime.BenchmarkRepeatedLookupStrMapKey32
+//x:linkname benchmark_repeated_lookup_str_map_key32 runtime.BenchmarkRepeatedLookupStrMapKey32
 export function benchmark_repeated_lookup_str_map_key32(b: &testing::B) {
     benchmark_repeated_lookup(b, 32)
 }
 
-//go:linkname benchmark_repeated_lookup_str_map_key1_m runtime.BenchmarkRepeatedLookupStrMapKey1M
+//x:linkname benchmark_repeated_lookup_str_map_key1_m runtime.BenchmarkRepeatedLookupStrMapKey1M
 export function benchmark_repeated_lookup_str_map_key1_m(b: &testing::B) {
     benchmark_repeated_lookup(b, 1 << 20)
 }
 
-//go:linkname benchmark_make_map runtime.BenchmarkMakeMap
+//x:linkname benchmark_make_map runtime.BenchmarkMakeMap
 export function benchmark_make_map(mutable b: &testing::B) {
     b.run("[Byte]Byte", function(b: &testing::B) {
         let mutable m: {byte: byte} = nil
@@ -560,7 +560,7 @@ export function benchmark_make_map(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_new_empty_map runtime.BenchmarkNewEmptyMap
+//x:linkname benchmark_new_empty_map runtime.BenchmarkNewEmptyMap
 export function benchmark_new_empty_map(mutable b: &testing::B) {
     b.report_allocs()
     {
@@ -572,7 +572,7 @@ export function benchmark_new_empty_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_new_small_map runtime.BenchmarkNewSmallMap
+//x:linkname benchmark_new_small_map runtime.BenchmarkNewSmallMap
 export function benchmark_new_small_map(mutable b: &testing::B) {
     b.report_allocs()
     {
@@ -586,7 +586,7 @@ export function benchmark_new_small_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_same_length_map runtime.BenchmarkSameLengthMap
+//x:linkname benchmark_same_length_map runtime.BenchmarkSameLengthMap
 export function benchmark_same_length_map(mutable b: &testing::B) {
     let mutable m = ({string: boolean})::new()
     let s1 = "foo" + strings::repeat("-", 100) + "bar"
@@ -603,7 +603,7 @@ export function benchmark_same_length_map(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_small_key_map runtime.BenchmarkSmallKeyMap
+//x:linkname benchmark_small_key_map runtime.BenchmarkSmallKeyMap
 export function benchmark_small_key_map(b: &testing::B) {
     let mutable m = ({int16: boolean})::new()
     m[5] = true
@@ -616,7 +616,7 @@ export function benchmark_small_key_map(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_populate runtime.BenchmarkMapPopulate
+//x:linkname benchmark_map_populate runtime.BenchmarkMapPopulate
 export function benchmark_map_populate(mutable b: &testing::B) {
     {
         let mutable size = 1
@@ -657,7 +657,7 @@ export struct ComplexAlgKey {
     h: int64,
 }
 
-//go:linkname benchmark_complex_alg_map runtime.BenchmarkComplexAlgMap
+//x:linkname benchmark_complex_alg_map runtime.BenchmarkComplexAlgMap
 export function benchmark_complex_alg_map(b: &testing::B) {
     let mutable m = ({ComplexAlgKey: boolean})::new()
     let k = ComplexAlgKey {}
@@ -671,7 +671,7 @@ export function benchmark_complex_alg_map(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_go_map_clear runtime.BenchmarkGoMapClear
+//x:linkname benchmark_go_map_clear runtime.BenchmarkGoMapClear
 export function benchmark_go_map_clear(mutable b: &testing::B) {
     b.run("Reflexive", function(mutable b: &testing::B) {
         {
@@ -713,7 +713,7 @@ export function benchmark_go_map_clear(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_map_string_conversion runtime.BenchmarkMapStringConversion
+//x:linkname benchmark_map_string_conversion runtime.BenchmarkMapStringConversion
 export function benchmark_map_string_conversion(mutable b: &testing::B) {
     for length in [32, 64] {
         b.run(strconv::itoa(length), function(mutable b: &testing::B) {
@@ -762,10 +762,10 @@ export function benchmark_map_string_conversion(mutable b: &testing::B) {
     }
 }
 
-//go:linkname bool_sink runtime.BoolSink
+//x:linkname bool_sink runtime.BoolSink
 export let mutable bool_sink: boolean
 
-//go:linkname benchmark_map_interface_string runtime.BenchmarkMapInterfaceString
+//x:linkname benchmark_map_interface_string runtime.BenchmarkMapInterfaceString
 export function benchmark_map_interface_string(mutable b: &testing::B) {
     let mutable m = ({any: boolean})::new()
     {
@@ -786,7 +786,7 @@ export function benchmark_map_interface_string(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_interface_ptr runtime.BenchmarkMapInterfacePtr
+//x:linkname benchmark_map_interface_ptr runtime.BenchmarkMapInterfacePtr
 export function benchmark_map_interface_ptr(mutable b: &testing::B) {
     let mutable m = ({any: boolean})::new()
     {
@@ -807,13 +807,13 @@ export function benchmark_map_interface_ptr(mutable b: &testing::B) {
     }
 }
 
-//go:linkname hint_less_than8 runtime.hintLessThan8
+//x:linkname hint_less_than8 runtime.hintLessThan8
 let hint_less_than8 = 7
 
-//go:linkname hint_greater_than8 runtime.hintGreaterThan8
+//x:linkname hint_greater_than8 runtime.hintGreaterThan8
 let hint_greater_than8 = 32
 
-//go:linkname benchmark_new_empty_map_hint_less_than8 runtime.BenchmarkNewEmptyMapHintLessThan8
+//x:linkname benchmark_new_empty_map_hint_less_than8 runtime.BenchmarkNewEmptyMapHintLessThan8
 export function benchmark_new_empty_map_hint_less_than8(mutable b: &testing::B) {
     b.report_allocs()
     {
@@ -825,7 +825,7 @@ export function benchmark_new_empty_map_hint_less_than8(mutable b: &testing::B) 
     }
 }
 
-//go:linkname benchmark_new_empty_map_hint_greater_than8 runtime.BenchmarkNewEmptyMapHintGreaterThan8
+//x:linkname benchmark_new_empty_map_hint_greater_than8 runtime.BenchmarkNewEmptyMapHintGreaterThan8
 export function benchmark_new_empty_map_hint_greater_than8(mutable b: &testing::B) {
     b.report_allocs()
     {
@@ -837,7 +837,7 @@ export function benchmark_new_empty_map_hint_greater_than8(mutable b: &testing::
     }
 }
 
-//go:linkname bench_sizes runtime.benchSizes
+//x:linkname bench_sizes runtime.benchSizes
 function bench_sizes(f: (&testing::B, integer) -> unit) -> (&testing::B) -> unit {
     let cases = [
         0, 6, 12, 18, 24, 30, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 1 << 16, 1 << 18, 1 << 20,
@@ -856,7 +856,7 @@ function bench_sizes(f: (&testing::B, integer) -> unit) -> (&testing::B) -> unit
     }
 }
 
-//go:linkname small_bench_sizes runtime.smallBenchSizes
+//x:linkname small_bench_sizes runtime.smallBenchSizes
 function small_bench_sizes(f: (&testing::B, integer) -> unit) -> (&testing::B) -> unit {
     return function(mutable b: &testing::B) {
         {
@@ -896,7 +896,7 @@ function gen_int_values<T: integer | int32 | int64>(start: integer, end: integer
     return vals
 }
 
-//go:linkname gen_string_values runtime.genStringValues
+//x:linkname gen_string_values runtime.genStringValues
 function gen_string_values(start: integer, end: integer) -> [string] {
     let mutable vals = ([string])::with_capacity(end - start)
     {
@@ -909,7 +909,7 @@ function gen_string_values(start: integer, end: integer) -> [string] {
     return vals
 }
 
-//go:linkname gen_small_values runtime.genSmallValues
+//x:linkname gen_small_values runtime.genSmallValues
 function gen_small_values(start: integer, end: integer) -> [SmallType] {
     let mutable vals = ([SmallType])::with_capacity(end - start)
     {
@@ -924,7 +924,7 @@ function gen_small_values(start: integer, end: integer) -> [SmallType] {
     return vals
 }
 
-//go:linkname gen_medium_values runtime.genMediumValues
+//x:linkname gen_medium_values runtime.genMediumValues
 function gen_medium_values(start: integer, end: integer) -> [MediumType] {
     let mutable vals = ([MediumType])::with_capacity(end - start)
     {
@@ -939,7 +939,7 @@ function gen_medium_values(start: integer, end: integer) -> [MediumType] {
     return vals
 }
 
-//go:linkname gen_big_values runtime.genBigValues
+//x:linkname gen_big_values runtime.genBigValues
 function gen_big_values(start: integer, end: integer) -> [BigType] {
     let mutable vals = ([BigType])::with_capacity(end - start)
     {
@@ -1013,7 +1013,7 @@ function gen_values<T: MapBenchmarkElemType>(start: integer, end: integer) -> [T
 }
 
 // Avoid inlining to force a heap allocation.
-//go:noinline
+//x:noinline
 function new_sink<T: MapBenchmarkElemType>() -> &T {
     return &T::zero()
 }
@@ -1027,7 +1027,7 @@ function fill_map<K: MapBenchmarkKeyType, E: MapBenchmarkElemType>(keys: [K], el
     return m
 }
 
-//go:linkname iter_count runtime.iterCount
+//x:linkname iter_count runtime.iterCount
 function iter_count(b: &testing::B, n: integer) -> integer {
     if n == 0 {
         return b.n
@@ -1066,7 +1066,7 @@ function benchmark_map_iter_inner<K: MapBenchmarkKeyType, E: MapBenchmarkElemTyp
     }
 }
 
-//go:linkname benchmark_map_iter runtime.BenchmarkMapIter
+//x:linkname benchmark_map_iter runtime.BenchmarkMapIter
 export function benchmark_map_iter(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_iter_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_iter_inner<int64, int64>))
@@ -1103,7 +1103,7 @@ function benchmark_map_iter_low_load_inner<K: MapBenchmarkKeyType, E: MapBenchma
     }
 }
 
-//go:linkname benchmark_map_iter_low_load runtime.BenchmarkMapIterLowLoad
+//x:linkname benchmark_map_iter_low_load runtime.BenchmarkMapIterLowLoad
 export function benchmark_map_iter_low_load(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_iter_low_load_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_iter_low_load_inner<int64, int64>))
@@ -1136,7 +1136,7 @@ function benchmark_map_access_hit_inner<K: MapBenchmarkKeyType, E: MapBenchmarkE
     }
 }
 
-//go:linkname benchmark_map_access_hit runtime.BenchmarkMapAccessHit
+//x:linkname benchmark_map_access_hit runtime.BenchmarkMapAccessHit
 export function benchmark_map_access_hit(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_access_hit_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_access_hit_inner<int64, int64>))
@@ -1150,7 +1150,7 @@ export function benchmark_map_access_hit(mutable b: &testing::B) {
     b.run("Key=int32/Elem=*int32", bench_sizes(benchmark_map_access_hit_inner<int32, &int32>))
 }
 
-//go:linkname sink_ok runtime.sinkOK
+//x:linkname sink_ok runtime.sinkOK
 let mutable sink_ok: boolean
 
 function benchmark_map_access_miss_inner<K: MapBenchmarkKeyType, E: MapBenchmarkElemType>(mutable b: &testing::B, mutable n: integer) {
@@ -1174,7 +1174,7 @@ function benchmark_map_access_miss_inner<K: MapBenchmarkKeyType, E: MapBenchmark
     sink_ok = ok
 }
 
-//go:linkname benchmark_map_access_miss runtime.BenchmarkMapAccessMiss
+//x:linkname benchmark_map_access_miss runtime.BenchmarkMapAccessMiss
 export function benchmark_map_access_miss(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_access_miss_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_access_miss_inner<int64, int64>))
@@ -1207,7 +1207,7 @@ function benchmark_map_assign_exists_inner<K: MapBenchmarkKeyType, E: MapBenchma
     }
 }
 
-//go:linkname benchmark_map_assign_exists runtime.BenchmarkMapAssignExists
+//x:linkname benchmark_map_assign_exists runtime.BenchmarkMapAssignExists
 export function benchmark_map_assign_exists(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_exists_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_exists_inner<int64, int64>))
@@ -1247,7 +1247,7 @@ function benchmark_map_assign_fill_no_hint_inner<K: MapBenchmarkKeyType, E: MapB
     }
 }
 
-//go:linkname benchmark_map_assign_fill_no_hint runtime.BenchmarkMapAssignFillNoHint
+//x:linkname benchmark_map_assign_fill_no_hint runtime.BenchmarkMapAssignFillNoHint
 export function benchmark_map_assign_fill_no_hint(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_fill_no_hint_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_fill_no_hint_inner<int64, int64>))
@@ -1295,7 +1295,7 @@ function benchmark_map_assign_grow_latency_inner<K: MapBenchmarkKeyType, E: MapB
     b.report_metric(sample[sample.length() - 1] as float, "p100-ns/op")
 }
 
-//go:linkname benchmark_map_assign_grow_latency runtime.BenchmarkMapAssignGrowLatency
+//x:linkname benchmark_map_assign_grow_latency runtime.BenchmarkMapAssignGrowLatency
 export function benchmark_map_assign_grow_latency(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_grow_latency_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_grow_latency_inner<int64, int64>))
@@ -1333,7 +1333,7 @@ function benchmark_map_assign_fill_hint_inner<K: MapBenchmarkKeyType, E: MapBenc
     }
 }
 
-//go:linkname benchmark_map_assign_fill_hint runtime.BenchmarkMapAssignFillHint
+//x:linkname benchmark_map_assign_fill_hint runtime.BenchmarkMapAssignFillHint
 export function benchmark_map_assign_fill_hint(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_fill_hint_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_fill_hint_inner<int64, int64>))
@@ -1371,7 +1371,7 @@ function benchmark_map_assign_fill_clear_inner<K: MapBenchmarkKeyType, E: MapBen
     }
 }
 
-//go:linkname benchmark_map_assign_fill_clear runtime.BenchmarkMapAssignFillClear
+//x:linkname benchmark_map_assign_fill_clear runtime.BenchmarkMapAssignFillClear
 export function benchmark_map_assign_fill_clear(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_fill_clear_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_fill_clear_inner<int64, int64>))
@@ -1404,7 +1404,7 @@ function benchmark_map_assign_addition_inner<K: MapBenchmarkKeyType, E: int32 | 
     }
 }
 
-//go:linkname benchmark_map_assign_addition runtime.BenchmarkMapAssignAddition
+//x:linkname benchmark_map_assign_addition runtime.BenchmarkMapAssignAddition
 export function benchmark_map_assign_addition(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_assign_addition_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_assign_addition_inner<int64, int64>))
@@ -1433,7 +1433,7 @@ function benchmark_map_assign_append_inner<K: MapBenchmarkKeyType>(mutable b: &t
     }
 }
 
-//go:linkname benchmark_map_assign_append runtime.BenchmarkMapAssignAppend
+//x:linkname benchmark_map_assign_append runtime.BenchmarkMapAssignAppend
 export function benchmark_map_assign_append(mutable b: &testing::B) {
     b.run("Key=int32/Elem=[]int32", bench_sizes(benchmark_map_assign_append_inner<int32>))
     b.run("Key=int64/Elem=[]int32", bench_sizes(benchmark_map_assign_append_inner<int64>))
@@ -1463,7 +1463,7 @@ function benchmark_map_delete_inner<K: MapBenchmarkKeyType, E: MapBenchmarkElemT
     }
 }
 
-//go:linkname benchmark_map_delete runtime.BenchmarkMapDelete
+//x:linkname benchmark_map_delete runtime.BenchmarkMapDelete
 export function benchmark_map_delete(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_delete_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_delete_inner<int64, int64>))
@@ -1505,7 +1505,7 @@ function benchmark_map_pop_inner<K: MapBenchmarkKeyType, E: MapBenchmarkElemType
     }
 }
 
-//go:linkname benchmark_map_pop runtime.BenchmarkMapPop
+//x:linkname benchmark_map_pop runtime.BenchmarkMapPop
 export function benchmark_map_pop(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", bench_sizes(benchmark_map_pop_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", bench_sizes(benchmark_map_pop_inner<int64, int64>))
@@ -1519,7 +1519,7 @@ export function benchmark_map_pop(mutable b: &testing::B) {
     b.run("Key=int32/Elem=*int32", bench_sizes(benchmark_map_pop_inner<int32, &int32>))
 }
 
-//go:linkname benchmark_map_delete_large_key runtime.BenchmarkMapDeleteLargeKey
+//x:linkname benchmark_map_delete_large_key runtime.BenchmarkMapDeleteLargeKey
 export function benchmark_map_delete_large_key(b: &testing::B) {
     let mutable m = ({string: integer})::new()
     for i in 0..<9 {
@@ -1531,7 +1531,7 @@ export function benchmark_map_delete_large_key(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_small_access_hit runtime.BenchmarkMapSmallAccessHit
+//x:linkname benchmark_map_small_access_hit runtime.BenchmarkMapSmallAccessHit
 export function benchmark_map_small_access_hit(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", small_bench_sizes(benchmark_map_access_hit_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", small_bench_sizes(benchmark_map_access_hit_inner<int64, int64>))
@@ -1539,7 +1539,7 @@ export function benchmark_map_small_access_hit(mutable b: &testing::B) {
     b.run("Key=smallType/Elem=int32", small_bench_sizes(benchmark_map_access_hit_inner<SmallType, int32>))
 }
 
-//go:linkname benchmark_map_small_access_miss runtime.BenchmarkMapSmallAccessMiss
+//x:linkname benchmark_map_small_access_miss runtime.BenchmarkMapSmallAccessMiss
 export function benchmark_map_small_access_miss(mutable b: &testing::B) {
     b.run("Key=int32/Elem=int32", small_bench_sizes(benchmark_map_access_miss_inner<int32, int32>))
     b.run("Key=int64/Elem=int64", small_bench_sizes(benchmark_map_access_miss_inner<int64, int64>))
@@ -1559,7 +1559,7 @@ function map_access_zero_benchmark<K: Comparable>(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_access_zero runtime.BenchmarkMapAccessZero
+//x:linkname benchmark_map_access_zero runtime.BenchmarkMapAccessZero
 export function benchmark_map_access_zero(mutable b: &testing::B) {
     b.run("Key=int64", map_access_zero_benchmark<int64>)
     b.run("Key=int32", map_access_zero_benchmark<int32>)
@@ -1584,7 +1584,7 @@ function map_access_empty_benchmark<K: MapBenchmarkKeyType>(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_map_access_empty runtime.BenchmarkMapAccessEmpty
+//x:linkname benchmark_map_access_empty runtime.BenchmarkMapAccessEmpty
 export function benchmark_map_access_empty(mutable b: &testing::B) {
     b.run("Key=int64", map_access_empty_benchmark<int64>)
     b.run("Key=int32", map_access_empty_benchmark<int32>)

@@ -1,10 +1,10 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build cgo && !windows
+//x:build cgo && !windows
 // Issue 18146: pthread_create failure during syscall.Exec.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/issue18146.go
+// X 0.0.1 — src/cmd/cgo/internal/test/issue18146.x
 module cgotest
 
 import bytes

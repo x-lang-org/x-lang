@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/file_test.go
+// X 0.0.1 — src/os/file_test.x
 module os_test
 
 import internal.testenv
@@ -12,7 +12,7 @@ import path.filepath
 import testing
 import unsafe as _
 
-//go:linkname test_dir_fs_read_link os.TestDirFSReadLink
+//x:linkname test_dir_fs_read_link os.TestDirFSReadLink
 export function test_dir_fs_read_link(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()
@@ -68,7 +68,7 @@ export function test_dir_fs_read_link(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dir_fs_lstat os.TestDirFSLstat
+//x:linkname test_dir_fs_lstat os.TestDirFSLstat
 export function test_dir_fs_lstat(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()
@@ -111,7 +111,7 @@ export function test_dir_fs_lstat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dir_fs_walk_dir os.TestDirFSWalkDir
+//x:linkname test_dir_fs_walk_dir os.TestDirFSWalkDir
 export function test_dir_fs_walk_dir(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let root = t.temp_dir()

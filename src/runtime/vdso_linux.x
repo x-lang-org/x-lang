@@ -1,9 +1,9 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x)
+//x:build linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x)
 
-// Translated from go1.27.5 src/runtime/vdso_linux.go
+// X 0.0.1 — src/runtime/vdso_linux.x
 module runtime
 
 import unsafe
@@ -60,13 +60,13 @@ const VDSO_HASH_SIZE = VDSO_ARRAY_MAX / 4
 // but contain uintptrs
 const VDSO_BLOOM_SIZE_SCALE = unsafe::sizeof(0 as uintptr) / 4
 
-//go:linkname elf_st_bind runtime._ELF_ST_BIND
+//x:linkname elf_st_bind runtime._ELF_ST_BIND
 // How to extract and insert information held in the st_info field.
 function elf_st_bind(val: byte) -> byte {
     return val >> 4
 }
 
-//go:linkname elf_st_type runtime._ELF_ST_TYPE
+//x:linkname elf_st_type runtime._ELF_ST_TYPE
 function elf_st_type(val: byte) -> byte {
     return val & 0xf
 }
@@ -97,13 +97,13 @@ struct VdsoInfo {
     verdef: &ElfVerdef,
 }
 
-//go:linkname vdso_load_start runtime.vdsoLoadStart
+//x:linkname vdso_load_start runtime.vdsoLoadStart
 let mutable vdso_load_start: uintptr
 
-//go:linkname vdso_load_end runtime.vdsoLoadEnd
+//x:linkname vdso_load_end runtime.vdsoLoadEnd
 let mutable vdso_load_end: uintptr
 
-//go:linkname vdso_init_from_sysinfo_ehdr runtime.vdsoInitFromSysinfoEhdr
+//x:linkname vdso_init_from_sysinfo_ehdr runtime.vdsoInitFromSysinfoEhdr
 function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
     info.valid = false
     info.load_addr = hdr as unsafe::Pointer as uintptr
@@ -189,7 +189,7 @@ function vdso_init_from_sysinfo_ehdr(mutable info: &VdsoInfo, hdr: &ElfEhdr) {
     info.valid = true
 }
 
-//go:linkname vdso_find_version runtime.vdsoFindVersion
+//x:linkname vdso_find_version runtime.vdsoFindVersion
 function vdso_find_version(mutable info: &VdsoInfo, ver: &VdsoVersionKey) -> int32 {
     if not info.valid {
         return 0
@@ -210,7 +210,7 @@ function vdso_find_version(mutable info: &VdsoInfo, ver: &VdsoVersionKey) -> int
     return -1
 }
 
-//go:linkname vdso_parse_symbols runtime.vdsoParseSymbols
+//x:linkname vdso_parse_symbols runtime.vdsoParseSymbols
 function vdso_parse_symbols(mutable info: &VdsoInfo, version: int32) {
     if not info.valid {
         return
@@ -281,9 +281,9 @@ function vdsoauxv(tag: uintptr, val: uintptr) {
     }
 }
 
-//go:linkname in_vdso_page runtime.inVDSOPage
+//x:linkname in_vdso_page runtime.inVDSOPage
 // in_vdso_page reports whether PC is on the VDSO page.
-//go:nosplit
+//x:nosplit
 function in_vdso_page(pc: uintptr) -> boolean {
     return pc >= vdso_load_start and pc < vdso_load_end
 }

@@ -8,5 +8,5 @@
 // must not depend on any package that depends on the runtime (most packages).
 // 
 
-// Translated from go1.27.5 src/internal/trace/tracev2/doc.go
+// X 0.0.1 — src/internal/trace/tracev2/doc.x
 module tracev2

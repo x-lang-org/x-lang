@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix
+//x:build aix
 
-// Translated from go1.27.5 src/runtime/signal_aix_ppc64.go
+// X 0.0.1 — src/runtime/signal_aix_ppc64.x
 module runtime
 
 import internal.goarch
@@ -14,8 +14,8 @@ struct Sigctxt {
     ctxt: unsafe::Pointer,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (c: &Sigctxt).regs() -> &Context64 {
     return &(c.ctxt as &Ucontext).uc_mcontext
 }
@@ -152,8 +152,8 @@ function (mutable c: &Sigctxt).sp() -> uint64 {
     return c.regs().gpr[1]
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).pc() -> uint64 {
     return c.regs().iar
 }

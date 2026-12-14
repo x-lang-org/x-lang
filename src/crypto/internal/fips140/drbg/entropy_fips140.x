@@ -8,9 +8,9 @@
 // that does not support FIPS 140-3 mode, but as the BSS variable doesn't cost
 // much, don't bother.)
 //
-//go:build !wasm
+//x:build !wasm
 
-// Translated from go1.27.5 src/crypto/internal/fips140/drbg/entropy_fips140.go
+// X 0.0.1 — src/crypto/internal/fips140/drbg/entropy_fips140.x
 module drbg
 
 import "crypto/internal/entropy/v1.0.0" as entropy

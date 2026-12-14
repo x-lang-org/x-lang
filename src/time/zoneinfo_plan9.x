@@ -3,16 +3,16 @@
 // license that can be found in the LICENSE file.
 // Parse Plan 9 timezone(2) files.
 
-// Translated from go1.27.5 src/time/zoneinfo_plan9.go
+// X 0.0.1 — src/time/zoneinfo_plan9.x
 module time
 
 import syscall
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 let mutable platform_zone_sources: [string]
 
-//go:linkname is_space time.isSpace
+//x:linkname is_space time.isSpace
 function is_space(r: character) -> boolean {
     return r == ' ' or r == '\t' or r == '\n'
 }
@@ -48,7 +48,7 @@ function fields(s: string) -> [string] {
     return a
 }
 
-//go:linkname load_zone_data_plan9 time.loadZoneDataPlan9
+//x:linkname load_zone_data_plan9 time.loadZoneDataPlan9
 function load_zone_data_plan9(s: string) -> (&Location, Error) {
     let mutable l: &Location = nil
     let mutable err: Error = nil
@@ -104,7 +104,7 @@ function load_zone_data_plan9(s: string) -> (&Location, Error) {
     return (l, nil)
 }
 
-//go:linkname load_zone_file_plan9 time.loadZoneFilePlan9
+//x:linkname load_zone_file_plan9 time.loadZoneFilePlan9
 function load_zone_file_plan9(name: string) -> (&Location, Error) {
     let (b, err) = read_file(name)
     if err != nil {
@@ -113,7 +113,7 @@ function load_zone_file_plan9(name: string) -> (&Location, Error) {
     return load_zone_data_plan9(b as string)
 }
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     let (t, ok) = syscall::getenv("timezone")
     if ok {

@@ -7,7 +7,7 @@
 // The format of the dumped file is described at
 // https://golang.org/s/go15heapdump.
 
-// Translated from go1.27.5 src/runtime/heapdump.go
+// X 0.0.1 — src/runtime/heapdump.x
 module runtime
 
 import internal.abi
@@ -15,7 +15,7 @@ import internal.goarch
 import internal.runtime.gc as gc_pkg
 import unsafe
 
-//go:linkname runtime_debug_write_heap_dump runtime/debug.WriteHeapDump
+//x:linkname runtime_debug_write_heap_dump runtime/debug.WriteHeapDump
 function runtime_debug_write_heap_dump(fd: uintptr) {
     let stw = stop_the_world(STW_WRITE_HEAP_DUMP)
     let mutable m = MemStats {}
@@ -577,7 +577,7 @@ function dumpms() {
     }
 }
 
-//go:systemstack
+//x:systemstack
 function dumpmemstats(m: &MemStats) {
     assert_world_stopped()
     dumpint(TAG_MEM_STATS)

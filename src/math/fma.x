@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/fma.go
+// X 0.0.1 — src/math/fma.x
 module math
 
 import math.bits
@@ -96,7 +96,7 @@ function split(b: uint64) -> (uint32, int32, uint64) {
     return (sign, exp, mantissa)
 }
 
-//go:linkname fma math.FMA
+//x:linkname fma math.FMA
 // fma returns x * y + z, computed with only one rounding.
 // (That is, FMA returns the fused multiply-add of x, y, and z.)
 export function fma(x: float, y: float, z: float) -> float {

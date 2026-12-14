@@ -9,7 +9,7 @@
 // been further modified for the specific purpose of converting traces to the
 // new 1.22+ format.
 
-// Translated from go1.27.5 src/internal/trace/internal/tracev1/parser.go
+// X 0.0.1 — src/internal/trace/internal/tracev1/parser.x
 module tracev1
 
 import bytes

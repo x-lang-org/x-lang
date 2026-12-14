@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/label.go
+// X 0.0.1 — src/runtime/pprof/label.x
 module pprof
 
 import context
@@ -20,7 +20,7 @@ export struct LabelSet {
 // LabelContextKey is the type of contextKeys used for profiler labels.
 struct LabelContextKey {}
 
-//go:linkname label_value runtime/pprof.labelValue
+//x:linkname label_value runtime/pprof.labelValue
 function label_value(ctx: context::Context) -> LabelMap {
     let (labels, _) = try_as<&LabelMap>(ctx.value(LabelContextKey {}))
     if labels == nil {
@@ -50,7 +50,7 @@ export function (l: &LabelMap).string() -> string {
     return "{" + strings::join(key_vals, ", ") + "}"
 }
 
-//go:linkname with_labels runtime/pprof.WithLabels
+//x:linkname with_labels runtime/pprof.WithLabels
 // with_labels returns a new `context::Context` with the given labels added.
 // A label overwrites a prior label with the same key.
 export function with_labels(ctx: context::Context, labels: LabelSet) -> context::Context {
@@ -58,7 +58,7 @@ export function with_labels(ctx: context::Context, labels: LabelSet) -> context:
     return context::with_value(ctx, LabelContextKey {}, &LabelMap { set: merge_label_sets(parent_labels.set, labels) })
 }
 
-//go:linkname merge_label_sets runtime/pprof.mergeLabelSets
+//x:linkname merge_label_sets runtime/pprof.mergeLabelSets
 function merge_label_sets(left: label_pkg::Set, right: LabelSet) -> label_pkg::Set {
     if left.list.length() == 0 {
         return label_pkg::new_set(right.list)
@@ -92,7 +92,7 @@ function merge_label_sets(left: label_pkg::Set, right: LabelSet) -> label_pkg::S
     return label_pkg::new_set(result)
 }
 
-//go:linkname labels runtime/pprof.Labels
+//x:linkname labels runtime/pprof.Labels
 // labels takes an even number of strings representing key-value pairs
 // and makes a `LabelSet` containing them.
 // A label overwrites a prior label with the same key.
@@ -130,7 +130,7 @@ export function labels(args: [string]...) -> LabelSet {
     return LabelSet { list: list }
 }
 
-//go:linkname label runtime/pprof.Label
+//x:linkname label runtime/pprof.Label
 // label returns the value of the label with the given key on ctx, and a boolean indicating
 // whether that label exists.
 export function label(ctx: context::Context, key: string) -> (string, boolean) {
@@ -143,7 +143,7 @@ export function label(ctx: context::Context, key: string) -> (string, boolean) {
     return ("", false)
 }
 
-//go:linkname for_labels runtime/pprof.ForLabels
+//x:linkname for_labels runtime/pprof.ForLabels
 // for_labels invokes f with each label set on the context.
 // The function f should return true to continue iteration or false to stop iteration early.
 export function for_labels(ctx: context::Context, f: (string, string) -> boolean) {

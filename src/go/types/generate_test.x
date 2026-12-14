@@ -4,7 +4,7 @@
 // This file implements a custom generator to create various go/types
 // source files from the corresponding types2 files.
 
-// Translated from go1.27.5 src/go/types/generate_test.go
+// X 0.0.1 — src/go/types/generate_test.x
 module types_test
 
 import bytes

@@ -31,7 +31,7 @@
 // Whether they indeed are identical or assignable is determined
 // upon instantiation and function argument passing.
 
-// Translated from go1.27.5 src/go/types/unify.go
+// X 0.0.1 — src/go/types/unify.x
 module types
 
 import bytes

@@ -15,5 +15,5 @@
 // Please see the documentation for package testing in golang.org/pkg/testing
 // for the conventions that are enforced for Tests, Benchmarks, and Examples.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/tests/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/tests/doc.x
 module tests

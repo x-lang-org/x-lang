@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.staticlockranking
+//x:build goexperiment.staticlockranking
 
-// Translated from go1.27.5 src/runtime/lockrank_on.go
+// X 0.0.1 — src/runtime/lockrank_on.x
 module runtime
 
 import internal.runtime.atomic
@@ -11,7 +11,7 @@ import unsafe
 
 const STATIC_LOCK_RANKING = true
 
-//go:linkname world_is_stopped runtime.worldIsStopped
+//x:linkname world_is_stopped runtime.worldIsStopped
 // world_is_stopped is accessed atomically to track world-stops. 1 == world
 // stopped.
 let mutable world_is_stopped: atomic::Uint32
@@ -21,7 +21,7 @@ struct LockRankStruct {
     rank: LockRank,
 }
 
-//go:linkname lock_init runtime.lockInit
+//x:linkname lock_init runtime.lockInit
 // lockInit(l *mutex, rank int) sets the rank of lock before it is used.
 // If there is no clear place to initialize a lock, then the rank of a lock can be
 // specified during the lock call itself via lockWithRank(l *mutex, rank int).
@@ -29,12 +29,12 @@ function lock_init(mutable l: &Mutex, rank: LockRank) {
     l.rank = rank
 }
 
-//go:linkname get_lock_rank runtime.getLockRank
+//x:linkname get_lock_rank runtime.getLockRank
 function get_lock_rank(l: &Mutex) -> LockRank {
     return l.rank
 }
 
-//go:linkname lock_with_rank runtime.lockWithRank
+//x:linkname lock_with_rank runtime.lockWithRank
 // lock_with_rank is like lock(l), but allows the caller to specify a lock rank
 // when acquiring a non-static lock.
 // Note that we need to be careful about stack splits:
@@ -69,9 +69,9 @@ function lock_with_rank(l: &Mutex, mutable rank: LockRank) {
     })
 }
 
-//go:linkname print_held_locks runtime.printHeldLocks
+//x:linkname print_held_locks runtime.printHeldLocks
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function print_held_locks(gp: &G) {
     if gp.m.locks_held_len == 0 {
         println("<none>")
@@ -82,13 +82,13 @@ function print_held_locks(gp: &G) {
     }
 }
 
-//go:linkname acquire_lock_rank_and_m runtime.acquireLockRankAndM
+//x:linkname acquire_lock_rank_and_m runtime.acquireLockRankAndM
 // acquire_lock_rank_and_m acquires a rank which is not associated with a mutex
 // lock. To maintain the invariant that an M which holds lock-like resources
 // will have m.locks/mutexMLocksDelta > 0, it also acquires the M and adjusts
 // m.locks by mutexMLocksDelta.
 // This function may be called in nosplit context and thus must be nosplit.
-//go:nosplit
+//x:nosplit
 function acquire_lock_rank_and_m(rank: LockRank) {
     let mutable mp = acquirem()
     mp.locks += mutex_m_locks_delta
@@ -107,10 +107,10 @@ function acquire_lock_rank_and_m(rank: LockRank) {
     })
 }
 
-//go:linkname check_ranks runtime.checkRanks
+//x:linkname check_ranks runtime.checkRanks
 // check_ranks checks if task g, which has mostly recently acquired a lock
 // with rank 'prevRank', can now acquire a lock with rank 'rank'.
-//go:systemstack
+//x:systemstack
 function check_ranks(gp: &G, prev_rank: LockRank, rank: LockRank) {
     let mutable rank_ok = false
     if rank < prev_rank {
@@ -134,7 +134,7 @@ function check_ranks(gp: &G, prev_rank: LockRank, rank: LockRank) {
     }
 }
 
-//go:linkname unlock_with_rank runtime.unlockWithRank
+//x:linkname unlock_with_rank runtime.unlockWithRank
 // See comment on lockWithRank regarding stack splitting.
 function unlock_with_rank(l: &Mutex) {
     if l == &debuglock or l == &paniclk or l == &race_fini_lock {
@@ -164,12 +164,12 @@ function unlock_with_rank(l: &Mutex) {
     })
 }
 
-//go:linkname release_lock_rank_and_m runtime.releaseLockRankAndM
+//x:linkname release_lock_rank_and_m runtime.releaseLockRankAndM
 // release_lock_rank_and_m releases a rank which is not associated with a mutex
 // lock. To maintain the invariant that an M with m.locks==0 does not hold any
 // lock-like resources, it also releases the M.
 // This function may be called in nosplit context and thus must be nosplit.
-//go:nosplit
+//x:nosplit
 function release_lock_rank_and_m(rank: LockRank) {
     let mutable gp = getg()
     systemstack(function() {
@@ -196,9 +196,9 @@ function release_lock_rank_and_m(rank: LockRank) {
     releasem(mp)
 }
 
-//go:linkname lock_with_rank_may_acquire runtime.lockWithRankMayAcquire
+//x:linkname lock_with_rank_may_acquire runtime.lockWithRankMayAcquire
 // nosplit because it may be called from nosplit contexts.
-//go:nosplit
+//x:nosplit
 function lock_with_rank_may_acquire(l: &Mutex, rank: LockRank) {
     let mutable gp = getg()
     if gp.m.locks_held_len == 0 {
@@ -217,9 +217,9 @@ function lock_with_rank_may_acquire(l: &Mutex, rank: LockRank) {
     })
 }
 
-//go:linkname check_lock_held runtime.checkLockHeld
+//x:linkname check_lock_held runtime.checkLockHeld
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function check_lock_held(gp: &G, l: &Mutex) -> boolean {
     {
         let mutable i = gp.m.locks_held_len - 1
@@ -233,10 +233,10 @@ function check_lock_held(gp: &G, l: &Mutex) -> boolean {
     return false
 }
 
-//go:linkname assert_lock_held runtime.assertLockHeld
+//x:linkname assert_lock_held runtime.assertLockHeld
 // assert_lock_held throws if l is not held by the caller.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function assert_lock_held(l: &Mutex) {
     let gp = getg()
     let held = check_lock_held(gp, l)
@@ -251,12 +251,12 @@ function assert_lock_held(l: &Mutex) {
     })
 }
 
-//go:linkname assert_rank_held runtime.assertRankHeld
+//x:linkname assert_rank_held runtime.assertRankHeld
 // assert_rank_held throws if a mutex with rank r is not held by the caller.
 // This is less precise than assertLockHeld, but can be used in places where a
 // pointer to the exact mutex is not available.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function assert_rank_held(r: LockRank) {
     let gp = getg()
     {
@@ -276,11 +276,11 @@ function assert_rank_held(r: LockRank) {
     })
 }
 
-//go:linkname world_stopped runtime.worldStopped
+//x:linkname world_stopped runtime.worldStopped
 // world_stopped notes that the world is stopped.
 // Caller must hold worldsema.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function world_stopped() {
     {
         let stopped = world_is_stopped.add(1)
@@ -293,11 +293,11 @@ function world_stopped() {
     }
 }
 
-//go:linkname world_started runtime.worldStarted
+//x:linkname world_started runtime.worldStarted
 // world_started that the world is starting.
 // Caller must hold worldsema.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function world_started() {
     {
         let stopped = world_is_stopped.add(-1)
@@ -310,9 +310,9 @@ function world_started() {
     }
 }
 
-//go:linkname check_world_stopped runtime.checkWorldStopped
+//x:linkname check_world_stopped runtime.checkWorldStopped
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function check_world_stopped() -> boolean {
     let stopped = world_is_stopped.load()
     if stopped > 1 {
@@ -324,11 +324,11 @@ function check_world_stopped() -> boolean {
     return stopped == 1
 }
 
-//go:linkname assert_world_stopped runtime.assertWorldStopped
+//x:linkname assert_world_stopped runtime.assertWorldStopped
 // assert_world_stopped throws if the world is not stopped. It does not check
 // which M stopped the world.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function assert_world_stopped() {
     if check_world_stopped() {
         return
@@ -336,11 +336,11 @@ function assert_world_stopped() {
     throw("world not stopped")
 }
 
-//go:linkname assert_world_stopped_or_lock_held runtime.assertWorldStoppedOrLockHeld
+//x:linkname assert_world_stopped_or_lock_held runtime.assertWorldStoppedOrLockHeld
 // assert_world_stopped_or_lock_held throws if the world is not stopped and the
 // passed lock is not held.
 // nosplit to ensure it can be called in as many contexts as possible.
-//go:nosplit
+//x:nosplit
 function assert_world_stopped_or_lock_held(l: &Mutex) {
     if check_world_stopped() {
         return

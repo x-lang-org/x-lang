@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris
+//x:build aix || darwin || dragonfly || freebsd || linux || netbsd || openbsd || solaris
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_unix.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_unix.x
 module unix
 
 import bytes
@@ -12,31 +12,31 @@ import sync as sync_pkg
 import syscall
 import unsafe
 
-//go:linkname stdin golang.org/x/sys/unix.Stdin
+//x:linkname stdin golang.org/x/sys/unix.Stdin
 export let mutable stdin = 0
 
-//go:linkname stdout golang.org/x/sys/unix.Stdout
+//x:linkname stdout golang.org/x/sys/unix.Stdout
 export let mutable stdout = 1
 
-//go:linkname stderr golang.org/x/sys/unix.Stderr
+//x:linkname stderr golang.org/x/sys/unix.Stderr
 export let mutable stderr = 2
 
-//go:linkname err_eagain golang.org/x/sys/unix.errEAGAIN
+//x:linkname err_eagain golang.org/x/sys/unix.errEAGAIN
 let err_eagain: Error = syscall::EAGAIN
 
-//go:linkname err_einval golang.org/x/sys/unix.errEINVAL
+//x:linkname err_einval golang.org/x/sys/unix.errEINVAL
 let err_einval: Error = syscall::EINVAL
 
-//go:linkname err_enoent golang.org/x/sys/unix.errENOENT
+//x:linkname err_enoent golang.org/x/sys/unix.errENOENT
 let err_enoent: Error = syscall::ENOENT
 
-//go:linkname signal_name_map_once golang.org/x/sys/unix.signalNameMapOnce
+//x:linkname signal_name_map_once golang.org/x/sys/unix.signalNameMapOnce
 let mutable signal_name_map_once: sync_pkg::Once
 
-//go:linkname signal_name_map golang.org/x/sys/unix.signalNameMap
+//x:linkname signal_name_map golang.org/x/sys/unix.signalNameMap
 let mutable signal_name_map: {string: syscall::Signal}
 
-//go:linkname errno_err golang.org/x/sys/unix.errnoErr
+//x:linkname errno_err golang.org/x/sys/unix.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 function errno_err(e: syscall::Errno) -> Error {
@@ -57,7 +57,7 @@ function errno_err(e: syscall::Errno) -> Error {
     return e
 }
 
-//go:linkname errno_name golang.org/x/sys/unix.ErrnoName
+//x:linkname errno_name golang.org/x/sys/unix.ErrnoName
 // errno_name returns the error name for error number e.
 export function errno_name(e: syscall::Errno) -> string {
     let i = sort::search(error_list.length(), function(i: integer) -> boolean {
@@ -69,7 +69,7 @@ export function errno_name(e: syscall::Errno) -> string {
     return ""
 }
 
-//go:linkname signal_name golang.org/x/sys/unix.SignalName
+//x:linkname signal_name golang.org/x/sys/unix.SignalName
 // signal_name returns the signal name for signal number s.
 export function signal_name(s: syscall::Signal) -> string {
     let i = sort::search(signal_list.length(), function(i: integer) -> boolean {
@@ -81,7 +81,7 @@ export function signal_name(s: syscall::Signal) -> string {
     return ""
 }
 
-//go:linkname signal_num golang.org/x/sys/unix.SignalNum
+//x:linkname signal_num golang.org/x/sys/unix.SignalNum
 // signal_num returns the syscall.Signal for signal named s,
 // or 0 if a signal with such name is not found.
 // The signal name should start with "SIG".
@@ -160,17 +160,17 @@ export function (mutable m: &Mmapper).munmap(mutable data: [byte]) -> Error {
     return nil
 }
 
-//go:linkname mmap golang.org/x/sys/unix.Mmap
+//x:linkname mmap golang.org/x/sys/unix.Mmap
 export function mmap(fd: integer, offset: int64, length: integer, prot: integer, flags: integer) -> ([byte], Error) {
     return mapper.mmap(fd, offset, length, prot, flags)
 }
 
-//go:linkname munmap golang.org/x/sys/unix.Munmap
+//x:linkname munmap golang.org/x/sys/unix.Munmap
 export function munmap(b: [byte]) -> Error {
     return mapper.munmap(b)
 }
 
-//go:linkname mmap_ptr golang.org/x/sys/unix.MmapPtr
+//x:linkname mmap_ptr golang.org/x/sys/unix.MmapPtr
 export function mmap_ptr(fd: integer, offset: int64, addr: unsafe::Pointer, length: uintptr, prot: integer, flags: integer) -> (unsafe::Pointer, Error) {
     let mutable err: Error = nil
     let mutable xaddr: uintptr = 0
@@ -178,12 +178,12 @@ export function mmap_ptr(fd: integer, offset: int64, addr: unsafe::Pointer, leng
     return (xaddr as unsafe::Pointer, err)
 }
 
-//go:linkname munmap_ptr golang.org/x/sys/unix.MunmapPtr
+//x:linkname munmap_ptr golang.org/x/sys/unix.MunmapPtr
 export function munmap_ptr(addr: unsafe::Pointer, length: uintptr) -> Error {
     return mapper.munmap_field(addr as uintptr, length)
 }
 
-//go:linkname read golang.org/x/sys/unix.Read
+//x:linkname read golang.org/x/sys/unix.Read
 export function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -199,7 +199,7 @@ export function read(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname write golang.org/x/sys/unix.Write
+//x:linkname write golang.org/x/sys/unix.Write
 export function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -213,7 +213,7 @@ export function write(fd: integer, mutable p: [byte]) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname pread golang.org/x/sys/unix.Pread
+//x:linkname pread golang.org/x/sys/unix.Pread
 export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -229,7 +229,7 @@ export function pread(fd: integer, mutable p: [byte], offset: int64) -> (integer
     return (n, err)
 }
 
-//go:linkname pwrite golang.org/x/sys/unix.Pwrite
+//x:linkname pwrite golang.org/x/sys/unix.Pwrite
 export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -243,7 +243,7 @@ export function pwrite(fd: integer, mutable p: [byte], offset: int64) -> (intege
     return (n, err)
 }
 
-//go:linkname socket_disable_i_pv6 golang.org/x/sys/unix.SocketDisableIPv6
+//x:linkname socket_disable_i_pv6 golang.org/x/sys/unix.SocketDisableIPv6
 // For testing: clients can set this flag to force
 // creation of IPv6 sockets to return EAFNOSUPPORT.
 export let mutable socket_disable_i_pv6: boolean
@@ -274,7 +274,7 @@ export struct SockaddrUnix {
     raw: RawSockaddrUnix,
 }
 
-//go:linkname bind golang.org/x/sys/unix.Bind
+//x:linkname bind golang.org/x/sys/unix.Bind
 export function bind(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -286,7 +286,7 @@ export function bind(fd: integer, sa: Sockaddr) -> Error {
     return bind_inner(fd, ptr, n)
 }
 
-//go:linkname connect golang.org/x/sys/unix.Connect
+//x:linkname connect golang.org/x/sys/unix.Connect
 export function connect(fd: integer, sa: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -298,7 +298,7 @@ export function connect(fd: integer, sa: Sockaddr) -> Error {
     return connect_inner(fd, ptr, n)
 }
 
-//go:linkname getpeername golang.org/x/sys/unix.Getpeername
+//x:linkname getpeername golang.org/x/sys/unix.Getpeername
 export function getpeername(fd: integer) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -313,7 +313,7 @@ export function getpeername(fd: integer) -> (Sockaddr, Error) {
     return any_to_sockaddr(fd, &rsa)
 }
 
-//go:linkname getsockopt_byte golang.org/x/sys/unix.GetsockoptByte
+//x:linkname getsockopt_byte golang.org/x/sys/unix.GetsockoptByte
 export function getsockopt_byte(fd: integer, level: integer, opt: integer) -> (byte, Error) {
     let mutable err: Error = nil
     let mutable n: byte = 0
@@ -322,7 +322,7 @@ export function getsockopt_byte(fd: integer, level: integer, opt: integer) -> (b
     return (n, err)
 }
 
-//go:linkname getsockopt_int golang.org/x/sys/unix.GetsockoptInt
+//x:linkname getsockopt_int golang.org/x/sys/unix.GetsockoptInt
 export function getsockopt_int(fd: integer, level: integer, opt: integer) -> (integer, Error) {
     let mutable err: Error = nil
     let mutable n: int32 = 0
@@ -331,7 +331,7 @@ export function getsockopt_int(fd: integer, level: integer, opt: integer) -> (in
     return (n as integer, err)
 }
 
-//go:linkname getsockopt_inet4_addr golang.org/x/sys/unix.GetsockoptInet4Addr
+//x:linkname getsockopt_inet4_addr golang.org/x/sys/unix.GetsockoptInet4Addr
 export function getsockopt_inet4_addr(fd: integer, level: integer, opt: integer) -> ([byte; 4], Error) {
     let mutable value: [byte; 4] = ([byte; 4])::zero()
     let mutable err: Error = nil
@@ -340,7 +340,7 @@ export function getsockopt_inet4_addr(fd: integer, level: integer, opt: integer)
     return (value, err)
 }
 
-//go:linkname getsockopt_ip_mreq golang.org/x/sys/unix.GetsockoptIPMreq
+//x:linkname getsockopt_ip_mreq golang.org/x/sys/unix.GetsockoptIPMreq
 export function getsockopt_ip_mreq(fd: integer, level: integer, opt: integer) -> (&IPMreq, Error) {
     let mutable value = IPMreq {}
     let mutable vallen = SIZEOF_IP_MREQ as Socklen
@@ -348,7 +348,7 @@ export function getsockopt_ip_mreq(fd: integer, level: integer, opt: integer) ->
     return (&value, err)
 }
 
-//go:linkname getsockopt_i_pv6_mreq golang.org/x/sys/unix.GetsockoptIPv6Mreq
+//x:linkname getsockopt_i_pv6_mreq golang.org/x/sys/unix.GetsockoptIPv6Mreq
 export function getsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer) -> (&IPv6Mreq, Error) {
     let mutable value = IPv6Mreq {}
     let mutable vallen = SIZEOF_I_PV6_MREQ as Socklen
@@ -356,7 +356,7 @@ export function getsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer)
     return (&value, err)
 }
 
-//go:linkname getsockopt_i_pv6_mtu_info golang.org/x/sys/unix.GetsockoptIPv6MTUInfo
+//x:linkname getsockopt_i_pv6_mtu_info golang.org/x/sys/unix.GetsockoptIPv6MTUInfo
 export function getsockopt_i_pv6_mtu_info(fd: integer, level: integer, opt: integer) -> (&IPv6MTUInfo, Error) {
     let mutable value = IPv6MTUInfo {}
     let mutable vallen = SIZEOF_I_PV6_MTU_INFO as Socklen
@@ -364,7 +364,7 @@ export function getsockopt_i_pv6_mtu_info(fd: integer, level: integer, opt: inte
     return (&value, err)
 }
 
-//go:linkname getsockopt_icm_pv6_filter golang.org/x/sys/unix.GetsockoptICMPv6Filter
+//x:linkname getsockopt_icm_pv6_filter golang.org/x/sys/unix.GetsockoptICMPv6Filter
 export function getsockopt_icm_pv6_filter(fd: integer, level: integer, opt: integer) -> (&ICMPv6Filter, Error) {
     let mutable value = ICMPv6Filter {}
     let mutable vallen = SIZEOF_ICM_PV6_FILTER as Socklen
@@ -372,7 +372,7 @@ export function getsockopt_icm_pv6_filter(fd: integer, level: integer, opt: inte
     return (&value, err)
 }
 
-//go:linkname getsockopt_linger golang.org/x/sys/unix.GetsockoptLinger
+//x:linkname getsockopt_linger golang.org/x/sys/unix.GetsockoptLinger
 export function getsockopt_linger(fd: integer, level: integer, opt: integer) -> (&Linger, Error) {
     let mutable linger = Linger {}
     let mutable vallen = SIZEOF_LINGER as Socklen
@@ -380,7 +380,7 @@ export function getsockopt_linger(fd: integer, level: integer, opt: integer) -> 
     return (&linger, err)
 }
 
-//go:linkname getsockopt_timeval golang.org/x/sys/unix.GetsockoptTimeval
+//x:linkname getsockopt_timeval golang.org/x/sys/unix.GetsockoptTimeval
 export function getsockopt_timeval(fd: integer, level: integer, opt: integer) -> (&Timeval, Error) {
     let mutable tv = Timeval {}
     let mutable vallen = unsafe::sizeof(tv) as Socklen
@@ -388,7 +388,7 @@ export function getsockopt_timeval(fd: integer, level: integer, opt: integer) ->
     return (&tv, err)
 }
 
-//go:linkname getsockopt_uint64 golang.org/x/sys/unix.GetsockoptUint64
+//x:linkname getsockopt_uint64 golang.org/x/sys/unix.GetsockoptUint64
 export function getsockopt_uint64(fd: integer, level: integer, opt: integer) -> (uint64, Error) {
     let mutable err: Error = nil
     let mutable n: uint64 = 0
@@ -397,7 +397,7 @@ export function getsockopt_uint64(fd: integer, level: integer, opt: integer) -> 
     return (n, err)
 }
 
-//go:linkname recvfrom golang.org/x/sys/unix.Recvfrom
+//x:linkname recvfrom golang.org/x/sys/unix.Recvfrom
 export function recvfrom(fd: integer, p: [byte], flags: integer) -> (integer, Sockaddr, Error) {
     let mutable n: integer = 0
     let mutable from: Sockaddr = nil
@@ -416,7 +416,7 @@ export function recvfrom(fd: integer, p: [byte], flags: integer) -> (integer, So
     return (n, from, err)
 }
 
-//go:linkname recvmsg golang.org/x/sys/unix.Recvmsg
+//x:linkname recvmsg golang.org/x/sys/unix.Recvmsg
 // recvmsg receives a message from a socket using the recvmsg system call. The
 // received non-control data will be written to p, and any "out of band"
 // control data will be written to oob. The flags are passed to recvmsg.
@@ -452,7 +452,7 @@ export function recvmsg(fd: integer, mutable p: [byte], oob: [byte], flags: inte
     return (n, oobn, recvflags, from, err)
 }
 
-//go:linkname recvmsg_buffers golang.org/x/sys/unix.RecvmsgBuffers
+//x:linkname recvmsg_buffers golang.org/x/sys/unix.RecvmsgBuffers
 // recvmsg_buffers receives a message from a socket using the recvmsg system
 // call. This function is equivalent to Recvmsg, but non-control data read is
 // scattered into the buffers slices.
@@ -484,7 +484,7 @@ export function recvmsg_buffers(fd: integer, mutable buffers: [[byte]], oob: [by
     return (n, oobn, recvflags, from, err)
 }
 
-//go:linkname sendmsg golang.org/x/sys/unix.Sendmsg
+//x:linkname sendmsg golang.org/x/sys/unix.Sendmsg
 // sendmsg sends a message on a socket to an address using the sendmsg system
 // call. This function is equivalent to SendmsgN, but does not return the
 // number of bytes actually sent.
@@ -494,7 +494,7 @@ export function sendmsg(fd: integer, p: [byte], oob: [byte], to: Sockaddr, flags
     return err
 }
 
-//go:linkname sendmsg_n golang.org/x/sys/unix.SendmsgN
+//x:linkname sendmsg_n golang.org/x/sys/unix.SendmsgN
 // sendmsg_n sends a message on a socket to an address using the sendmsg system
 // call. p contains the non-control data to send, and oob contains the "out of
 // band" control data. The flags are passed to sendmsg. The number of
@@ -533,7 +533,7 @@ export function sendmsg_n(fd: integer, mutable p: [byte], oob: [byte], to: Socka
     return sendmsg_n_inner(fd, iov[..], oob, ptr, salen, flags)
 }
 
-//go:linkname sendmsg_buffers golang.org/x/sys/unix.SendmsgBuffers
+//x:linkname sendmsg_buffers golang.org/x/sys/unix.SendmsgBuffers
 // sendmsg_buffers sends a message on a socket to an address using the sendmsg
 // system call. This function is equivalent to SendmsgN, but the non-control
 // data is gathered from buffers.
@@ -559,12 +559,12 @@ export function sendmsg_buffers(fd: integer, mutable buffers: [[byte]], oob: [by
     return sendmsg_n_inner(fd, iov, oob, ptr, salen, flags)
 }
 
-//go:linkname send golang.org/x/sys/unix.Send
+//x:linkname send golang.org/x/sys/unix.Send
 export function send(s: integer, buf: [byte], flags: integer) -> Error {
     return sendto_inner(s, buf, flags, nil, 0)
 }
 
-//go:linkname sendto golang.org/x/sys/unix.Sendto
+//x:linkname sendto golang.org/x/sys/unix.Sendto
 export function sendto(fd: integer, p: [byte], flags: integer, to: Sockaddr) -> Error {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -578,43 +578,43 @@ export function sendto(fd: integer, p: [byte], flags: integer, to: Sockaddr) -> 
     return sendto_inner(fd, p, flags, ptr, salen)
 }
 
-//go:linkname setsockopt_byte golang.org/x/sys/unix.SetsockoptByte
+//x:linkname setsockopt_byte golang.org/x/sys/unix.SetsockoptByte
 export function setsockopt_byte(fd: integer, level: integer, opt: integer, mutable value: byte) -> Error {
     return setsockopt(fd, level, opt, (&value) as unsafe::Pointer, 1)
 }
 
-//go:linkname setsockopt_int golang.org/x/sys/unix.SetsockoptInt
+//x:linkname setsockopt_int golang.org/x/sys/unix.SetsockoptInt
 export function setsockopt_int(fd: integer, level: integer, opt: integer, value: integer) -> Error {
     let mutable n = value as int32
     return setsockopt(fd, level, opt, (&n) as unsafe::Pointer, 4)
 }
 
-//go:linkname setsockopt_inet4_addr golang.org/x/sys/unix.SetsockoptInet4Addr
+//x:linkname setsockopt_inet4_addr golang.org/x/sys/unix.SetsockoptInet4Addr
 export function setsockopt_inet4_addr(fd: integer, level: integer, opt: integer, mutable value: [byte; 4]) -> Error {
     return setsockopt(fd, level, opt, (&value[0]) as unsafe::Pointer, 4)
 }
 
-//go:linkname setsockopt_ip_mreq golang.org/x/sys/unix.SetsockoptIPMreq
+//x:linkname setsockopt_ip_mreq golang.org/x/sys/unix.SetsockoptIPMreq
 export function setsockopt_ip_mreq(fd: integer, level: integer, opt: integer, mreq: &IPMreq) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, SIZEOF_IP_MREQ)
 }
 
-//go:linkname setsockopt_i_pv6_mreq golang.org/x/sys/unix.SetsockoptIPv6Mreq
+//x:linkname setsockopt_i_pv6_mreq golang.org/x/sys/unix.SetsockoptIPv6Mreq
 export function setsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer, mreq: &IPv6Mreq) -> Error {
     return setsockopt(fd, level, opt, mreq as unsafe::Pointer, SIZEOF_I_PV6_MREQ)
 }
 
-//go:linkname setsockopt_icm_pv6_filter golang.org/x/sys/unix.SetsockoptICMPv6Filter
+//x:linkname setsockopt_icm_pv6_filter golang.org/x/sys/unix.SetsockoptICMPv6Filter
 export function setsockopt_icm_pv6_filter(fd: integer, level: integer, opt: integer, filter: &ICMPv6Filter) -> Error {
     return setsockopt(fd, level, opt, filter as unsafe::Pointer, SIZEOF_ICM_PV6_FILTER)
 }
 
-//go:linkname setsockopt_linger golang.org/x/sys/unix.SetsockoptLinger
+//x:linkname setsockopt_linger golang.org/x/sys/unix.SetsockoptLinger
 export function setsockopt_linger(fd: integer, level: integer, opt: integer, l: &Linger) -> Error {
     return setsockopt(fd, level, opt, l as unsafe::Pointer, SIZEOF_LINGER)
 }
 
-//go:linkname setsockopt_string golang.org/x/sys/unix.SetsockoptString
+//x:linkname setsockopt_string golang.org/x/sys/unix.SetsockoptString
 export function setsockopt_string(fd: integer, level: integer, opt: integer, s: string) -> Error {
     let mutable p: unsafe::Pointer = nil
     if s.length() > 0 {
@@ -623,17 +623,17 @@ export function setsockopt_string(fd: integer, level: integer, opt: integer, s: 
     return setsockopt(fd, level, opt, p, s.length() as uintptr)
 }
 
-//go:linkname setsockopt_timeval golang.org/x/sys/unix.SetsockoptTimeval
+//x:linkname setsockopt_timeval golang.org/x/sys/unix.SetsockoptTimeval
 export function setsockopt_timeval(fd: integer, level: integer, opt: integer, tv: &Timeval) -> Error {
     return setsockopt(fd, level, opt, tv as unsafe::Pointer, unsafe::sizeof(*tv))
 }
 
-//go:linkname setsockopt_uint64 golang.org/x/sys/unix.SetsockoptUint64
+//x:linkname setsockopt_uint64 golang.org/x/sys/unix.SetsockoptUint64
 export function setsockopt_uint64(fd: integer, level: integer, opt: integer, mutable value: uint64) -> Error {
     return setsockopt(fd, level, opt, (&value) as unsafe::Pointer, 8)
 }
 
-//go:linkname socket golang.org/x/sys/unix.Socket
+//x:linkname socket golang.org/x/sys/unix.Socket
 export function socket(domain: integer, typ: integer, proto: integer) -> (integer, Error) {
     let mutable fd: integer = 0
     let mutable err: Error = nil
@@ -644,7 +644,7 @@ export function socket(domain: integer, typ: integer, proto: integer) -> (intege
     return (fd, err)
 }
 
-//go:linkname socketpair golang.org/x/sys/unix.Socketpair
+//x:linkname socketpair golang.org/x/sys/unix.Socketpair
 export function socketpair(domain: integer, typ: integer, proto: integer) -> ([integer; 2], Error) {
     let mutable fd: [integer; 2] = ([integer; 2])::zero()
     let mutable err: Error = nil
@@ -657,15 +657,15 @@ export function socketpair(domain: integer, typ: integer, proto: integer) -> ([i
     return (fd, err)
 }
 
-//go:linkname io_sync golang.org/x/sys/unix.ioSync
+//x:linkname io_sync golang.org/x/sys/unix.ioSync
 let mutable io_sync: int64
 
-//go:linkname close_on_exec golang.org/x/sys/unix.CloseOnExec
+//x:linkname close_on_exec golang.org/x/sys/unix.CloseOnExec
 export function close_on_exec(fd: integer) {
     fcntl(fd, F_SETFD, FD_CLOEXEC)
 }
 
-//go:linkname set_nonblock golang.org/x/sys/unix.SetNonblock
+//x:linkname set_nonblock golang.org/x/sys/unix.SetNonblock
 export function set_nonblock(fd: integer, nonblocking: boolean) -> Error {
     let mutable err: Error = nil
     let mutable flag: integer = 0
@@ -685,7 +685,7 @@ export function set_nonblock(fd: integer, nonblocking: boolean) -> Error {
     return err
 }
 
-//go:linkname exec golang.org/x/sys/unix.Exec
+//x:linkname exec golang.org/x/sys/unix.Exec
 // exec calls execve(2), which replaces the calling executable in the process
 // tree. argv0 should be the full path to an executable ("/bin/ls") and the
 // executable name should also be the first argument in argv (["ls", "-l"]).
@@ -695,7 +695,7 @@ export function exec(argv0: string, argv: [string], envv: [string]) -> Error {
     return syscall::exec(argv0, argv, envv)
 }
 
-//go:linkname lutimes golang.org/x/sys/unix.Lutimes
+//x:linkname lutimes golang.org/x/sys/unix.Lutimes
 // lutimes sets the access and modification times tv on path. If path refers to
 // a symlink, it is not dereferenced and the timestamps are set on the symlink.
 // If tv is nil, the access and modification times are set to the current time.
@@ -712,7 +712,7 @@ export function lutimes(path: string, tv: [Timeval]) -> Error {
     return utimes_nano_at(AT_FDCWD, path, ts, AT_SYMLINK_NOFOLLOW)
 }
 
-//go:linkname empty_iovecs golang.org/x/sys/unix.emptyIovecs
+//x:linkname empty_iovecs golang.org/x/sys/unix.emptyIovecs
 // empty_iovecs reports whether there are no bytes in the slice of Iovec.
 function empty_iovecs(iov: [Iovec]) -> boolean {
     for i in 0..<iov.length() {
@@ -723,7 +723,7 @@ function empty_iovecs(iov: [Iovec]) -> boolean {
     return true
 }
 
-//go:linkname setrlimit golang.org/x/sys/unix.Setrlimit
+//x:linkname setrlimit golang.org/x/sys/unix.Setrlimit
 // setrlimit sets a resource limit.
 export function setrlimit(resource: integer, rlim: &Rlimit) -> Error {
     return syscall::setrlimit(resource, rlim as &syscall::Rlimit)

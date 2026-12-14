@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/chacha20poly1305/xchacha20poly1305.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20poly1305/xchacha20poly1305.x
 module chacha20poly1305
 
 import crypto.cipher
@@ -14,7 +14,7 @@ struct Xchacha20poly1305 {
     key: [byte; KEY_SIZE],
 }
 
-//go:linkname new_x golang.org/x/crypto/chacha20poly1305.NewX
+//x:linkname new_x golang.org/x/crypto/chacha20poly1305.NewX
 // new_x returns a XChaCha20-Poly1305 AEAD that uses the given 256-bit key.
 // XChaCha20-Poly1305 is a ChaCha20-Poly1305 variant that takes a longer nonce,
 // suitable to be generated randomly without risk of collisions. It should be

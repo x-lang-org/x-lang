@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Support for test coverage with redesigned coverage implementation.
 
-// Translated from go1.27.5 src/testing/newcover.go
+// X 0.0.1 — src/testing/newcover.x
 module testing
 
 import fmt

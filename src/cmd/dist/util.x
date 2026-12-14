@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/util.go
+// X 0.0.1 — src/cmd/dist/util.x
 module main
 
 import bytes
@@ -56,7 +56,7 @@ export const SHOW_OUTPUT = 2
 
 export const BACKGROUND = 4
 
-//go:linkname output_lock cmd/dist.outputLock
+//x:linkname output_lock cmd/dist.outputLock
 let mutable output_lock: sync::Mutex
 
 // run is like runEnv with no additional environment.
@@ -64,7 +64,7 @@ function run(dir: string, mode: integer, cmd: [string]...) -> string {
     return run_env(dir, mode, nil, cmd...)
 }
 
-//go:linkname run_env cmd/dist.runEnv
+//x:linkname run_env cmd/dist.runEnv
 // run_env runs the command line cmd in dir with additional environment env.
 // If mode has ShowOutput set and Background unset, run passes cmd's output to
 // stdout/stderr directly. Otherwise, run returns cmd's output as a string.
@@ -118,7 +118,7 @@ let bgwork = Channel<() -> unit>::new(1e5)
 
 let mutable bghelpers: sync::WaitGroup
 
-//go:linkname die_once cmd/dist.dieOnce
+//x:linkname die_once cmd/dist.dieOnce
 let mutable die_once: sync::Once
 
 let dying = Channel<struct {}>::new()
@@ -383,7 +383,7 @@ function xgetgoarm() -> string {
     return "7"
 }
 
-//go:linkname elf_is_little_endian cmd/dist.elfIsLittleEndian
+//x:linkname elf_is_little_endian cmd/dist.elfIsLittleEndian
 // elf_is_little_endian detects if the ELF file is little endian.
 function elf_is_little_endian(fn: string) -> boolean {
     let (mutable file, err) = os::open(fn)

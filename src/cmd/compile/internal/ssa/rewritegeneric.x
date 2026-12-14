@@ -1,6 +1,6 @@
 // Code generated from _gen/generic.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewritegeneric.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewritegeneric.x
 module ssa
 
 import math
@@ -10,7 +10,7 @@ import cmd.compile.internal.types
 import cmd.compile.internal.ir
 import unsafe as _
 
-//go:linkname rewrite_valuegeneric cmd/compile/internal/ssa.rewriteValuegeneric
+//x:linkname rewrite_valuegeneric cmd/compile/internal/ssa.rewriteValuegeneric
 function rewrite_valuegeneric(v: &Value) -> boolean {
     when v.op is {
         OP_ADD16 => {
@@ -740,7 +740,7 @@ function rewrite_valuegeneric(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add16 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd16
+//x:linkname rewrite_valuegeneric_op_add16 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd16
 function rewrite_valuegeneric_op_add16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -1499,7 +1499,7 @@ function rewrite_valuegeneric_op_add16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add32 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd32
+//x:linkname rewrite_valuegeneric_op_add32 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd32
 function rewrite_valuegeneric_op_add32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2258,7 +2258,7 @@ function rewrite_valuegeneric_op_add32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd32F
+//x:linkname rewrite_valuegeneric_op_add32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd32F
 function rewrite_valuegeneric_op_add32_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -2291,7 +2291,7 @@ function rewrite_valuegeneric_op_add32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add64 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64
+//x:linkname rewrite_valuegeneric_op_add64 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64
 function rewrite_valuegeneric_op_add64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3050,7 +3050,7 @@ function rewrite_valuegeneric_op_add64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64F
+//x:linkname rewrite_valuegeneric_op_add64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64F
 function rewrite_valuegeneric_op_add64_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3083,7 +3083,7 @@ function rewrite_valuegeneric_op_add64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add64carry cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64carry
+//x:linkname rewrite_valuegeneric_op_add64carry cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd64carry
 function rewrite_valuegeneric_op_add64carry(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let mutable v_1 = v.args[1]
@@ -3128,7 +3128,7 @@ function rewrite_valuegeneric_op_add64carry(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add8 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd8
+//x:linkname rewrite_valuegeneric_op_add8 cmd/compile/internal/ssa.rewriteValuegeneric_OpAdd8
 function rewrite_valuegeneric_op_add8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -3887,7 +3887,7 @@ function rewrite_valuegeneric_op_add8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_add_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpAddPtr
+//x:linkname rewrite_valuegeneric_op_add_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpAddPtr
 function rewrite_valuegeneric_op_add_ptr(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -3920,7 +3920,7 @@ function rewrite_valuegeneric_op_add_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_and16 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd16
+//x:linkname rewrite_valuegeneric_op_and16 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd16
 function rewrite_valuegeneric_op_and16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4238,7 +4238,7 @@ function rewrite_valuegeneric_op_and16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_and32 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd32
+//x:linkname rewrite_valuegeneric_op_and32 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd32
 function rewrite_valuegeneric_op_and32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4556,7 +4556,7 @@ function rewrite_valuegeneric_op_and32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_and64 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd64
+//x:linkname rewrite_valuegeneric_op_and64 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd64
 function rewrite_valuegeneric_op_and64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -4874,7 +4874,7 @@ function rewrite_valuegeneric_op_and64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_and8 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd8
+//x:linkname rewrite_valuegeneric_op_and8 cmd/compile/internal/ssa.rewriteValuegeneric_OpAnd8
 function rewrite_valuegeneric_op_and8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -5192,7 +5192,7 @@ function rewrite_valuegeneric_op_and8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_and_b cmd/compile/internal/ssa.rewriteValuegeneric_OpAndB
+//x:linkname rewrite_valuegeneric_op_and_b cmd/compile/internal/ssa.rewriteValuegeneric_OpAndB
 function rewrite_valuegeneric_op_and_b(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -6968,7 +6968,7 @@ function rewrite_valuegeneric_op_and_b(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_array_select cmd/compile/internal/ssa.rewriteValuegeneric_OpArraySelect
+//x:linkname rewrite_valuegeneric_op_array_select cmd/compile/internal/ssa.rewriteValuegeneric_OpArraySelect
 function rewrite_valuegeneric_op_array_select(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -6991,7 +6991,7 @@ function rewrite_valuegeneric_op_array_select(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_bit_len16 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen16
+//x:linkname rewrite_valuegeneric_op_bit_len16 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen16
 function rewrite_valuegeneric_op_bit_len16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7023,7 +7023,7 @@ function rewrite_valuegeneric_op_bit_len16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_bit_len32 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen32
+//x:linkname rewrite_valuegeneric_op_bit_len32 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen32
 function rewrite_valuegeneric_op_bit_len32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7055,7 +7055,7 @@ function rewrite_valuegeneric_op_bit_len32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_bit_len64 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen64
+//x:linkname rewrite_valuegeneric_op_bit_len64 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen64
 function rewrite_valuegeneric_op_bit_len64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7087,7 +7087,7 @@ function rewrite_valuegeneric_op_bit_len64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_bit_len8 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen8
+//x:linkname rewrite_valuegeneric_op_bit_len8 cmd/compile/internal/ssa.rewriteValuegeneric_OpBitLen8
 function rewrite_valuegeneric_op_bit_len8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -7119,7 +7119,7 @@ function rewrite_valuegeneric_op_bit_len8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ceil cmd/compile/internal/ssa.rewriteValuegeneric_OpCeil
+//x:linkname rewrite_valuegeneric_op_ceil cmd/compile/internal/ssa.rewriteValuegeneric_OpCeil
 function rewrite_valuegeneric_op_ceil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7134,7 +7134,7 @@ function rewrite_valuegeneric_op_ceil(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_com16 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom16
+//x:linkname rewrite_valuegeneric_op_com16 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom16
 function rewrite_valuegeneric_op_com16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7180,7 +7180,7 @@ function rewrite_valuegeneric_op_com16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_com32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom32
+//x:linkname rewrite_valuegeneric_op_com32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom32
 function rewrite_valuegeneric_op_com32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7226,7 +7226,7 @@ function rewrite_valuegeneric_op_com32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_com64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom64
+//x:linkname rewrite_valuegeneric_op_com64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom64
 function rewrite_valuegeneric_op_com64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7272,7 +7272,7 @@ function rewrite_valuegeneric_op_com64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_com8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom8
+//x:linkname rewrite_valuegeneric_op_com8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCom8
 function rewrite_valuegeneric_op_com8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -7318,7 +7318,7 @@ function rewrite_valuegeneric_op_com8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cond_select cmd/compile/internal/ssa.rewriteValuegeneric_OpCondSelect
+//x:linkname rewrite_valuegeneric_op_cond_select cmd/compile/internal/ssa.rewriteValuegeneric_OpCondSelect
 function rewrite_valuegeneric_op_cond_select(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9148,7 +9148,7 @@ function rewrite_valuegeneric_op_cond_select(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_const_interface cmd/compile/internal/ssa.rewriteValuegeneric_OpConstInterface
+//x:linkname rewrite_valuegeneric_op_const_interface cmd/compile/internal/ssa.rewriteValuegeneric_OpConstInterface
 function rewrite_valuegeneric_op_const_interface(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let typ = &b.func.config.types
@@ -9161,7 +9161,7 @@ function rewrite_valuegeneric_op_const_interface(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_valuegeneric_op_const_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpConstSlice
+//x:linkname rewrite_valuegeneric_op_const_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpConstSlice
 function rewrite_valuegeneric_op_const_slice(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let config = b.func.config
@@ -9191,7 +9191,7 @@ function rewrite_valuegeneric_op_const_slice(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_const_string cmd/compile/internal/ssa.rewriteValuegeneric_OpConstString
+//x:linkname rewrite_valuegeneric_op_const_string cmd/compile/internal/ssa.rewriteValuegeneric_OpConstString
 function rewrite_valuegeneric_op_const_string(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let config = b.func.config
@@ -9254,7 +9254,7 @@ function rewrite_valuegeneric_op_const_string(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_convert cmd/compile/internal/ssa.rewriteValuegeneric_OpConvert
+//x:linkname rewrite_valuegeneric_op_convert cmd/compile/internal/ssa.rewriteValuegeneric_OpConvert
 function rewrite_valuegeneric_op_convert(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9424,7 +9424,7 @@ function rewrite_valuegeneric_op_convert(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ctz16 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz16
+//x:linkname rewrite_valuegeneric_op_ctz16 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz16
 function rewrite_valuegeneric_op_ctz16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -9456,7 +9456,7 @@ function rewrite_valuegeneric_op_ctz16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ctz32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz32
+//x:linkname rewrite_valuegeneric_op_ctz32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz32
 function rewrite_valuegeneric_op_ctz32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -9488,7 +9488,7 @@ function rewrite_valuegeneric_op_ctz32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ctz64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz64
+//x:linkname rewrite_valuegeneric_op_ctz64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz64
 function rewrite_valuegeneric_op_ctz64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -9520,7 +9520,7 @@ function rewrite_valuegeneric_op_ctz64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ctz8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz8
+//x:linkname rewrite_valuegeneric_op_ctz8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCtz8
 function rewrite_valuegeneric_op_ctz8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -9552,7 +9552,7 @@ function rewrite_valuegeneric_op_ctz8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt32_fto32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto32
+//x:linkname rewrite_valuegeneric_op_cvt32_fto32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto32
 function rewrite_valuegeneric_op_cvt32_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9570,7 +9570,7 @@ function rewrite_valuegeneric_op_cvt32_fto32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt32_fto64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto64
+//x:linkname rewrite_valuegeneric_op_cvt32_fto64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto64
 function rewrite_valuegeneric_op_cvt32_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9588,7 +9588,7 @@ function rewrite_valuegeneric_op_cvt32_fto64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt32_fto64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto64F
+//x:linkname rewrite_valuegeneric_op_cvt32_fto64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32Fto64F
 function rewrite_valuegeneric_op_cvt32_fto64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9603,7 +9603,7 @@ function rewrite_valuegeneric_op_cvt32_fto64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt32to32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32to32F
+//x:linkname rewrite_valuegeneric_op_cvt32to32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32to32F
 function rewrite_valuegeneric_op_cvt32to32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9618,7 +9618,7 @@ function rewrite_valuegeneric_op_cvt32to32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt32to64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32to64F
+//x:linkname rewrite_valuegeneric_op_cvt32to64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt32to64F
 function rewrite_valuegeneric_op_cvt32to64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9633,7 +9633,7 @@ function rewrite_valuegeneric_op_cvt32to64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt64_fto32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto32
+//x:linkname rewrite_valuegeneric_op_cvt64_fto32 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto32
 function rewrite_valuegeneric_op_cvt64_fto32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9651,7 +9651,7 @@ function rewrite_valuegeneric_op_cvt64_fto32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt64_fto32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto32F
+//x:linkname rewrite_valuegeneric_op_cvt64_fto32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto32F
 function rewrite_valuegeneric_op_cvt64_fto32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9683,7 +9683,7 @@ function rewrite_valuegeneric_op_cvt64_fto32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt64_fto64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto64
+//x:linkname rewrite_valuegeneric_op_cvt64_fto64 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64Fto64
 function rewrite_valuegeneric_op_cvt64_fto64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9701,7 +9701,7 @@ function rewrite_valuegeneric_op_cvt64_fto64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt64to32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64to32F
+//x:linkname rewrite_valuegeneric_op_cvt64to32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64to32F
 function rewrite_valuegeneric_op_cvt64to32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9716,7 +9716,7 @@ function rewrite_valuegeneric_op_cvt64to32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt64to64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64to64F
+//x:linkname rewrite_valuegeneric_op_cvt64to64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpCvt64to64F
 function rewrite_valuegeneric_op_cvt64to64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9731,7 +9731,7 @@ function rewrite_valuegeneric_op_cvt64to64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_cvt_bool_to_uint8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvtBoolToUint8
+//x:linkname rewrite_valuegeneric_op_cvt_bool_to_uint8 cmd/compile/internal/ssa.rewriteValuegeneric_OpCvtBoolToUint8
 function rewrite_valuegeneric_op_cvt_bool_to_uint8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -9753,7 +9753,7 @@ function rewrite_valuegeneric_op_cvt_bool_to_uint8(mutable v: &Value) -> boolean
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div128u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv128u
+//x:linkname rewrite_valuegeneric_op_div128u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv128u
 function rewrite_valuegeneric_op_div128u(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -9777,7 +9777,7 @@ function rewrite_valuegeneric_op_div128u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div16 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv16
+//x:linkname rewrite_valuegeneric_op_div16 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv16
 function rewrite_valuegeneric_op_div16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9836,7 +9836,7 @@ function rewrite_valuegeneric_op_div16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div16u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv16u
+//x:linkname rewrite_valuegeneric_op_div16u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv16u
 function rewrite_valuegeneric_op_div16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9876,7 +9876,7 @@ function rewrite_valuegeneric_op_div16u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div32 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32
+//x:linkname rewrite_valuegeneric_op_div32 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32
 function rewrite_valuegeneric_op_div32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9935,7 +9935,7 @@ function rewrite_valuegeneric_op_div32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32F
+//x:linkname rewrite_valuegeneric_op_div32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32F
 function rewrite_valuegeneric_op_div32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -9975,7 +9975,7 @@ function rewrite_valuegeneric_op_div32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div32u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32u
+//x:linkname rewrite_valuegeneric_op_div32u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv32u
 function rewrite_valuegeneric_op_div32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10015,7 +10015,7 @@ function rewrite_valuegeneric_op_div32u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div64 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64
+//x:linkname rewrite_valuegeneric_op_div64 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64
 function rewrite_valuegeneric_op_div64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10083,7 +10083,7 @@ function rewrite_valuegeneric_op_div64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64F
+//x:linkname rewrite_valuegeneric_op_div64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64F
 function rewrite_valuegeneric_op_div64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10123,7 +10123,7 @@ function rewrite_valuegeneric_op_div64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div64u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64u
+//x:linkname rewrite_valuegeneric_op_div64u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv64u
 function rewrite_valuegeneric_op_div64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10163,7 +10163,7 @@ function rewrite_valuegeneric_op_div64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div8 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv8
+//x:linkname rewrite_valuegeneric_op_div8 cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv8
 function rewrite_valuegeneric_op_div8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10222,7 +10222,7 @@ function rewrite_valuegeneric_op_div8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_div8u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv8u
+//x:linkname rewrite_valuegeneric_op_div8u cmd/compile/internal/ssa.rewriteValuegeneric_OpDiv8u
 function rewrite_valuegeneric_op_div8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -10262,7 +10262,7 @@ function rewrite_valuegeneric_op_div8u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq16
+//x:linkname rewrite_valuegeneric_op_eq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq16
 function rewrite_valuegeneric_op_eq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -10756,7 +10756,7 @@ function rewrite_valuegeneric_op_eq16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq32
+//x:linkname rewrite_valuegeneric_op_eq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq32
 function rewrite_valuegeneric_op_eq32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11176,7 +11176,7 @@ function rewrite_valuegeneric_op_eq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpEq32F
+//x:linkname rewrite_valuegeneric_op_eq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpEq32F
 function rewrite_valuegeneric_op_eq32_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11205,7 +11205,7 @@ function rewrite_valuegeneric_op_eq32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq64
+//x:linkname rewrite_valuegeneric_op_eq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq64
 function rewrite_valuegeneric_op_eq64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11625,7 +11625,7 @@ function rewrite_valuegeneric_op_eq64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpEq64F
+//x:linkname rewrite_valuegeneric_op_eq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpEq64F
 function rewrite_valuegeneric_op_eq64_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -11654,7 +11654,7 @@ function rewrite_valuegeneric_op_eq64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq8
+//x:linkname rewrite_valuegeneric_op_eq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpEq8
 function rewrite_valuegeneric_op_eq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12138,7 +12138,7 @@ function rewrite_valuegeneric_op_eq8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq_b cmd/compile/internal/ssa.rewriteValuegeneric_OpEqB
+//x:linkname rewrite_valuegeneric_op_eq_b cmd/compile/internal/ssa.rewriteValuegeneric_OpEqB
 function rewrite_valuegeneric_op_eq_b(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12227,7 +12227,7 @@ function rewrite_valuegeneric_op_eq_b(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq_inter cmd/compile/internal/ssa.rewriteValuegeneric_OpEqInter
+//x:linkname rewrite_valuegeneric_op_eq_inter cmd/compile/internal/ssa.rewriteValuegeneric_OpEqInter
 function rewrite_valuegeneric_op_eq_inter(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12246,7 +12246,7 @@ function rewrite_valuegeneric_op_eq_inter(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_valuegeneric_op_eq_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpEqPtr
+//x:linkname rewrite_valuegeneric_op_eq_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpEqPtr
 function rewrite_valuegeneric_op_eq_ptr(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -12720,7 +12720,7 @@ function rewrite_valuegeneric_op_eq_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_eq_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpEqSlice
+//x:linkname rewrite_valuegeneric_op_eq_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpEqSlice
 function rewrite_valuegeneric_op_eq_slice(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12739,7 +12739,7 @@ function rewrite_valuegeneric_op_eq_slice(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_valuegeneric_op_floor cmd/compile/internal/ssa.rewriteValuegeneric_OpFloor
+//x:linkname rewrite_valuegeneric_op_floor cmd/compile/internal/ssa.rewriteValuegeneric_OpFloor
 function rewrite_valuegeneric_op_floor(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -12754,7 +12754,7 @@ function rewrite_valuegeneric_op_floor(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_i_make cmd/compile/internal/ssa.rewriteValuegeneric_OpIMake
+//x:linkname rewrite_valuegeneric_op_i_make cmd/compile/internal/ssa.rewriteValuegeneric_OpIMake
 function rewrite_valuegeneric_op_i_make(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -12778,7 +12778,7 @@ function rewrite_valuegeneric_op_i_make(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_inter_le_call cmd/compile/internal/ssa.rewriteValuegeneric_OpInterLECall
+//x:linkname rewrite_valuegeneric_op_inter_le_call cmd/compile/internal/ssa.rewriteValuegeneric_OpInterLECall
 function rewrite_valuegeneric_op_inter_le_call(mutable v: &Value) -> boolean {
     loop {
         if v.args.length() < 1 {
@@ -12799,7 +12799,7 @@ function rewrite_valuegeneric_op_inter_le_call(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_is_in_bounds cmd/compile/internal/ssa.rewriteValuegeneric_OpIsInBounds
+//x:linkname rewrite_valuegeneric_op_is_in_bounds cmd/compile/internal/ssa.rewriteValuegeneric_OpIsInBounds
 function rewrite_valuegeneric_op_is_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13481,7 +13481,7 @@ function rewrite_valuegeneric_op_is_in_bounds(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_is_non_nil cmd/compile/internal/ssa.rewriteValuegeneric_OpIsNonNil
+//x:linkname rewrite_valuegeneric_op_is_non_nil cmd/compile/internal/ssa.rewriteValuegeneric_OpIsNonNil
 function rewrite_valuegeneric_op_is_non_nil(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -13541,7 +13541,7 @@ function rewrite_valuegeneric_op_is_non_nil(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValuegeneric_OpIsSliceInBounds
+//x:linkname rewrite_valuegeneric_op_is_slice_in_bounds cmd/compile/internal/ssa.rewriteValuegeneric_OpIsSliceInBounds
 function rewrite_valuegeneric_op_is_slice_in_bounds(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13673,7 +13673,7 @@ function rewrite_valuegeneric_op_is_slice_in_bounds(mutable v: &Value) -> boolea
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq16
+//x:linkname rewrite_valuegeneric_op_leq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq16
 function rewrite_valuegeneric_op_leq16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13804,7 +13804,7 @@ function rewrite_valuegeneric_op_leq16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq16_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq16U
+//x:linkname rewrite_valuegeneric_op_leq16_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq16U
 function rewrite_valuegeneric_op_leq16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -13876,7 +13876,7 @@ function rewrite_valuegeneric_op_leq16_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32
+//x:linkname rewrite_valuegeneric_op_leq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32
 function rewrite_valuegeneric_op_leq32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14007,7 +14007,7 @@ function rewrite_valuegeneric_op_leq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32F
+//x:linkname rewrite_valuegeneric_op_leq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32F
 function rewrite_valuegeneric_op_leq32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14027,7 +14027,7 @@ function rewrite_valuegeneric_op_leq32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq32_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32U
+//x:linkname rewrite_valuegeneric_op_leq32_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq32U
 function rewrite_valuegeneric_op_leq32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14099,7 +14099,7 @@ function rewrite_valuegeneric_op_leq32_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64
+//x:linkname rewrite_valuegeneric_op_leq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64
 function rewrite_valuegeneric_op_leq64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14230,7 +14230,7 @@ function rewrite_valuegeneric_op_leq64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64F
+//x:linkname rewrite_valuegeneric_op_leq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64F
 function rewrite_valuegeneric_op_leq64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14250,7 +14250,7 @@ function rewrite_valuegeneric_op_leq64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq64_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64U
+//x:linkname rewrite_valuegeneric_op_leq64_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq64U
 function rewrite_valuegeneric_op_leq64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14322,7 +14322,7 @@ function rewrite_valuegeneric_op_leq64_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq8
+//x:linkname rewrite_valuegeneric_op_leq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq8
 function rewrite_valuegeneric_op_leq8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14453,7 +14453,7 @@ function rewrite_valuegeneric_op_leq8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_leq8_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq8U
+//x:linkname rewrite_valuegeneric_op_leq8_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLeq8U
 function rewrite_valuegeneric_op_leq8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14525,7 +14525,7 @@ function rewrite_valuegeneric_op_leq8_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess16
+//x:linkname rewrite_valuegeneric_op_less16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess16
 function rewrite_valuegeneric_op_less16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14655,7 +14655,7 @@ function rewrite_valuegeneric_op_less16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less16_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess16U
+//x:linkname rewrite_valuegeneric_op_less16_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess16U
 function rewrite_valuegeneric_op_less16_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14737,7 +14737,7 @@ function rewrite_valuegeneric_op_less16_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32
+//x:linkname rewrite_valuegeneric_op_less32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32
 function rewrite_valuegeneric_op_less32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14867,7 +14867,7 @@ function rewrite_valuegeneric_op_less32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32F
+//x:linkname rewrite_valuegeneric_op_less32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32F
 function rewrite_valuegeneric_op_less32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14887,7 +14887,7 @@ function rewrite_valuegeneric_op_less32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less32_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32U
+//x:linkname rewrite_valuegeneric_op_less32_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess32U
 function rewrite_valuegeneric_op_less32_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -14969,7 +14969,7 @@ function rewrite_valuegeneric_op_less32_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64
+//x:linkname rewrite_valuegeneric_op_less64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64
 function rewrite_valuegeneric_op_less64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15099,7 +15099,7 @@ function rewrite_valuegeneric_op_less64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64F
+//x:linkname rewrite_valuegeneric_op_less64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64F
 function rewrite_valuegeneric_op_less64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15119,7 +15119,7 @@ function rewrite_valuegeneric_op_less64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less64_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64U
+//x:linkname rewrite_valuegeneric_op_less64_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess64U
 function rewrite_valuegeneric_op_less64_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15201,7 +15201,7 @@ function rewrite_valuegeneric_op_less64_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess8
+//x:linkname rewrite_valuegeneric_op_less8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLess8
 function rewrite_valuegeneric_op_less8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15331,7 +15331,7 @@ function rewrite_valuegeneric_op_less8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_less8_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess8U
+//x:linkname rewrite_valuegeneric_op_less8_u cmd/compile/internal/ssa.rewriteValuegeneric_OpLess8U
 function rewrite_valuegeneric_op_less8_u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -15413,7 +15413,7 @@ function rewrite_valuegeneric_op_less8_u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_load cmd/compile/internal/ssa.rewriteValuegeneric_OpLoad
+//x:linkname rewrite_valuegeneric_op_load cmd/compile/internal/ssa.rewriteValuegeneric_OpLoad
 function rewrite_valuegeneric_op_load(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16217,7 +16217,7 @@ function rewrite_valuegeneric_op_load(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh16x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x16
+//x:linkname rewrite_valuegeneric_op_lsh16x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x16
 function rewrite_valuegeneric_op_lsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16263,7 +16263,7 @@ function rewrite_valuegeneric_op_lsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh16x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x32
+//x:linkname rewrite_valuegeneric_op_lsh16x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x32
 function rewrite_valuegeneric_op_lsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16309,7 +16309,7 @@ function rewrite_valuegeneric_op_lsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh16x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x64
+//x:linkname rewrite_valuegeneric_op_lsh16x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x64
 function rewrite_valuegeneric_op_lsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16686,7 +16686,7 @@ function rewrite_valuegeneric_op_lsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh16x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x8
+//x:linkname rewrite_valuegeneric_op_lsh16x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh16x8
 function rewrite_valuegeneric_op_lsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16732,7 +16732,7 @@ function rewrite_valuegeneric_op_lsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh32x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x16
+//x:linkname rewrite_valuegeneric_op_lsh32x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x16
 function rewrite_valuegeneric_op_lsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16778,7 +16778,7 @@ function rewrite_valuegeneric_op_lsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh32x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x32
+//x:linkname rewrite_valuegeneric_op_lsh32x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x32
 function rewrite_valuegeneric_op_lsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -16824,7 +16824,7 @@ function rewrite_valuegeneric_op_lsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh32x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x64
+//x:linkname rewrite_valuegeneric_op_lsh32x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x64
 function rewrite_valuegeneric_op_lsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17201,7 +17201,7 @@ function rewrite_valuegeneric_op_lsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh32x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x8
+//x:linkname rewrite_valuegeneric_op_lsh32x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh32x8
 function rewrite_valuegeneric_op_lsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17247,7 +17247,7 @@ function rewrite_valuegeneric_op_lsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh64x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x16
+//x:linkname rewrite_valuegeneric_op_lsh64x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x16
 function rewrite_valuegeneric_op_lsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17293,7 +17293,7 @@ function rewrite_valuegeneric_op_lsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh64x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x32
+//x:linkname rewrite_valuegeneric_op_lsh64x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x32
 function rewrite_valuegeneric_op_lsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17339,7 +17339,7 @@ function rewrite_valuegeneric_op_lsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh64x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x64
+//x:linkname rewrite_valuegeneric_op_lsh64x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x64
 function rewrite_valuegeneric_op_lsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17716,7 +17716,7 @@ function rewrite_valuegeneric_op_lsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh64x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x8
+//x:linkname rewrite_valuegeneric_op_lsh64x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh64x8
 function rewrite_valuegeneric_op_lsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17762,7 +17762,7 @@ function rewrite_valuegeneric_op_lsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh8x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x16
+//x:linkname rewrite_valuegeneric_op_lsh8x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x16
 function rewrite_valuegeneric_op_lsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17808,7 +17808,7 @@ function rewrite_valuegeneric_op_lsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh8x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x32
+//x:linkname rewrite_valuegeneric_op_lsh8x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x32
 function rewrite_valuegeneric_op_lsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -17854,7 +17854,7 @@ function rewrite_valuegeneric_op_lsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh8x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x64
+//x:linkname rewrite_valuegeneric_op_lsh8x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x64
 function rewrite_valuegeneric_op_lsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18231,7 +18231,7 @@ function rewrite_valuegeneric_op_lsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_lsh8x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x8
+//x:linkname rewrite_valuegeneric_op_lsh8x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpLsh8x8
 function rewrite_valuegeneric_op_lsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18277,7 +18277,7 @@ function rewrite_valuegeneric_op_lsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mem_eq cmd/compile/internal/ssa.rewriteValuegeneric_OpMemEq
+//x:linkname rewrite_valuegeneric_op_mem_eq cmd/compile/internal/ssa.rewriteValuegeneric_OpMemEq
 function rewrite_valuegeneric_op_mem_eq(mutable v: &Value) -> boolean {
     let v_3 = v.args[3]
     let v_2 = v.args[2]
@@ -18539,7 +18539,7 @@ function rewrite_valuegeneric_op_mem_eq(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod16 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod16
+//x:linkname rewrite_valuegeneric_op_mod16 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod16
 function rewrite_valuegeneric_op_mod16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18616,7 +18616,7 @@ function rewrite_valuegeneric_op_mod16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod16u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod16u
+//x:linkname rewrite_valuegeneric_op_mod16u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod16u
 function rewrite_valuegeneric_op_mod16u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18676,7 +18676,7 @@ function rewrite_valuegeneric_op_mod16u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod32 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod32
+//x:linkname rewrite_valuegeneric_op_mod32 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod32
 function rewrite_valuegeneric_op_mod32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18753,7 +18753,7 @@ function rewrite_valuegeneric_op_mod32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod32u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod32u
+//x:linkname rewrite_valuegeneric_op_mod32u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod32u
 function rewrite_valuegeneric_op_mod32u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18813,7 +18813,7 @@ function rewrite_valuegeneric_op_mod32u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod64 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod64
+//x:linkname rewrite_valuegeneric_op_mod64 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod64
 function rewrite_valuegeneric_op_mod64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18898,7 +18898,7 @@ function rewrite_valuegeneric_op_mod64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod64u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod64u
+//x:linkname rewrite_valuegeneric_op_mod64u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod64u
 function rewrite_valuegeneric_op_mod64u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -18958,7 +18958,7 @@ function rewrite_valuegeneric_op_mod64u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod8 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod8
+//x:linkname rewrite_valuegeneric_op_mod8 cmd/compile/internal/ssa.rewriteValuegeneric_OpMod8
 function rewrite_valuegeneric_op_mod8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -19035,7 +19035,7 @@ function rewrite_valuegeneric_op_mod8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mod8u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod8u
+//x:linkname rewrite_valuegeneric_op_mod8u cmd/compile/internal/ssa.rewriteValuegeneric_OpMod8u
 function rewrite_valuegeneric_op_mod8u(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -19095,7 +19095,7 @@ function rewrite_valuegeneric_op_mod8u(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_move cmd/compile/internal/ssa.rewriteValuegeneric_OpMove
+//x:linkname rewrite_valuegeneric_op_move cmd/compile/internal/ssa.rewriteValuegeneric_OpMove
 function rewrite_valuegeneric_op_move(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -20361,7 +20361,7 @@ function rewrite_valuegeneric_op_move(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul16 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul16
+//x:linkname rewrite_valuegeneric_op_mul16 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul16
 function rewrite_valuegeneric_op_mul16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -20666,7 +20666,7 @@ function rewrite_valuegeneric_op_mul16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul32 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32
+//x:linkname rewrite_valuegeneric_op_mul32 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32
 function rewrite_valuegeneric_op_mul32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -20971,7 +20971,7 @@ function rewrite_valuegeneric_op_mul32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32F
+//x:linkname rewrite_valuegeneric_op_mul32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32F
 function rewrite_valuegeneric_op_mul32_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21054,7 +21054,7 @@ function rewrite_valuegeneric_op_mul32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul32uhilo cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32uhilo
+//x:linkname rewrite_valuegeneric_op_mul32uhilo cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32uhilo
 function rewrite_valuegeneric_op_mul32uhilo(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21089,7 +21089,7 @@ function rewrite_valuegeneric_op_mul32uhilo(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul32uover cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32uover
+//x:linkname rewrite_valuegeneric_op_mul32uover cmd/compile/internal/ssa.rewriteValuegeneric_OpMul32uover
 function rewrite_valuegeneric_op_mul32uover(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21165,7 +21165,7 @@ function rewrite_valuegeneric_op_mul32uover(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul64 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64
+//x:linkname rewrite_valuegeneric_op_mul64 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64
 function rewrite_valuegeneric_op_mul64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21470,7 +21470,7 @@ function rewrite_valuegeneric_op_mul64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64F
+//x:linkname rewrite_valuegeneric_op_mul64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64F
 function rewrite_valuegeneric_op_mul64_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21553,7 +21553,7 @@ function rewrite_valuegeneric_op_mul64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul64uhilo cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64uhilo
+//x:linkname rewrite_valuegeneric_op_mul64uhilo cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64uhilo
 function rewrite_valuegeneric_op_mul64uhilo(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21588,7 +21588,7 @@ function rewrite_valuegeneric_op_mul64uhilo(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul64uover cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64uover
+//x:linkname rewrite_valuegeneric_op_mul64uover cmd/compile/internal/ssa.rewriteValuegeneric_OpMul64uover
 function rewrite_valuegeneric_op_mul64uover(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21664,7 +21664,7 @@ function rewrite_valuegeneric_op_mul64uover(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_mul8 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul8
+//x:linkname rewrite_valuegeneric_op_mul8 cmd/compile/internal/ssa.rewriteValuegeneric_OpMul8
 function rewrite_valuegeneric_op_mul8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -21969,7 +21969,7 @@ function rewrite_valuegeneric_op_mul8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg16 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg16
+//x:linkname rewrite_valuegeneric_op_neg16 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg16
 function rewrite_valuegeneric_op_neg16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -22066,7 +22066,7 @@ function rewrite_valuegeneric_op_neg16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg32 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg32
+//x:linkname rewrite_valuegeneric_op_neg32 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg32
 function rewrite_valuegeneric_op_neg32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -22163,7 +22163,7 @@ function rewrite_valuegeneric_op_neg32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg32F
+//x:linkname rewrite_valuegeneric_op_neg32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg32F
 function rewrite_valuegeneric_op_neg32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -22181,7 +22181,7 @@ function rewrite_valuegeneric_op_neg32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg64 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg64
+//x:linkname rewrite_valuegeneric_op_neg64 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg64
 function rewrite_valuegeneric_op_neg64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -22278,7 +22278,7 @@ function rewrite_valuegeneric_op_neg64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg64F
+//x:linkname rewrite_valuegeneric_op_neg64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg64F
 function rewrite_valuegeneric_op_neg64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -22296,7 +22296,7 @@ function rewrite_valuegeneric_op_neg64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neg8 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg8
+//x:linkname rewrite_valuegeneric_op_neg8 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeg8
 function rewrite_valuegeneric_op_neg8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -22393,7 +22393,7 @@ function rewrite_valuegeneric_op_neg8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq16
+//x:linkname rewrite_valuegeneric_op_neq16 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq16
 function rewrite_valuegeneric_op_neq16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -22813,7 +22813,7 @@ function rewrite_valuegeneric_op_neq16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq32
+//x:linkname rewrite_valuegeneric_op_neq32 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq32
 function rewrite_valuegeneric_op_neq32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -23233,7 +23233,7 @@ function rewrite_valuegeneric_op_neq32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq32F
+//x:linkname rewrite_valuegeneric_op_neq32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq32F
 function rewrite_valuegeneric_op_neq32_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -23262,7 +23262,7 @@ function rewrite_valuegeneric_op_neq32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq64
+//x:linkname rewrite_valuegeneric_op_neq64 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq64
 function rewrite_valuegeneric_op_neq64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -23682,7 +23682,7 @@ function rewrite_valuegeneric_op_neq64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq64F
+//x:linkname rewrite_valuegeneric_op_neq64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq64F
 function rewrite_valuegeneric_op_neq64_f(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -23711,7 +23711,7 @@ function rewrite_valuegeneric_op_neq64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq8
+//x:linkname rewrite_valuegeneric_op_neq8 cmd/compile/internal/ssa.rewriteValuegeneric_OpNeq8
 function rewrite_valuegeneric_op_neq8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -24121,7 +24121,7 @@ function rewrite_valuegeneric_op_neq8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq_b cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqB
+//x:linkname rewrite_valuegeneric_op_neq_b cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqB
 function rewrite_valuegeneric_op_neq_b(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -24210,7 +24210,7 @@ function rewrite_valuegeneric_op_neq_b(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq_inter cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqInter
+//x:linkname rewrite_valuegeneric_op_neq_inter cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqInter
 function rewrite_valuegeneric_op_neq_inter(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -24229,7 +24229,7 @@ function rewrite_valuegeneric_op_neq_inter(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_valuegeneric_op_neq_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqPtr
+//x:linkname rewrite_valuegeneric_op_neq_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqPtr
 function rewrite_valuegeneric_op_neq_ptr(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -24693,7 +24693,7 @@ function rewrite_valuegeneric_op_neq_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_neq_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqSlice
+//x:linkname rewrite_valuegeneric_op_neq_slice cmd/compile/internal/ssa.rewriteValuegeneric_OpNeqSlice
 function rewrite_valuegeneric_op_neq_slice(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -24712,7 +24712,7 @@ function rewrite_valuegeneric_op_neq_slice(mutable v: &Value) -> boolean {
     }
 }
 
-//go:linkname rewrite_valuegeneric_op_nil_check cmd/compile/internal/ssa.rewriteValuegeneric_OpNilCheck
+//x:linkname rewrite_valuegeneric_op_nil_check cmd/compile/internal/ssa.rewriteValuegeneric_OpNilCheck
 function rewrite_valuegeneric_op_nil_check(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -24823,7 +24823,7 @@ function rewrite_valuegeneric_op_nil_check(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_not cmd/compile/internal/ssa.rewriteValuegeneric_OpNot
+//x:linkname rewrite_valuegeneric_op_not cmd/compile/internal/ssa.rewriteValuegeneric_OpNot
 function rewrite_valuegeneric_op_not(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -25158,7 +25158,7 @@ function rewrite_valuegeneric_op_not(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_off_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpOffPtr
+//x:linkname rewrite_valuegeneric_op_off_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpOffPtr
 function rewrite_valuegeneric_op_off_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -25187,7 +25187,7 @@ function rewrite_valuegeneric_op_off_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_or16 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr16
+//x:linkname rewrite_valuegeneric_op_or16 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr16
 function rewrite_valuegeneric_op_or16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -25848,7 +25848,7 @@ function rewrite_valuegeneric_op_or16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_or32 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr32
+//x:linkname rewrite_valuegeneric_op_or32 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr32
 function rewrite_valuegeneric_op_or32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -26509,7 +26509,7 @@ function rewrite_valuegeneric_op_or32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_or64 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr64
+//x:linkname rewrite_valuegeneric_op_or64 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr64
 function rewrite_valuegeneric_op_or64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -27170,7 +27170,7 @@ function rewrite_valuegeneric_op_or64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_or8 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr8
+//x:linkname rewrite_valuegeneric_op_or8 cmd/compile/internal/ssa.rewriteValuegeneric_OpOr8
 function rewrite_valuegeneric_op_or8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -27831,7 +27831,7 @@ function rewrite_valuegeneric_op_or8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_or_b cmd/compile/internal/ssa.rewriteValuegeneric_OpOrB
+//x:linkname rewrite_valuegeneric_op_or_b cmd/compile/internal/ssa.rewriteValuegeneric_OpOrB
 function rewrite_valuegeneric_op_or_b(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -30280,7 +30280,7 @@ function rewrite_valuegeneric_op_or_b(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_phi cmd/compile/internal/ssa.rewriteValuegeneric_OpPhi
+//x:linkname rewrite_valuegeneric_op_phi cmd/compile/internal/ssa.rewriteValuegeneric_OpPhi
 function rewrite_valuegeneric_op_phi(mutable v: &Value) -> boolean {
     let mutable b = v.block
     loop {
@@ -30383,7 +30383,7 @@ function rewrite_valuegeneric_op_phi(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_pop_count16 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount16
+//x:linkname rewrite_valuegeneric_op_pop_count16 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount16
 function rewrite_valuegeneric_op_pop_count16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -30415,7 +30415,7 @@ function rewrite_valuegeneric_op_pop_count16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_pop_count32 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount32
+//x:linkname rewrite_valuegeneric_op_pop_count32 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount32
 function rewrite_valuegeneric_op_pop_count32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -30447,7 +30447,7 @@ function rewrite_valuegeneric_op_pop_count32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_pop_count64 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount64
+//x:linkname rewrite_valuegeneric_op_pop_count64 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount64
 function rewrite_valuegeneric_op_pop_count64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -30479,7 +30479,7 @@ function rewrite_valuegeneric_op_pop_count64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_pop_count8 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount8
+//x:linkname rewrite_valuegeneric_op_pop_count8 cmd/compile/internal/ssa.rewriteValuegeneric_OpPopCount8
 function rewrite_valuegeneric_op_pop_count8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let b = v.block
@@ -30511,7 +30511,7 @@ function rewrite_valuegeneric_op_pop_count8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_ptr_index cmd/compile/internal/ssa.rewriteValuegeneric_OpPtrIndex
+//x:linkname rewrite_valuegeneric_op_ptr_index cmd/compile/internal/ssa.rewriteValuegeneric_OpPtrIndex
 function rewrite_valuegeneric_op_ptr_index(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -30551,7 +30551,7 @@ function rewrite_valuegeneric_op_ptr_index(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rotate_left16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft16
+//x:linkname rewrite_valuegeneric_op_rotate_left16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft16
 function rewrite_valuegeneric_op_rotate_left16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31104,7 +31104,7 @@ function rewrite_valuegeneric_op_rotate_left16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rotate_left32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft32
+//x:linkname rewrite_valuegeneric_op_rotate_left32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft32
 function rewrite_valuegeneric_op_rotate_left32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -31657,7 +31657,7 @@ function rewrite_valuegeneric_op_rotate_left32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rotate_left64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft64
+//x:linkname rewrite_valuegeneric_op_rotate_left64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft64
 function rewrite_valuegeneric_op_rotate_left64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32210,7 +32210,7 @@ function rewrite_valuegeneric_op_rotate_left64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rotate_left8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft8
+//x:linkname rewrite_valuegeneric_op_rotate_left8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRotateLeft8
 function rewrite_valuegeneric_op_rotate_left8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32763,7 +32763,7 @@ function rewrite_valuegeneric_op_rotate_left8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_round32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpRound32F
+//x:linkname rewrite_valuegeneric_op_round32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpRound32F
 function rewrite_valuegeneric_op_round32_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32777,7 +32777,7 @@ function rewrite_valuegeneric_op_round32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_round64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpRound64F
+//x:linkname rewrite_valuegeneric_op_round64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpRound64F
 function rewrite_valuegeneric_op_round64_f(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32791,7 +32791,7 @@ function rewrite_valuegeneric_op_round64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_round_to_even cmd/compile/internal/ssa.rewriteValuegeneric_OpRoundToEven
+//x:linkname rewrite_valuegeneric_op_round_to_even cmd/compile/internal/ssa.rewriteValuegeneric_OpRoundToEven
 function rewrite_valuegeneric_op_round_to_even(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -32806,7 +32806,7 @@ function rewrite_valuegeneric_op_round_to_even(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux16
+//x:linkname rewrite_valuegeneric_op_rsh16_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux16
 function rewrite_valuegeneric_op_rsh16_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32852,7 +32852,7 @@ function rewrite_valuegeneric_op_rsh16_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux32
+//x:linkname rewrite_valuegeneric_op_rsh16_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux32
 function rewrite_valuegeneric_op_rsh16_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -32898,7 +32898,7 @@ function rewrite_valuegeneric_op_rsh16_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux64
+//x:linkname rewrite_valuegeneric_op_rsh16_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux64
 function rewrite_valuegeneric_op_rsh16_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33080,7 +33080,7 @@ function rewrite_valuegeneric_op_rsh16_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux8
+//x:linkname rewrite_valuegeneric_op_rsh16_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16Ux8
 function rewrite_valuegeneric_op_rsh16_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33126,7 +33126,7 @@ function rewrite_valuegeneric_op_rsh16_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x16
+//x:linkname rewrite_valuegeneric_op_rsh16x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x16
 function rewrite_valuegeneric_op_rsh16x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33172,7 +33172,7 @@ function rewrite_valuegeneric_op_rsh16x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x32
+//x:linkname rewrite_valuegeneric_op_rsh16x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x32
 function rewrite_valuegeneric_op_rsh16x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33218,7 +33218,7 @@ function rewrite_valuegeneric_op_rsh16x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x64
+//x:linkname rewrite_valuegeneric_op_rsh16x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x64
 function rewrite_valuegeneric_op_rsh16x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33315,7 +33315,7 @@ function rewrite_valuegeneric_op_rsh16x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh16x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x8
+//x:linkname rewrite_valuegeneric_op_rsh16x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh16x8
 function rewrite_valuegeneric_op_rsh16x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33361,7 +33361,7 @@ function rewrite_valuegeneric_op_rsh16x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux16
+//x:linkname rewrite_valuegeneric_op_rsh32_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux16
 function rewrite_valuegeneric_op_rsh32_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33407,7 +33407,7 @@ function rewrite_valuegeneric_op_rsh32_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux32
+//x:linkname rewrite_valuegeneric_op_rsh32_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux32
 function rewrite_valuegeneric_op_rsh32_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33453,7 +33453,7 @@ function rewrite_valuegeneric_op_rsh32_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux64
+//x:linkname rewrite_valuegeneric_op_rsh32_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux64
 function rewrite_valuegeneric_op_rsh32_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33651,7 +33651,7 @@ function rewrite_valuegeneric_op_rsh32_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux8
+//x:linkname rewrite_valuegeneric_op_rsh32_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32Ux8
 function rewrite_valuegeneric_op_rsh32_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33697,7 +33697,7 @@ function rewrite_valuegeneric_op_rsh32_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x16
+//x:linkname rewrite_valuegeneric_op_rsh32x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x16
 function rewrite_valuegeneric_op_rsh32x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33743,7 +33743,7 @@ function rewrite_valuegeneric_op_rsh32x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x32
+//x:linkname rewrite_valuegeneric_op_rsh32x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x32
 function rewrite_valuegeneric_op_rsh32x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33789,7 +33789,7 @@ function rewrite_valuegeneric_op_rsh32x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x64
+//x:linkname rewrite_valuegeneric_op_rsh32x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x64
 function rewrite_valuegeneric_op_rsh32x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33902,7 +33902,7 @@ function rewrite_valuegeneric_op_rsh32x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh32x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x8
+//x:linkname rewrite_valuegeneric_op_rsh32x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh32x8
 function rewrite_valuegeneric_op_rsh32x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33948,7 +33948,7 @@ function rewrite_valuegeneric_op_rsh32x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux16
+//x:linkname rewrite_valuegeneric_op_rsh64_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux16
 function rewrite_valuegeneric_op_rsh64_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -33994,7 +33994,7 @@ function rewrite_valuegeneric_op_rsh64_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux32
+//x:linkname rewrite_valuegeneric_op_rsh64_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux32
 function rewrite_valuegeneric_op_rsh64_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34040,7 +34040,7 @@ function rewrite_valuegeneric_op_rsh64_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux64
+//x:linkname rewrite_valuegeneric_op_rsh64_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux64
 function rewrite_valuegeneric_op_rsh64_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34254,7 +34254,7 @@ function rewrite_valuegeneric_op_rsh64_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux8
+//x:linkname rewrite_valuegeneric_op_rsh64_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64Ux8
 function rewrite_valuegeneric_op_rsh64_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34300,7 +34300,7 @@ function rewrite_valuegeneric_op_rsh64_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x16
+//x:linkname rewrite_valuegeneric_op_rsh64x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x16
 function rewrite_valuegeneric_op_rsh64x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34346,7 +34346,7 @@ function rewrite_valuegeneric_op_rsh64x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x32
+//x:linkname rewrite_valuegeneric_op_rsh64x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x32
 function rewrite_valuegeneric_op_rsh64x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34392,7 +34392,7 @@ function rewrite_valuegeneric_op_rsh64x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x64
+//x:linkname rewrite_valuegeneric_op_rsh64x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x64
 function rewrite_valuegeneric_op_rsh64x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34521,7 +34521,7 @@ function rewrite_valuegeneric_op_rsh64x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh64x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x8
+//x:linkname rewrite_valuegeneric_op_rsh64x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh64x8
 function rewrite_valuegeneric_op_rsh64x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34567,7 +34567,7 @@ function rewrite_valuegeneric_op_rsh64x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux16
+//x:linkname rewrite_valuegeneric_op_rsh8_ux16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux16
 function rewrite_valuegeneric_op_rsh8_ux16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34613,7 +34613,7 @@ function rewrite_valuegeneric_op_rsh8_ux16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux32
+//x:linkname rewrite_valuegeneric_op_rsh8_ux32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux32
 function rewrite_valuegeneric_op_rsh8_ux32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34659,7 +34659,7 @@ function rewrite_valuegeneric_op_rsh8_ux32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux64
+//x:linkname rewrite_valuegeneric_op_rsh8_ux64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux64
 function rewrite_valuegeneric_op_rsh8_ux64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34825,7 +34825,7 @@ function rewrite_valuegeneric_op_rsh8_ux64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux8
+//x:linkname rewrite_valuegeneric_op_rsh8_ux8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8Ux8
 function rewrite_valuegeneric_op_rsh8_ux8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34871,7 +34871,7 @@ function rewrite_valuegeneric_op_rsh8_ux8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x16
+//x:linkname rewrite_valuegeneric_op_rsh8x16 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x16
 function rewrite_valuegeneric_op_rsh8x16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34917,7 +34917,7 @@ function rewrite_valuegeneric_op_rsh8x16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x32
+//x:linkname rewrite_valuegeneric_op_rsh8x32 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x32
 function rewrite_valuegeneric_op_rsh8x32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -34963,7 +34963,7 @@ function rewrite_valuegeneric_op_rsh8x32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x64
+//x:linkname rewrite_valuegeneric_op_rsh8x64 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x64
 function rewrite_valuegeneric_op_rsh8x64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -35043,7 +35043,7 @@ function rewrite_valuegeneric_op_rsh8x64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_rsh8x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x8
+//x:linkname rewrite_valuegeneric_op_rsh8x8 cmd/compile/internal/ssa.rewriteValuegeneric_OpRsh8x8
 function rewrite_valuegeneric_op_rsh8x8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -35089,7 +35089,7 @@ function rewrite_valuegeneric_op_rsh8x8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_select0 cmd/compile/internal/ssa.rewriteValuegeneric_OpSelect0
+//x:linkname rewrite_valuegeneric_op_select0 cmd/compile/internal/ssa.rewriteValuegeneric_OpSelect0
 function rewrite_valuegeneric_op_select0(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35119,7 +35119,7 @@ function rewrite_valuegeneric_op_select0(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_select1 cmd/compile/internal/ssa.rewriteValuegeneric_OpSelect1
+//x:linkname rewrite_valuegeneric_op_select1 cmd/compile/internal/ssa.rewriteValuegeneric_OpSelect1
 function rewrite_valuegeneric_op_select1(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35133,7 +35133,7 @@ function rewrite_valuegeneric_op_select1(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_select_n cmd/compile/internal/ssa.rewriteValuegeneric_OpSelectN
+//x:linkname rewrite_valuegeneric_op_select_n cmd/compile/internal/ssa.rewriteValuegeneric_OpSelectN
 function rewrite_valuegeneric_op_select_n(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -35486,7 +35486,7 @@ function rewrite_valuegeneric_op_select_n(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext16to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt16to32
+//x:linkname rewrite_valuegeneric_op_sign_ext16to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt16to32
 function rewrite_valuegeneric_op_sign_ext16to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35521,7 +35521,7 @@ function rewrite_valuegeneric_op_sign_ext16to32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext16to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt16to64
+//x:linkname rewrite_valuegeneric_op_sign_ext16to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt16to64
 function rewrite_valuegeneric_op_sign_ext16to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35556,7 +35556,7 @@ function rewrite_valuegeneric_op_sign_ext16to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext32to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt32to64
+//x:linkname rewrite_valuegeneric_op_sign_ext32to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt32to64
 function rewrite_valuegeneric_op_sign_ext32to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35591,7 +35591,7 @@ function rewrite_valuegeneric_op_sign_ext32to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext8to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to16
+//x:linkname rewrite_valuegeneric_op_sign_ext8to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to16
 function rewrite_valuegeneric_op_sign_ext8to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35635,7 +35635,7 @@ function rewrite_valuegeneric_op_sign_ext8to16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext8to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to32
+//x:linkname rewrite_valuegeneric_op_sign_ext8to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to32
 function rewrite_valuegeneric_op_sign_ext8to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35679,7 +35679,7 @@ function rewrite_valuegeneric_op_sign_ext8to32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sign_ext8to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to64
+//x:linkname rewrite_valuegeneric_op_sign_ext8to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSignExt8to64
 function rewrite_valuegeneric_op_sign_ext8to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35723,7 +35723,7 @@ function rewrite_valuegeneric_op_sign_ext8to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_slice_cap cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceCap
+//x:linkname rewrite_valuegeneric_op_slice_cap cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceCap
 function rewrite_valuegeneric_op_slice_cap(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35810,7 +35810,7 @@ function rewrite_valuegeneric_op_slice_cap(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_slice_len cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceLen
+//x:linkname rewrite_valuegeneric_op_slice_len cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceLen
 function rewrite_valuegeneric_op_slice_len(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -35917,7 +35917,7 @@ function rewrite_valuegeneric_op_slice_len(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_slice_make cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceMake
+//x:linkname rewrite_valuegeneric_op_slice_make cmd/compile/internal/ssa.rewriteValuegeneric_OpSliceMake
 function rewrite_valuegeneric_op_slice_make(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -36012,7 +36012,7 @@ function rewrite_valuegeneric_op_slice_make(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_slice_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpSlicePtr
+//x:linkname rewrite_valuegeneric_op_slice_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpSlicePtr
 function rewrite_valuegeneric_op_slice_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -36031,7 +36031,7 @@ function rewrite_valuegeneric_op_slice_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_slicemask cmd/compile/internal/ssa.rewriteValuegeneric_OpSlicemask
+//x:linkname rewrite_valuegeneric_op_slicemask cmd/compile/internal/ssa.rewriteValuegeneric_OpSlicemask
 function rewrite_valuegeneric_op_slicemask(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -36077,7 +36077,7 @@ function rewrite_valuegeneric_op_slicemask(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sqrt cmd/compile/internal/ssa.rewriteValuegeneric_OpSqrt
+//x:linkname rewrite_valuegeneric_op_sqrt cmd/compile/internal/ssa.rewriteValuegeneric_OpSqrt
 function rewrite_valuegeneric_op_sqrt(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -36095,7 +36095,7 @@ function rewrite_valuegeneric_op_sqrt(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_static_call cmd/compile/internal/ssa.rewriteValuegeneric_OpStaticCall
+//x:linkname rewrite_valuegeneric_op_static_call cmd/compile/internal/ssa.rewriteValuegeneric_OpStaticCall
 function rewrite_valuegeneric_op_static_call(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let typ = &b.func.config.types
@@ -36119,7 +36119,7 @@ function rewrite_valuegeneric_op_static_call(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_static_le_call cmd/compile/internal/ssa.rewriteValuegeneric_OpStaticLECall
+//x:linkname rewrite_valuegeneric_op_static_le_call cmd/compile/internal/ssa.rewriteValuegeneric_OpStaticLECall
 function rewrite_valuegeneric_op_static_le_call(mutable v: &Value) -> boolean {
     let mutable b = v.block
     let config = b.func.config
@@ -36905,7 +36905,7 @@ function rewrite_valuegeneric_op_static_le_call(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_store cmd/compile/internal/ssa.rewriteValuegeneric_OpStore
+//x:linkname rewrite_valuegeneric_op_store cmd/compile/internal/ssa.rewriteValuegeneric_OpStore
 function rewrite_valuegeneric_op_store(mutable v: &Value) -> boolean {
     let v_2 = v.args[2]
     let v_1 = v.args[1]
@@ -37575,7 +37575,7 @@ function rewrite_valuegeneric_op_store(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_string_len cmd/compile/internal/ssa.rewriteValuegeneric_OpStringLen
+//x:linkname rewrite_valuegeneric_op_string_len cmd/compile/internal/ssa.rewriteValuegeneric_OpStringLen
 function rewrite_valuegeneric_op_string_len(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -37597,7 +37597,7 @@ function rewrite_valuegeneric_op_string_len(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_string_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpStringPtr
+//x:linkname rewrite_valuegeneric_op_string_ptr cmd/compile/internal/ssa.rewriteValuegeneric_OpStringPtr
 function rewrite_valuegeneric_op_string_ptr(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -37620,7 +37620,7 @@ function rewrite_valuegeneric_op_string_ptr(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_struct_select cmd/compile/internal/ssa.rewriteValuegeneric_OpStructSelect
+//x:linkname rewrite_valuegeneric_op_struct_select cmd/compile/internal/ssa.rewriteValuegeneric_OpStructSelect
 function rewrite_valuegeneric_op_struct_select(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     let mutable b = v.block
@@ -37679,7 +37679,7 @@ function rewrite_valuegeneric_op_struct_select(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub16 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub16
+//x:linkname rewrite_valuegeneric_op_sub16 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub16
 function rewrite_valuegeneric_op_sub16(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -38067,7 +38067,7 @@ function rewrite_valuegeneric_op_sub16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub32
+//x:linkname rewrite_valuegeneric_op_sub32 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub32
 function rewrite_valuegeneric_op_sub32(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -38455,7 +38455,7 @@ function rewrite_valuegeneric_op_sub32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpSub32F
+//x:linkname rewrite_valuegeneric_op_sub32_f cmd/compile/internal/ssa.rewriteValuegeneric_OpSub32F
 function rewrite_valuegeneric_op_sub32_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -38478,7 +38478,7 @@ function rewrite_valuegeneric_op_sub32_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub64
+//x:linkname rewrite_valuegeneric_op_sub64 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub64
 function rewrite_valuegeneric_op_sub64(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -38866,7 +38866,7 @@ function rewrite_valuegeneric_op_sub64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpSub64F
+//x:linkname rewrite_valuegeneric_op_sub64_f cmd/compile/internal/ssa.rewriteValuegeneric_OpSub64F
 function rewrite_valuegeneric_op_sub64_f(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -38889,7 +38889,7 @@ function rewrite_valuegeneric_op_sub64_f(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_sub8 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub8
+//x:linkname rewrite_valuegeneric_op_sub8 cmd/compile/internal/ssa.rewriteValuegeneric_OpSub8
 function rewrite_valuegeneric_op_sub8(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -39277,7 +39277,7 @@ function rewrite_valuegeneric_op_sub8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc
+//x:linkname rewrite_valuegeneric_op_trunc cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc
 function rewrite_valuegeneric_op_trunc(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39292,7 +39292,7 @@ function rewrite_valuegeneric_op_trunc(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc16to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc16to8
+//x:linkname rewrite_valuegeneric_op_trunc16to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc16to8
 function rewrite_valuegeneric_op_trunc16to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39351,7 +39351,7 @@ function rewrite_valuegeneric_op_trunc16to8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc32to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc32to16
+//x:linkname rewrite_valuegeneric_op_trunc32to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc32to16
 function rewrite_valuegeneric_op_trunc32to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39428,7 +39428,7 @@ function rewrite_valuegeneric_op_trunc32to16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc32to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc32to8
+//x:linkname rewrite_valuegeneric_op_trunc32to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc32to8
 function rewrite_valuegeneric_op_trunc32to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39487,7 +39487,7 @@ function rewrite_valuegeneric_op_trunc32to8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc64to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to16
+//x:linkname rewrite_valuegeneric_op_trunc64to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to16
 function rewrite_valuegeneric_op_trunc64to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39564,7 +39564,7 @@ function rewrite_valuegeneric_op_trunc64to16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc64to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to32
+//x:linkname rewrite_valuegeneric_op_trunc64to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to32
 function rewrite_valuegeneric_op_trunc64to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39659,7 +39659,7 @@ function rewrite_valuegeneric_op_trunc64to32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_trunc64to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to8
+//x:linkname rewrite_valuegeneric_op_trunc64to8 cmd/compile/internal/ssa.rewriteValuegeneric_OpTrunc64to8
 function rewrite_valuegeneric_op_trunc64to8(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -39718,7 +39718,7 @@ function rewrite_valuegeneric_op_trunc64to8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_xor16 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor16
+//x:linkname rewrite_valuegeneric_op_xor16 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor16
 function rewrite_valuegeneric_op_xor16(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -40283,7 +40283,7 @@ function rewrite_valuegeneric_op_xor16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_xor32 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor32
+//x:linkname rewrite_valuegeneric_op_xor32 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor32
 function rewrite_valuegeneric_op_xor32(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -40848,7 +40848,7 @@ function rewrite_valuegeneric_op_xor32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_xor64 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor64
+//x:linkname rewrite_valuegeneric_op_xor64 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor64
 function rewrite_valuegeneric_op_xor64(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -41413,7 +41413,7 @@ function rewrite_valuegeneric_op_xor64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_xor8 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor8
+//x:linkname rewrite_valuegeneric_op_xor8 cmd/compile/internal/ssa.rewriteValuegeneric_OpXor8
 function rewrite_valuegeneric_op_xor8(mutable v: &Value) -> boolean {
     let mutable v_1 = v.args[1]
     let mutable v_0 = v.args[0]
@@ -41978,7 +41978,7 @@ function rewrite_valuegeneric_op_xor8(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero cmd/compile/internal/ssa.rewriteValuegeneric_OpZero
+//x:linkname rewrite_valuegeneric_op_zero cmd/compile/internal/ssa.rewriteValuegeneric_OpZero
 function rewrite_valuegeneric_op_zero(mutable v: &Value) -> boolean {
     let v_1 = v.args[1]
     let v_0 = v.args[0]
@@ -42106,7 +42106,7 @@ function rewrite_valuegeneric_op_zero(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext16to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt16to32
+//x:linkname rewrite_valuegeneric_op_zero_ext16to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt16to32
 function rewrite_valuegeneric_op_zero_ext16to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42141,7 +42141,7 @@ function rewrite_valuegeneric_op_zero_ext16to32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext16to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt16to64
+//x:linkname rewrite_valuegeneric_op_zero_ext16to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt16to64
 function rewrite_valuegeneric_op_zero_ext16to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42176,7 +42176,7 @@ function rewrite_valuegeneric_op_zero_ext16to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext32to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt32to64
+//x:linkname rewrite_valuegeneric_op_zero_ext32to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt32to64
 function rewrite_valuegeneric_op_zero_ext32to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42211,7 +42211,7 @@ function rewrite_valuegeneric_op_zero_ext32to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext8to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to16
+//x:linkname rewrite_valuegeneric_op_zero_ext8to16 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to16
 function rewrite_valuegeneric_op_zero_ext8to16(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42246,7 +42246,7 @@ function rewrite_valuegeneric_op_zero_ext8to16(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext8to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to32
+//x:linkname rewrite_valuegeneric_op_zero_ext8to32 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to32
 function rewrite_valuegeneric_op_zero_ext8to32(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42281,7 +42281,7 @@ function rewrite_valuegeneric_op_zero_ext8to32(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_valuegeneric_op_zero_ext8to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to64
+//x:linkname rewrite_valuegeneric_op_zero_ext8to64 cmd/compile/internal/ssa.rewriteValuegeneric_OpZeroExt8to64
 function rewrite_valuegeneric_op_zero_ext8to64(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -42316,7 +42316,7 @@ function rewrite_valuegeneric_op_zero_ext8to64(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_blockgeneric cmd/compile/internal/ssa.rewriteBlockgeneric
+//x:linkname rewrite_blockgeneric cmd/compile/internal/ssa.rewriteBlockgeneric
 function rewrite_blockgeneric(mutable b: &Block) -> boolean {
     when b.kind is {
         BLOCK_IF => {

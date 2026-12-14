@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cpuflags_amd64.go
+// X 0.0.1 — src/runtime/cpuflags_amd64.x
 module runtime
 
 import internal.cpu
 import unsafe as _
 
-//go:linkname memmove_bits runtime.memmoveBits
+//x:linkname memmove_bits runtime.memmoveBits
 let mutable memmove_bits: uint8
 
 // AVX_SUPPORTED indicates that the CPU supports AVX instructions.

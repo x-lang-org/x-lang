@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/noder/dump.go
+// X 0.0.1 — src/cmd/compile/internal/noder/dump.x
 module noder
 
 import sync
@@ -26,7 +26,7 @@ export function match_ast_dump(fn: &syntax::FuncDecl) -> boolean {
 // match_for_dump is marked noinline to ensure that the exported
 // function MatchAstDump IS inlineable and is also small, because
 // common case is AstDump is not set.
-//go:noinline
+//x:noinline
 function match_for_dump(fn: &syntax::FuncDecl, pkg_path: string) -> boolean {
     return ir::match_pkg_fn(pkg_path, fn.name.value, base::debug.ast_dump)
 }

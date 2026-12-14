@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/unix/kernel_version_freebsd.go
+// X 0.0.1 — src/internal/syscall/unix/kernel_version_freebsd.x
 module unix
 
 import sync
 import syscall
 import unsafe as _
 
-//go:linkname kernel_version internal/syscall/unix.KernelVersion
+//x:linkname kernel_version internal/syscall/unix.KernelVersion
 // kernel_version returns major and minor kernel version numbers
 // parsed from the syscall.Sysctl("kern.osrelease")'s value,
 // or (0, 0) if the version can't be obtained or parsed.
@@ -39,7 +39,7 @@ export function kernel_version() -> (integer, integer) {
     return (major, minor)
 }
 
-//go:linkname support_copy_file_range internal/syscall/unix.SupportCopyFileRange
+//x:linkname support_copy_file_range internal/syscall/unix.SupportCopyFileRange
 // support_copy_file_range reports whether the kernel supports the copy_file_range(2).
 // This function will examine both the kernel version and the availability of the system call.
 export let support_copy_file_range = sync::once_value(function() -> boolean {

@@ -5,7 +5,7 @@
 // object, creating another object (Reader or Writer) that also implements
 // the interface but provides buffering and some help for textual I/O.
 
-// Translated from go1.27.5 src/bufio/bufio.go
+// X 0.0.1 — src/bufio/bufio.x
 module bufio
 
 import bytes

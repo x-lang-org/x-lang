@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/syscall/linux/defs_linux_s390x.go
+// X 0.0.1 — src/internal/runtime/syscall/linux/defs_linux_s390x.x
 module linux
 
 export const SYS_CLOSE = 6

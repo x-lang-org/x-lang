@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || freebsd || netbsd || openbsd
+//x:build darwin || freebsd || netbsd || openbsd
 
-// Translated from go1.27.5 src/syscall/getdirentries_test.go
+// X 0.0.1 — src/syscall/getdirentries_test.x
 module syscall_test
 
 import fmt
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_getdirentries syscall.TestGetdirentries
+//x:linkname test_getdirentries syscall.TestGetdirentries
 export function test_getdirentries(mutable t: &testing::T) {
     for count in [10, 1000] {
         t.run(fmt::sprintf("n=%d", count), function(t: &testing::T) {
@@ -24,7 +24,7 @@ export function test_getdirentries(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_getdirentries_inner syscall.testGetdirentries
+//x:linkname test_getdirentries_inner syscall.testGetdirentries
 function test_getdirentries_inner(mutable t: &testing::T, count: integer) {
     if count > 100 and testing::short() and testenv::builder() == "" {
         t.skip("skipping in -short mode")

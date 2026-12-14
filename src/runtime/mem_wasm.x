@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mem_wasm.go
+// X 0.0.1 — src/runtime/mem_wasm.x
 module runtime
 
 import unsafe
@@ -23,9 +23,9 @@ function sbrk(mutable n: uintptr) -> unsafe::Pointer {
     return bl as unsafe::Pointer
 }
 
-//go:linkname grow_memory runtime.growMemory
+//x:linkname grow_memory runtime.growMemory
 // Implemented in src/runtime/sys_wasm.s
 extern function grow_memory(pages: int32) -> int32
 
-//go:linkname current_memory runtime.currentMemory
+//x:linkname current_memory runtime.currentMemory
 extern function current_memory() -> int32

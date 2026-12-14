@@ -8,7 +8,7 @@
 // This package aims to cover most variations of the format,
 // including those produced by GNU and BSD tar tools.
 
-// Translated from go1.27.5 src/archive/tar/common.go
+// X 0.0.1 — src/archive/tar/common.x
 module tar
 
 import errors

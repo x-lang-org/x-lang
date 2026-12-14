@@ -4,7 +4,7 @@
 // Package singleflight provides a duplicate function call suppression
 // mechanism.
 
-// Translated from go1.27.5 src/internal/singleflight/singleflight.go
+// X 0.0.1 — src/internal/singleflight/singleflight.x
 module singleflight
 
 import sync

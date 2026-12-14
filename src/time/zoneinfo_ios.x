@@ -1,18 +1,18 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ios
+//x:build ios
 
-// Translated from go1.27.5 src/time/zoneinfo_ios.go
+// X 0.0.1 — src/time/zoneinfo_ios.x
 module time
 
 import syscall
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 let mutable platform_zone_sources: [string]
 
-//go:linkname goroot_zone_source time.gorootZoneSource
+//x:linkname goroot_zone_source time.gorootZoneSource
 function goroot_zone_source(goroot: string) -> (string, boolean) {
     let mutable roots: [string] = nil
     if goroot != "" {
@@ -39,7 +39,7 @@ function goroot_zone_source(goroot: string) -> (string, boolean) {
     return ("", false)
 }
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     local_loc = *utc
 }

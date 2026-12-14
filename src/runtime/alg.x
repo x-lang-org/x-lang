@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/alg.go
+// X 0.0.1 — src/runtime/alg.x
 module runtime
 
 import internal.abi
@@ -19,7 +19,7 @@ const C0 = ((8 - HASH_SIZE) / 4 * 2860486313 + (HASH_SIZE - 4) / 4 * 33054211828
 
 const C1 = ((8 - HASH_SIZE) / 4 * 3267000013 + (HASH_SIZE - 4) / 4 * 23344194077549503) as uintptr
 
-//go:linkname trim_hash runtime.trimHash
+//x:linkname trim_hash runtime.trimHash
 function trim_hash(h: uintptr) -> uintptr {
     if goarch::IS_WASM != 0 {
         return h as uint32 as uintptr
@@ -43,7 +43,7 @@ function memhash128(p: unsafe::Pointer, h: uintptr) -> uintptr {
     return memhash(p, h, 16)
 }
 
-//go:nosplit
+//x:nosplit
 function memhash_varlen(p: unsafe::Pointer, h: uintptr) -> uintptr {
     let ptr = sys::get_closure_ptr()
     let size = *((ptr + unsafe::sizeof(h)) as unsafe::Pointer as &uintptr)
@@ -64,18 +64,18 @@ function memhash_varlen(p: unsafe::Pointer, h: uintptr) -> uintptr {
 // - github.com/pingcap/badger
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:nosplit
-//go:linkname memhash runtime.memhash
+//x:nosplit
+//x:linkname memhash runtime.memhash
 function memhash(p: unsafe::Pointer, h: uintptr, s: uintptr) -> uintptr {
     return maps::mem_hash(p, h, s)
 }
 
-//go:nosplit
+//x:nosplit
 function memhash64(p: unsafe::Pointer, seed: uintptr) -> uintptr {
     return maps::mem_hash64(read_unaligned64(p), seed)
 }
 
-//go:nosplit
+//x:nosplit
 function memhash32(p: unsafe::Pointer, seed: uintptr) -> uintptr {
     return maps::mem_hash32(read_unaligned32(p), seed)
 }
@@ -90,8 +90,8 @@ function memhash32(p: unsafe::Pointer, seed: uintptr) -> uintptr {
 // - github.com/v2fly/v2ray-core/v5
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:nosplit
-//go:linkname strhash runtime.strhash
+//x:nosplit
+//x:linkname strhash runtime.strhash
 function strhash(p: unsafe::Pointer, h: uintptr) -> uintptr {
     return maps::str_hash(*(p as &string), h)
 }
@@ -160,7 +160,7 @@ function interhash(p: unsafe::Pointer, h: uintptr) -> uintptr {
 // - github.com/aristanetworks/goarista
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname nilinterhash runtime.nilinterhash
+//x:linkname nilinterhash runtime.nilinterhash
 function nilinterhash(p: unsafe::Pointer, h: uintptr) -> uintptr {
     let mutable a = p as &Eface
     let mutable t = a.type
@@ -192,7 +192,7 @@ function nilinterhash(p: unsafe::Pointer, h: uintptr) -> uintptr {
 // - github.com/puzpuzpuz/xsync/v3
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typehash runtime.typehash
+//x:linkname typehash runtime.typehash
 function typehash(mutable t: &Type, p: unsafe::Pointer, mutable h: uintptr) -> uintptr {
     if t.t_flag & abi::T_FLAG_REGULAR_MEMORY != 0 {
         when t.size_ is {
@@ -257,7 +257,7 @@ function typehash(mutable t: &Type, p: unsafe::Pointer, mutable h: uintptr) -> u
     }
 }
 
-//go:linkname reflect_typehash reflect.typehash
+//x:linkname reflect_typehash reflect.typehash
 function reflect_typehash(t: &Type, p: unsafe::Pointer, h: uintptr) -> uintptr {
     return typehash(t, p, h)
 }
@@ -354,38 +354,38 @@ function ifaceeq(tab: &Itab, x: unsafe::Pointer, y: unsafe::Pointer) -> boolean 
 // - github.com/k14s/starlark-go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname string_hash runtime.stringHash
+//x:linkname string_hash runtime.stringHash
 function string_hash(mutable s: string, seed: uintptr) -> uintptr {
     return strhash(noescape((&s) as unsafe::Pointer), seed)
 }
 
-//go:linkname bytes_hash runtime.bytesHash
+//x:linkname bytes_hash runtime.bytesHash
 function bytes_hash(mutable b: [byte], seed: uintptr) -> uintptr {
     let s = (&b) as unsafe::Pointer as &Slice
     return memhash(s.array, seed, s.len as uintptr)
 }
 
-//go:linkname int32_hash runtime.int32Hash
+//x:linkname int32_hash runtime.int32Hash
 function int32_hash(mutable i: uint32, seed: uintptr) -> uintptr {
     return memhash32(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//go:linkname int64_hash runtime.int64Hash
+//x:linkname int64_hash runtime.int64Hash
 function int64_hash(mutable i: uint64, seed: uintptr) -> uintptr {
     return memhash64(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//go:linkname eface_hash runtime.efaceHash
+//x:linkname eface_hash runtime.efaceHash
 function eface_hash(mutable i: any, seed: uintptr) -> uintptr {
     return nilinterhash(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//go:linkname iface_hash runtime.ifaceHash
+//x:linkname iface_hash runtime.ifaceHash
 function iface_hash(mutable i: interface { function f() }, seed: uintptr) -> uintptr {
     return interhash(noescape((&i) as unsafe::Pointer), seed)
 }
 
-//go:linkname read_unaligned32 runtime.readUnaligned32
+//x:linkname read_unaligned32 runtime.readUnaligned32
 function read_unaligned32(p: unsafe::Pointer) -> uint32 {
     let q = p as &[byte; 4]
     if goarch::BIG_ENDIAN {
@@ -394,7 +394,7 @@ function read_unaligned32(p: unsafe::Pointer) -> uint32 {
     return byteorder::le_uint32(q[..])
 }
 
-//go:linkname read_unaligned64 runtime.readUnaligned64
+//x:linkname read_unaligned64 runtime.readUnaligned64
 function read_unaligned64(p: unsafe::Pointer) -> uint64 {
     let q = p as &[byte; 8]
     if goarch::BIG_ENDIAN {

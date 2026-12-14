@@ -5,7 +5,7 @@
 // The extensive numerical tests are in ../internal/strconv.
 // Add new tests there instead of here whenever possible.
 
-// Translated from go1.27.5 src/strconv/number_test.go
+// X 0.0.1 — src/strconv/number_test.x
 module strconv_test
 
 import bytes

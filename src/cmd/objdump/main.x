@@ -29,7 +29,7 @@
 // all mapped to the same original source file and line number.
 // This mode is intended for use by pprof.
 
-// Translated from go1.27.5 src/cmd/objdump/main.go
+// X 0.0.1 — src/cmd/objdump/main.x
 module main
 
 import flag

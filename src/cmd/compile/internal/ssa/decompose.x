@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/decompose.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/decompose.x
 module ssa
 
 import cmd.compile.internal.types
@@ -10,7 +10,7 @@ import cmp
 import slices
 import unsafe as _
 
-//go:linkname decompose_builtin cmd/compile/internal/ssa.decomposeBuiltin
+//x:linkname decompose_builtin cmd/compile/internal/ssa.decomposeBuiltin
 // decompose converts phi ops on compound builtin types into phi
 // ops on simple types, then invokes rewrite rules to decompose
 // other ops on those types.
@@ -105,7 +105,7 @@ function decompose_builtin(mutable f: &Func) {
     f.names = f.names.extend(new_names)
 }
 
-//go:linkname maybe_append cmd/compile/internal/ssa.maybeAppend
+//x:linkname maybe_append cmd/compile/internal/ssa.maybeAppend
 function maybe_append(mutable f: &Func, ss: [&LocalSlot], s: &LocalSlot) -> [&LocalSlot] {
     {
         let (_, ok) = f.named_values[*s]
@@ -117,12 +117,12 @@ function maybe_append(mutable f: &Func, ss: [&LocalSlot], s: &LocalSlot) -> [&Lo
     return ss
 }
 
-//go:linkname maybe_append2 cmd/compile/internal/ssa.maybeAppend2
+//x:linkname maybe_append2 cmd/compile/internal/ssa.maybeAppend2
 function maybe_append2(f: &Func, ss: [&LocalSlot], s1: &LocalSlot, s2: &LocalSlot) -> [&LocalSlot] {
     return maybe_append(f, maybe_append(f, ss, s1), s2)
 }
 
-//go:linkname decompose_builtin_phi cmd/compile/internal/ssa.decomposeBuiltinPhi
+//x:linkname decompose_builtin_phi cmd/compile/internal/ssa.decomposeBuiltinPhi
 function decompose_builtin_phi(mutable v: &Value) {
     when {
         v.type.is_integer() and v.type.size() > v.block.func.config.reg_size => {
@@ -148,7 +148,7 @@ function decompose_builtin_phi(mutable v: &Value) {
     }
 }
 
-//go:linkname decompose_string_phi cmd/compile/internal/ssa.decomposeStringPhi
+//x:linkname decompose_string_phi cmd/compile/internal/ssa.decomposeStringPhi
 function decompose_string_phi(mutable v: &Value) {
     let types = &v.block.func.config.types
     let ptr_type = types.byte_ptr
@@ -164,7 +164,7 @@ function decompose_string_phi(mutable v: &Value) {
     v.add_arg(len)
 }
 
-//go:linkname decompose_slice_phi cmd/compile/internal/ssa.decomposeSlicePhi
+//x:linkname decompose_slice_phi cmd/compile/internal/ssa.decomposeSlicePhi
 function decompose_slice_phi(mutable v: &Value) {
     let types = &v.block.func.config.types
     let ptr_type = v.type.elem().ptr_to()
@@ -183,7 +183,7 @@ function decompose_slice_phi(mutable v: &Value) {
     v.add_arg(cap)
 }
 
-//go:linkname decompose_int64_phi cmd/compile/internal/ssa.decomposeInt64Phi
+//x:linkname decompose_int64_phi cmd/compile/internal/ssa.decomposeInt64Phi
 function decompose_int64_phi(mutable v: &Value) {
     let cfgtypes = &v.block.func.config.types
     let mutable part_type: &types::Type = nil
@@ -203,7 +203,7 @@ function decompose_int64_phi(mutable v: &Value) {
     v.add_arg(lo)
 }
 
-//go:linkname decompose_complex_phi cmd/compile/internal/ssa.decomposeComplexPhi
+//x:linkname decompose_complex_phi cmd/compile/internal/ssa.decomposeComplexPhi
 function decompose_complex_phi(mutable v: &Value) {
     let cfgtypes = &v.block.func.config.types
     let mutable part_type: &types::Type = nil
@@ -232,7 +232,7 @@ function decompose_complex_phi(mutable v: &Value) {
     v.add_arg(imag)
 }
 
-//go:linkname decompose_interface_phi cmd/compile/internal/ssa.decomposeInterfacePhi
+//x:linkname decompose_interface_phi cmd/compile/internal/ssa.decomposeInterfacePhi
 function decompose_interface_phi(mutable v: &Value) {
     let uintptr_type = v.block.func.config.types.uintptr
     let ptr_type = v.block.func.config.types.byte_ptr
@@ -247,7 +247,7 @@ function decompose_interface_phi(mutable v: &Value) {
     v.add_arg(data)
 }
 
-//go:linkname decompose_user cmd/compile/internal/ssa.decomposeUser
+//x:linkname decompose_user cmd/compile/internal/ssa.decomposeUser
 function decompose_user(mutable f: &Func) {
     for b in f.blocks {
         for v in b.values {
@@ -278,7 +278,7 @@ function decompose_user(mutable f: &Func) {
     f.names = f.names.extend(new_names)
 }
 
-//go:linkname decompose_user_array_into cmd/compile/internal/ssa.decomposeUserArrayInto
+//x:linkname decompose_user_array_into cmd/compile/internal/ssa.decomposeUserArrayInto
 // decompose_user_array_into creates names for the element(s) of arrays referenced
 // by name where possible, and appends those new names to slots, which is then
 // returned.
@@ -312,7 +312,7 @@ function decompose_user_array_into(mutable f: &Func, name: &LocalSlot, slots: [&
     return slots.appending(elem_name)
 }
 
-//go:linkname decompose_user_struct_into cmd/compile/internal/ssa.decomposeUserStructInto
+//x:linkname decompose_user_struct_into cmd/compile/internal/ssa.decomposeUserStructInto
 // decompose_user_struct_into creates names for the fields(s) of structs referenced
 // by name where possible, and appends those new names to slots, which is then
 // returned.
@@ -366,7 +366,7 @@ function decompose_user_struct_into(mutable f: &Func, mutable name: &LocalSlot, 
     return slots
 }
 
-//go:linkname decompose_user_phi cmd/compile/internal/ssa.decomposeUserPhi
+//x:linkname decompose_user_phi cmd/compile/internal/ssa.decomposeUserPhi
 function decompose_user_phi(mutable v: &Value) {
     when {
         is_struct_not_simd(v.type) => {
@@ -378,7 +378,7 @@ function decompose_user_phi(mutable v: &Value) {
     }
 }
 
-//go:linkname decompose_struct_phi cmd/compile/internal/ssa.decomposeStructPhi
+//x:linkname decompose_struct_phi cmd/compile/internal/ssa.decomposeStructPhi
 // decompose_struct_phi replaces phi-of-struct with structmake(phi-for-each-field),
 // and then recursively decomposes the phis for each field.
 function decompose_struct_phi(mutable v: &Value) {
@@ -412,7 +412,7 @@ function decompose_struct_phi(mutable v: &Value) {
     }
 }
 
-//go:linkname decompose_array_phi cmd/compile/internal/ssa.decomposeArrayPhi
+//x:linkname decompose_array_phi cmd/compile/internal/ssa.decomposeArrayPhi
 // decompose_array_phi replaces phi-of-array with arraymake(phi-of-array-element),
 // and then recursively decomposes the element phi.
 function decompose_array_phi(mutable v: &Value) {
@@ -442,7 +442,7 @@ struct NamedVal {
     val_index: integer,
 }
 
-//go:linkname delete_named_vals cmd/compile/internal/ssa.deleteNamedVals
+//x:linkname delete_named_vals cmd/compile/internal/ssa.deleteNamedVals
 // delete_named_vals removes particular values with debugger names from f's naming data structures,
 // removes all values with OpInvalid, and re-sorts the list of Names.
 function delete_named_vals(mutable f: &Func, to_delete: [NamedVal]) {
@@ -495,7 +495,7 @@ function delete_named_vals(mutable f: &Func, to_delete: [NamedVal]) {
     f.names = f.names[..<end]
 }
 
-//go:linkname is_struct_not_simd cmd/compile/internal/ssa.isStructNotSIMD
+//x:linkname is_struct_not_simd cmd/compile/internal/ssa.isStructNotSIMD
 function is_struct_not_simd(mutable t: &types::Type) -> boolean {
     return t.is_struct() and not t.is_simd()
 }

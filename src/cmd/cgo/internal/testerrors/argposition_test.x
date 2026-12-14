@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Issue 42580: cmd/cgo: shifting identifier position in ast
 
-// Translated from go1.27.5 src/cmd/cgo/internal/testerrors/argposition_test.go
+// X 0.0.1 — src/cmd/cgo/internal/testerrors/argposition_test.x
 module errorstest
 
 import bytes

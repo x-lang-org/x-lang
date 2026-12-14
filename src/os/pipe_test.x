@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Test broken pipes on Unix systems.
 //
-//go:build !plan9 && !js && !wasip1
+//x:build !plan9 && !js && !wasip1
 
-// Translated from go1.27.5 src/os/pipe_test.go
+// X 0.0.1 — src/os/pipe_test.x
 module os_test
 
 import bufio
@@ -26,7 +26,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_epipe os.TestEPIPE
+//x:linkname test_epipe os.TestEPIPE
 export function test_epipe(mutable t: &testing::T) {
     let (mutable r, mutable w, mutable err) = os::pipe()
     if err != nil {
@@ -69,7 +69,7 @@ export function test_epipe(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_std_pipe os.TestStdPipe
+//x:linkname test_std_pipe os.TestStdPipe
 export function test_std_pipe(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" => {
@@ -191,7 +191,7 @@ export function test_std_pipe(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_closed_pipe_race os.testClosedPipeRace
+//x:linkname test_closed_pipe_race os.testClosedPipeRace
 function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
     let mutable limit = 1
     if not read {
@@ -249,17 +249,17 @@ function test_closed_pipe_race(mutable t: &testing::T, read: boolean) {
     }
 }
 
-//go:linkname test_closed_pipe_race_read os.TestClosedPipeRaceRead
+//x:linkname test_closed_pipe_race_read os.TestClosedPipeRaceRead
 export function test_closed_pipe_race_read(t: &testing::T) {
     test_closed_pipe_race(t, true)
 }
 
-//go:linkname test_closed_pipe_race_write os.TestClosedPipeRaceWrite
+//x:linkname test_closed_pipe_race_write os.TestClosedPipeRaceWrite
 export function test_closed_pipe_race_write(t: &testing::T) {
     test_closed_pipe_race(t, false)
 }
 
-//go:linkname test_read_nonblocking_fd os.TestReadNonblockingFd
+//x:linkname test_read_nonblocking_fd os.TestReadNonblockingFd
 // Issue 20915: Reading on nonblocking fd should not return "waiting
 // for unsupported file type." Currently it returns EAGAIN; it is
 // possible that in the future it will simply wait for data.
@@ -303,7 +303,7 @@ export function test_read_nonblocking_fd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_close_with_blocking_read_by_new_file os.TestCloseWithBlockingReadByNewFile
+//x:linkname test_close_with_blocking_read_by_new_file os.TestCloseWithBlockingReadByNewFile
 export function test_close_with_blocking_read_by_new_file(mutable t: &testing::T) {
     t.parallel()
     let p: [SyscallDescriptor; 2] = ([SyscallDescriptor; 2])::zero()
@@ -314,7 +314,7 @@ export function test_close_with_blocking_read_by_new_file(mutable t: &testing::T
     test_close_with_blocking_read(t, os::new_file(p[0] as uintptr, "reader"), os::new_file(p[1] as uintptr, "writer"))
 }
 
-//go:linkname test_close_with_blocking_read_by_fd os.TestCloseWithBlockingReadByFd
+//x:linkname test_close_with_blocking_read_by_fd os.TestCloseWithBlockingReadByFd
 export function test_close_with_blocking_read_by_fd(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, w, err) = os::pipe()
@@ -325,7 +325,7 @@ export function test_close_with_blocking_read_by_fd(mutable t: &testing::T) {
     test_close_with_blocking_read(t, r, w)
 }
 
-//go:linkname test_close_with_blocking_read os.testCloseWithBlockingRead
+//x:linkname test_close_with_blocking_read os.testCloseWithBlockingRead
 // Test that we don't let a blocking read prevent a close.
 function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::File, mutable w: &os::File) {
     let entering_read = Channel<struct {}>::new()
@@ -360,7 +360,7 @@ function test_close_with_blocking_read(mutable t: &testing::T, mutable r: &os::F
     done.receive()
 }
 
-//go:linkname test_pipe_eof os.TestPipeEOF
+//x:linkname test_pipe_eof os.TestPipeEOF
 export function test_pipe_eof(mutable t: &testing::T) {
     t.parallel()
     let (r, w, err) = os::pipe()
@@ -370,7 +370,7 @@ export function test_pipe_eof(mutable t: &testing::T) {
     test_pipe_eof_inner(t, r, w)
 }
 
-//go:linkname test_pipe_eof_inner os.testPipeEOF
+//x:linkname test_pipe_eof_inner os.testPipeEOF
 // test_pipe_eof_inner tests that when the write side of a pipe or FIFO is closed,
 // a blocked Read call on the reader side returns io.EOF.
 // This scenario previously failed to unblock the Read call on darwin.
@@ -429,7 +429,7 @@ function test_pipe_eof_inner(mutable t: &testing::T, r: io::ReadCloser, w: io::W
     }
 }
 
-//go:linkname test_fd_race os.TestFdRace
+//x:linkname test_fd_race os.TestFdRace
 // Issue 24481.
 export function test_fd_race(mutable t: &testing::T) {
     let (mutable r, mutable w, err) = os::pipe()
@@ -455,7 +455,7 @@ export function test_fd_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_fd_read_race os.TestFdReadRace
+//x:linkname test_fd_read_race os.TestFdReadRace
 export function test_fd_read_race(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, mutable w, err) = os::pipe()

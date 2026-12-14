@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/runtime_test.go
+// X 0.0.1 — src/runtime/pprof/runtime_test.x
 module pprof
 
 import context
@@ -11,7 +11,7 @@ import maps
 import testing
 import unsafe as _
 
-//go:linkname test_set_goroutine_labels runtime/pprof.TestSetGoroutineLabels
+//x:linkname test_set_goroutine_labels runtime/pprof.TestSetGoroutineLabels
 export function test_set_goroutine_labels(mutable t: &testing::T) {
     let sync = Channel<struct {}>::new()
     let mutable want_labels = ({string: string})::new()
@@ -71,7 +71,7 @@ export function test_set_goroutine_labels(mutable t: &testing::T) {
     sync.receive()
 }
 
-//go:linkname test_do runtime/pprof.TestDo
+//x:linkname test_do runtime/pprof.TestDo
 export function test_do(mutable t: &testing::T) {
     let mutable want_labels = ({string: string})::new()
     {
@@ -112,7 +112,7 @@ export function test_do(mutable t: &testing::T) {
     }
 }
 
-//go:linkname get_prof_label runtime/pprof.getProfLabel
+//x:linkname get_prof_label runtime/pprof.getProfLabel
 function get_prof_label() -> {string: string} {
     let l = runtime_get_prof_label() as &LabelMap
     if l == nil {

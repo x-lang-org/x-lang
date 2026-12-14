@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/cast.go
+// X 0.0.1 — src/crypto/internal/fips140/cast.x
 module fips140
 
 import crypto.internal.fips140deps.godebug
@@ -11,7 +11,7 @@ import strings
 import unsafe as _
 
 // fatal is `runtime::fatal`, pushed via linkname.
-//go:linkname fatal crypto/internal/fips140.fatal
+//x:linkname fatal crypto/internal/fips140.fatal
 extern function fatal(_: string)
 
 // failfipscast is a GODEBUG key allowing simulation of a CAST or PCT failure,
@@ -19,7 +19,7 @@ extern function fatal(_: string)
 // of the target CAST or PCT.
 let failfipscast = godebug::value("#failfipscast")
 
-//go:linkname cast crypto/internal/fips140.CAST
+//x:linkname cast crypto/internal/fips140.CAST
 // cast runs the named Cryptographic Algorithm Self-Test (if operated in FIPS
 // mode) and aborts the program (stopping the module input/output and entering
 // the "error state") if the self-test fails.
@@ -50,7 +50,7 @@ export function cast(name: string, f: () -> Error) {
     }
 }
 
-//go:linkname pct crypto/internal/fips140.PCT
+//x:linkname pct crypto/internal/fips140.PCT
 // pct runs the named Pairwise Consistency Test (if operated in FIPS mode) and
 // aborts the program (stopping the module input/output and entering the "error
 // state") if the test fails.

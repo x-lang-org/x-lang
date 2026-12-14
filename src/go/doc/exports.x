@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements export filtering of an AST.
 
-// Translated from go1.27.5 src/go/doc/exports.go
+// X 0.0.1 — src/go/doc/exports.x
 module doc
 
 import go.ast

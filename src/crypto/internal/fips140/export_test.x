@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/export_test.go
+// X 0.0.1 — src/crypto/internal/fips140/export_test.x
 module fips140
 
 export struct TestType {
@@ -19,12 +19,12 @@ export struct TestType2 {
     export e: string,
 }
 
-//go:noinline
+//x:noinline
 export function dynamic_string() -> string {
     return "dyn"
 }
 
-//go:noinline
+//x:noinline
 export function literals() -> ([TestType], [TestType2]) {
     let mutable a: [TestType] = nil
     let mutable b: [TestType2] = nil

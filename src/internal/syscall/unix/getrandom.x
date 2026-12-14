@@ -1,26 +1,26 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build dragonfly || freebsd || linux
+//x:build dragonfly || freebsd || linux
 
-// Translated from go1.27.5 src/internal/syscall/unix/getrandom.go
+// X 0.0.1 — src/internal/syscall/unix/getrandom.x
 module unix
 
 import sync.atomic
 import syscall
 import unsafe
 
-//go:linkname vgetrandom runtime.vgetrandom
-//go:noescape
+//x:linkname vgetrandom runtime.vgetrandom
+//x:noescape
 extern function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean)
 
-//go:linkname getrandom_unsupported internal/syscall/unix.getrandomUnsupported
+//x:linkname getrandom_unsupported internal/syscall/unix.getrandomUnsupported
 let mutable getrandom_unsupported: atomic::Bool
 
 // GetRandomFlag is a flag supported by the getrandom system call.
 export type GetRandomFlag = uintptr
 
-//go:linkname get_random internal/syscall/unix.GetRandom
+//x:linkname get_random internal/syscall/unix.GetRandom
 // get_random calls the getrandom system call.
 export function get_random(p: [byte], flags: GetRandomFlag) -> (integer, Error) {
     let (ret, supported) = vgetrandom(p, flags as uint32)

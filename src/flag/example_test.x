@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // These examples demonstrate more intricate uses of the flag package.
 
-// Translated from go1.27.5 src/flag/example_test.go
+// X 0.0.1 — src/flag/example_test.x
 module flag_test
 
 import errors

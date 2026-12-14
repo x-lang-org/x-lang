@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ppc64 || ppc64le
+//x:build ppc64 || ppc64le
 
-// Translated from go1.27.5 src/runtime/sys_ppc64x.go
+// X 0.0.1 — src/runtime/sys_ppc64x.x
 module runtime
 
 import unsafe
@@ -19,5 +19,5 @@ function gostartcall(mutable buf: &Gobuf, fn: unsafe::Pointer, ctxt: unsafe::Poi
     buf.ctxt = ctxt
 }
 
-//go:linkname prep_go_exit_frame runtime.prepGoExitFrame
+//x:linkname prep_go_exit_frame runtime.prepGoExitFrame
 extern function prep_go_exit_frame(sp: uintptr)

@@ -2,29 +2,29 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/abi/escape.go
+// X 0.0.1 — src/internal/abi/escape.x
 module abi
 
 import unsafe
 
-//go:linkname no_escape internal/abi.NoEscape
+//x:linkname no_escape internal/abi.NoEscape
 // no_escape hides the pointer p from escape analysis, preventing it
 // from escaping to the heap. It compiles down to nothing.
 // WARNING: This is very subtle to use correctly. The caller must
 // ensure that it's truly safe for p to not escape to the heap by
 // maintaining runtime pointer invariants (for example, that globals
 // and the heap may not generally point into a stack).
-//go:nosplit
-//go:nocheckptr
+//x:nosplit
+//x:nocheckptr
 export function no_escape(p: unsafe::Pointer) -> unsafe::Pointer {
     let x = p as uintptr
     return (x ^ 0) as unsafe::Pointer
 }
 
-//go:linkname always_false internal/abi.alwaysFalse
+//x:linkname always_false internal/abi.alwaysFalse
 let mutable always_false: boolean
 
-//go:linkname escape_sink internal/abi.escapeSink
+//x:linkname escape_sink internal/abi.escapeSink
 let mutable escape_sink: any
 
 // escape forces any pointers in x to escape to the heap.

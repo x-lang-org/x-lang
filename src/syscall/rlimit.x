@@ -1,15 +1,15 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/syscall/rlimit.go
+// X 0.0.1 — src/syscall/rlimit.x
 module syscall
 
 import sync.atomic
 import unsafe as _
 
-//go:linkname orig_rlimit_nofile syscall.origRlimitNofile
+//x:linkname orig_rlimit_nofile syscall.origRlimitNofile
 // origRlimitNofile, if non-nil, is the original soft RLIMIT_NOFILE.
 let mutable orig_rlimit_nofile: atomic::Pointer<Rlimit>
 
@@ -39,7 +39,7 @@ function init() {
     }
 }
 
-//go:linkname setrlimit syscall.Setrlimit
+//x:linkname setrlimit syscall.Setrlimit
 export function setrlimit(resource: integer, rlim: &Rlimit) -> Error {
     if resource == RLIMIT_NOFILE {
         orig_rlimit_nofile.store(nil)

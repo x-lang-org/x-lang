@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build loong64 && linux
+//x:build loong64 && linux
 
-// Translated from go1.27.5 src/runtime/export_debug_loong64_test.go
+// X 0.0.1 — src/runtime/export_debug_loong64_test.x
 module runtime
 
 import internal.abi
@@ -14,17 +14,17 @@ struct SigContext {
     saved_regs: Sigcontext,
 }
 
-//go:linkname sigctxt_set_context_register runtime.sigctxtSetContextRegister
+//x:linkname sigctxt_set_context_register runtime.sigctxtSetContextRegister
 function sigctxt_set_context_register(mutable ctxt: &Sigctxt, x: uint64) {
     ctxt.regs().sc_regs[29] = x
 }
 
-//go:linkname sigctxt_at_trap_instruction runtime.sigctxtAtTrapInstruction
+//x:linkname sigctxt_at_trap_instruction runtime.sigctxtAtTrapInstruction
 function sigctxt_at_trap_instruction(mutable ctxt: &Sigctxt) -> boolean {
     return *(ctxt.sigpc() as unsafe::Pointer as &uint32) == 0x002a0000
 }
 
-//go:linkname sigctxt_status runtime.sigctxtStatus
+//x:linkname sigctxt_status runtime.sigctxtStatus
 function sigctxt_status(mutable ctxt: &Sigctxt) -> uint64 {
     return ctxt.r19()
 }
@@ -88,17 +88,17 @@ function (h: &DebugCallHandler).restore_sig_context(mutable ctxt: &Sigctxt) {
     ctxt.set_sp(sp)
 }
 
-//go:linkname get_val32 runtime.getVal32
+//x:linkname get_val32 runtime.getVal32
 function get_val32(base: uintptr, off: uintptr) -> uint32 {
     return *((base + off) as unsafe::Pointer as &uint32)
 }
 
-//go:linkname get_val64 runtime.getVal64
+//x:linkname get_val64 runtime.getVal64
 function get_val64(base: uintptr, off: uintptr) -> uint64 {
     return *((base + off) as unsafe::Pointer as &uint64)
 }
 
-//go:linkname set_val64 runtime.setVal64
+//x:linkname set_val64 runtime.setVal64
 function set_val64(base: uintptr, off: uintptr, val: uint64) {
     *((base + off) as unsafe::Pointer as &uint64) = val
 }
@@ -123,7 +123,7 @@ export const LASX_CTX_SIZE = 8 * 128 + 8 + 4
 
 export const LBT_CTX_SIZE = 8 * 4 + 4 + 4
 
-//go:linkname store_reg_args runtime.storeRegArgs
+//x:linkname store_reg_args runtime.storeRegArgs
 // store_reg_args sets up argument registers in the signal context state
 // from an abi.RegArgs.
 // Both src and dst must be non-nil.
@@ -184,7 +184,7 @@ function store_reg_args(mutable dst: &Sigcontext, src: &abi::RegArgs) {
     }
 }
 
-//go:linkname load_reg_args runtime.loadRegArgs
+//x:linkname load_reg_args runtime.loadRegArgs
 function load_reg_args(mutable dst: &abi::RegArgs, mutable src: &Sigcontext) {
     {
         let mutable i = 0

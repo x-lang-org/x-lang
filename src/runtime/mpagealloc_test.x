@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mpagealloc_test.go
+// X 0.0.1 — src/runtime/mpagealloc_test.x
 module runtime_test
 
 import fmt
@@ -11,7 +11,7 @@ import runtime as .
 import testing
 import unsafe as _
 
-//go:linkname check_page_alloc runtime.checkPageAlloc
+//x:linkname check_page_alloc runtime.checkPageAlloc
 function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAlloc) {
     let (want_start, want_end) = want.bounds()
     let (got_start, got_end) = got.bounds()
@@ -44,7 +44,7 @@ function check_page_alloc(mutable t: &testing::T, want: &PageAlloc, got: &PageAl
     }
 }
 
-//go:linkname test_page_alloc_grow runtime.TestPageAllocGrow
+//x:linkname test_page_alloc_grow runtime.TestPageAllocGrow
 export function test_page_alloc_grow(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -144,7 +144,7 @@ export function test_page_alloc_grow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_alloc_alloc runtime.TestPageAllocAlloc
+//x:linkname test_page_alloc_alloc runtime.TestPageAllocAlloc
 export function test_page_alloc_alloc(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -427,7 +427,7 @@ export function test_page_alloc_alloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_alloc_exhaust runtime.TestPageAllocExhaust
+//x:linkname test_page_alloc_exhaust runtime.TestPageAllocExhaust
 export function test_page_alloc_exhaust(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -488,7 +488,7 @@ export function test_page_alloc_exhaust(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_alloc_free runtime.TestPageAllocFree
+//x:linkname test_page_alloc_free runtime.TestPageAllocFree
 export function test_page_alloc_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")
@@ -639,7 +639,7 @@ export function test_page_alloc_free(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_page_alloc_alloc_and_free runtime.TestPageAllocAllocAndFree
+//x:linkname test_page_alloc_alloc_and_free runtime.TestPageAllocAllocAndFree
 export function test_page_alloc_alloc_and_free(mutable t: &testing::T) {
     if GOOS == "openbsd" and testing::short() {
         t.skip("skipping because virtual memory is limited; see #36210")

@@ -28,7 +28,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-// Translated from go1.27.5 src/cmd/link/internal/mips64/asm.go
+// X 0.0.1 — src/cmd/link/internal/mips64/asm.x
 module mips64
 
 import cmd.internal.objabi

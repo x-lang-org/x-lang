@@ -4,7 +4,7 @@
 // Package typeutil defines various utilities for types, such as [Map],
 // a hash table that maps [types.Type] to any value.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/types/typeutil/map.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/types/typeutil/map.x
 module typeutil
 
 import bytes

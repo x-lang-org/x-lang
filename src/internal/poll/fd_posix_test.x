@@ -1,9 +1,9 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || windows
+//x:build unix || windows
 
-// Translated from go1.27.5 src/internal/poll/fd_posix_test.go
+// X 0.0.1 — src/internal/poll/fd_posix_test.x
 module poll_test
 
 import internal.poll as .
@@ -11,7 +11,7 @@ import io
 import testing
 import unsafe as _
 
-//go:linkname eof_error_tests internal/poll.eofErrorTests
+//x:linkname eof_error_tests internal/poll.eofErrorTests
 let eof_error_tests: [struct { n: integer, err: Error, fd: &FD, expected: Error }] = [struct { n: integer, err: Error, fd: &poll::FD, expected: Error } {
     n: 100,
     err: nil,
@@ -74,7 +74,7 @@ let eof_error_tests: [struct { n: integer, err: Error, fd: &FD, expected: Error 
     expected: err_net_closing,
 }]
 
-//go:linkname test_eof_error internal/poll.TestEOFError
+//x:linkname test_eof_error internal/poll.TestEOFError
 export function test_eof_error(mutable t: &testing::T) {
     for tt in eof_error_tests {
         let actual = tt.fd.eof_error(tt.n, tt.err)

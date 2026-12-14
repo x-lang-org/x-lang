@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/bigmod/nat.go
+// X 0.0.1 — src/crypto/internal/fips140/bigmod/nat.x
 module bigmod
 
 import crypto.internal.fips140.check as _
@@ -22,7 +22,7 @@ const S = W / 8
 // constant time by turning it into a mask.
 type Choice = uint
 
-//go:linkname negate crypto/internal/fips140/bigmod.not
+//x:linkname negate crypto/internal/fips140/bigmod.not
 function negate(c: Choice) -> Choice {
     return 1 ^ c
 }
@@ -31,13 +31,13 @@ const YES = 1 as Choice
 
 const NO = 0 as Choice
 
-//go:linkname ct_mask crypto/internal/fips140/bigmod.ctMask
+//x:linkname ct_mask crypto/internal/fips140/bigmod.ctMask
 // ct_mask is all 1s if on is yes, and all 0s otherwise.
 function ct_mask(on: Choice) -> uint {
     return -(on as uint)
 }
 
-//go:linkname ct_eq crypto/internal/fips140/bigmod.ctEq
+//x:linkname ct_eq crypto/internal/fips140/bigmod.ctEq
 // ct_eq returns 1 if x == y, and 0 otherwise. The execution time of this
 // function does not depend on its inputs.
 function ct_eq(x: uint, y: uint) -> Choice {
@@ -61,7 +61,7 @@ const PREALLOC_TARGET = 2048
 
 const PREALLOC_LIMBS = (PREALLOC_TARGET + W - 1) / W
 
-//go:linkname new_nat crypto/internal/fips140/bigmod.NewNat
+//x:linkname new_nat crypto/internal/fips140/bigmod.NewNat
 // new_nat returns a new nat with a size of zero, just like new(Nat), but with
 // the preallocated capacity to hold a number of up to preallocTarget bits.
 // NewNat inlines, so the allocation can live on the stack.
@@ -179,7 +179,7 @@ export function (x: &Nat).bytes(mutable m: &Modulus) -> [byte] {
 // Nat.set_bytes assigns x = b, where b is a slice of big-endian bytes.
 // SetBytes returns an error if b >= m.
 // The output will be resized to the size of m and overwritten.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).set_bytes(b: [byte], m: &Modulus) -> (&Nat, Error) {
     x.reset_for(m)
     {
@@ -213,7 +213,7 @@ export function (mutable x: &Nat).set_overflowing_bytes(b: [byte], m: &Modulus) 
     return (x, nil)
 }
 
-//go:linkname big_endian_uint crypto/internal/fips140/bigmod.bigEndianUint
+//x:linkname big_endian_uint crypto/internal/fips140/bigmod.bigEndianUint
 // big_endian_uint returns the contents of buf interpreted as a
 // big-endian encoded uint value.
 function big_endian_uint(buf: [byte]) -> uint {
@@ -255,7 +255,7 @@ export function (mutable x: &Nat).set_uint(y: uint) -> &Nat {
 
 // Nat.equal returns 1 if x == y, and 0 otherwise.
 // Both operands must have the same announced length.
-//go:norace
+//x:norace
 export function (x: &Nat).equal(y: &Nat) -> Choice {
     let size = x.limbs.length()
     let x_limbs = x.limbs[..<size]
@@ -272,7 +272,7 @@ export function (x: &Nat).equal(y: &Nat) -> Choice {
 }
 
 // Nat.is_zero returns 1 if x == 0, and 0 otherwise.
-//go:norace
+//x:norace
 export function (x: &Nat).is_zero() -> Choice {
     let size = x.limbs.length()
     let x_limbs = x.limbs[..<size]
@@ -288,7 +288,7 @@ export function (x: &Nat).is_zero() -> Choice {
 }
 
 // Nat.is_one returns 1 if x == 1, and 0 otherwise.
-//go:norace
+//x:norace
 export function (x: &Nat).is_one() -> Choice {
     let size = x.limbs.length()
     let x_limbs = x.limbs[..<size]
@@ -309,7 +309,7 @@ export function (x: &Nat).is_one() -> Choice {
 // Nat.is_minus_one returns 1 if x == -1 mod m, and 0 otherwise.
 // The length of x must be the same as the modulus. x must already be reduced
 // modulo m.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).is_minus_one(mutable m: &Modulus) -> Choice {
     let mutable minus_one = m.nat()
     minus_one.sub_one(m)
@@ -341,7 +341,7 @@ export function (x: &Nat).trailing_zero_bits_var_time() -> uint {
 
 // Nat.cmp_geq returns 1 if x >= y, and 0 otherwise.
 // Both operands must have the same announced length.
-//go:norace
+//x:norace
 function (x: &Nat).cmp_geq(y: &Nat) -> Choice {
     let size = x.limbs.length()
     let x_limbs = x.limbs[..<size]
@@ -359,7 +359,7 @@ function (x: &Nat).cmp_geq(y: &Nat) -> Choice {
 
 // Nat.assign sets x <- y if on == 1, and does nothing otherwise.
 // Both operands must have the same announced length.
-//go:norace
+//x:norace
 function (x: &Nat).assign(on: Choice, y: &Nat) -> &Nat {
     let size = x.limbs.length()
     let mutable x_limbs = x.limbs[..<size]
@@ -377,7 +377,7 @@ function (x: &Nat).assign(on: Choice, y: &Nat) -> &Nat {
 
 // Nat.add_inner computes x += y and returns the carry.
 // Both operands must have the same announced length.
-//go:norace
+//x:norace
 function (x: &Nat).add_inner(y: &Nat) -> uint {
     let mutable c: uint = 0
     let size = x.limbs.length()
@@ -395,7 +395,7 @@ function (x: &Nat).add_inner(y: &Nat) -> uint {
 
 // Nat.sub_inner computes x -= y. It returns the borrow of the subtraction.
 // Both operands must have the same announced length.
-//go:norace
+//x:norace
 function (x: &Nat).sub_inner(y: &Nat) -> uint {
     let mutable c: uint = 0
     let size = x.limbs.length()
@@ -413,7 +413,7 @@ function (x: &Nat).sub_inner(y: &Nat) -> uint {
 
 // Nat.shift_right_var_time sets x = x >> n.
 // The announced length of x is unchanged.
-//go:norace
+//x:norace
 export function (x: &Nat).shift_right_var_time(n: uint) -> &Nat {
     let size = x.limbs.length()
     let mutable x_limbs = x.limbs[..<size]
@@ -454,7 +454,7 @@ export function (x: &Nat).bit_len_var_time() -> integer {
     return 0
 }
 
-//go:linkname bit_len crypto/internal/fips140/bigmod.bitLen
+//x:linkname bit_len crypto/internal/fips140/bigmod.bitLen
 // bit_len is a version of bits.Len that only leaks the bit length of n, but not
 // its value. bits.Len and bits.LeadingZeros use a lookup table for the
 // low-order bits on some architectures.
@@ -513,7 +513,7 @@ function rr(mutable m: &Modulus) -> &Nat {
     return rr
 }
 
-//go:linkname minus_inverse_mod_w crypto/internal/fips140/bigmod.minusInverseModW
+//x:linkname minus_inverse_mod_w crypto/internal/fips140/bigmod.minusInverseModW
 // minus_inverse_mod_w computes -x⁻¹ mod _W with x odd.
 // This operation is used to precompute a constant involved in Montgomery
 // multiplication.
@@ -529,7 +529,7 @@ function minus_inverse_mod_w(x: uint) -> uint {
     return -y
 }
 
-//go:linkname new_modulus crypto/internal/fips140/bigmod.NewModulus
+//x:linkname new_modulus crypto/internal/fips140/bigmod.NewModulus
 // new_modulus creates a new Modulus from a slice of big-endian bytes. The
 // modulus must be greater than one.
 // The number of significant bits and whether the modulus is even is leaked
@@ -539,10 +539,10 @@ export function new_modulus(b: [byte]) -> (&Modulus, Error) {
     return new_modulus_inner(n)
 }
 
-//go:linkname new_modulus_product crypto/internal/fips140/bigmod.NewModulusProduct
+//x:linkname new_modulus_product crypto/internal/fips140/bigmod.NewModulusProduct
 // new_modulus_product creates a new Modulus from the product of two numbers
 // represented as big-endian byte slices. The result must be greater than one.
-//go:norace
+//x:norace
 export function new_modulus_product(a: [byte], b: [byte]) -> (&Modulus, Error) {
     let x = new_nat().reset_to_bytes(a)
     let y = new_nat().reset_to_bytes(b)
@@ -553,7 +553,7 @@ export function new_modulus_product(a: [byte], b: [byte]) -> (&Modulus, Error) {
     return new_modulus_inner(n.trim())
 }
 
-//go:linkname new_modulus_inner crypto/internal/fips140/bigmod.newModulus
+//x:linkname new_modulus_inner crypto/internal/fips140/bigmod.newModulus
 function new_modulus_inner(n: &Nat) -> (&Modulus, Error) {
     let mutable m = &Modulus { nat_field: n }
     if m.nat_field.is_zero() == YES or m.nat_field.is_one() == YES {
@@ -586,7 +586,7 @@ export function (m: &Modulus).nat() -> &Nat {
 
 // Nat.shift_in calculates x = x << _W + y mod m.
 // This assumes that x is already reduced mod m.
-//go:norace
+//x:norace
 function (mutable x: &Nat).shift_in(y: uint, m: &Modulus) -> &Nat {
     let d = new_nat().reset_for(m)
     let size = m.nat_field.limbs.length()
@@ -619,7 +619,7 @@ function (mutable x: &Nat).shift_in(y: uint, m: &Modulus) -> &Nat {
 // Nat.mod calculates out = x mod m.
 // This works regardless how large the value of x is.
 // The output will be resized to the size of m and overwritten.
-//go:norace
+//x:norace
 export function (mutable out: &Nat).mod(x: &Nat, m: &Modulus) -> &Nat {
     out.reset_for(m)
     let mutable i = x.limbs.length() - 1
@@ -660,7 +660,7 @@ function (mutable out: &Nat).reset_for(m: &Modulus) -> &Nat {
 // always is usually a carry that indicates that the operation that produced x
 // overflowed its size, meaning abstractly x > 2^_W*n > m even if x < m.
 // x and m operands must have the same announced length.
-//go:norace
+//x:norace
 function (mutable x: &Nat).maybe_subtract_modulus(always: Choice, m: &Modulus) {
     let mutable t = new_nat().set(x)
     let underflow = t.sub_inner(m.nat_field)
@@ -671,7 +671,7 @@ function (mutable x: &Nat).maybe_subtract_modulus(always: Choice, m: &Modulus) {
 // Nat.sub computes x = x - y mod m.
 // The length of both operands must be the same as the modulus. Both operands
 // must already be reduced modulo m.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).sub(y: &Nat, m: &Modulus) -> &Nat {
     let underflow = x.sub_inner(y)
     let mutable t = new_nat().set(x)
@@ -691,7 +691,7 @@ export function (mutable x: &Nat).sub_one(m: &Modulus) -> &Nat {
 // Nat.add computes x = x + y mod m.
 // The length of both operands must be the same as the modulus. Both operands
 // must already be reduced modulo m.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).add(y: &Nat, m: &Modulus) -> &Nat {
     let overflow = x.add_inner(y)
     x.maybe_subtract_modulus(overflow as Choice, m)
@@ -720,7 +720,7 @@ function (mutable x: &Nat).montgomery_reduction(m: &Modulus) -> &Nat {
 // n = m.nat.limbs.length(), also known as a Montgomery multiplication.
 // All inputs should be the same length and already reduced modulo m.
 // x will be resized to the size of m and overwritten.
-//go:norace
+//x:norace
 function (mutable x: &Nat).montgomery_mul(a: &Nat, b: &Nat, m: &Modulus) -> &Nat {
     let n = m.nat_field.limbs.length()
     let mutable m_limbs = m.nat_field.limbs[..<n]
@@ -807,11 +807,11 @@ function (mutable x: &Nat).montgomery_mul(a: &Nat, b: &Nat, m: &Modulus) -> &Nat
     return x
 }
 
-//go:linkname add_mul_vvw crypto/internal/fips140/bigmod.addMulVVW
+//x:linkname add_mul_vvw crypto/internal/fips140/bigmod.addMulVVW
 // add_mul_vvw multiplies the multi-word value x by the single-word value y,
 // adding the result to the multi-word value z and returning the final carry.
 // It can be thought of as one row of a pen-and-paper column multiplication.
-//go:norace
+//x:norace
 function add_mul_vvw(mutable z: [uint], x: [uint], y: uint) -> uint {
     let mutable carry: uint = 0
     _ = x[z.length() - 1]
@@ -831,7 +831,7 @@ function add_mul_vvw(mutable z: [uint], x: [uint], y: uint) -> uint {
 // Nat.mul calculates x = x * y mod m.
 // The length of both operands must be the same as the modulus. Both operands
 // must already be reduced modulo m.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).mul(y: &Nat, m: &Modulus) -> &Nat {
     if m.odd {
         let x_r = new_nat().set(x).montgomery_representation(m)
@@ -899,7 +899,7 @@ export function (mutable x: &Nat).mul(y: &Nat, m: &Modulus) -> &Nat {
 // The exponent e is represented in big-endian order. The output will be resized
 // to the size of m and overwritten. x must already be reduced modulo m.
 // m must be odd, or Exp will panic.
-//go:norace
+//x:norace
 export function (mutable out: &Nat).exp(x: &Nat, e: [byte], m: &Modulus) -> &Nat {
     if not m.odd {
         panic("bigmod: modulus for Exp must be odd")
@@ -965,7 +965,7 @@ export function (mutable out: &Nat).exp_short_var_time(x: &Nat, e: uint, m: &Mod
 // modified.
 // a must be reduced modulo m, but doesn't need to have the same size. The
 // output will be resized to the size of m and overwritten.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).inverse_var_time(a: &Nat, m: &Modulus) -> (&Nat, boolean) {
     let (mutable u, a_1, err) = extended_gcd(a, m.nat_field)
     if err != nil {
@@ -988,7 +988,7 @@ export function (mutable x: &Nat).gcd_var_time(a: &Nat, b: &Nat) -> (&Nat, Error
     return (x.set(u), nil)
 }
 
-//go:linkname extended_gcd crypto/internal/fips140/bigmod.extendedGCD
+//x:linkname extended_gcd crypto/internal/fips140/bigmod.extendedGCD
 // extended_gcd computes u and A such that u = GCD(a, m) = A*a - B*m.
 // u will have the size of the larger of a and m, and A will have the size of m.
 // It is an error if either a or m is zero, or if they are both even.
@@ -1050,7 +1050,7 @@ function extended_gcd(mutable a: &Nat, mutable m: &Nat) -> (&Nat, &Nat, Error) {
     }
 }
 
-//go:norace
+//x:norace
 function rshift1(a: &Nat, carry: uint) {
     let size = a.limbs.length()
     let mutable a_limbs = a.limbs[..<size]
@@ -1066,7 +1066,7 @@ function rshift1(a: &Nat, carry: uint) {
 
 // Nat.shift_right_by_one sets x = x >> 1.
 // The announced length of x is unchanged.
-//go:norace
+//x:norace
 export function (x: &Nat).shift_right_by_one() -> &Nat {
     rshift1(x, 0)
     return x
@@ -1074,7 +1074,7 @@ export function (x: &Nat).shift_right_by_one() -> &Nat {
 
 // Nat.div_short_var_time calculates x = x / y and returns the remainder.
 // It panics if y is zero.
-//go:norace
+//x:norace
 export function (mutable x: &Nat).div_short_var_time(y: uint) -> uint {
     if y == 0 {
         panic("bigmod: division by zero")

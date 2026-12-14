@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/internal/gen/gen.go
+// X 0.0.1 — src/internal/runtime/gc/internal/gen/gen.x
 module gen
 
 import container.heap
@@ -28,7 +28,7 @@ export struct File {
     consts: [FileConst],
 }
 
-//go:linkname new_file internal/runtime/gc/internal/gen.NewFile
+//x:linkname new_file internal/runtime/gc/internal/gen.NewFile
 export function new_file(w: io::Writer) -> &File {
     return &File { w: w }
 }
@@ -53,7 +53,7 @@ export struct Func {
     ops: [&Op],
 }
 
-//go:linkname new_func internal/runtime/gc/internal/gen.NewFunc
+//x:linkname new_func internal/runtime/gc/internal/gen.NewFunc
 export function new_func(name: string) -> &Func {
     let fn = &Func { name: name }
     return fn
@@ -85,7 +85,7 @@ export function arg<W: Wrap<T>, T: Word>(mutable fn: &Func) -> T {
     return x.wrap(o)
 }
 
-//go:linkname ret_val internal/runtime/gc/internal/gen.Return
+//x:linkname ret_val internal/runtime/gc/internal/gen.Return
 export function ret_val(results: [Value]...) {
     let mutable args = ([&Op])::with_length(results.length())
     for (i, res) in results {
@@ -260,7 +260,7 @@ function (mutable fn: &Func).deadcode() -> boolean {
     return true
 }
 
-//go:linkname can_mem internal/runtime/gc/internal/gen.canMem
+//x:linkname can_mem internal/runtime/gc/internal/gen.canMem
 // can_mem is a map from operation to a bitmap of which arguments can use a
 // direct memory reference.
 let can_mem = {
@@ -305,7 +305,7 @@ function (fn: &Func).op_refs() -> {&Op: integer} {
     return refs
 }
 
-//go:linkname make_load internal/runtime/gc/internal/gen.makeLoad
+//x:linkname make_load internal/runtime/gc/internal/gen.makeLoad
 function make_load(deref: &Op) -> &Op {
     let mutable inst: string = ""
     when deref.kind.reg is {

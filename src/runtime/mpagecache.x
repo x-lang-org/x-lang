@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mpagecache.go
+// X 0.0.1 — src/runtime/mpagecache.x
 module runtime
 
 import internal.runtime.sys
@@ -67,7 +67,7 @@ function (mutable c: &PageCache).alloc_n(npages: uintptr) -> (uintptr, uintptr) 
 // true.
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
-//go:systemstack
+//x:systemstack
 function (mutable c: &PageCache).flush(mutable p: &PageAlloc) {
     assert_lock_held(p.mheap_lock)
     if c.empty() {
@@ -103,7 +103,7 @@ function (mutable c: &PageCache).flush(mutable p: &PageAlloc) {
 // chunk.
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
-//go:systemstack
+//x:systemstack
 function (mutable p: &PageAlloc).alloc_to_cache() -> PageCache {
     assert_lock_held(p.mheap_lock)
     if chunk_index(p.search_addr.addr()) >= p.end {

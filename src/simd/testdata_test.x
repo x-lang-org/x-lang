@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd
+//x:build goexperiment.simd
 
-// Translated from go1.27.5 src/simd/testdata_test.go
+// X 0.0.1 — src/simd/testdata_test.x
 module simd_test
 
 import internal.testenv
@@ -57,27 +57,27 @@ function common(mutable t: &testing::T, dir: string, what: string, fail_with: st
     }
 }
 
-//go:linkname test_i_face simd.TestIFace
+//x:linkname test_i_face simd.TestIFace
 export function test_i_face(t: &testing::T) {
     common(t, "testdata", "iface_test.go", "")
 }
 
-//go:linkname test_sizeof simd.TestSizeof
+//x:linkname test_sizeof simd.TestSizeof
 export function test_sizeof(t: &testing::T) {
     common(t, "testdata", "sizeof_test.go", "")
 }
 
-//go:linkname test_compile_ok simd.TestCompileOk
+//x:linkname test_compile_ok simd.TestCompileOk
 export function test_compile_ok(t: &testing::T) {
     common(t, "testdata", "compiles_test.go", "")
 }
 
-//go:linkname test_compile_error simd.TestCompileError
+//x:linkname test_compile_error simd.TestCompileError
 export function test_compile_error(t: &testing::T) {
     common(t, "testdata", "errors_test.go", "array length unsafe.Sizeof(v_from_simd) (value of type uintptr) must be constant")
 }
 
-//go:linkname test_to_string simd.TestToString
+//x:linkname test_to_string simd.TestToString
 export function test_to_string(t: &testing::T) {
     common(t, "testdata", "tostring_test.go", "")
     if runtime::GOARCH == "amd64" or runtime::GOARCH == "arm64" {

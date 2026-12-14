@@ -1,14 +1,14 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || netbsd || openbsd
+//x:build darwin || dragonfly || freebsd || netbsd || openbsd
 // BSD system call wrappers shared by *BSD based systems
 // including OS X (Darwin) and FreeBSD.  Like the other
 // syscall_*.go files it is compiled as Go code but also
 // used as input to mksyscall which parses the //sys
 // lines and generates system call stubs.
 
-// Translated from go1.27.5 src/syscall/syscall_bsd.go
+// X 0.0.1 — src/syscall/syscall_bsd.x
 module syscall
 
 import runtime
@@ -16,7 +16,7 @@ import unsafe
 
 export const IMPLEMENTS_GETWD = true
 
-//go:linkname getwd syscall.Getwd
+//x:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let buf: [byte; PATH_MAX] = ([byte; 1024])::zero()
     let (_, err) = getcwd(buf[..])
@@ -30,7 +30,7 @@ export function getwd() -> (string, Error) {
     return (buf[..<n] as string, nil)
 }
 
-//go:linkname getgroups syscall.Getgroups
+//x:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
@@ -57,7 +57,7 @@ export function getgroups() -> ([integer], Error) {
     return (gids, err)
 }
 
-//go:linkname setgroups syscall.Setgroups
+//x:linkname setgroups syscall.Setgroups
 export function setgroups(gids: [integer]) -> Error {
     if gids.length() == 0 {
         return setgroups_inner(0, nil)
@@ -69,7 +69,7 @@ export function setgroups(gids: [integer]) -> Error {
     return setgroups_inner(a.length(), &a[0])
 }
 
-//go:linkname read_dirent syscall.ReadDirent
+//x:linkname read_dirent syscall.ReadDirent
 export function read_dirent(fd: integer, buf: [byte]) -> (integer, Error) {
     let base = (&uint64::zero()) as unsafe::Pointer as &uintptr
     return getdirentries(fd, buf, base)
@@ -133,7 +133,7 @@ export function (w: WaitStatus).trap_cause() -> integer {
     return -1
 }
 
-//go:linkname wait4 syscall.Wait4
+//x:linkname wait4 syscall.Wait4
 export function wait4(pid: integer, mutable wstatus: &WaitStatus, options: integer, rusage: &Rusage) -> (integer, Error) {
     let mutable wpid: integer = 0
     let mutable err: Error = nil
@@ -205,7 +205,7 @@ function (mutable sa: &SockaddrDatalink).sockaddr() -> (unsafe::Pointer, Socklen
     return ((&sa.raw) as unsafe::Pointer, SIZEOF_SOCKADDR_DATALINK, nil)
 }
 
-//go:linkname any_to_sockaddr syscall.anyToSockaddr
+//x:linkname any_to_sockaddr syscall.anyToSockaddr
 function any_to_sockaddr(rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     when rsa.addr.family is {
         AF_LINK => {
@@ -262,7 +262,7 @@ function any_to_sockaddr(rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
 
-//go:linkname accept syscall.Accept
+//x:linkname accept syscall.Accept
 export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -285,7 +285,7 @@ export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     return (nfd, sa, err)
 }
 
-//go:linkname getsockname syscall.Getsockname
+//x:linkname getsockname syscall.Getsockname
 export function getsockname(fd: integer) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -304,7 +304,7 @@ export function getsockname(fd: integer) -> (Sockaddr, Error) {
     return any_to_sockaddr(&rsa)
 }
 
-//go:linkname getsockopt_byte syscall.GetsockoptByte
+//x:linkname getsockopt_byte syscall.GetsockoptByte
 export function getsockopt_byte(fd: integer, level: integer, opt: integer) -> (byte, Error) {
     let mutable err: Error = nil
     let mutable n: byte = 0
@@ -313,7 +313,7 @@ export function getsockopt_byte(fd: integer, level: integer, opt: integer) -> (b
     return (n, err)
 }
 
-//go:linkname getsockopt_inet4_addr syscall.GetsockoptInet4Addr
+//x:linkname getsockopt_inet4_addr syscall.GetsockoptInet4Addr
 export function getsockopt_inet4_addr(fd: integer, level: integer, opt: integer) -> ([byte; 4], Error) {
     let mutable value: [byte; 4] = ([byte; 4])::zero()
     let mutable err: Error = nil
@@ -322,7 +322,7 @@ export function getsockopt_inet4_addr(fd: integer, level: integer, opt: integer)
     return (value, err)
 }
 
-//go:linkname getsockopt_ip_mreq syscall.GetsockoptIPMreq
+//x:linkname getsockopt_ip_mreq syscall.GetsockoptIPMreq
 export function getsockopt_ip_mreq(fd: integer, level: integer, opt: integer) -> (&IPMreq, Error) {
     let mutable value = IPMreq {}
     let mutable vallen = SIZEOF_IP_MREQ as Socklen
@@ -330,7 +330,7 @@ export function getsockopt_ip_mreq(fd: integer, level: integer, opt: integer) ->
     return (&value, err)
 }
 
-//go:linkname getsockopt_i_pv6_mreq syscall.GetsockoptIPv6Mreq
+//x:linkname getsockopt_i_pv6_mreq syscall.GetsockoptIPv6Mreq
 export function getsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer) -> (&IPv6Mreq, Error) {
     let mutable value = IPv6Mreq {}
     let mutable vallen = SIZEOF_I_PV6_MREQ as Socklen
@@ -338,7 +338,7 @@ export function getsockopt_i_pv6_mreq(fd: integer, level: integer, opt: integer)
     return (&value, err)
 }
 
-//go:linkname getsockopt_i_pv6_mtu_info syscall.GetsockoptIPv6MTUInfo
+//x:linkname getsockopt_i_pv6_mtu_info syscall.GetsockoptIPv6MTUInfo
 export function getsockopt_i_pv6_mtu_info(fd: integer, level: integer, opt: integer) -> (&IPv6MTUInfo, Error) {
     let mutable value = IPv6MTUInfo {}
     let mutable vallen = SIZEOF_I_PV6_MTU_INFO as Socklen
@@ -346,7 +346,7 @@ export function getsockopt_i_pv6_mtu_info(fd: integer, level: integer, opt: inte
     return (&value, err)
 }
 
-//go:linkname getsockopt_icm_pv6_filter syscall.GetsockoptICMPv6Filter
+//x:linkname getsockopt_icm_pv6_filter syscall.GetsockoptICMPv6Filter
 export function getsockopt_icm_pv6_filter(fd: integer, level: integer, opt: integer) -> (&ICMPv6Filter, Error) {
     let mutable value = ICMPv6Filter {}
     let mutable vallen = SIZEOF_ICM_PV6_FILTER as Socklen
@@ -354,7 +354,7 @@ export function getsockopt_icm_pv6_filter(fd: integer, level: integer, opt: inte
     return (&value, err)
 }
 
-//go:linkname recvmsg_raw syscall.recvmsgRaw
+//x:linkname recvmsg_raw syscall.recvmsgRaw
 function recvmsg_raw(fd: integer, mutable p: [byte], mutable oob: [byte], flags: integer, rsa: &RawSockaddrAny) -> (integer, integer, integer, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -390,7 +390,7 @@ function recvmsg_raw(fd: integer, mutable p: [byte], mutable oob: [byte], flags:
     return (n, oobn, recvflags, err)
 }
 
-//go:linkname sendmsg_n_inner syscall.sendmsgN
+//x:linkname sendmsg_n_inner syscall.sendmsgN
 function sendmsg_n_inner(fd: integer, mutable p: [byte], mutable oob: [byte], ptr: unsafe::Pointer, salen: Socklen, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -425,7 +425,7 @@ function sendmsg_n_inner(fd: integer, mutable p: [byte], mutable oob: [byte], pt
     return (n, nil)
 }
 
-//go:linkname kevent syscall.Kevent
+//x:linkname kevent syscall.Kevent
 export function kevent(kq: integer, mutable changes: [Kevent_t], mutable events: [Kevent_t], timeout: &Timespec) -> (integer, Error) {
     let mutable change: unsafe::Pointer = nil
     let mutable event: unsafe::Pointer = nil
@@ -438,7 +438,7 @@ export function kevent(kq: integer, mutable changes: [Kevent_t], mutable events:
     return kevent_inner(kq, change, changes.length(), event, events.length(), timeout)
 }
 
-//go:linkname sysctl syscall.Sysctl
+//x:linkname sysctl syscall.Sysctl
 export function sysctl(name: string) -> (string, Error) {
     let mutable err: Error = nil
     let mutable mib: [C_int] = nil
@@ -469,7 +469,7 @@ export function sysctl(name: string) -> (string, Error) {
     return (buf[0..<n] as string, nil)
 }
 
-//go:linkname sysctl_uint32 syscall.SysctlUint32
+//x:linkname sysctl_uint32 syscall.SysctlUint32
 export function sysctl_uint32(name: string) -> (uint32, Error) {
     let mutable err: Error = nil
     let mutable mib: [C_int] = nil
@@ -491,7 +491,7 @@ export function sysctl_uint32(name: string) -> (uint32, Error) {
     return (*((&buf[0]) as unsafe::Pointer as &uint32), nil)
 }
 
-//go:linkname utimes syscall.Utimes
+//x:linkname utimes syscall.Utimes
 export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if tv.length() != 2 {
         return EINVAL
@@ -499,7 +499,7 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     return utimes_inner(path, (&tv[0]) as unsafe::Pointer as &[Timeval; 2])
 }
 
-//go:linkname utimes_nano syscall.UtimesNano
+//x:linkname utimes_nano syscall.UtimesNano
 export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     if ts.length() != 2 {
         return EINVAL
@@ -512,7 +512,7 @@ export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     return utimes_inner(path, (&tv[0]) as unsafe::Pointer as &[Timeval; 2])
 }
 
-//go:linkname futimes syscall.Futimes
+//x:linkname futimes syscall.Futimes
 export function futimes(fd: integer, mutable tv: [Timeval]) -> Error {
     if tv.length() != 2 {
         return EINVAL
@@ -522,12 +522,12 @@ export function futimes(fd: integer, mutable tv: [Timeval]) -> Error {
 
 let mutable mapper = &Mmapper { active: ({&byte: [byte]})::new(), mmap_field: mmap_inner, munmap_field: munmap_inner }
 
-//go:linkname mmap syscall.Mmap
+//x:linkname mmap syscall.Mmap
 export function mmap(fd: integer, offset: int64, length: integer, prot: integer, flags: integer) -> ([byte], Error) {
     return mapper.mmap(fd, offset, length, prot, flags)
 }
 
-//go:linkname munmap syscall.Munmap
+//x:linkname munmap syscall.Munmap
 export function munmap(b: [byte]) -> Error {
     return mapper.munmap(b)
 }

@@ -315,5 +315,5 @@
 // may be a bug but is not considered a security issue.
 // 
 
-// Translated from go1.27.5 src/html/template/doc.go
+// X 0.0.1 — src/html/template/doc.x
 module template

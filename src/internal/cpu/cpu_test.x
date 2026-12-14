@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/cpu/cpu_test.go
+// X 0.0.1 — src/internal/cpu/cpu_test.x
 module cpu_test
 
 import internal.cpu as .
@@ -13,7 +13,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname must_have_debug_options_support internal/cpu.MustHaveDebugOptionsSupport
+//x:linkname must_have_debug_options_support internal/cpu.MustHaveDebugOptionsSupport
 export function must_have_debug_options_support(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "darwin" | "ios" | "dragonfly" | "freebsd" | "netbsd" | "openbsd" | "illumos" | "solaris" | "linux" => {
@@ -24,11 +24,11 @@ export function must_have_debug_options_support(mutable t: &testing::T) {
     }
 }
 
-//go:linkname must_support_feature_detection internal/cpu.MustSupportFeatureDetection
+//x:linkname must_support_feature_detection internal/cpu.MustSupportFeatureDetection
 export function must_support_feature_detection(t: &testing::T) {
 }
 
-//go:linkname run_debug_options_test internal/cpu.runDebugOptionsTest
+//x:linkname run_debug_options_test internal/cpu.runDebugOptionsTest
 function run_debug_options_test(mutable t: &testing::T, test: string, options: string) {
     must_have_debug_options_support(t)
     let env = "GODEBUG=" + options
@@ -40,13 +40,13 @@ function run_debug_options_test(mutable t: &testing::T, test: string, options: s
     }
 }
 
-//go:linkname test_disable_all_capabilities internal/cpu.TestDisableAllCapabilities
+//x:linkname test_disable_all_capabilities internal/cpu.TestDisableAllCapabilities
 export function test_disable_all_capabilities(t: &testing::T) {
     must_support_feature_detection(t)
     run_debug_options_test(t, "TestAllCapabilitiesDisabled", "cpu.all=off")
 }
 
-//go:linkname test_all_capabilities_disabled internal/cpu.TestAllCapabilitiesDisabled
+//x:linkname test_all_capabilities_disabled internal/cpu.TestAllCapabilitiesDisabled
 export function test_all_capabilities_disabled(mutable t: &testing::T) {
     must_have_debug_options_support(t)
     if godebug::new("#cpu.all").value() != "off" {

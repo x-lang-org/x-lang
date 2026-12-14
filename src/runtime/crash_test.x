@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/crash_test.go
+// X 0.0.1 — src/runtime/crash_test.x
 module runtime_test
 
 import bytes
@@ -30,12 +30,12 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname to_remove runtime.toRemove
+//x:linkname to_remove runtime.toRemove
 let mutable to_remove: [string]
 
 const ENTRYPOINT_VAR = "RUNTIME_TEST_ENTRYPOINT"
 
-//go:linkname test_main runtime.TestMain
+//x:linkname test_main runtime.TestMain
 export function test_main(mutable m: &testing::M) {
     {
         let entrypoint = os::getenv(ENTRYPOINT_VAR)
@@ -78,7 +78,7 @@ struct Buildexe {
     err: Error,
 }
 
-//go:linkname run_test_prog runtime.runTestProg
+//x:linkname run_test_prog runtime.runTestProg
 function run_test_prog(mutable t: &testing::T, binary: string, name: string, env: [string]...) -> string {
     if *flag_quick {
         t.skip("-quick")
@@ -92,14 +92,14 @@ function run_test_prog(mutable t: &testing::T, binary: string, name: string, env
     return run_built_test_prog(t, exe, name, env...)
 }
 
-//go:linkname run_built_test_prog runtime.runBuiltTestProg
+//x:linkname run_built_test_prog runtime.runBuiltTestProg
 function run_built_test_prog(mutable t: &testing::T, exe: string, name: string, env: [string]...) -> string {
     t.helper()
     let (out, _) = run_built_test_prog_err(t, exe, name, env...)
     return out
 }
 
-//go:linkname run_built_test_prog_err runtime.runBuiltTestProgErr
+//x:linkname run_built_test_prog_err runtime.runBuiltTestProgErr
 function run_built_test_prog_err(mutable t: &testing::T, exe: string, name: string, env: [string]...) -> (string, Error) {
     t.helper()
     if *flag_quick {
@@ -129,10 +129,10 @@ function run_built_test_prog_err(mutable t: &testing::T, exe: string, name: stri
     return (out as string, err)
 }
 
-//go:linkname serialize_build runtime.serializeBuild
+//x:linkname serialize_build runtime.serializeBuild
 let serialize_build = Channel<boolean>::new(2)
 
-//go:linkname build_test_prog runtime.buildTestProg
+//x:linkname build_test_prog runtime.buildTestProg
 function build_test_prog(mutable t: &testing::T, binary: string, mutable flags: [string]...) -> (string, Error) {
     if *flag_quick {
         t.skip("-quick")
@@ -194,7 +194,7 @@ function build_test_prog(mutable t: &testing::T, binary: string, mutable flags: 
     return (target.exe, target.err)
 }
 
-//go:linkname test_vdso runtime.TestVDSO
+//x:linkname test_vdso runtime.TestVDSO
 export function test_vdso(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprog", "SignalInVDSO")
@@ -204,7 +204,7 @@ export function test_vdso(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_crash_handler_inner runtime.testCrashHandler
+//x:linkname test_crash_handler_inner runtime.testCrashHandler
 function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
     struct CrashTest {
         export cgo: boolean,
@@ -224,15 +224,15 @@ function test_crash_handler_inner(mutable t: &testing::T, cgo: boolean) {
     }
 }
 
-//go:linkname test_crash_handler runtime.TestCrashHandler
+//x:linkname test_crash_handler runtime.TestCrashHandler
 export function test_crash_handler(t: &testing::T) {
     test_crash_handler_inner(t, false)
 }
 
-//go:linkname deadlock_build_types runtime.deadlockBuildTypes
+//x:linkname deadlock_build_types runtime.deadlockBuildTypes
 let deadlock_build_types = testenv::SpecialBuildTypes { cgo: false, asan: asan::ENABLED, msan: msan::ENABLED, race: race::ENABLED }
 
-//go:linkname test_deadlock runtime.testDeadlock
+//x:linkname test_deadlock runtime.testDeadlock
 function test_deadlock(mutable t: &testing::T, name: string) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", name)
@@ -242,27 +242,27 @@ function test_deadlock(mutable t: &testing::T, name: string) {
     }
 }
 
-//go:linkname test_simple_deadlock runtime.TestSimpleDeadlock
+//x:linkname test_simple_deadlock runtime.TestSimpleDeadlock
 export function test_simple_deadlock(t: &testing::T) {
     test_deadlock(t, "SimpleDeadlock")
 }
 
-//go:linkname test_init_deadlock runtime.TestInitDeadlock
+//x:linkname test_init_deadlock runtime.TestInitDeadlock
 export function test_init_deadlock(t: &testing::T) {
     test_deadlock(t, "InitDeadlock")
 }
 
-//go:linkname test_locked_deadlock runtime.TestLockedDeadlock
+//x:linkname test_locked_deadlock runtime.TestLockedDeadlock
 export function test_locked_deadlock(t: &testing::T) {
     test_deadlock(t, "LockedDeadlock")
 }
 
-//go:linkname test_locked_deadlock2 runtime.TestLockedDeadlock2
+//x:linkname test_locked_deadlock2 runtime.TestLockedDeadlock2
 export function test_locked_deadlock2(t: &testing::T) {
     test_deadlock(t, "LockedDeadlock2")
 }
 
-//go:linkname test_goexit_deadlock runtime.TestGoexitDeadlock
+//x:linkname test_goexit_deadlock runtime.TestGoexitDeadlock
 export function test_goexit_deadlock(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitDeadlock")
@@ -272,7 +272,7 @@ export function test_goexit_deadlock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stack_overflow runtime.TestStackOverflow
+//x:linkname test_stack_overflow runtime.TestStackOverflow
 export function test_stack_overflow(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "StackOverflow")
     let want = ["runtime: goroutine stack exceeds 1474560-byte limit\n", "fatal error: stack overflow", "runtime: sp=", "stack=["]
@@ -289,7 +289,7 @@ export function test_stack_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_thread_exhaustion runtime.TestThreadExhaustion
+//x:linkname test_thread_exhaustion runtime.TestThreadExhaustion
 export function test_thread_exhaustion(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "ThreadExhaustion")
     let want = "runtime: program exceeds 10-thread limit\nfatal error: thread exhaustion"
@@ -298,7 +298,7 @@ export function test_thread_exhaustion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recursive_panic runtime.TestRecursivePanic
+//x:linkname test_recursive_panic runtime.TestRecursivePanic
 export function test_recursive_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic")
     let want = "wrap: bad\npanic: again\n\n"
@@ -307,7 +307,7 @@ export function test_recursive_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recursive_panic2 runtime.TestRecursivePanic2
+//x:linkname test_recursive_panic2 runtime.TestRecursivePanic2
 export function test_recursive_panic2(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic2")
     let want = "first panic\nsecond panic\npanic: third panic\n\n"
@@ -316,7 +316,7 @@ export function test_recursive_panic2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recursive_panic3 runtime.TestRecursivePanic3
+//x:linkname test_recursive_panic3 runtime.TestRecursivePanic3
 export function test_recursive_panic3(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic3")
     let want = "panic: first panic\n\n"
@@ -325,7 +325,7 @@ export function test_recursive_panic3(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recursive_panic4 runtime.TestRecursivePanic4
+//x:linkname test_recursive_panic4 runtime.TestRecursivePanic4
 export function test_recursive_panic4(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic4")
     let want = "panic: first panic [recovered]\n\tpanic: second panic\n"
@@ -334,7 +334,7 @@ export function test_recursive_panic4(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recursive_panic5 runtime.TestRecursivePanic5
+//x:linkname test_recursive_panic5 runtime.TestRecursivePanic5
 export function test_recursive_panic5(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RecursivePanic5")
     let want = "first panic\nsecond panic\npanic: third panic\n"
@@ -343,7 +343,7 @@ export function test_recursive_panic5(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_repanicked_panic runtime.TestRepanickedPanic
+//x:linkname test_repanicked_panic runtime.TestRepanickedPanic
 export function test_repanicked_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedPanic")
     let want = "panic: message [recovered, repanicked]\n"
@@ -352,7 +352,7 @@ export function test_repanicked_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_repanicked_middle_panic runtime.TestRepanickedMiddlePanic
+//x:linkname test_repanicked_middle_panic runtime.TestRepanickedMiddlePanic
 export function test_repanicked_middle_panic(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedMiddlePanic")
     let want = "panic: inner [recovered]\n\tpanic: middle [recovered, repanicked]\n\tpanic: outer\n"
@@ -361,7 +361,7 @@ export function test_repanicked_middle_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_repanicked_panic_sandwich runtime.TestRepanickedPanicSandwich
+//x:linkname test_repanicked_panic_sandwich runtime.TestRepanickedPanicSandwich
 export function test_repanicked_panic_sandwich(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "RepanickedPanicSandwich")
     let want = "panic: outer [recovered]\n\tpanic: inner [recovered]\n\tpanic: outer\n"
@@ -370,7 +370,7 @@ export function test_repanicked_panic_sandwich(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_double_panic_with_same_value runtime.TestDoublePanicWithSameValue
+//x:linkname test_double_panic_with_same_value runtime.TestDoublePanicWithSameValue
 export function test_double_panic_with_same_value(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "DoublePanicWithSameValue")
     let want = "panic: message\n"
@@ -379,7 +379,7 @@ export function test_double_panic_with_same_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goexit_crash runtime.TestGoexitCrash
+//x:linkname test_goexit_crash runtime.TestGoexitCrash
 export function test_goexit_crash(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitExit")
@@ -389,7 +389,7 @@ export function test_goexit_crash(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goexit_defer runtime.TestGoexitDefer
+//x:linkname test_goexit_defer runtime.TestGoexitDefer
 export function test_goexit_defer(mutable t: &testing::T) {
     let c = Channel<struct {}>::new()
     concurrently { function() {
@@ -405,7 +405,7 @@ export function test_goexit_defer(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_go_nil runtime.TestGoNil
+//x:linkname test_go_nil runtime.TestGoNil
 export function test_go_nil(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "GoNil")
     let want = "go of nil func value"
@@ -414,7 +414,7 @@ export function test_go_nil(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_main_goroutine_id runtime.TestMainGoroutineID
+//x:linkname test_main_goroutine_id runtime.TestMainGoroutineID
 export function test_main_goroutine_id(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "MainGoroutineID")
     let want = "panic: test\n\ngoroutine 1 [running]:\n"
@@ -423,7 +423,7 @@ export function test_main_goroutine_id(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_no_helper_goroutines runtime.TestNoHelperGoroutines
+//x:linkname test_no_helper_goroutines runtime.TestNoHelperGoroutines
 export function test_no_helper_goroutines(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "NoHelperGoroutines")
     let matches = regexp::must_compile("goroutine [0-9]+ \\[").find_all_string_submatch(output, -1)
@@ -432,7 +432,7 @@ export function test_no_helper_goroutines(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_breakpoint runtime.TestBreakpoint
+//x:linkname test_breakpoint runtime.TestBreakpoint
 export function test_breakpoint(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "Breakpoint")
     let want = "runtime.Breakpoint("
@@ -441,7 +441,7 @@ export function test_breakpoint(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_goexit_in_panic runtime.TestGoexitInPanic
+//x:linkname test_goexit_in_panic runtime.TestGoexitInPanic
 export function test_goexit_in_panic(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "GoexitInPanic")
@@ -451,7 +451,7 @@ export function test_goexit_in_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_runtime_panic_with_runtime_error runtime.TestRuntimePanicWithRuntimeError
+//x:linkname test_runtime_panic_with_runtime_error runtime.TestRuntimePanicWithRuntimeError
 // Issue 14965: Runtime panics should be of type runtime.Error
 export function test_runtime_panic_with_runtime_error(mutable t: &testing::T) {
     let test_cases = ([() -> unit; 6]) { function() {
@@ -485,7 +485,7 @@ export function test_runtime_panic_with_runtime_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname panic_value runtime.panicValue
+//x:linkname panic_value runtime.panicValue
 function panic_value(fn: () -> unit) -> any {
     let mutable recovered: any = nil
     defer function() {
@@ -495,7 +495,7 @@ function panic_value(fn: () -> unit) -> any {
     return recovered
 }
 
-//go:linkname test_panic_after_goexit runtime.TestPanicAfterGoexit
+//x:linkname test_panic_after_goexit runtime.TestPanicAfterGoexit
 export function test_panic_after_goexit(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "PanicAfterGoexit")
     let want = "panic: hello"
@@ -504,7 +504,7 @@ export function test_panic_after_goexit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recovered_panic_after_goexit runtime.TestRecoveredPanicAfterGoexit
+//x:linkname test_recovered_panic_after_goexit runtime.TestRecoveredPanicAfterGoexit
 export function test_recovered_panic_after_goexit(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     let output = run_test_prog(t, "testprog", "RecoveredPanicAfterGoexit")
@@ -514,7 +514,7 @@ export function test_recovered_panic_after_goexit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recover_before_panic_after_goexit runtime.TestRecoverBeforePanicAfterGoexit
+//x:linkname test_recover_before_panic_after_goexit runtime.TestRecoverBeforePanicAfterGoexit
 export function test_recover_before_panic_after_goexit(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     t.parallel()
@@ -525,7 +525,7 @@ export function test_recover_before_panic_after_goexit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_recover_before_panic_after_goexit2 runtime.TestRecoverBeforePanicAfterGoexit2
+//x:linkname test_recover_before_panic_after_goexit2 runtime.TestRecoverBeforePanicAfterGoexit2
 export function test_recover_before_panic_after_goexit2(mutable t: &testing::T) {
     testenv::must_internal_link(t, deadlock_build_types)
     t.parallel()
@@ -536,7 +536,7 @@ export function test_recover_before_panic_after_goexit2(mutable t: &testing::T) 
     }
 }
 
-//go:linkname test_netpoll_deadlock runtime.TestNetpollDeadlock
+//x:linkname test_netpoll_deadlock runtime.TestNetpollDeadlock
 export function test_netpoll_deadlock(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprognet", "NetpollDeadlock")
@@ -546,7 +546,7 @@ export function test_netpoll_deadlock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_panic_traceback runtime.TestPanicTraceback
+//x:linkname test_panic_traceback runtime.TestPanicTraceback
 export function test_panic_traceback(mutable t: &testing::T) {
     t.parallel()
     let mutable output = run_test_prog(t, "testprog", "PanicTraceback")
@@ -565,7 +565,7 @@ export function test_panic_traceback(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_panic_deadlock runtime.testPanicDeadlock
+//x:linkname test_panic_deadlock runtime.testPanicDeadlock
 function test_panic_deadlock(mutable t: &testing::T, name: string, want: string) {
     let output = run_test_prog(t, "testprog", name)
     if not strings::has_prefix(output, want) {
@@ -573,17 +573,17 @@ function test_panic_deadlock(mutable t: &testing::T, name: string, want: string)
     }
 }
 
-//go:linkname test_panic_deadlock_gosched runtime.TestPanicDeadlockGosched
+//x:linkname test_panic_deadlock_gosched runtime.TestPanicDeadlockGosched
 export function test_panic_deadlock_gosched(t: &testing::T) {
     test_panic_deadlock(t, "GoschedInPanic", "panic: errorThatGosched\n\n")
 }
 
-//go:linkname test_panic_deadlock_syscall runtime.TestPanicDeadlockSyscall
+//x:linkname test_panic_deadlock_syscall runtime.TestPanicDeadlockSyscall
 export function test_panic_deadlock_syscall(t: &testing::T) {
     test_panic_deadlock(t, "SyscallInPanic", "1\n2\npanic: 3\n\n")
 }
 
-//go:linkname test_panic_loop runtime.TestPanicLoop
+//x:linkname test_panic_loop runtime.TestPanicLoop
 export function test_panic_loop(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "PanicLoop")
     {
@@ -594,7 +594,7 @@ export function test_panic_loop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mem_pprof runtime.TestMemPprof
+//x:linkname test_mem_pprof runtime.TestMemPprof
 export function test_mem_pprof(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     let (exe, mutable err) = build_test_prog(t, "testprog")
@@ -640,10 +640,10 @@ export function test_mem_pprof(mutable t: &testing::T) {
     }
 }
 
-//go:linkname concurrent_map_test runtime.concurrentMapTest
+//x:linkname concurrent_map_test runtime.concurrentMapTest
 let concurrent_map_test = flag::bool_val("run_concurrent_map_tests", false, "also run flaky concurrent map tests")
 
-//go:linkname test_concurrent_map_writes runtime.TestConcurrentMapWrites
+//x:linkname test_concurrent_map_writes runtime.TestConcurrentMapWrites
 export function test_concurrent_map_writes(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
         t.skip("skipping without -run_concurrent_map_tests")
@@ -659,7 +659,7 @@ export function test_concurrent_map_writes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_map_read_write runtime.TestConcurrentMapReadWrite
+//x:linkname test_concurrent_map_read_write runtime.TestConcurrentMapReadWrite
 export function test_concurrent_map_read_write(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
         t.skip("skipping without -run_concurrent_map_tests")
@@ -675,7 +675,7 @@ export function test_concurrent_map_read_write(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_map_iterate_write runtime.TestConcurrentMapIterateWrite
+//x:linkname test_concurrent_map_iterate_write runtime.TestConcurrentMapIterateWrite
 export function test_concurrent_map_iterate_write(mutable t: &testing::T) {
     if not (*concurrent_map_test) {
         t.skip("skipping without -run_concurrent_map_tests")
@@ -691,7 +691,7 @@ export function test_concurrent_map_iterate_write(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_map_writes_issue69447 runtime.TestConcurrentMapWritesIssue69447
+//x:linkname test_concurrent_map_writes_issue69447 runtime.TestConcurrentMapWritesIssue69447
 export function test_concurrent_map_writes_issue69447(mutable t: &testing::T) {
     testenv::must_have_go_run(t)
     if race::ENABLED {
@@ -728,7 +728,7 @@ function (mutable p: &Point).negate() {
     *p.y = *p.y * -1
 }
 
-//go:linkname test_panic_inlined runtime.TestPanicInlined
+//x:linkname test_panic_inlined runtime.TestPanicInlined
 // Test for issue #10152.
 export function test_panic_inlined(mutable t: &testing::T) {
     defer function() {
@@ -747,7 +747,7 @@ export function test_panic_inlined(mutable t: &testing::T) {
     pt.negate()
 }
 
-//go:linkname test_panic_race runtime.TestPanicRace
+//x:linkname test_panic_race runtime.TestPanicRace
 // Test for issues #3934 and #20018.
 // We want to delay exiting until a panic print is complete.
 export function test_panic_race(mutable t: &testing::T) {
@@ -788,7 +788,7 @@ export function test_panic_race(mutable t: &testing::T) {
     t.errorf("test ran %d times without producing expected output", TRIES)
 }
 
-//go:linkname test_bad_traceback runtime.TestBadTraceback
+//x:linkname test_bad_traceback runtime.TestBadTraceback
 export function test_bad_traceback(mutable t: &testing::T) {
     if asan::ENABLED or msan::ENABLED or race::ENABLED {
         t.skip("skipped test: checkptr mode catches the corruption")
@@ -801,7 +801,7 @@ export function test_bad_traceback(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_time_pprof runtime.TestTimePprof
+//x:linkname test_time_pprof runtime.TestTimePprof
 export function test_time_pprof(mutable t: &testing::T) {
     when runtime::GOOS is {
         "aix" | "darwin" | "illumos" | "openbsd" | "solaris" => {
@@ -825,7 +825,7 @@ export function test_time_pprof(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_abort runtime.TestAbort
+//x:linkname test_abort runtime.TestAbort
 // Test that runtime.abort does so.
 export function test_abort(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "Abort", "GOTRACEBACK=system")
@@ -885,7 +885,7 @@ function init() {
     }
 }
 
-//go:linkname test_runtime_panic runtime.TestRuntimePanic
+//x:linkname test_runtime_panic runtime.TestRuntimePanic
 export function test_runtime_panic(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestRuntimePanic$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_PANIC=1")
@@ -903,7 +903,7 @@ export function test_runtime_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_traceback_runtime_function runtime.TestTracebackRuntimeFunction
+//x:linkname test_traceback_runtime_function runtime.TestTracebackRuntimeFunction
 export function test_traceback_runtime_function(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeFunction$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_READMEMSTATS=1")
@@ -921,7 +921,7 @@ export function test_traceback_runtime_function(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_traceback_runtime_method runtime.TestTracebackRuntimeMethod
+//x:linkname test_traceback_runtime_method runtime.TestTracebackRuntimeMethod
 export function test_traceback_runtime_method(mutable t: &testing::T) {
     let mutable cmd = testenv::clean_cmd_env(exec::command(testenv::executable(t), "-test.run=^TestTracebackRuntimeMethod$"))
     cmd.env = cmd.env.appending("GO_TEST_RUNTIME_NPE_FUNCMETHOD=1")
@@ -939,7 +939,7 @@ export function test_traceback_runtime_method(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_g0_stack_overflow runtime.TestG0StackOverflow
+//x:linkname test_g0_stack_overflow runtime.TestG0StackOverflow
 // Test that g0 stack overflows are handled gracefully.
 export function test_g0_stack_overflow(mutable t: &testing::T) {
     if runtime::GOOS == "ios" {
@@ -989,7 +989,7 @@ function init() {
     }
 }
 
-//go:linkname test_crash_while_tracing runtime.TestCrashWhileTracing
+//x:linkname test_crash_while_tracing runtime.TestCrashWhileTracing
 export function test_crash_while_tracing(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     let mutable cmd = testenv::clean_cmd_env(testenv::command(t, testenv::executable(t)))
@@ -1055,7 +1055,7 @@ export function test_crash_while_tracing(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_double_panic runtime.TestDoublePanic
+//x:linkname test_double_panic runtime.TestDoublePanic
 // Test that panic message is not clobbered.
 // See issue 30150.
 export function test_double_panic(mutable t: &testing::T) {
@@ -1068,7 +1068,7 @@ export function test_double_panic(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_panic_while_panicking runtime.TestPanicWhilePanicking
+//x:linkname test_panic_while_panicking runtime.TestPanicWhilePanicking
 // Test that panic while panicking discards error message
 // See issue 52257
 export function test_panic_while_panicking(mutable t: &testing::T) {
@@ -1089,7 +1089,7 @@ export function test_panic_while_panicking(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_panic_on_unsafe_slice runtime.TestPanicOnUnsafeSlice
+//x:linkname test_panic_on_unsafe_slice runtime.TestPanicOnUnsafeSlice
 export function test_panic_on_unsafe_slice(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "panicOnNilAndEleSizeIsZero")
     let want = "unsafe.Slice: ptr is nil and len is not zero"
@@ -1098,7 +1098,7 @@ export function test_panic_on_unsafe_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_netpoll_waiters runtime.TestNetpollWaiters
+//x:linkname test_netpoll_waiters runtime.TestNetpollWaiters
 export function test_netpoll_waiters(mutable t: &testing::T) {
     t.parallel()
     let output = run_test_prog(t, "testprognet", "NetpollWaiters")
@@ -1108,7 +1108,7 @@ export function test_netpoll_waiters(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_finalizer_or_cleanup_deadlock runtime.TestFinalizerOrCleanupDeadlock
+//x:linkname test_finalizer_or_cleanup_deadlock runtime.TestFinalizerOrCleanupDeadlock
 export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
     t.parallel()
     for use_cleanup in [false, true] {
@@ -1174,7 +1174,7 @@ export function test_finalizer_or_cleanup_deadlock(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_synctest_cond_signal_from_no_bubble runtime.TestSynctestCondSignalFromNoBubble
+//x:linkname test_synctest_cond_signal_from_no_bubble runtime.TestSynctestCondSignalFromNoBubble
 export function test_synctest_cond_signal_from_no_bubble(mutable t: &testing::T) {
     for test in ["SynctestCond/signal/no_bubble", "SynctestCond/broadcast/no_bubble", "SynctestCond/signal/other_bubble", "SynctestCond/broadcast/other_bubble"] {
         t.run(test, function(mutable t: &testing::T) {

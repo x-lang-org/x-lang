@@ -5,7 +5,7 @@
 //
 // The PNG specification is at https://www.w3.org/TR/PNG/.
 
-// Translated from go1.27.5 src/image/png/reader.go
+// X 0.0.1 — src/image/png/reader.x
 module png
 
 import compress.zlib

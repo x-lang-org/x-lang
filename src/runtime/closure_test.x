@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/closure_test.go
+// X 0.0.1 — src/runtime/closure_test.x
 module runtime_test
 
 import testing
@@ -10,7 +10,7 @@ import unsafe as _
 
 let mutable s: integer
 
-//go:linkname benchmark_call_closure runtime.BenchmarkCallClosure
+//x:linkname benchmark_call_closure runtime.BenchmarkCallClosure
 export function benchmark_call_closure(b: &testing::B) {
     {
         let mutable i = 0
@@ -23,7 +23,7 @@ export function benchmark_call_closure(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_call_closure1 runtime.BenchmarkCallClosure1
+//x:linkname benchmark_call_closure1 runtime.BenchmarkCallClosure1
 export function benchmark_call_closure1(b: &testing::B) {
     {
         let mutable i = 0
@@ -39,7 +39,7 @@ export function benchmark_call_closure1(b: &testing::B) {
 
 let mutable ss: &integer
 
-//go:linkname benchmark_call_closure2 runtime.BenchmarkCallClosure2
+//x:linkname benchmark_call_closure2 runtime.BenchmarkCallClosure2
 export function benchmark_call_closure2(b: &testing::B) {
     {
         let mutable i = 0
@@ -60,7 +60,7 @@ function addr1(mutable x: integer) -> &integer {
     }()
 }
 
-//go:linkname benchmark_call_closure3 runtime.BenchmarkCallClosure3
+//x:linkname benchmark_call_closure3 runtime.BenchmarkCallClosure3
 export function benchmark_call_closure3(b: &testing::B) {
     {
         let mutable i = 0
@@ -78,7 +78,7 @@ function addr2() -> (integer, &integer) {
     }())
 }
 
-//go:linkname benchmark_call_closure4 runtime.BenchmarkCallClosure4
+//x:linkname benchmark_call_closure4 runtime.BenchmarkCallClosure4
 export function benchmark_call_closure4(b: &testing::B) {
     {
         let mutable i = 0

@@ -58,7 +58,7 @@
 //
 // (There are a few other methods that do not match this pattern.)
 
-// Translated from go1.27.5 src/regexp/regexp.go
+// X 0.0.1 — src/regexp/regexp.x
 module regexp
 
 import bytes

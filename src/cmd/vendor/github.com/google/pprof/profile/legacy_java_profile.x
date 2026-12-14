@@ -14,7 +14,7 @@
 // This file implements parsers to convert java legacy profiles into
 // the profile.proto format.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/profile/legacy_java_profile.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/profile/legacy_java_profile.x
 module profile
 
 import bytes

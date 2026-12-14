@@ -44,7 +44,7 @@
 // additional virtual address space. The choice of managing large arrays also means
 // that a large amount of virtual address space may be reserved by the runtime.
 
-// Translated from go1.27.5 src/runtime/mpagealloc.go
+// X 0.0.1 — src/runtime/mpagealloc.x
 module runtime
 
 import internal.goarch
@@ -86,7 +86,7 @@ const PALLOC_CHUNKS_L1_SHIFT = PALLOC_CHUNKS_L2_BITS
 
 const VMA_NAME_PAGE_ALLOC_INDEX = "page alloc index"
 
-//go:linkname max_search_addr runtime.maxSearchAddr
+//x:linkname max_search_addr runtime.maxSearchAddr
 // max_search_addr returns the maximum searchAddr value, which indicates
 // that the heap has no free space.
 // This function exists just to make it clear that this is the maximum address
@@ -104,20 +104,20 @@ function max_search_addr() -> OffAddr {
 // space into chunks.
 type ChunkIdx = uint
 
-//go:linkname chunk_index runtime.chunkIndex
+//x:linkname chunk_index runtime.chunkIndex
 // chunk_index returns the global index of the palloc chunk containing the
 // pointer p.
 function chunk_index(p: uintptr) -> ChunkIdx {
     return ((p - ARENA_BASE_OFFSET) / PALLOC_CHUNK_BYTES) as ChunkIdx
 }
 
-//go:linkname chunk_base runtime.chunkBase
+//x:linkname chunk_base runtime.chunkBase
 // chunk_base returns the base address of the palloc chunk at index ci.
 function chunk_base(ci: ChunkIdx) -> uintptr {
     return (ci as uintptr) * PALLOC_CHUNK_BYTES + ARENA_BASE_OFFSET
 }
 
-//go:linkname chunk_page_index runtime.chunkPageIndex
+//x:linkname chunk_page_index runtime.chunkPageIndex
 // chunk_page_index computes the index of the page that contains p,
 // relative to the chunk which contains p.
 function chunk_page_index(p: uintptr) -> uint {
@@ -142,21 +142,21 @@ function (i: ChunkIdx).l2() -> uint {
     }
 }
 
-//go:linkname off_addr_to_level_index runtime.offAddrToLevelIndex
+//x:linkname off_addr_to_level_index runtime.offAddrToLevelIndex
 // off_addr_to_level_index converts an address in the offset address space
 // to the index into summary[level] containing addr.
 function off_addr_to_level_index(level: integer, addr: OffAddr) -> integer {
     return ((addr.a - ARENA_BASE_OFFSET) >> level_shift[level]) as integer
 }
 
-//go:linkname level_index_to_off_addr runtime.levelIndexToOffAddr
+//x:linkname level_index_to_off_addr runtime.levelIndexToOffAddr
 // level_index_to_off_addr converts an index into summary[level] into
 // the corresponding address in the offset address space.
 function level_index_to_off_addr(level: integer, idx: integer) -> OffAddr {
     return OffAddr { a: ((idx as uintptr) << level_shift[level]) + ARENA_BASE_OFFSET }
 }
 
-//go:linkname addrs_to_summary_range runtime.addrsToSummaryRange
+//x:linkname addrs_to_summary_range runtime.addrsToSummaryRange
 // addrs_to_summary_range converts base and limit pointers into a range
 // of entries for the given summary level.
 // The returned range is inclusive on the lower bound and exclusive on
@@ -169,7 +169,7 @@ function addrs_to_summary_range(level: integer, base: uintptr, limit: uintptr) -
     return (lo, hi)
 }
 
-//go:linkname block_align_summary_range runtime.blockAlignSummaryRange
+//x:linkname block_align_summary_range runtime.blockAlignSummaryRange
 // block_align_summary_range aligns indices into the given level to that
 // level's block width (1 << levelBits[level]). It assumes lo is inclusive
 // and hi is exclusive, and so aligns them down and up respectively.
@@ -282,7 +282,7 @@ function (mutable p: &PageAlloc).grow(mutable base: uintptr, size: uintptr) {
 // The heap lock must not be held over this operation, since it will briefly acquire
 // the heap lock.
 // Must be called on the system stack because it acquires the heap lock.
-//go:systemstack
+//x:systemstack
 function (mutable p: &PageAlloc).enable_chunk_huge_pages() {
     lock(&mheap_.lock)
     if p.chunk_huge_pages {
@@ -554,7 +554,7 @@ function (mutable p: &PageAlloc).find(npages: uintptr) -> (uintptr, OffAddr) {
 // should be ignored.
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
-//go:systemstack
+//x:systemstack
 function (mutable p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
     let mutable addr: uintptr = 0
     let mutable scav: uintptr = 0
@@ -598,7 +598,7 @@ function (mutable p: &PageAlloc).alloc(npages: uintptr) -> (uintptr, uintptr) {
 // PageAlloc.free returns npages worth of memory starting at base back to the page heap.
 // p.mheapLock must be held.
 // Must run on the system stack because p.mheapLock must be held.
-//go:systemstack
+//x:systemstack
 function (mutable p: &PageAlloc).free(base: uintptr, npages: uintptr) {
     assert_lock_held(p.mheap_lock)
     {
@@ -698,7 +698,7 @@ const FREE_CHUNK_SUM = ((PALLOC_CHUNK_PAGES as uint64) | ((PALLOC_CHUNK_PAGES <<
 // by just setting the 64th bit.
 type PallocSum = uint64
 
-//go:linkname pack_palloc_sum runtime.packPallocSum
+//x:linkname pack_palloc_sum runtime.packPallocSum
 // pack_palloc_sum takes a start, max, and end value and produces a pallocSum.
 function pack_palloc_sum(start: uint, max: uint, end: uint) -> PallocSum {
     if max == MAX_PACKED_VALUE {
@@ -739,7 +739,7 @@ function (p: PallocSum).unpack() -> (uint, uint, uint) {
     return (((p as uint64) & (MAX_PACKED_VALUE - 1)) as uint, (((p as uint64) >> LOG_MAX_PACKED_VALUE) & (MAX_PACKED_VALUE - 1)) as uint, (((p as uint64) >> (2 * LOG_MAX_PACKED_VALUE)) & (MAX_PACKED_VALUE - 1)) as uint)
 }
 
-//go:linkname merge_summaries runtime.mergeSummaries
+//x:linkname merge_summaries runtime.mergeSummaries
 // merge_summaries merges consecutive summaries which may each represent at
 // most 1 << logMaxPagesPerSum pages each together into one.
 function merge_summaries(sums: [PallocSum], log_max_pages_per_sum: uint) -> PallocSum {

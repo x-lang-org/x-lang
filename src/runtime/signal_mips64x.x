@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (mips64 || mips64le)
+//x:build linux && (mips64 || mips64le)
 
-// Translated from go1.27.5 src/runtime/signal_mips64x.go
+// X 0.0.1 — src/runtime/signal_mips64x.x
 module runtime
 
 import internal.abi
@@ -49,8 +49,8 @@ function dumpregs(mutable c: &Sigctxt) {
     print("hi   ", c.hi() as Hex, "\n")
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).sigpc() -> uintptr {
     return c.pc() as uintptr
 }

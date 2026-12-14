@@ -314,5 +314,5 @@
 // similar way, giving it the list of Analyzers.
 // 
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/doc.x
 module analysis

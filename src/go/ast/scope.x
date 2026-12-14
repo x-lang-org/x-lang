@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements scopes and the objects they contain.
 
-// Translated from go1.27.5 src/go/ast/scope.go
+// X 0.0.1 — src/go/ast/scope.x
 module ast
 
 import fmt

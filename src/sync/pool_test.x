@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Pool is no-op under race detector, so all these tests do not work.
 //
-//go:build !race
+//x:build !race
 
-// Translated from go1.27.5 src/sync/pool_test.go
+// X 0.0.1 — src/sync/pool_test.x
 module sync_test
 
 import runtime
@@ -17,7 +17,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_pool sync.TestPool
+//x:linkname test_pool sync.TestPool
 export function test_pool(mutable t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable p: Pool = sync::Pool {}
@@ -69,7 +69,7 @@ export function test_pool(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pool_new sync.TestPoolNew
+//x:linkname test_pool_new sync.TestPoolNew
 export function test_pool_new(mutable t: &testing::T) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable i = 0
@@ -106,19 +106,19 @@ export function test_pool_new(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pool_gc sync.TestPoolGC
+//x:linkname test_pool_gc sync.TestPoolGC
 // Test that Pool does not hold pointers to previously cached resources.
 export function test_pool_gc(t: &testing::T) {
     test_pool_inner(t, true)
 }
 
-//go:linkname test_pool_release sync.TestPoolRelease
+//x:linkname test_pool_release sync.TestPoolRelease
 // Test that Pool releases resources on GC.
 export function test_pool_release(t: &testing::T) {
     test_pool_inner(t, false)
 }
 
-//go:linkname test_pool_inner sync.testPool
+//x:linkname test_pool_inner sync.testPool
 function test_pool_inner(mutable t: &testing::T, drain: boolean) {
     if drain {
         defer runtime::gomaxprocs(runtime::gomaxprocs(1))
@@ -168,7 +168,7 @@ function test_pool_inner(mutable t: &testing::T, drain: boolean) {
     }
 }
 
-//go:linkname test_pool_stress sync.TestPoolStress
+//x:linkname test_pool_stress sync.TestPoolStress
 export function test_pool_stress(mutable t: &testing::T) {
     const P = 10
     let mutable n = 1e6 as integer
@@ -211,17 +211,17 @@ export function test_pool_stress(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_pool_dequeue sync.TestPoolDequeue
+//x:linkname test_pool_dequeue sync.TestPoolDequeue
 export function test_pool_dequeue(t: &testing::T) {
     test_pool_dequeue_inner(t, new_pool_dequeue(16))
 }
 
-//go:linkname test_pool_chain sync.TestPoolChain
+//x:linkname test_pool_chain sync.TestPoolChain
 export function test_pool_chain(t: &testing::T) {
     test_pool_dequeue_inner(t, new_pool_chain())
 }
 
-//go:linkname test_pool_dequeue_inner sync.testPoolDequeue
+//x:linkname test_pool_dequeue_inner sync.testPoolDequeue
 function test_pool_dequeue_inner(mutable t: &testing::T, d: PoolDequeue) {
     const P = 10
     let mutable n: integer = 2e6
@@ -294,7 +294,7 @@ function test_pool_dequeue_inner(mutable t: &testing::T, d: PoolDequeue) {
     }
 }
 
-//go:linkname test_nil_pool sync.TestNilPool
+//x:linkname test_nil_pool sync.TestNilPool
 export function test_nil_pool(mutable t: &testing::T) {
     let catch = function() {
         if recover() == nil {
@@ -316,7 +316,7 @@ export function test_nil_pool(mutable t: &testing::T) {
     })
 }
 
-//go:linkname benchmark_pool sync.BenchmarkPool
+//x:linkname benchmark_pool sync.BenchmarkPool
 export function benchmark_pool(mutable b: &testing::B) {
     let mutable p: Pool = sync::Pool {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -327,7 +327,7 @@ export function benchmark_pool(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_pool_overflow sync.BenchmarkPoolOverflow
+//x:linkname benchmark_pool_overflow sync.BenchmarkPoolOverflow
 export function benchmark_pool_overflow(mutable b: &testing::B) {
     let mutable p: Pool = sync::Pool {}
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -350,7 +350,7 @@ export function benchmark_pool_overflow(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_pool_starvation sync.BenchmarkPoolStarvation
+//x:linkname benchmark_pool_starvation sync.BenchmarkPoolStarvation
 // Simulate object starvation in order to force Ps to steal objects
 // from other Ps.
 export function benchmark_pool_starvation(mutable b: &testing::B) {
@@ -377,10 +377,10 @@ export function benchmark_pool_starvation(mutable b: &testing::B) {
     })
 }
 
-//go:linkname global_sink sync.globalSink
+//x:linkname global_sink sync.globalSink
 let mutable global_sink: any
 
-//go:linkname benchmark_pool_stw sync.BenchmarkPoolSTW
+//x:linkname benchmark_pool_stw sync.BenchmarkPoolSTW
 export function benchmark_pool_stw(mutable b: &testing::B) {
     defer debug::set_gc_percent(debug::set_gc_percent(-1))
     let mutable mstats = runtime::MemStats {}
@@ -415,7 +415,7 @@ export function benchmark_pool_stw(mutable b: &testing::B) {
     b.report_metric(pauses[pauses.length() * 50 / 100] as float, "p50-ns/STW")
 }
 
-//go:linkname benchmark_pool_expensive_new sync.BenchmarkPoolExpensiveNew
+//x:linkname benchmark_pool_expensive_new sync.BenchmarkPoolExpensiveNew
 export function benchmark_pool_expensive_new(mutable b: &testing::B) {
     global_sink = ([byte])::with_length(8 << 20)
     defer function() {

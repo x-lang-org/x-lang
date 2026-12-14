@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/os_test.go
+// X 0.0.1 — src/os/os_test.x
 module os_test
 
 import bytes
@@ -28,7 +28,7 @@ import testing.fstest
 import time
 import unsafe as _
 
-//go:linkname test_main os.TestMain
+//x:linkname test_main os.TestMain
 export function test_main(mutable m: &testing::M) {
     if getenv("GO_OS_TEST_DRAIN_STDIN") == "1" {
         stdout.close()
@@ -122,7 +122,7 @@ function equal(name1: string, name2: string) -> boolean {
     return r
 }
 
-//go:linkname new_file_local os.newFile
+//x:linkname new_file_local os.newFile
 function new_file_local(mutable t: &testing::T) -> &File {
     let mutable f: &File = nil
     t.helper()
@@ -152,7 +152,7 @@ let sfdir = sysdir.name
 
 let sfname = sysdir.files[0]
 
-//go:linkname test_stat os.TestStat
+//x:linkname test_stat os.TestStat
 export function test_stat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -169,7 +169,7 @@ export function test_stat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_error os.TestStatError
+//x:linkname test_stat_error os.TestStatError
 export function test_stat_error(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let path = "no-such-file"
@@ -207,7 +207,7 @@ export function test_stat_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_symlink_loop os.TestStatSymlinkLoop
+//x:linkname test_stat_symlink_loop os.TestStatSymlinkLoop
 export function test_stat_symlink_loop(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.chdir(t.temp_dir())
@@ -230,7 +230,7 @@ export function test_stat_symlink_loop(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fstat os.TestFstat
+//x:linkname test_fstat os.TestFstat
 export function test_fstat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -252,7 +252,7 @@ export function test_fstat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lstat os.TestLstat
+//x:linkname test_lstat os.TestLstat
 export function test_lstat(mutable t: &testing::T) {
     t.parallel()
     let path = sfdir + "/" + sfname
@@ -271,7 +271,7 @@ export function test_lstat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read0 os.TestRead0
+//x:linkname test_read0 os.TestRead0
 // Read with length 0 should not return EOF.
 export function test_read0(mutable t: &testing::T) {
     t.parallel()
@@ -294,7 +294,7 @@ export function test_read0(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_closed os.TestReadClosed
+//x:linkname test_read_closed os.TestReadClosed
 // Reading a closed file should return ErrClosed error
 export function test_read_closed(mutable t: &testing::T) {
     t.parallel()
@@ -312,7 +312,7 @@ export function test_read_closed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_readdirnames os.testReaddirnames
+//x:linkname test_readdirnames os.testReaddirnames
 function test_readdirnames(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -349,7 +349,7 @@ function test_readdirnames(dir: string, contents: [string]) -> (&testing::T) -> 
     }
 }
 
-//go:linkname test_readdir os.testReaddir
+//x:linkname test_readdir os.testReaddir
 function test_readdir(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -386,7 +386,7 @@ function test_readdir(dir: string, contents: [string]) -> (&testing::T) -> unit 
     }
 }
 
-//go:linkname test_read_dir_inner os.testReadDir
+//x:linkname test_read_dir_inner os.testReadDir
 function test_read_dir_inner(dir: string, contents: [string]) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -442,7 +442,7 @@ function test_read_dir_inner(dir: string, contents: [string]) -> (&testing::T) -
     }
 }
 
-//go:linkname test_file_readdirnames os.TestFileReaddirnames
+//x:linkname test_file_readdirnames os.TestFileReaddirnames
 export function test_file_readdirnames(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_readdirnames(".", dot))
@@ -450,7 +450,7 @@ export function test_file_readdirnames(mutable t: &testing::T) {
     t.run("TempDir", test_readdirnames(t.temp_dir(), nil))
 }
 
-//go:linkname test_file_readdir os.TestFileReaddir
+//x:linkname test_file_readdir os.TestFileReaddir
 export function test_file_readdir(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_readdir(".", dot))
@@ -458,7 +458,7 @@ export function test_file_readdir(mutable t: &testing::T) {
     t.run("TempDir", test_readdir(t.temp_dir(), nil))
 }
 
-//go:linkname test_file_read_dir os.TestFileReadDir
+//x:linkname test_file_read_dir os.TestFileReadDir
 export function test_file_read_dir(mutable t: &testing::T) {
     t.parallel()
     t.run(".", test_read_dir_inner(".", dot))
@@ -466,7 +466,7 @@ export function test_file_read_dir(mutable t: &testing::T) {
     t.run("TempDir", test_read_dir_inner(t.temp_dir(), nil))
 }
 
-//go:linkname benchmark_readdirname_inner os.benchmarkReaddirname
+//x:linkname benchmark_readdirname_inner os.benchmarkReaddirname
 function benchmark_readdirname_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -489,7 +489,7 @@ function benchmark_readdirname_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReaddirname %q: %d entries", path, nentries)
 }
 
-//go:linkname benchmark_readdir_inner os.benchmarkReaddir
+//x:linkname benchmark_readdir_inner os.benchmarkReaddir
 function benchmark_readdir_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -512,7 +512,7 @@ function benchmark_readdir_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReaddir %q: %d entries", path, nentries)
 }
 
-//go:linkname benchmark_read_dir_inner os.benchmarkReadDir
+//x:linkname benchmark_read_dir_inner os.benchmarkReadDir
 function benchmark_read_dir_inner(path: string, mutable b: &testing::B) {
     let mutable nentries: integer = 0
     {
@@ -535,22 +535,22 @@ function benchmark_read_dir_inner(path: string, mutable b: &testing::B) {
     b.logf("benchmarkReadDir %q: %d entries", path, nentries)
 }
 
-//go:linkname benchmark_readdirname os.BenchmarkReaddirname
+//x:linkname benchmark_readdirname os.BenchmarkReaddirname
 export function benchmark_readdirname(b: &testing::B) {
     benchmark_readdirname_inner(".", b)
 }
 
-//go:linkname benchmark_readdir os.BenchmarkReaddir
+//x:linkname benchmark_readdir os.BenchmarkReaddir
 export function benchmark_readdir(b: &testing::B) {
     benchmark_readdir_inner(".", b)
 }
 
-//go:linkname benchmark_read_dir os.BenchmarkReadDir
+//x:linkname benchmark_read_dir os.BenchmarkReadDir
 export function benchmark_read_dir(b: &testing::B) {
     benchmark_read_dir_inner(".", b)
 }
 
-//go:linkname benchmark_stat os.benchmarkStat
+//x:linkname benchmark_stat os.benchmarkStat
 function benchmark_stat(mutable b: &testing::B, path: string) {
     b.reset_timer()
     {
@@ -565,7 +565,7 @@ function benchmark_stat(mutable b: &testing::B, path: string) {
     }
 }
 
-//go:linkname benchmark_lstat os.benchmarkLstat
+//x:linkname benchmark_lstat os.benchmarkLstat
 function benchmark_lstat(mutable b: &testing::B, path: string) {
     b.reset_timer()
     {
@@ -580,37 +580,37 @@ function benchmark_lstat(mutable b: &testing::B, path: string) {
     }
 }
 
-//go:linkname benchmark_stat_dot os.BenchmarkStatDot
+//x:linkname benchmark_stat_dot os.BenchmarkStatDot
 export function benchmark_stat_dot(b: &testing::B) {
     benchmark_stat(b, ".")
 }
 
-//go:linkname benchmark_stat_file os.BenchmarkStatFile
+//x:linkname benchmark_stat_file os.BenchmarkStatFile
 export function benchmark_stat_file(b: &testing::B) {
     benchmark_stat(b, filepath::join(runtime::goroot(), "src/os/os_test.go"))
 }
 
-//go:linkname benchmark_stat_dir os.BenchmarkStatDir
+//x:linkname benchmark_stat_dir os.BenchmarkStatDir
 export function benchmark_stat_dir(b: &testing::B) {
     benchmark_stat(b, filepath::join(runtime::goroot(), "src/os"))
 }
 
-//go:linkname benchmark_lstat_dot os.BenchmarkLstatDot
+//x:linkname benchmark_lstat_dot os.BenchmarkLstatDot
 export function benchmark_lstat_dot(b: &testing::B) {
     benchmark_lstat(b, ".")
 }
 
-//go:linkname benchmark_lstat_file os.BenchmarkLstatFile
+//x:linkname benchmark_lstat_file os.BenchmarkLstatFile
 export function benchmark_lstat_file(b: &testing::B) {
     benchmark_lstat(b, filepath::join(runtime::goroot(), "src/os/os_test.go"))
 }
 
-//go:linkname benchmark_lstat_dir os.BenchmarkLstatDir
+//x:linkname benchmark_lstat_dir os.BenchmarkLstatDir
 export function benchmark_lstat_dir(b: &testing::B) {
     benchmark_lstat(b, filepath::join(runtime::goroot(), "src/os"))
 }
 
-//go:linkname small_readdirnames os.smallReaddirnames
+//x:linkname small_readdirnames os.smallReaddirnames
 // Read the directory one entry at a time.
 function small_readdirnames(mutable file: &File, length: integer, mutable t: &testing::T) -> [string] {
     let mutable names = ([string])::with_length(length)
@@ -632,7 +632,7 @@ function small_readdirnames(mutable file: &File, length: integer, mutable t: &te
     return names[0..<count]
 }
 
-//go:linkname test_readdirnames_one_at_a_time os.TestReaddirnamesOneAtATime
+//x:linkname test_readdirnames_one_at_a_time os.TestReaddirnamesOneAtATime
 // Check that reading a directory one entry at a time gives the same result
 // as reading it all at once.
 export function test_readdirnames_one_at_a_time(mutable t: &testing::T) {
@@ -681,7 +681,7 @@ export function test_readdirnames_one_at_a_time(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_readdir_n_values os.TestReaddirNValues
+//x:linkname test_readdir_n_values os.TestReaddirNValues
 export function test_readdir_n_values(mutable t: &testing::T) {
     if testing::short() {
         t.skip("test.short; skipping")
@@ -782,7 +782,7 @@ function touch(mutable t: &testing::T, name: string) {
     }
 }
 
-//go:linkname test_readdir_stat_failures os.TestReaddirStatFailures
+//x:linkname test_readdir_stat_failures os.TestReaddirStatFailures
 export function test_readdir_stat_failures(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {
@@ -847,7 +847,7 @@ export function test_readdir_stat_failures(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_readdir_of_file os.TestReaddirOfFile
+//x:linkname test_readdir_of_file os.TestReaddirOfFile
 // Readdir on a regular file should fail.
 export function test_readdir_of_file(mutable t: &testing::T) {
     t.parallel()
@@ -879,12 +879,12 @@ export function test_readdir_of_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_hard_link os.TestHardLink
+//x:linkname test_hard_link os.TestHardLink
 export function test_hard_link(t: &testing::T) {
     test_maybe_rooted(t, test_hard_link_inner)
 }
 
-//go:linkname test_hard_link_inner os.testHardLink
+//x:linkname test_hard_link_inner os.testHardLink
 function test_hard_link_inner(mutable t: &testing::T, root: &Root) {
     testenv::must_have_link(t)
     let mutable create = create
@@ -962,12 +962,12 @@ function test_hard_link_inner(mutable t: &testing::T, root: &Root) {
     }
 }
 
-//go:linkname test_symlink os.TestSymlink
+//x:linkname test_symlink os.TestSymlink
 export function test_symlink(t: &testing::T) {
     test_maybe_rooted(t, test_symlink_inner)
 }
 
-//go:linkname test_symlink_inner os.testSymlink
+//x:linkname test_symlink_inner os.testSymlink
 function test_symlink_inner(mutable t: &testing::T, root: &Root) {
     testenv::must_have_symlink(t)
     let mutable create = create
@@ -1048,7 +1048,7 @@ function test_symlink_inner(mutable t: &testing::T, root: &Root) {
     file.close()
 }
 
-//go:linkname test_long_symlink os.TestLongSymlink
+//x:linkname test_long_symlink os.TestLongSymlink
 export function test_long_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.chdir(t.temp_dir())
@@ -1069,7 +1069,7 @@ export function test_long_symlink(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename os.TestRename
+//x:linkname test_rename os.TestRename
 export function test_rename(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1094,7 +1094,7 @@ export function test_rename(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename_overwrite_dest os.TestRenameOverwriteDest
+//x:linkname test_rename_overwrite_dest os.TestRenameOverwriteDest
 export function test_rename_overwrite_dest(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1130,7 +1130,7 @@ export function test_rename_overwrite_dest(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename_failed os.TestRenameFailed
+//x:linkname test_rename_failed os.TestRenameFailed
 export function test_rename_failed(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1160,7 +1160,7 @@ export function test_rename_failed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename_not_existing os.TestRenameNotExisting
+//x:linkname test_rename_not_existing os.TestRenameNotExisting
 export function test_rename_not_existing(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "doesnt-exist"
@@ -1174,7 +1174,7 @@ export function test_rename_not_existing(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename_to_dir_failed os.TestRenameToDirFailed
+//x:linkname test_rename_to_dir_failed os.TestRenameToDirFailed
 export function test_rename_to_dir_failed(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let from = "renamefrom"
@@ -1206,7 +1206,7 @@ export function test_rename_to_dir_failed(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rename_case_difference os.TestRenameCaseDifference
+//x:linkname test_rename_case_difference os.TestRenameCaseDifference
 export function test_rename_case_difference(mutable pt: &testing::T) {
     let from = "renameFROM"
     let to = "RENAMEfrom"
@@ -1266,7 +1266,7 @@ export function test_rename_case_difference(mutable pt: &testing::T) {
     }
 }
 
-//go:linkname test_start_process_inner os.testStartProcess
+//x:linkname test_start_process_inner os.testStartProcess
 function test_start_process_inner(dir: string, cmd: string, args: [string], expect: string) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -1294,7 +1294,7 @@ function test_start_process_inner(dir: string, cmd: string, args: [string], expe
     }
 }
 
-//go:linkname test_start_process os.TestStartProcess
+//x:linkname test_start_process os.TestStartProcess
 export function test_start_process(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     t.parallel()
@@ -1327,7 +1327,7 @@ export function test_start_process(mutable t: &testing::T) {
     t.run("relative", test_start_process_inner(cmddir, cmdbase, args, cmddir))
 }
 
-//go:linkname check_mode os.checkMode
+//x:linkname check_mode os.checkMode
 function check_mode(mutable t: &testing::T, path: string, mode: FileMode) {
     let (dir, err) = stat(path)
     if err != nil {
@@ -1338,7 +1338,7 @@ function check_mode(mutable t: &testing::T, path: string, mode: FileMode) {
     }
 }
 
-//go:linkname test_chmod os.TestChmod
+//x:linkname test_chmod os.TestChmod
 export function test_chmod(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod is not supported on " + runtime::GOOS)
@@ -1369,7 +1369,7 @@ export function test_chmod(mutable t: &testing::T) {
     check_mode(t, f.name(), fm)
 }
 
-//go:linkname check_size os.checkSize
+//x:linkname check_size os.checkSize
 function check_size(mutable t: &testing::T, mutable f: &File, size: int64) {
     t.helper()
     let (dir, err) = f.stat()
@@ -1381,7 +1381,7 @@ function check_size(mutable t: &testing::T, mutable f: &File, size: int64) {
     }
 }
 
-//go:linkname test_f_truncate os.TestFTruncate
+//x:linkname test_f_truncate os.TestFTruncate
 export function test_f_truncate(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1400,7 +1400,7 @@ export function test_f_truncate(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_truncate os.TestTruncate
+//x:linkname test_truncate os.TestTruncate
 export function test_truncate(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1419,7 +1419,7 @@ export function test_truncate(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_truncate_nonexistent_file os.TestTruncateNonexistentFile
+//x:linkname test_truncate_nonexistent_file os.TestTruncateNonexistentFile
 export function test_truncate_nonexistent_file(mutable t: &testing::T) {
     t.parallel()
     let assert_path_error = function(t: testing::TB, path: string, err: Error) {
@@ -1438,7 +1438,7 @@ export function test_truncate_nonexistent_file(mutable t: &testing::T) {
     assert_path_error(t, path, err)
 }
 
-//go:linkname has_noatime os.hasNoatime
+//x:linkname has_noatime os.hasNoatime
 let has_noatime = sync::once_value(function() -> boolean {
     if runtime::GOOS != "netbsd" {
         return false
@@ -1447,7 +1447,7 @@ let has_noatime = sync::once_value(function() -> boolean {
     return bytes::contains(mounts, "noatime" as [byte])
 })
 
-//go:linkname test_chtimes os.TestChtimes
+//x:linkname test_chtimes os.TestChtimes
 export function test_chtimes(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1455,7 +1455,7 @@ export function test_chtimes(mutable t: &testing::T) {
     test_chtimes_inner(t, f.name())
 }
 
-//go:linkname test_chtimes_omit os.TestChtimesOmit
+//x:linkname test_chtimes_omit os.TestChtimesOmit
 export function test_chtimes_omit(mutable t: &testing::T) {
     t.parallel()
     test_chtimes_omit_inner(t, true, false)
@@ -1464,7 +1464,7 @@ export function test_chtimes_omit(mutable t: &testing::T) {
     test_chtimes_omit_inner(t, false, false)
 }
 
-//go:linkname test_chtimes_omit_inner os.testChtimesOmit
+//x:linkname test_chtimes_omit_inner os.testChtimesOmit
 function test_chtimes_omit_inner(mutable t: &testing::T, omit_at: boolean, omit_mt: boolean) {
     t.logf("omit atime: %v, mtime: %v", omit_at, omit_mt)
     let mutable file = new_file_local(t)
@@ -1553,13 +1553,13 @@ function test_chtimes_omit_inner(mutable t: &testing::T, omit_at: boolean, omit_
     }
 }
 
-//go:linkname test_chtimes_dir os.TestChtimesDir
+//x:linkname test_chtimes_dir os.TestChtimesDir
 export function test_chtimes_dir(mutable t: &testing::T) {
     t.parallel()
     test_chtimes_inner(t, t.temp_dir())
 }
 
-//go:linkname test_chtimes_inner os.testChtimes
+//x:linkname test_chtimes_inner os.testChtimes
 function test_chtimes_inner(mutable t: &testing::T, name: string) {
     let (mutable st, mutable err) = stat(name)
     if err != nil {
@@ -1602,7 +1602,7 @@ function test_chtimes_inner(mutable t: &testing::T, name: string) {
     }
 }
 
-//go:linkname test_chtimes_to_unix_zero os.TestChtimesToUnixZero
+//x:linkname test_chtimes_to_unix_zero os.TestChtimesToUnixZero
 export function test_chtimes_to_unix_zero(mutable t: &testing::T) {
     let mutable file = new_file_local(t)
     let fn = file.name()
@@ -1637,7 +1637,7 @@ export function test_chtimes_to_unix_zero(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_file_chdir os.TestFileChdir
+//x:linkname test_file_chdir os.TestFileChdir
 export function test_file_chdir(mutable t: &testing::T) {
     let (wd, mutable err) = getwd()
     if err != nil {
@@ -1682,7 +1682,7 @@ export function test_file_chdir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_file_chdir_testlog os.TestFileChdirTestlog
+//x:linkname test_file_chdir_testlog os.TestFileChdirTestlog
 // test_file_chdir_testlog verifies that (*File).Chdir notifies the testlog,
 // just like os.Chdir does. cmd/go's test cache relies on every working
 // directory change being recorded so that relative paths logged by later
@@ -1735,7 +1735,7 @@ export function test_file_chdir_testlog(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_chdir_and_getwd os.TestChdirAndGetwd
+//x:linkname test_chdir_and_getwd os.TestChdirAndGetwd
 export function test_chdir_and_getwd(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let mutable dirs = ["/", "/usr/bin", "/tmp"]
@@ -1792,7 +1792,7 @@ export function test_chdir_and_getwd(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_prog_wide_chdir os.TestProgWideChdir
+//x:linkname test_prog_wide_chdir os.TestProgWideChdir
 // Test that Chdir+Getwd is program-wide.
 export function test_prog_wide_chdir(mutable t: &testing::T) {
     const N = 10
@@ -1863,7 +1863,7 @@ export function test_prog_wide_chdir(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_seek os.TestSeek
+//x:linkname test_seek os.TestSeek
 export function test_seek(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -1896,7 +1896,7 @@ export function test_seek(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_seek_error os.TestSeekError
+//x:linkname test_seek_error os.TestSeekError
 export function test_seek_error(mutable t: &testing::T) {
     when runtime::GOOS is {
         "js" | "plan9" | "wasip1" => {
@@ -1930,7 +1930,7 @@ export function test_seek_error(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_open_error os.TestOpenError
+//x:linkname test_open_error os.TestOpenError
 export function test_open_error(mutable t: &testing::T) {
     t.parallel()
     let dir = makefs(t, ["is-a-file", "is-a-dir/"])
@@ -1942,7 +1942,7 @@ export function test_open_error(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_open_error_inner os.testOpenError
+//x:linkname test_open_error_inner os.testOpenError
 function test_open_error_inner(mutable t: &testing::T, dir: string, rooted: boolean) {
     t.parallel()
     let mutable r: &Root = nil
@@ -1997,7 +1997,7 @@ function test_open_error_inner(mutable t: &testing::T, dir: string, rooted: bool
     }
 }
 
-//go:linkname test_open_no_name os.TestOpenNoName
+//x:linkname test_open_no_name os.TestOpenNoName
 export function test_open_no_name(mutable t: &testing::T) {
     let (mutable f, err) = open("")
     if err == nil {
@@ -2006,7 +2006,7 @@ export function test_open_no_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname run_bin_hostname os.runBinHostname
+//x:linkname run_bin_hostname os.runBinHostname
 function run_bin_hostname(mutable t: &testing::T) -> string {
     let (mutable r, mutable w, mutable err) = pipe()
     if err != nil {
@@ -2054,7 +2054,7 @@ function run_bin_hostname(mutable t: &testing::T) -> string {
     return output
 }
 
-//go:linkname test_windows_hostname os.testWindowsHostname
+//x:linkname test_windows_hostname os.testWindowsHostname
 function test_windows_hostname(mutable t: &testing::T, hostname: string) {
     let mutable cmd = testenv::command(t, "hostname")
     let (out, err) = cmd.output()
@@ -2067,7 +2067,7 @@ function test_windows_hostname(mutable t: &testing::T, hostname: string) {
     }
 }
 
-//go:linkname test_hostname os.TestHostname
+//x:linkname test_hostname os.TestHostname
 export function test_hostname(mutable t: &testing::T) {
     t.parallel()
     let (hostname, err) = hostname()
@@ -2099,7 +2099,7 @@ export function test_hostname(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_at os.TestReadAt
+//x:linkname test_read_at os.TestReadAt
 export function test_read_at(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2115,7 +2115,7 @@ export function test_read_at(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_at_offset os.TestReadAtOffset
+//x:linkname test_read_at_offset os.TestReadAtOffset
 // Verify that ReadAt doesn't affect seek offset.
 // In the Plan 9 kernel, there used to be a bug in the implementation of
 // the pread syscall, where the channel offset was erroneously updated after
@@ -2143,7 +2143,7 @@ export function test_read_at_offset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_at_negative_offset os.TestReadAtNegativeOffset
+//x:linkname test_read_at_negative_offset os.TestReadAtNegativeOffset
 // Verify that ReadAt doesn't allow negative offset.
 export function test_read_at_negative_offset(mutable t: &testing::T) {
     t.parallel()
@@ -2159,7 +2159,7 @@ export function test_read_at_negative_offset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_at os.TestWriteAt
+//x:linkname test_write_at os.TestWriteAt
 export function test_write_at(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2184,7 +2184,7 @@ export function test_write_at(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_at_concurrent os.TestWriteAtConcurrent
+//x:linkname test_write_at_concurrent os.TestWriteAtConcurrent
 export function test_write_at_concurrent(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2215,7 +2215,7 @@ export function test_write_at_concurrent(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_at_negative_offset os.TestWriteAtNegativeOffset
+//x:linkname test_write_at_negative_offset os.TestWriteAtNegativeOffset
 // Verify that WriteAt doesn't allow negative offset.
 export function test_write_at_negative_offset(mutable t: &testing::T) {
     t.parallel()
@@ -2227,7 +2227,7 @@ export function test_write_at_negative_offset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_at_in_append_mode os.TestWriteAtInAppendMode
+//x:linkname test_write_at_in_append_mode os.TestWriteAtInAppendMode
 // Verify that WriteAt doesn't work in append mode.
 export function test_write_at_in_append_mode(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
@@ -2242,7 +2242,7 @@ export function test_write_at_in_append_mode(mutable t: &testing::T) {
     }
 }
 
-//go:linkname write_file_local os.writeFile
+//x:linkname write_file_local os.writeFile
 function write_file_local(mutable t: &testing::T, mutable r: &Root, fname: string, flag: integer, text: string) -> string {
     t.helper()
     let mutable f: &File = nil
@@ -2269,7 +2269,7 @@ function write_file_local(mutable t: &testing::T, mutable r: &Root, fname: strin
     return data as string
 }
 
-//go:linkname test_append os.TestAppend
+//x:linkname test_append os.TestAppend
 export function test_append(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, r: &Root) {
         const F = "append.txt"
@@ -2304,7 +2304,7 @@ export function test_append(t: &testing::T) {
     })
 }
 
-//go:linkname test_file_permissions os.TestFilePermissions
+//x:linkname test_file_permissions os.TestFilePermissions
 // test_file_permissions tests setting Unix permission bits on file creation.
 export function test_file_permissions(mutable t: &testing::T) {
     if getuid() == 0 {
@@ -2376,7 +2376,7 @@ export function test_file_permissions(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_open_file_create_excl_dangling_symlink os.TestOpenFileCreateExclDanglingSymlink
+//x:linkname test_open_file_create_excl_dangling_symlink os.TestOpenFileCreateExclDanglingSymlink
 export function test_open_file_create_excl_dangling_symlink(t: &testing::T) {
     testenv::must_have_symlink(t)
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
@@ -2409,7 +2409,7 @@ export function test_open_file_create_excl_dangling_symlink(t: &testing::T) {
     })
 }
 
-//go:linkname test_file_rdwr_flags os.TestFileRDWRFlags
+//x:linkname test_file_rdwr_flags os.TestFileRDWRFlags
 // test_file_rdwr_flags tests the O_RDONLY, O_WRONLY, and O_RDWR flags.
 export function test_file_rdwr_flags(mutable t: &testing::T) {
     for test in [struct { name: string, flag: integer } { name: "O_RDONLY", flag: O_RDONLY }, struct { name: string, flag: integer } { name: "O_WRONLY", flag: O_WRONLY }, struct { name: string, flag: integer } { name: "O_RDWR", flag: O_RDWR }] {
@@ -2479,7 +2479,7 @@ export function test_file_rdwr_flags(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_dir_with_trailing_slash os.TestStatDirWithTrailingSlash
+//x:linkname test_stat_dir_with_trailing_slash os.TestStatDirWithTrailingSlash
 export function test_stat_dir_with_trailing_slash(mutable t: &testing::T) {
     t.parallel()
     let mutable path = t.temp_dir()
@@ -2498,7 +2498,7 @@ export function test_stat_dir_with_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nil_process_state_string os.TestNilProcessStateString
+//x:linkname test_nil_process_state_string os.TestNilProcessStateString
 export function test_nil_process_state_string(mutable t: &testing::T) {
     let mutable ps: &ProcessState = nil
     let s = ps.string()
@@ -2507,7 +2507,7 @@ export function test_nil_process_state_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_same_file os.TestSameFile
+//x:linkname test_same_file os.TestSameFile
 export function test_same_file(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let (mutable fa, mutable err) = create("a")
@@ -2544,7 +2544,7 @@ export function test_same_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dev_null_file_info os.testDevNullFileInfo
+//x:linkname test_dev_null_file_info os.testDevNullFileInfo
 function test_dev_null_file_info(mutable t: &testing::T, statname: string, dev_null_name: string, fi: FileInfo) {
     let pre = fmt::sprintf("%s(%q): ", statname, dev_null_name)
     if fi.size() != 0 {
@@ -2561,7 +2561,7 @@ function test_dev_null_file_info(mutable t: &testing::T, statname: string, dev_n
     }
 }
 
-//go:linkname test_dev_null_file_inner os.testDevNullFile
+//x:linkname test_dev_null_file_inner os.testDevNullFile
 function test_dev_null_file_inner(mutable t: &testing::T, dev_null_name: string) {
     let (mutable f, mutable err) = open(dev_null_name)
     if err != nil {
@@ -2581,7 +2581,7 @@ function test_dev_null_file_inner(mutable t: &testing::T, dev_null_name: string)
     test_dev_null_file_info(t, "Stat", dev_null_name, fi)
 }
 
-//go:linkname test_dev_null_file os.TestDevNullFile
+//x:linkname test_dev_null_file os.TestDevNullFile
 export function test_dev_null_file(mutable t: &testing::T) {
     t.parallel()
     test_dev_null_file_inner(t, DEV_NULL)
@@ -2591,10 +2591,10 @@ export function test_dev_null_file(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_write os.testLargeWrite
+//x:linkname test_large_write os.testLargeWrite
 let test_large_write = flag::bool_val("large_write", false, "run TestLargeWriteToConsole test that floods console with output")
 
-//go:linkname test_large_write_to_console os.TestLargeWriteToConsole
+//x:linkname test_large_write_to_console os.TestLargeWriteToConsole
 export function test_large_write_to_console(mutable t: &testing::T) {
     if not (*test_large_write) {
         t.skip("skipping console-flooding test; enable with -large_write")
@@ -2620,7 +2620,7 @@ export function test_large_write_to_console(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_dir_mode_exec os.TestStatDirModeExec
+//x:linkname test_stat_dir_mode_exec os.TestStatDirModeExec
 export function test_stat_dir_mode_exec(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chmod is not supported on " + runtime::GOOS)
@@ -2643,7 +2643,7 @@ export function test_stat_dir_mode_exec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_stdin os.TestStatStdin
+//x:linkname test_stat_stdin os.TestStatStdin
 export function test_stat_stdin(mutable t: &testing::T) {
     when runtime::GOOS is {
         "android" | "plan9" => {
@@ -2690,7 +2690,7 @@ export function test_stat_stdin(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_relative_symlink os.TestStatRelativeSymlink
+//x:linkname test_stat_relative_symlink os.TestStatRelativeSymlink
 export function test_stat_relative_symlink(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -2735,7 +2735,7 @@ export function test_stat_relative_symlink(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_at_eof os.TestReadAtEOF
+//x:linkname test_read_at_eof os.TestReadAtEOF
 export function test_read_at_eof(mutable t: &testing::T) {
     t.parallel()
     let mutable f = new_file_local(t)
@@ -2752,7 +2752,7 @@ export function test_read_at_eof(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_long_path os.TestLongPath
+//x:linkname test_long_path os.TestLongPath
 export function test_long_path(mutable t: &testing::T) {
     t.parallel()
     let mutable tmpdir = t.temp_dir()
@@ -2837,7 +2837,7 @@ export function test_long_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_kill_process os.testKillProcess
+//x:linkname test_kill_process os.testKillProcess
 function test_kill_process(mutable t: &testing::T, process_killer: (&Process) -> unit) {
     t.parallel()
     let mutable cmd = testenv::command(t, testenv::executable(t))
@@ -2868,7 +2868,7 @@ function test_kill_process(mutable t: &testing::T, process_killer: (&Process) ->
     process_killer(cmd.process)
 }
 
-//go:linkname test_kill_start_process os.TestKillStartProcess
+//x:linkname test_kill_start_process os.TestKillStartProcess
 export function test_kill_start_process(mutable t: &testing::T) {
     test_kill_process(t, function(mutable p: &Process) {
         let err = p.kill()
@@ -2878,7 +2878,7 @@ export function test_kill_start_process(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_getppid os.TestGetppid
+//x:linkname test_getppid os.TestGetppid
 export function test_getppid(mutable t: &testing::T) {
     if runtime::GOOS == "plan9" {
         t.skipf("skipping test on plan9; see issue 8206")
@@ -2901,7 +2901,7 @@ export function test_getppid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_kill_find_process os.TestKillFindProcess
+//x:linkname test_kill_find_process os.TestKillFindProcess
 export function test_kill_find_process(mutable t: &testing::T) {
     test_kill_process(t, function(p: &Process) {
         let (mutable p2, mutable err) = find_process(p.pid)
@@ -2915,7 +2915,7 @@ export function test_kill_find_process(mutable t: &testing::T) {
     })
 }
 
-//go:linkname nil_file_method_tests os.nilFileMethodTests
+//x:linkname nil_file_method_tests os.nilFileMethodTests
 let nil_file_method_tests: [struct { name: string, f: (&File) -> Error }] = [struct { name: string, f: (&os::File) -> Error } { name: "Chdir", f: function(mutable f: &File) -> Error {
     return f.chdir()
 } }, struct { name: string, f: (&os::File) -> Error } { name: "Close", f: function(mutable f: &File) -> Error {
@@ -2957,7 +2957,7 @@ let nil_file_method_tests: [struct { name: string, f: (&File) -> Error }] = [str
     return err
 } }]
 
-//go:linkname test_nil_file_methods os.TestNilFileMethods
+//x:linkname test_nil_file_methods os.TestNilFileMethods
 // Test that all File methods give ErrInvalid if the receiver is nil.
 export function test_nil_file_methods(mutable t: &testing::T) {
     t.parallel()
@@ -2970,7 +2970,7 @@ export function test_nil_file_methods(mutable t: &testing::T) {
     }
 }
 
-//go:linkname mkdir_tree os.mkdirTree
+//x:linkname mkdir_tree os.mkdirTree
 function mkdir_tree(mutable t: &testing::T, root: string, mutable level: integer, max: integer) {
     if level >= max {
         return
@@ -2992,7 +2992,7 @@ function mkdir_tree(mutable t: &testing::T, root: string, mutable level: integer
     }
 }
 
-//go:linkname test_remove_all_race os.TestRemoveAllRace
+//x:linkname test_remove_all_race os.TestRemoveAllRace
 // Test that simultaneous RemoveAll do not report an error.
 // As long as it gets removed, we should be happy.
 export function test_remove_all_race(mutable t: &testing::T) {
@@ -3027,7 +3027,7 @@ export function test_remove_all_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_pipe_threads os.TestPipeThreads
+//x:linkname test_pipe_threads os.TestPipeThreads
 // Test that reading from a pipe doesn't use up a thread.
 export function test_pipe_threads(mutable t: &testing::T) {
     when runtime::GOOS is {
@@ -3127,7 +3127,7 @@ export function test_pipe_threads(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_double_close_error_inner os.testDoubleCloseError
+//x:linkname test_double_close_error_inner os.testDoubleCloseError
 function test_double_close_error_inner(path: string) -> (&testing::T) -> unit {
     return function(mutable t: &testing::T) {
         t.parallel()
@@ -3161,14 +3161,14 @@ function test_double_close_error_inner(path: string) -> (&testing::T) -> unit {
     }
 }
 
-//go:linkname test_double_close_error os.TestDoubleCloseError
+//x:linkname test_double_close_error os.TestDoubleCloseError
 export function test_double_close_error(mutable t: &testing::T) {
     t.parallel()
     t.run("file", test_double_close_error_inner(filepath::join(sfdir, sfname)))
     t.run("dir", test_double_close_error_inner(sfdir))
 }
 
-//go:linkname test_user_cache_dir os.TestUserCacheDir
+//x:linkname test_user_cache_dir os.TestUserCacheDir
 export function test_user_cache_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_cache_dir()
@@ -3192,7 +3192,7 @@ export function test_user_cache_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_user_cache_dir_xdg_config_dir_env_var os.TestUserCacheDirXDGConfigDirEnvVar
+//x:linkname test_user_cache_dir_xdg_config_dir_env_var os.TestUserCacheDirXDGConfigDirEnvVar
 export function test_user_cache_dir_xdg_config_dir_env_var(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "darwin" | "plan9" => {
@@ -3219,7 +3219,7 @@ export function test_user_cache_dir_xdg_config_dir_env_var(mutable t: &testing::
     }
 }
 
-//go:linkname test_user_config_dir os.TestUserConfigDir
+//x:linkname test_user_config_dir os.TestUserConfigDir
 export function test_user_config_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_config_dir()
@@ -3243,7 +3243,7 @@ export function test_user_config_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_user_config_dir_xdg_config_dir_env_var os.TestUserConfigDirXDGConfigDirEnvVar
+//x:linkname test_user_config_dir_xdg_config_dir_env_var os.TestUserConfigDirXDGConfigDirEnvVar
 export function test_user_config_dir_xdg_config_dir_env_var(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "darwin" | "plan9" => {
@@ -3270,7 +3270,7 @@ export function test_user_config_dir_xdg_config_dir_env_var(mutable t: &testing:
     }
 }
 
-//go:linkname test_user_home_dir os.TestUserHomeDir
+//x:linkname test_user_home_dir os.TestUserHomeDir
 export function test_user_home_dir(mutable t: &testing::T) {
     t.parallel()
     let (dir, mutable err) = user_home_dir()
@@ -3294,7 +3294,7 @@ export function test_user_home_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dir_seek os.TestDirSeek
+//x:linkname test_dir_seek os.TestDirSeek
 export function test_dir_seek(mutable t: &testing::T) {
     t.parallel()
     let (wd, mutable err) = getwd()
@@ -3335,7 +3335,7 @@ export function test_dir_seek(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_readdir_small_seek os.TestReaddirSmallSeek
+//x:linkname test_readdir_small_seek os.TestReaddirSmallSeek
 export function test_readdir_small_seek(mutable t: &testing::T) {
     t.parallel()
     let (wd, mutable err) = getwd()
@@ -3368,7 +3368,7 @@ export function test_readdir_small_seek(mutable t: &testing::T) {
     }
 }
 
-//go:linkname is_deadline_exceeded os.isDeadlineExceeded
+//x:linkname is_deadline_exceeded os.isDeadlineExceeded
 // is_deadline_exceeded reports whether err is or wraps ErrDeadlineExceeded.
 // We also check that the error has a Timeout method that returns true.
 function is_deadline_exceeded(err: Error) -> boolean {
@@ -3381,7 +3381,7 @@ function is_deadline_exceeded(err: Error) -> boolean {
     return true
 }
 
-//go:linkname test_open_file_keeps_permissions os.TestOpenFileKeepsPermissions
+//x:linkname test_open_file_keeps_permissions os.TestOpenFileKeepsPermissions
 // Test that opening a file does not change its permissions.  Issue 38225.
 export function test_open_file_keeps_permissions(mutable t: &testing::T) {
     t.run("OpenFile", function(t: &testing::T) {
@@ -3400,7 +3400,7 @@ export function test_open_file_keeps_permissions(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_open_file_keeps_permissions_inner os.testOpenFileKeepsPermissions
+//x:linkname test_open_file_keeps_permissions_inner os.testOpenFileKeepsPermissions
 function test_open_file_keeps_permissions_inner(mutable t: &testing::T, openf: (string, integer, FileMode) -> (&File, Error)) {
     t.parallel()
     let dir = t.temp_dir()
@@ -3443,7 +3443,7 @@ function test_open_file_keeps_permissions_inner(mutable t: &testing::T, openf: (
     }
 }
 
-//go:linkname force_mft_update_on_windows os.forceMFTUpdateOnWindows
+//x:linkname force_mft_update_on_windows os.forceMFTUpdateOnWindows
 function force_mft_update_on_windows(mutable t: &testing::T, path: string) {
     t.helper()
     if runtime::GOOS != "windows" {
@@ -3481,13 +3481,13 @@ function force_mft_update_on_windows(mutable t: &testing::T, path: string) {
     }
 }
 
-//go:linkname test_dir_fs os.TestDirFS
+//x:linkname test_dir_fs os.TestDirFS
 export function test_dir_fs(mutable t: &testing::T) {
     t.parallel()
     test_dir_fs_inner(t, dir_fs("./testdata/dirfs"))
 }
 
-//go:linkname test_root_dir_fs os.TestRootDirFS
+//x:linkname test_root_dir_fs os.TestRootDirFS
 export function test_root_dir_fs(mutable t: &testing::T) {
     t.parallel()
     let (mutable r, err) = open_root("./testdata/dirfs")
@@ -3498,7 +3498,7 @@ export function test_root_dir_fs(mutable t: &testing::T) {
     test_dir_fs_inner(t, r.fs())
 }
 
-//go:linkname test_dir_fs_inner os.testDirFS
+//x:linkname test_dir_fs_inner os.testDirFS
 function test_dir_fs_inner(mutable t: &testing::T, fsys: fs::FS) {
     force_mft_update_on_windows(t, "./testdata/dirfs")
     {
@@ -3542,7 +3542,7 @@ function test_dir_fs_inner(mutable t: &testing::T, fsys: fs::FS) {
     }
 }
 
-//go:linkname test_dir_fs_root_dir os.TestDirFSRootDir
+//x:linkname test_dir_fs_root_dir os.TestDirFSRootDir
 export function test_dir_fs_root_dir(mutable t: &testing::T) {
     t.parallel()
     let (mutable cwd, mutable err) = getwd()
@@ -3561,7 +3561,7 @@ export function test_dir_fs_root_dir(mutable t: &testing::T) {
     f.close()
 }
 
-//go:linkname test_dir_fs_empty_dir os.TestDirFSEmptyDir
+//x:linkname test_dir_fs_empty_dir os.TestDirFSEmptyDir
 export function test_dir_fs_empty_dir(mutable t: &testing::T) {
     t.parallel()
     let d = dir_fs("")
@@ -3574,7 +3574,7 @@ export function test_dir_fs_empty_dir(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dir_fs_paths_valid os.TestDirFSPathsValid
+//x:linkname test_dir_fs_paths_valid os.TestDirFSPathsValid
 export function test_dir_fs_paths_valid(mutable t: &testing::T) {
     if runtime::GOOS == "windows" {
         t.skipf("skipping on Windows")
@@ -3607,7 +3607,7 @@ export function test_dir_fs_paths_valid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_file_proc os.TestReadFileProc
+//x:linkname test_read_file_proc os.TestReadFileProc
 export function test_read_file_proc(mutable t: &testing::T) {
     t.parallel()
     let name = "/proc/sys/fs/pipe-max-size"
@@ -3626,7 +3626,7 @@ export function test_read_file_proc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_dir_fs_read_file_proc os.TestDirFSReadFileProc
+//x:linkname test_dir_fs_read_file_proc os.TestDirFSReadFileProc
 export function test_dir_fs_read_file_proc(mutable t: &testing::T) {
     t.parallel()
     let fsys = dir_fs("/")
@@ -3646,7 +3646,7 @@ export function test_dir_fs_read_file_proc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_string_alloc os.TestWriteStringAlloc
+//x:linkname test_write_string_alloc os.TestWriteStringAlloc
 export function test_write_string_alloc(mutable t: &testing::T) {
     if runtime::GOOS == "js" {
         t.skip("js allocates a lot during File.WriteString")
@@ -3665,7 +3665,7 @@ export function test_write_string_alloc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_file_io_close_race os.TestFileIOCloseRace
+//x:linkname test_file_io_close_race os.TestFileIOCloseRace
 // Test that it's OK to have parallel I/O and Close on a file.
 export function test_file_io_close_race(mutable t: &testing::T) {
     t.parallel()
@@ -3703,7 +3703,7 @@ export function test_file_io_close_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_pipe_io_close_race os.TestPipeIOCloseRace
+//x:linkname test_pipe_io_close_race os.TestPipeIOCloseRace
 // Test that it's OK to have parallel I/O and Close on a pipe.
 export function test_pipe_io_close_race(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -3771,7 +3771,7 @@ export function test_pipe_io_close_race(mutable t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_pipe_close_race os.TestPipeCloseRace
+//x:linkname test_pipe_close_race os.TestPipeCloseRace
 // Test that it's OK to call Close concurrently on a pipe.
 export function test_pipe_close_race(mutable t: &testing::T) {
     if runtime::GOOS == "js" or runtime::GOOS == "wasip1" {
@@ -3811,7 +3811,7 @@ export function test_pipe_close_race(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_random_len os.TestRandomLen
+//x:linkname test_random_len os.TestRandomLen
 export function test_random_len(mutable t: &testing::T) {
     for _ in 0..<5 {
         let (dir, err) = mkdir_temp(t.temp_dir(), "*")
@@ -3836,7 +3836,7 @@ export function test_random_len(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copy_fs os.TestCopyFS
+//x:linkname test_copy_fs os.TestCopyFS
 export function test_copy_fs(mutable t: &testing::T) {
     t.parallel()
     force_mft_update_on_windows(t, "./testdata/dirfs")
@@ -3904,7 +3904,7 @@ export function test_copy_fs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname verify_copy_fs os.verifyCopyFS
+//x:linkname verify_copy_fs os.verifyCopyFS
 // verify_copy_fs checks the content and permission of each file inside copied FS to ensure
 // the copied files satisfy the convention stipulated in CopyFS.
 function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs::FS) -> Error {
@@ -3992,7 +3992,7 @@ function verify_copy_fs(mutable t: &testing::T, origin_fs: fs::FS, copied_fs: fs
     })
 }
 
-//go:linkname test_copy_fs_with_symlinks os.TestCopyFSWithSymlinks
+//x:linkname test_copy_fs_with_symlinks os.TestCopyFSWithSymlinks
 export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     let tmp_dir = t.temp_dir()
@@ -4155,7 +4155,7 @@ export function test_copy_fs_with_symlinks(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_append_doesnt_overwrite os.TestAppendDoesntOverwrite
+//x:linkname test_append_doesnt_overwrite os.TestAppendDoesntOverwrite
 export function test_append_doesnt_overwrite(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
         let name = "file"
@@ -4200,7 +4200,7 @@ export function test_append_doesnt_overwrite(t: &testing::T) {
     })
 }
 
-//go:linkname test_remove_read_only_file os.TestRemoveReadOnlyFile
+//x:linkname test_remove_read_only_file os.TestRemoveReadOnlyFile
 export function test_remove_read_only_file(t: &testing::T) {
     test_maybe_rooted(t, function(mutable t: &testing::T, mutable r: &Root) {
         {
@@ -4227,7 +4227,7 @@ export function test_remove_read_only_file(t: &testing::T) {
     })
 }
 
-//go:linkname test_open_file_dev_null os.TestOpenFileDevNull
+//x:linkname test_open_file_dev_null os.TestOpenFileDevNull
 export function test_open_file_dev_null(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, err) = open_file(DEV_NULL, O_WRONLY | O_CREATE | O_TRUNC, 0o644)
@@ -4237,7 +4237,7 @@ export function test_open_file_dev_null(mutable t: &testing::T) {
     f.close()
 }
 
-//go:linkname test_read_file_contents os.TestReadFileContents
+//x:linkname test_read_file_contents os.TestReadFileContents
 export function test_read_file_contents(mutable t: &testing::T) {
     struct ReadStep {
         buf_size: integer,

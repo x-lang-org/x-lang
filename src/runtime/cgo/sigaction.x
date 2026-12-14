@@ -1,16 +1,16 @@
 // Copyright 2016 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (linux && (386 || amd64 || arm64 || loong64 || ppc64 || ppc64le)) || (freebsd && amd64)
+//x:build (linux && (386 || amd64 || arm64 || loong64 || ppc64 || ppc64le)) || (freebsd && amd64)
 
-// Translated from go1.27.5 src/runtime/cgo/sigaction.go
+// X 0.0.1 — src/runtime/cgo/sigaction.x
 module cgo
 
 import unsafe as _
 
-//go:cgo_import_static x_cgo_sigaction
-//go:linkname x_cgo_sigaction x_cgo_sigaction
-//go:linkname cgo_sigaction _cgo_sigaction
+//x:cgo_import_static x_cgo_sigaction
+//x:linkname x_cgo_sigaction x_cgo_sigaction
+//x:linkname cgo_sigaction _cgo_sigaction
 let mutable x_cgo_sigaction: byte
 
 let cgo_sigaction = &x_cgo_sigaction

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/error_test.go
+// X 0.0.1 — src/os/error_test.x
 module os_test
 
 import errors
@@ -13,7 +13,7 @@ import path.filepath
 import testing
 import unsafe as _
 
-//go:linkname test_err_is_exist os.TestErrIsExist
+//x:linkname test_err_is_exist os.TestErrIsExist
 export function test_err_is_exist(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = os::create_temp("", "_Go_ErrIsExist")
@@ -37,7 +37,7 @@ export function test_err_is_exist(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_err_not_exist os.testErrNotExist
+//x:linkname test_err_not_exist os.testErrNotExist
 function test_err_not_exist(mutable t: &testing::T, name: string) -> string {
     let (original_wd, mutable err) = os::getwd()
     if err != nil {
@@ -74,7 +74,7 @@ function test_err_not_exist(mutable t: &testing::T, name: string) -> string {
     return ""
 }
 
-//go:linkname test_err_is_not_exist os.TestErrIsNotExist
+//x:linkname test_err_is_not_exist os.TestErrIsNotExist
 export function test_err_is_not_exist(mutable t: &testing::T) {
     let tmp_dir = t.temp_dir()
     let mutable name = filepath::join(tmp_dir, "NotExists")
@@ -93,7 +93,7 @@ export function test_err_is_not_exist(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_error_predicate os.checkErrorPredicate
+//x:linkname check_error_predicate os.checkErrorPredicate
 function check_error_predicate(pred_name: string, pred: (Error) -> boolean, err: Error, target: Error) -> string {
     if not pred(err) {
         return fmt::sprintf("%s does not work as expected for %#v", pred_name, err)
@@ -110,7 +110,7 @@ struct IsExistTest {
     isnot: boolean,
 }
 
-//go:linkname is_exist_tests os.isExistTests
+//x:linkname is_exist_tests os.isExistTests
 let mutable is_exist_tests: [IsExistTest] = [
     IsExistTest { err: &fs::PathError { err: fs::err_invalid }, is: false, isnot: false },
     IsExistTest { err: &fs::PathError { err: fs::err_permission }, is: false, isnot: false },
@@ -127,7 +127,7 @@ let mutable is_exist_tests: [IsExistTest] = [
     IsExistTest { err: nil, is: false, isnot: false }
 ]
 
-//go:linkname test_is_exist os.TestIsExist
+//x:linkname test_is_exist os.TestIsExist
 export function test_is_exist(mutable t: &testing::T) {
     for tt in is_exist_tests {
         {
@@ -162,10 +162,10 @@ struct IsPermissionTest {
     want: boolean,
 }
 
-//go:linkname is_permission_tests os.isPermissionTests
+//x:linkname is_permission_tests os.isPermissionTests
 let mutable is_permission_tests: [IsPermissionTest] = [IsPermissionTest { err: nil, want: false }, IsPermissionTest { err: &fs::PathError { err: fs::err_permission }, want: true }, IsPermissionTest { err: &os::SyscallError { err: fs::err_permission }, want: true }]
 
-//go:linkname test_is_permission os.TestIsPermission
+//x:linkname test_is_permission os.TestIsPermission
 export function test_is_permission(mutable t: &testing::T) {
     for tt in is_permission_tests {
         {
@@ -183,7 +183,7 @@ export function test_is_permission(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_err_path_nul os.TestErrPathNUL
+//x:linkname test_err_path_nul os.TestErrPathNUL
 export function test_err_path_nul(mutable t: &testing::T) {
     t.parallel()
     let (mutable f, mutable err) = os::create_temp("", "_Go_ErrPathNUL\x00")
@@ -210,7 +210,7 @@ export function test_err_path_nul(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_path_error_unwrap os.TestPathErrorUnwrap
+//x:linkname test_path_error_unwrap os.TestPathErrorUnwrap
 export function test_path_error_unwrap(mutable t: &testing::T) {
     let pe = &fs::PathError { err: fs::err_invalid }
     if not errors::is(pe, fs::err_invalid) {
@@ -230,7 +230,7 @@ export function (e: MyErrorIs).is(target: Error) -> boolean {
     return target == e.error_field
 }
 
-//go:linkname test_error_is_methods os.TestErrorIsMethods
+//x:linkname test_error_is_methods os.TestErrorIsMethods
 export function test_error_is_methods(mutable t: &testing::T) {
     if os::is_permission(MyErrorIs { error_field: fs::err_permission }) {
         t.error("os.IsPermission(err) = true when err.Is(fs.ErrPermission), wanted false")

@@ -38,5 +38,5 @@
 // and is only actively tested on that browser.
 // 
 
-// Translated from go1.27.5 src/cmd/trace/doc.go
+// X 0.0.1 — src/cmd/trace/doc.x
 module main

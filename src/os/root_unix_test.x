@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/os/root_unix_test.go
+// X 0.0.1 — src/os/root_unix_test.x
 module os_test
 
 import fmt
@@ -14,7 +14,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_root_chown os.TestRootChown
+//x:linkname test_root_chown os.TestRootChown
 export function test_root_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chown not supported on " + runtime::GOOS)
@@ -52,7 +52,7 @@ export function test_root_chown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_lchown os.TestRootLchown
+//x:linkname test_root_lchown os.TestRootLchown
 export function test_root_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Lchown not supported on " + runtime::GOOS)
@@ -93,7 +93,7 @@ export function test_root_lchown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_chown os.TestRootConsistencyChown
+//x:linkname test_root_consistency_chown os.TestRootConsistencyChown
 export function test_root_consistency_chown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Chown not supported on " + runtime::GOOS)
@@ -131,7 +131,7 @@ export function test_root_consistency_chown(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_root_consistency_lchown os.TestRootConsistencyLchown
+//x:linkname test_root_consistency_lchown os.TestRootConsistencyLchown
 export function test_root_consistency_lchown(mutable t: &testing::T) {
     if runtime::GOOS == "wasip1" {
         t.skip("Lchown not supported on " + runtime::GOOS)

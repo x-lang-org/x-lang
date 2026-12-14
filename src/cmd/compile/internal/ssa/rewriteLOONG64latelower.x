@@ -1,11 +1,11 @@
 // Code generated from _gen/LOONG64latelower.rules using 'go generate'; DO NOT EDIT.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteLOONG64latelower.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteLOONG64latelower.x
 module ssa
 
 import unsafe as _
 
-//go:linkname rewrite_value_loong64latelower cmd/compile/internal/ssa.rewriteValueLOONG64latelower
+//x:linkname rewrite_value_loong64latelower cmd/compile/internal/ssa.rewriteValueLOONG64latelower
 function rewrite_value_loong64latelower(v: &Value) -> boolean {
     when v.op is {
         OP_LOONG64_MOV_VCONST => {
@@ -18,7 +18,7 @@ function rewrite_value_loong64latelower(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_value_loong64latelower_op_loong64_mov_vconst cmd/compile/internal/ssa.rewriteValueLOONG64latelower_OpLOONG64MOVVconst
+//x:linkname rewrite_value_loong64latelower_op_loong64_mov_vconst cmd/compile/internal/ssa.rewriteValueLOONG64latelower_OpLOONG64MOVVconst
 function rewrite_value_loong64latelower_op_loong64_mov_vconst(mutable v: &Value) -> boolean {
     loop {
         if aux_int_to_int64(v.aux_int) != 0 {
@@ -30,7 +30,7 @@ function rewrite_value_loong64latelower_op_loong64_mov_vconst(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_value_loong64latelower_op_loong64_sll_vconst cmd/compile/internal/ssa.rewriteValueLOONG64latelower_OpLOONG64SLLVconst
+//x:linkname rewrite_value_loong64latelower_op_loong64_sll_vconst cmd/compile/internal/ssa.rewriteValueLOONG64latelower_OpLOONG64SLLVconst
 function rewrite_value_loong64latelower_op_loong64_sll_vconst(mutable v: &Value) -> boolean {
     let v_0 = v.args[0]
     loop {
@@ -45,7 +45,7 @@ function rewrite_value_loong64latelower_op_loong64_sll_vconst(mutable v: &Value)
     return false
 }
 
-//go:linkname rewrite_block_loong64latelower cmd/compile/internal/ssa.rewriteBlockLOONG64latelower
+//x:linkname rewrite_block_loong64latelower cmd/compile/internal/ssa.rewriteBlockLOONG64latelower
 function rewrite_block_loong64latelower(mutable b: &Block) -> boolean {
     when b.kind is {
         BLOCK_LOONG64_EQZ => {

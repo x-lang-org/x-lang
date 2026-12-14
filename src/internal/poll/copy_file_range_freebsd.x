@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/copy_file_range_freebsd.go
+// X 0.0.1 — src/internal/poll/copy_file_range_freebsd.x
 module poll
 
 import internal.syscall.unix
 import syscall
 import unsafe as _
 
-//go:linkname support_copy_file_range internal/poll.supportCopyFileRange
+//x:linkname support_copy_file_range internal/poll.supportCopyFileRange
 function support_copy_file_range() -> boolean {
     return unix::support_copy_file_range()
 }
@@ -19,7 +19,7 @@ function support_copy_file_range() -> boolean {
 // for using very large len values, even SSIZE_MAX.
 const MAX_COPY_FILE_RANGE_ROUND = (1 << 31) - 1
 
-//go:linkname handle_copy_file_range_err internal/poll.handleCopyFileRangeErr
+//x:linkname handle_copy_file_range_err internal/poll.handleCopyFileRangeErr
 function handle_copy_file_range_err(err: Error, copied: int64, written: int64) -> (boolean, Error) {
     when err is {
         syscall::ENOSYS => {

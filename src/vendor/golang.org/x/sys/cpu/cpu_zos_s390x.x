@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_zos_s390x.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_zos_s390x.x
 module cpu
 
 import unsafe as _
 
-//go:linkname init_s390_xbase golang.org/x/sys/cpu.initS390Xbase
+//x:linkname init_s390_xbase golang.org/x/sys/cpu.initS390Xbase
 function init_s390_xbase() {
     let facilities = stfle()
     s390_x.has_zarch = facilities.has(zarch)

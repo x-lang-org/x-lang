@@ -101,7 +101,7 @@
 // by a final event with Action == "bench" or "fail".
 // Benchmarks have no events with Action == "pause".
 
-// Translated from go1.27.5 src/cmd/test2json/main.go
+// X 0.0.1 — src/cmd/test2json/main.x
 module main
 
 import flag

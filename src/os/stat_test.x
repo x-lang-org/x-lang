@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/stat_test.go
+// X 0.0.1 — src/os/stat_test.x
 module os_test
 
 import errors
@@ -20,7 +20,7 @@ struct TestStatAndLstatParams {
     lstat_check: (&testing::T, string, fs::FileInfo) -> unit,
 }
 
-//go:linkname test_stat_and_lstat os.testStatAndLstat
+//x:linkname test_stat_and_lstat os.testStatAndLstat
 // test_stat_and_lstat verifies that all os.Stat, os.Lstat os.File.Stat and os.Readdir work.
 function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestStatAndLstatParams) {
     let (sfi, mutable err) = os::stat(path)
@@ -105,7 +105,7 @@ function test_stat_and_lstat(mutable t: &testing::T, path: string, params: TestS
     }
 }
 
-//go:linkname test_is_dir os.testIsDir
+//x:linkname test_is_dir os.testIsDir
 // test_is_dir verifies that fi refers to directory.
 function test_is_dir(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -117,7 +117,7 @@ function test_is_dir(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     }
 }
 
-//go:linkname test_is_symlink os.testIsSymlink
+//x:linkname test_is_symlink os.testIsSymlink
 // test_is_symlink verifies that fi refers to symlink.
 function test_is_symlink(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -129,7 +129,7 @@ function test_is_symlink(mutable t: &testing::T, path: string, fi: fs::FileInfo)
     }
 }
 
-//go:linkname test_is_file os.testIsFile
+//x:linkname test_is_file os.testIsFile
 // test_is_file verifies that fi refers to file.
 function test_is_file(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     t.helper()
@@ -141,19 +141,19 @@ function test_is_file(mutable t: &testing::T, path: string, fi: fs::FileInfo) {
     }
 }
 
-//go:linkname test_dir_stats os.testDirStats
+//x:linkname test_dir_stats os.testDirStats
 function test_dir_stats(t: &testing::T, path: string) {
     let params = TestStatAndLstatParams { is_link: false, stat_check: test_is_dir, lstat_check: test_is_dir }
     test_stat_and_lstat(t, path, params)
 }
 
-//go:linkname test_file_stats os.testFileStats
+//x:linkname test_file_stats os.testFileStats
 function test_file_stats(t: &testing::T, path: string) {
     let params = TestStatAndLstatParams { is_link: false, stat_check: test_is_file, lstat_check: test_is_file }
     test_stat_and_lstat(t, path, params)
 }
 
-//go:linkname test_symlink_stats os.testSymlinkStats
+//x:linkname test_symlink_stats os.testSymlinkStats
 function test_symlink_stats(t: &testing::T, path: string, isdir: boolean) {
     let mutable params = TestStatAndLstatParams { is_link: true, lstat_check: test_is_symlink }
     if isdir {
@@ -164,7 +164,7 @@ function test_symlink_stats(t: &testing::T, path: string, isdir: boolean) {
     test_stat_and_lstat(t, path, params)
 }
 
-//go:linkname test_symlink_same_file os.testSymlinkSameFile
+//x:linkname test_symlink_same_file os.testSymlinkSameFile
 function test_symlink_same_file(mutable t: &testing::T, path: string, link: string) {
     let (pathfi, mutable err) = os::stat(path)
     if err != nil {
@@ -190,7 +190,7 @@ function test_symlink_same_file(mutable t: &testing::T, path: string, link: stri
     }
 }
 
-//go:linkname test_symlink_same_file_open os.testSymlinkSameFileOpen
+//x:linkname test_symlink_same_file_open os.testSymlinkSameFileOpen
 function test_symlink_same_file_open(mutable t: &testing::T, link: string) {
     let (mutable f, mutable err) = os::open(link)
     if err != nil {
@@ -215,7 +215,7 @@ function test_symlink_same_file_open(mutable t: &testing::T, link: string) {
     }
 }
 
-//go:linkname test_dir_and_symlink_stats os.TestDirAndSymlinkStats
+//x:linkname test_dir_and_symlink_stats os.TestDirAndSymlinkStats
 export function test_dir_and_symlink_stats(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -250,7 +250,7 @@ export function test_dir_and_symlink_stats(mutable t: &testing::T) {
     test_symlink_same_file_open(t, linklink)
 }
 
-//go:linkname test_file_and_symlink_stats os.TestFileAndSymlinkStats
+//x:linkname test_file_and_symlink_stats os.TestFileAndSymlinkStats
 export function test_file_and_symlink_stats(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
     t.parallel()
@@ -285,7 +285,7 @@ export function test_file_and_symlink_stats(mutable t: &testing::T) {
     test_symlink_same_file_open(t, linklink)
 }
 
-//go:linkname test_symlink_with_trailing_slash os.TestSymlinkWithTrailingSlash
+//x:linkname test_symlink_with_trailing_slash os.TestSymlinkWithTrailingSlash
 // see issue 27225 for details
 export function test_symlink_with_trailing_slash(mutable t: &testing::T) {
     testenv::must_have_symlink(t)
@@ -323,7 +323,7 @@ export function test_symlink_with_trailing_slash(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_console os.TestStatConsole
+//x:linkname test_stat_console os.TestStatConsole
 export function test_stat_console(mutable t: &testing::T) {
     if runtime::GOOS != "windows" {
         t.skip("skipping on non-Windows")
@@ -337,7 +337,7 @@ export function test_stat_console(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_closed_stat os.TestClosedStat
+//x:linkname test_closed_stat os.TestClosedStat
 export function test_closed_stat(mutable t: &testing::T) {
     when runtime::GOOS is {
         "windows" | "plan9" => {
@@ -363,7 +363,7 @@ export function test_closed_stat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_stat_not_exist os.TestStatNotExist
+//x:linkname test_stat_not_exist os.TestStatNotExist
 export function test_stat_not_exist(mutable t: &testing::T) {
     t.parallel()
     let mutable name = filepath::join(t.temp_dir(), "notfound")

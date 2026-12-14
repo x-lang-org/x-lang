@@ -1,16 +1,16 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x)
+//x:build linux && (386 || amd64 || arm || arm64 || loong64 || mips64 || mips64le || ppc64 || ppc64le || riscv64 || s390x)
 
-// Translated from go1.27.5 src/runtime/vdso_linux_test.go
+// X 0.0.1 — src/runtime/vdso_linux_test.x
 module runtime_test
 
 import runtime
 import testing
 import unsafe as _
 
-//go:linkname gnu_hash runtime.gnuHash
+//x:linkname gnu_hash runtime.gnuHash
 // DT_GNU_HASH hash function.
 function gnu_hash(s: string) -> uint32 {
     let mutable h = 5381 as uint32
@@ -20,7 +20,7 @@ function gnu_hash(s: string) -> uint32 {
     return h
 }
 
-//go:linkname sym_hash runtime.symHash
+//x:linkname sym_hash runtime.symHash
 // DT_HASH hash function.
 function sym_hash(s: string) -> uint32 {
     let mutable h: uint32 = 0
@@ -36,7 +36,7 @@ function sym_hash(s: string) -> uint32 {
     return h
 }
 
-//go:linkname test_vdso_hash runtime.TestVDSOHash
+//x:linkname test_vdso_hash runtime.TestVDSOHash
 export function test_vdso_hash(mutable t: &testing::T) {
     for (_, sym) in runtime::vdso_symbol_keys() {
         let name = sym.name()

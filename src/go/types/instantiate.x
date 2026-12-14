@@ -6,7 +6,7 @@
 // This file implements instantiation of generic types
 // through substitution of type parameters by type arguments.
 
-// Translated from go1.27.5 src/go/types/instantiate.go
+// X 0.0.1 — src/go/types/instantiate.x
 module types
 
 import errors

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/format.go
+// X 0.0.1 — src/time/format.x
 module time
 
 import errors
@@ -133,7 +133,7 @@ const STD_MASK = (1 << STD_ARG_SHIFT) - 1
 // std0x records the std values for "01", "02", ..., "06".
 let std0x = ([integer; 6]) { STD_ZERO_MONTH, STD_ZERO_DAY, STD_ZERO_HOUR12, STD_ZERO_MINUTE, STD_ZERO_SECOND, STD_YEAR }
 
-//go:linkname starts_with_lower_case time.startsWithLowerCase
+//x:linkname starts_with_lower_case time.startsWithLowerCase
 // starts_with_lower_case reports whether the string has a lower-case letter at the beginning.
 // Its purpose is to prevent matching strings like "Month" when looking for "Mon".
 function starts_with_lower_case(str: string) -> boolean {
@@ -152,7 +152,7 @@ function starts_with_lower_case(str: string) -> boolean {
 // - github.com/searKing/golang/go
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname next_std_chunk time.nextStdChunk
+//x:linkname next_std_chunk time.nextStdChunk
 function next_std_chunk(layout: string) -> (string, integer, string) {
     {
         let mutable i = 0
@@ -294,16 +294,16 @@ function next_std_chunk(layout: string) -> (string, integer, string) {
     return (layout, 0, "")
 }
 
-//go:linkname long_day_names time.longDayNames
+//x:linkname long_day_names time.longDayNames
 let long_day_names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
-//go:linkname short_day_names time.shortDayNames
+//x:linkname short_day_names time.shortDayNames
 let short_day_names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
-//go:linkname short_month_names time.shortMonthNames
+//x:linkname short_month_names time.shortMonthNames
 let short_month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-//go:linkname long_month_names time.longMonthNames
+//x:linkname long_month_names time.longMonthNames
 let long_month_names = [
     "January", "February", "March", "April", "May", "June", "July", "August", "September",
     "October", "November", "December"
@@ -339,7 +339,7 @@ function lookup(tab: [string], val: string) -> (integer, string, Error) {
     return (-1, val, err_bad)
 }
 
-//go:linkname append_int time.appendInt
+//x:linkname append_int time.appendInt
 // append_int appends the decimal form of x to b and returns the result.
 // If the decimal form (excluding sign) is shorter than width, the result is padded with leading 0's.
 // Duplicates functionality in strconv, but avoids dependency.
@@ -394,7 +394,7 @@ function append_int(mutable b: [byte], x: integer, width: integer) -> [byte] {
     return b
 }
 
-//go:linkname err_atoi time.errAtoi
+//x:linkname err_atoi time.errAtoi
 // Never printed, just needs to be non-nil for return by atoi.
 let err_atoi = errors::new("time: invalid number")
 
@@ -420,7 +420,7 @@ function atoi<Bytes: [byte] | string>(mutable s: Bytes) -> (integer, Error) {
     return (x, nil)
 }
 
-//go:linkname std_frac_second time.stdFracSecond
+//x:linkname std_frac_second time.stdFracSecond
 // The "std" value passed to appendNano contains two packed fields: the number of
 // digits after the decimal and the separator character (period or comma).
 // These functions pack and unpack that variable.
@@ -431,7 +431,7 @@ function std_frac_second(code: integer, n: integer, c: integer) -> integer {
     return code | ((n & 0xfff) << STD_ARG_SHIFT) | (1 << STD_SEPARATOR_SHIFT)
 }
 
-//go:linkname digits_len time.digitsLen
+//x:linkname digits_len time.digitsLen
 function digits_len(std: integer) -> integer {
     return (std >> STD_ARG_SHIFT) & 0xfff
 }
@@ -443,7 +443,7 @@ function separator(std: integer) -> byte {
     return ','
 }
 
-//go:linkname append_nano time.appendNano
+//x:linkname append_nano time.appendNano
 // append_nano appends a fractional second, as nanoseconds, to b
 // and returns the result. The nanosec must be within [0, 999999999].
 function append_nano(mutable b: [byte], nanosec: integer, std: integer) -> [byte] {
@@ -764,7 +764,7 @@ function (t: Time).append_format_inner(mutable b: [byte], mutable layout: string
     return b
 }
 
-//go:linkname err_bad time.errBad
+//x:linkname err_bad time.errBad
 let err_bad = errors::new("bad value for field")
 
 // ParseError describes a problem parsing a time string.
@@ -776,7 +776,7 @@ export struct ParseError {
     export message: string,
 }
 
-//go:linkname new_parse_error time.newParseError
+//x:linkname new_parse_error time.newParseError
 // new_parse_error creates a new ParseError.
 // The provided value and valueElem are cloned to avoid escaping their values.
 function new_parse_error(layout: string, value: string, layout_elem: string, value_elem: string, message: string) -> &ParseError {
@@ -911,7 +911,7 @@ function skip(mutable value: string, mutable prefix: string) -> (string, Error) 
     return (value, nil)
 }
 
-//go:linkname parse time.Parse
+//x:linkname parse time.Parse
 // parse parses a formatted string and returns the time value it represents.
 // See the documentation for the constant called `LAYOUT` to see how to
 // represent the format. The second argument must be parseable using
@@ -960,7 +960,7 @@ export function parse(layout: string, value: string) -> (Time, Error) {
     return parse_inner(layout, value, utc, local)
 }
 
-//go:linkname parse_in_location time.ParseInLocation
+//x:linkname parse_in_location time.ParseInLocation
 // parse_in_location is like Parse but differs in two important ways.
 // First, in the absence of time zone information, Parse interprets a time as UTC;
 // ParseInLocation interprets the time as in the given location.
@@ -978,7 +978,7 @@ export function parse_in_location(layout: string, value: string, loc: &Location)
     return parse_inner(layout, value, loc, loc)
 }
 
-//go:linkname parse_inner time.parse
+//x:linkname parse_inner time.parse
 function parse_inner(mutable layout: string, mutable value: string, default_location: &Location, mutable local: &Location) -> (Time, Error) {
     let alayout = layout
     let avalue = value
@@ -1430,7 +1430,7 @@ function parse_inner(mutable layout: string, mutable value: string, default_loca
     return (date(year, month as Month, day, hour, min, sec, nsec, default_location), nil)
 }
 
-//go:linkname parse_time_zone time.parseTimeZone
+//x:linkname parse_time_zone time.parseTimeZone
 // parse_time_zone parses a time zone string and returns its length. Time zones
 // are human-generated and unpredictable. We can't do precise error checking.
 // On the other hand, for a correct parse there must be a time zone at the
@@ -1495,7 +1495,7 @@ function parse_time_zone(value: string) -> (integer, boolean) {
     return (0, false)
 }
 
-//go:linkname parse_gmt time.parseGMT
+//x:linkname parse_gmt time.parseGMT
 // parse_gmt parses a GMT time zone. The input string is known to start "GMT".
 // The function checks whether that is followed by a sign and a number in the
 // range -23 through +23 excluding zero.
@@ -1507,7 +1507,7 @@ function parse_gmt(mutable value: string) -> integer {
     return 3 + parse_signed_offset(value)
 }
 
-//go:linkname parse_signed_offset time.parseSignedOffset
+//x:linkname parse_signed_offset time.parseSignedOffset
 // parse_signed_offset parses a signed timezone offset (e.g. "+03" or "-04").
 // The function checks for a signed number in the range -23 through +23 excluding zero.
 // Returns length of the found offset string or 0 otherwise.
@@ -1526,7 +1526,7 @@ function parse_signed_offset(value: string) -> integer {
     return value.length() - rem.length()
 }
 
-//go:linkname comma_or_period time.commaOrPeriod
+//x:linkname comma_or_period time.commaOrPeriod
 function comma_or_period(b: byte) -> boolean {
     return b == '.' or b == ','
 }
@@ -1564,7 +1564,7 @@ function parse_nanoseconds<Bytes: [byte] | string>(mutable value: Bytes, mutable
     return (ns, range_err_string, err)
 }
 
-//go:linkname err_leading_int time.errLeadingInt
+//x:linkname err_leading_int time.errLeadingInt
 let err_leading_int = errors::new("time: bad [0-9]*")
 
 // leading_int consumes the leading [0-9]* from s.
@@ -1589,7 +1589,7 @@ function leading_int<Bytes: [byte] | string>(s: Bytes) -> (uint64, Bytes, Error)
     return (x, s[i..], nil)
 }
 
-//go:linkname leading_fraction time.leadingFraction
+//x:linkname leading_fraction time.leadingFraction
 // leading_fraction consumes the leading [0-9]* from s.
 // It is used only for fractions, so does not return an error on overflow,
 // it just stops accumulating precision.
@@ -1636,7 +1636,7 @@ export function (e: &ParseDurationError).error() -> string {
     return "time: " + e.message + " " + quote(e.value)
 }
 
-//go:linkname unit_map time.unitMap
+//x:linkname unit_map time.unitMap
 let unit_map = {
     "ns": NANOSECOND as uint64,
     "us": MICROSECOND as uint64,
@@ -1648,7 +1648,7 @@ let unit_map = {
     "h": HOUR as uint64,
 }
 
-//go:linkname parse_duration time.ParseDuration
+//x:linkname parse_duration time.ParseDuration
 // parse_duration parses a duration string.
 // A duration string is a possibly signed sequence of
 // decimal numbers, each with optional fraction and a unit suffix,

@@ -1,7 +1,7 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 // To run these tests:
 //
 // - Install Node
@@ -11,7 +11,7 @@
 //
 // See -exec in "go help test", and "go help run" for details.
 
-// Translated from go1.27.5 src/syscall/js/js_test.go
+// X 0.0.1 — src/syscall/js/js_test.x
 module js_test
 
 import fmt
@@ -23,11 +23,11 @@ import unsafe as _
 
 let dummys = js::global().call("eval", "({\n\tsomeBool: true,\n\tsomeString: \"abc\\u1234\",\n\tsomeInt: 42,\n\tsomeFloat: 42.123,\n\tsomeArray: [41, 42, 43],\n\tsomeDate: new Date(),\n\tadd: function(a, b) {\n\t\treturn a + b;\n\t},\n\tzero: 0,\n\tstringZero: \"0\",\n\tNaN: NaN,\n\temptyObj: {},\n\temptyArray: [],\n\tInfinity: Infinity,\n\tNegInfinity: -Infinity,\n\tobjNumber0: new Number(0),\n\tobjBooleanFalse: new Boolean(false),\n})")
 
-//go:linkname test_add syscall/js.testAdd
-//go:wasmimport _gotest add
+//x:linkname test_add syscall/js.testAdd
+//x:wasmimport _gotest add
 extern function test_add(_: uint32, _: uint32) -> uint32
 
-//go:linkname test_wasm_import syscall/js.TestWasmImport
+//x:linkname test_wasm_import syscall/js.TestWasmImport
 export function test_wasm_import(mutable t: &testing::T) {
     let a = 3 as uint32
     let b = 5 as uint32
@@ -40,13 +40,13 @@ export function test_wasm_import(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_call_export syscall/js.testCallExport
+//x:linkname test_call_export syscall/js.testCallExport
 // test_call_export is imported from host (wasm_exec.js), which calls testExport.
-//go:wasmimport _gotest callExport
+//x:wasmimport _gotest callExport
 extern function test_call_export(a: int32, b: int64) -> int64
 
-//go:linkname test_export syscall/js.testExport
-//go:wasmexport testExport
+//x:linkname test_export syscall/js.testExport
+//x:wasmexport testExport
 function test_export(a: int32, b: int64) -> int64 {
     test_export_called = true
     grow_stack(1000)
@@ -58,23 +58,23 @@ function test_export(a: int32, b: int64) -> int64 {
     return ch.receive() + ch.receive()
 }
 
-//go:linkname test_export0 syscall/js.testExport0
-//go:wasmexport testExport0
+//x:linkname test_export0 syscall/js.testExport0
+//x:wasmexport testExport0
 function test_export0() {
     runtime::gc()
 }
 
-//go:linkname test_export_called syscall/js.testExportCalled
+//x:linkname test_export_called syscall/js.testExportCalled
 let mutable test_export_called: boolean
 
-//go:linkname grow_stack syscall/js.growStack
+//x:linkname grow_stack syscall/js.growStack
 function grow_stack(n: int64) {
     if n > 0 {
         grow_stack(n - 1)
     }
 }
 
-//go:linkname test_wasm_export syscall/js.TestWasmExport
+//x:linkname test_wasm_export syscall/js.TestWasmExport
 export function test_wasm_export(mutable t: &testing::T) {
     test_export_called = false
     let a = 123 as int32
@@ -91,7 +91,7 @@ export function test_wasm_export(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_bool syscall/js.TestBool
+//x:linkname test_bool syscall/js.TestBool
 export function test_bool(mutable t: &testing::T) {
     let want = true
     let o = dummys.get("someBool")
@@ -113,7 +113,7 @@ export function test_bool(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_string syscall/js.TestString
+//x:linkname test_string syscall/js.TestString
 export function test_string(mutable t: &testing::T) {
     let want = "abc\u1234"
     let o = dummys.get("someString")
@@ -184,7 +184,7 @@ export function test_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int syscall/js.TestInt
+//x:linkname test_int syscall/js.TestInt
 export function test_int(mutable t: &testing::T) {
     let want = 42
     let o = dummys.get("someInt")
@@ -212,7 +212,7 @@ export function test_int(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_conversion syscall/js.TestIntConversion
+//x:linkname test_int_conversion syscall/js.TestIntConversion
 export function test_int_conversion(t: &testing::T) {
     test_int_conversion_inner(t, 0)
     test_int_conversion_inner(t, 1)
@@ -225,7 +225,7 @@ export function test_int_conversion(t: &testing::T) {
     test_int_conversion_inner(t, -1 << 60)
 }
 
-//go:linkname test_int_conversion_inner syscall/js.testIntConversion
+//x:linkname test_int_conversion_inner syscall/js.testIntConversion
 function test_int_conversion_inner(mutable t: &testing::T, want: integer) {
     {
         let got = js::value_of(want).int()
@@ -235,7 +235,7 @@ function test_int_conversion_inner(mutable t: &testing::T, want: integer) {
     }
 }
 
-//go:linkname test_float syscall/js.TestFloat
+//x:linkname test_float syscall/js.TestFloat
 export function test_float(mutable t: &testing::T) {
     let want = 42.123
     let o = dummys.get("someFloat")
@@ -257,7 +257,7 @@ export function test_float(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_object syscall/js.TestObject
+//x:linkname test_object syscall/js.TestObject
 export function test_object(mutable t: &testing::T) {
     if not dummys.get("someArray").equal(dummys.get("someArray")) {
         t.errorf("same value not equal")
@@ -269,7 +269,7 @@ export function test_object(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_frozen_object syscall/js.TestFrozenObject
+//x:linkname test_frozen_object syscall/js.TestFrozenObject
 export function test_frozen_object(mutable t: &testing::T) {
     let o = js::global().call("eval", "(function () { let o = new Object(); o.field = 5; Object.freeze(o); return o; })()")
     let want = 5
@@ -281,7 +281,7 @@ export function test_frozen_object(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_equal syscall/js.TestEqual
+//x:linkname test_equal syscall/js.TestEqual
 export function test_equal(mutable t: &testing::T) {
     if not dummys.get("someFloat").equal(dummys.get("someFloat")) {
         t.errorf("same float is not equal")
@@ -294,7 +294,7 @@ export function test_equal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_nan syscall/js.TestNaN
+//x:linkname test_nan syscall/js.TestNaN
 export function test_nan(mutable t: &testing::T) {
     if not dummys.get("NaN").is_nan() {
         t.errorf("JS NaN is not NaN")
@@ -307,7 +307,7 @@ export function test_nan(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_undefined syscall/js.TestUndefined
+//x:linkname test_undefined syscall/js.TestUndefined
 export function test_undefined(mutable t: &testing::T) {
     if not js::undefined().is_undefined() {
         t.errorf("undefined is not undefined")
@@ -329,7 +329,7 @@ export function test_undefined(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_null syscall/js.TestNull
+//x:linkname test_null syscall/js.TestNull
 export function test_null(mutable t: &testing::T) {
     if not js::null().is_null() {
         t.errorf("null is not null")
@@ -357,7 +357,7 @@ export function test_null(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_length syscall/js.TestLength
+//x:linkname test_length syscall/js.TestLength
 export function test_length(mutable t: &testing::T) {
     {
         let got = dummys.get("someArray").length()
@@ -367,21 +367,21 @@ export function test_length(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_get syscall/js.TestGet
+//x:linkname test_get syscall/js.TestGet
 export function test_get(t: &testing::T) {
     expect_value_error(t, function() {
         dummys.get("zero").get("badField")
     })
 }
 
-//go:linkname test_set syscall/js.TestSet
+//x:linkname test_set syscall/js.TestSet
 export function test_set(t: &testing::T) {
     expect_value_error(t, function() {
         dummys.get("zero").set("badField", 42)
     })
 }
 
-//go:linkname test_delete syscall/js.TestDelete
+//x:linkname test_delete syscall/js.TestDelete
 export function test_delete(mutable t: &testing::T) {
     dummys.set("test", 42)
     dummys.delete("test")
@@ -393,7 +393,7 @@ export function test_delete(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_index syscall/js.TestIndex
+//x:linkname test_index syscall/js.TestIndex
 export function test_index(mutable t: &testing::T) {
     {
         let got = dummys.get("someArray").index(1).int()
@@ -406,7 +406,7 @@ export function test_index(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_set_index syscall/js.TestSetIndex
+//x:linkname test_set_index syscall/js.TestSetIndex
 export function test_set_index(mutable t: &testing::T) {
     dummys.get("someArray").set_index(2, 99)
     {
@@ -420,7 +420,7 @@ export function test_set_index(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_call syscall/js.TestCall
+//x:linkname test_call syscall/js.TestCall
 export function test_call(mutable t: &testing::T) {
     let i: int64 = 40
     {
@@ -443,7 +443,7 @@ export function test_call(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_invoke syscall/js.TestInvoke
+//x:linkname test_invoke syscall/js.TestInvoke
 export function test_invoke(mutable t: &testing::T) {
     let i: int64 = 40
     {
@@ -457,7 +457,7 @@ export function test_invoke(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_new syscall/js.TestNew
+//x:linkname test_new syscall/js.TestNew
 export function test_new(mutable t: &testing::T) {
     {
         let got = js::global().get("Array").new(42).length()
@@ -470,7 +470,7 @@ export function test_new(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_instance_of syscall/js.TestInstanceOf
+//x:linkname test_instance_of syscall/js.TestInstanceOf
 export function test_instance_of(mutable t: &testing::T) {
     let some_array = js::global().get("Array").new()
     {
@@ -489,7 +489,7 @@ export function test_instance_of(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_type syscall/js.TestType
+//x:linkname test_type syscall/js.TestType
 export function test_type(mutable t: &testing::T) {
     {
         let got = js::undefined().type()
@@ -560,7 +560,7 @@ alias Object = {string: any}
 
 alias Array = [any]
 
-//go:linkname test_value_of syscall/js.TestValueOf
+//x:linkname test_value_of syscall/js.TestValueOf
 export function test_value_of(mutable t: &testing::T) {
     let a = js::value_of(Array { 0, Array { 0, 42, 0 }, 0 })
     {
@@ -578,7 +578,7 @@ export function test_value_of(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zero_value syscall/js.TestZeroValue
+//x:linkname test_zero_value syscall/js.TestZeroValue
 export function test_zero_value(mutable t: &testing::T) {
     let v = js::Value {}
     if not v.is_undefined() {
@@ -586,7 +586,7 @@ export function test_zero_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_func_of syscall/js.TestFuncOf
+//x:linkname test_func_of syscall/js.TestFuncOf
 export function test_func_of(mutable t: &testing::T) {
     let c = Channel<struct {}>::new()
     let cb = js::func_of(function(this: js::Value, args: [js::Value]) -> any {
@@ -604,7 +604,7 @@ export function test_func_of(mutable t: &testing::T) {
     c.receive()
 }
 
-//go:linkname test_invoke_function syscall/js.TestInvokeFunction
+//x:linkname test_invoke_function syscall/js.TestInvokeFunction
 export function test_invoke_function(mutable t: &testing::T) {
     let mutable called = false
     let cb = js::func_of(function(this: js::Value, args: [js::Value]) -> any {
@@ -627,7 +627,7 @@ export function test_invoke_function(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_interleaved_functions syscall/js.TestInterleavedFunctions
+//x:linkname test_interleaved_functions syscall/js.TestInterleavedFunctions
 export function test_interleaved_functions(t: &testing::T) {
     let c1 = Channel<struct {}>::new()
     let c2 = Channel<struct {}>::new()
@@ -644,7 +644,7 @@ export function test_interleaved_functions(t: &testing::T) {
     f.value.invoke()
 }
 
-//go:linkname example_func_of syscall/js.ExampleFuncOf
+//x:linkname example_func_of syscall/js.ExampleFuncOf
 export function example_func_of() {
     let mutable cb = js::Func {}
     cb = js::func_of(function(this: js::Value, args: [js::Value]) -> any {
@@ -655,7 +655,7 @@ export function example_func_of() {
     js::global().get("document").call("getElementById", "myButton").call("addEventListener", "click", cb)
 }
 
-//go:linkname test_truthy syscall/js.TestTruthy
+//x:linkname test_truthy syscall/js.TestTruthy
 // See
 // - https://developer.mozilla.org/en-US/docs/Glossary/Truthy
 // - https://stackoverflow.com/questions/19839952/all-falsey-values-in-javascript/19839953#19839953
@@ -706,7 +706,7 @@ export function test_truthy(mutable t: &testing::T) {
     }
 }
 
-//go:linkname expect_value_error syscall/js.expectValueError
+//x:linkname expect_value_error syscall/js.expectValueError
 function expect_value_error(mutable t: &testing::T, fn: () -> unit) {
     defer function() {
         let err = recover()
@@ -720,7 +720,7 @@ function expect_value_error(mutable t: &testing::T, fn: () -> unit) {
     fn()
 }
 
-//go:linkname expect_panic syscall/js.expectPanic
+//x:linkname expect_panic syscall/js.expectPanic
 function expect_panic(mutable t: &testing::T, fn: () -> unit) {
     defer function() {
         let err = recover()
@@ -731,10 +731,10 @@ function expect_panic(mutable t: &testing::T, fn: () -> unit) {
     fn()
 }
 
-//go:linkname copy_tests syscall/js.copyTests
+//x:linkname copy_tests syscall/js.copyTests
 let copy_tests: [struct { src_len: integer, dst_len: integer, copy_len: integer }] = [struct { src_len: integer, dst_len: integer, copy_len: integer } { src_len: 5, dst_len: 3, copy_len: 3 }, struct { src_len: integer, dst_len: integer, copy_len: integer } { src_len: 3, dst_len: 5, copy_len: 3 }, struct { src_len: integer, dst_len: integer, copy_len: integer } { src_len: 0, dst_len: 0, copy_len: 0 }]
 
-//go:linkname test_copy_bytes_to_go syscall/js.TestCopyBytesToGo
+//x:linkname test_copy_bytes_to_go syscall/js.TestCopyBytesToGo
 export function test_copy_bytes_to_go(mutable t: &testing::T) {
     for tt in copy_tests {
         t.run(fmt::sprintf("%d-to-%d", tt.src_len, tt.dst_len), function(mutable t: &testing::T) {
@@ -763,7 +763,7 @@ export function test_copy_bytes_to_go(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_copy_bytes_to_js syscall/js.TestCopyBytesToJS
+//x:linkname test_copy_bytes_to_js syscall/js.TestCopyBytesToJS
 export function test_copy_bytes_to_js(mutable t: &testing::T) {
     for tt in copy_tests {
         t.run(fmt::sprintf("%d-to-%d", tt.src_len, tt.dst_len), function(mutable t: &testing::T) {
@@ -792,7 +792,7 @@ export function test_copy_bytes_to_js(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_garbage_collection syscall/js.TestGarbageCollection
+//x:linkname test_garbage_collection syscall/js.TestGarbageCollection
 export function test_garbage_collection(mutable t: &testing::T) {
     let before = js::js_go.get("_values").length()
     {
@@ -809,7 +809,7 @@ export function test_garbage_collection(mutable t: &testing::T) {
     }
 }
 
-//go:linkname alloc_tests syscall/js.allocTests
+//x:linkname alloc_tests syscall/js.allocTests
 // This table is used for allocation tests. We expect a specific allocation
 // behavior to be seen, depending on the number of arguments applied to various
 // JavaScript functions.
@@ -825,7 +825,7 @@ let alloc_tests: [struct { arg_len: integer, expected: integer }] = [
     struct { arg_len: integer, expected: integer } { arg_len: 42, expected: 3 }
 ]
 
-//go:linkname test_call_allocations syscall/js.TestCallAllocations
+//x:linkname test_call_allocations syscall/js.TestCallAllocations
 // test_call_allocations ensures the correct allocation profile for Value.Call
 export function test_call_allocations(mutable t: &testing::T) {
     for test in alloc_tests {
@@ -840,7 +840,7 @@ export function test_call_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invoke_allocations syscall/js.TestInvokeAllocations
+//x:linkname test_invoke_allocations syscall/js.TestInvokeAllocations
 // test_invoke_allocations ensures the correct allocation profile for Value.Invoke
 export function test_invoke_allocations(mutable t: &testing::T) {
     for test in alloc_tests {
@@ -856,7 +856,7 @@ export function test_invoke_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_new_allocations syscall/js.TestNewAllocations
+//x:linkname test_new_allocations syscall/js.TestNewAllocations
 // test_new_allocations ensures the correct allocation profile for Value.New
 export function test_new_allocations(mutable t: &testing::T) {
     let array_constructor = js::global().get("Array")
@@ -871,7 +871,7 @@ export function test_new_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_dom syscall/js.BenchmarkDOM
+//x:linkname benchmark_dom syscall/js.BenchmarkDOM
 // benchmark_dom is a simple benchmark which emulates a webapp making DOM operations.
 // It creates a div, and sets its id. Then searches by that id and sets some data.
 // Finally it removes that div.
@@ -902,7 +902,7 @@ export function benchmark_dom(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_global syscall/js.TestGlobal
+//x:linkname test_global syscall/js.TestGlobal
 export function test_global(mutable t: &testing::T) {
     let ident = js::func_of(function(this: js::Value, args: [js::Value]) -> any {
         return args[0]

@@ -9,7 +9,7 @@
 // Each mcentral is two lists of mspans: those with free objects (c->nonempty)
 // and those that are completely allocated (c->empty).
 
-// Translated from go1.27.5 src/runtime/mcentral.go
+// X 0.0.1 — src/runtime/mcentral.x
 module runtime
 
 import internal.runtime.atomic

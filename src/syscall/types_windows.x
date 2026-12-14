@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/types_windows.go
+// X 0.0.1 — src/syscall/types_windows.x
 module syscall
 
 import unsafe
@@ -472,13 +472,13 @@ export const AUTHTYPE_CLIENT = 1
 
 export const AUTHTYPE_SERVER = 2
 
-//go:linkname oid_pkix_kp_server_auth syscall.OID_PKIX_KP_SERVER_AUTH
+//x:linkname oid_pkix_kp_server_auth syscall.OID_PKIX_KP_SERVER_AUTH
 export let oid_pkix_kp_server_auth = "1.3.6.1.5.5.7.3.1\x00" as [byte]
 
-//go:linkname oid_server_gated_crypto syscall.OID_SERVER_GATED_CRYPTO
+//x:linkname oid_server_gated_crypto syscall.OID_SERVER_GATED_CRYPTO
 export let oid_server_gated_crypto = "1.3.6.1.4.1.311.10.3.3\x00" as [byte]
 
-//go:linkname oid_sgc_netscape syscall.OID_SGC_NETSCAPE
+//x:linkname oid_sgc_netscape syscall.OID_SGC_NETSCAPE
 export let oid_sgc_netscape = "2.16.840.1.113730.4.1\x00" as [byte]
 
 // Pointer represents a pointer to an arbitrary Windows type.
@@ -498,7 +498,7 @@ export function (tv: &Timeval).nanoseconds() -> int64 {
     return ((tv.sec as int64) * 1e6 + (tv.usec as int64)) * 1e3
 }
 
-//go:linkname nsec_to_timeval syscall.NsecToTimeval
+//x:linkname nsec_to_timeval syscall.NsecToTimeval
 export function nsec_to_timeval(nsec: int64) -> Timeval {
     let mutable tv = Timeval {}
     tv.sec = (nsec / 1e9) as int32
@@ -541,7 +541,7 @@ export function (ft: &Filetime).nanoseconds() -> int64 {
     return nsec
 }
 
-//go:linkname nsec_to_filetime syscall.NsecToFiletime
+//x:linkname nsec_to_filetime syscall.NsecToFiletime
 export function nsec_to_filetime(mutable nsec: int64) -> Filetime {
     let mutable ft = Filetime {}
     nsec /= 100
@@ -579,7 +579,7 @@ struct Win32finddata1 {
     export alternate_file_name: [uint16; 14],
 }
 
-//go:linkname copy_find_data syscall.copyFindData
+//x:linkname copy_find_data syscall.copyFindData
 function copy_find_data(mutable dst: &Win32finddata, src: &Win32finddata1) {
     dst.file_attributes = src.file_attributes
     dst.creation_time = src.creation_time
@@ -1369,7 +1369,7 @@ export struct GUID {
     export data4: [byte; 8],
 }
 
-//go:linkname wsaid_connectex syscall.WSAID_CONNECTEX
+//x:linkname wsaid_connectex syscall.WSAID_CONNECTEX
 export let mutable wsaid_connectex = GUID {
     data1: 0x25a207b9,
     data2: 0xddf3,

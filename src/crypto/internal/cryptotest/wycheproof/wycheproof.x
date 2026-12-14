@@ -5,7 +5,7 @@
 // rely on Wycheproof test vector schemas and JSON vector data.
 // See https://github.com/C2SP/wycheproof for more information.
 
-// Translated from go1.27.5 src/crypto/internal/cryptotest/wycheproof/wycheproof.go
+// X 0.0.1 — src/crypto/internal/cryptotest/wycheproof/wycheproof.x
 module wycheproof
 
 import crypto

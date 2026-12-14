@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go run emoji2go.go -o emoji.go
+//x:generate go run emoji2go.go -o emoji.go
 
-// Translated from go1.27.5 src/cmd/vendor/rsc.io/markdown/emoji.go
+// X 0.0.1 — src/cmd/vendor/rsc.io/markdown/emoji.x
 module markdown
 
 // emoji maps known emoji names to their UTF-8 emoji forms.

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/group.go
+// X 0.0.1 — src/internal/runtime/maps/group.x
 module maps
 
 import internal.abi
@@ -46,7 +46,7 @@ function (b: Bitset).first() -> uintptr {
     return bitset_first(b)
 }
 
-//go:linkname bitset_first internal/runtime/maps.bitsetFirst
+//x:linkname bitset_first internal/runtime/maps.bitsetFirst
 // Portable implementation of first.
 // On AMD64, this is replaced with an intrisic that simply does
 // TrailingZeros64. There is no need to shift as the bitset is packed.
@@ -65,7 +65,7 @@ function (b: Bitset).remove_below(i: uintptr) -> Bitset {
     return bitset_remove_below(b, i)
 }
 
-//go:linkname bitset_remove_below internal/runtime/maps.bitsetRemoveBelow
+//x:linkname bitset_remove_below internal/runtime/maps.bitsetRemoveBelow
 // Portable implementation of removeBelow.
 // On AMD64, this is replaced with an intrisic that clears the lower i bits.
 function bitset_remove_below(b: Bitset, i: uintptr) -> Bitset {
@@ -80,7 +80,7 @@ function (b: Bitset).lowest_set() -> boolean {
     return bitset_lowest_set(b)
 }
 
-//go:linkname bitset_lowest_set internal/runtime/maps.bitsetLowestSet
+//x:linkname bitset_lowest_set internal/runtime/maps.bitsetLowestSet
 // Portable implementation of lowestSet.
 // On AMD64, this is replaced with an intrisic that checks the lowest bit.
 function bitset_lowest_set(b: Bitset) -> boolean {
@@ -93,7 +93,7 @@ function (b: Bitset).shift_out_lowest() -> Bitset {
     return bitset_shift_out_lowest(b)
 }
 
-//go:linkname bitset_shift_out_lowest internal/runtime/maps.bitsetShiftOutLowest
+//x:linkname bitset_shift_out_lowest internal/runtime/maps.bitsetShiftOutLowest
 // Portable implementation of shiftOutLowest.
 // On AMD64, this is replaced with an intrisic that shifts a single bit.
 function bitset_shift_out_lowest(b: Bitset) -> Bitset {
@@ -145,7 +145,7 @@ function (g: CtrlGroup).match_h2(h: uintptr) -> Bitset {
     return ctrl_group_match_h2(g, h)
 }
 
-//go:linkname ctrl_group_match_h2 internal/runtime/maps.ctrlGroupMatchH2
+//x:linkname ctrl_group_match_h2 internal/runtime/maps.ctrlGroupMatchH2
 // Portable implementation of matchH2.
 // Note: On AMD64, this is an intrinsic implemented with SIMD instructions. See
 // note on bitset about the packed intrinsified return value.
@@ -163,7 +163,7 @@ function (g: CtrlGroup).match_empty() -> Bitset {
     return ctrl_group_match_empty(g)
 }
 
-//go:linkname ctrl_group_match_empty internal/runtime/maps.ctrlGroupMatchEmpty
+//x:linkname ctrl_group_match_empty internal/runtime/maps.ctrlGroupMatchEmpty
 // Portable implementation of matchEmpty.
 // Note: On AMD64, this is an intrinsic implemented with SIMD instructions. See
 // note on bitset about the packed intrinsified return value.
@@ -178,7 +178,7 @@ function (g: CtrlGroup).match_empty_or_deleted() -> Bitset {
     return ctrl_group_match_empty_or_deleted(g)
 }
 
-//go:linkname ctrl_group_match_empty_or_deleted internal/runtime/maps.ctrlGroupMatchEmptyOrDeleted
+//x:linkname ctrl_group_match_empty_or_deleted internal/runtime/maps.ctrlGroupMatchEmptyOrDeleted
 // Portable implementation of matchEmptyOrDeleted.
 // Note: On AMD64, this is an intrinsic implemented with SIMD instructions. See
 // note on bitset about the packed intrinsified return value.
@@ -197,7 +197,7 @@ function (g: CtrlGroup).any_full() -> boolean {
     return ~g & BITSET_MSB != 0
 }
 
-//go:linkname ctrl_group_match_full internal/runtime/maps.ctrlGroupMatchFull
+//x:linkname ctrl_group_match_full internal/runtime/maps.ctrlGroupMatchFull
 // Portable implementation of matchFull.
 // Note: On AMD64, this is an intrinsic implemented with SIMD instructions. See
 // note on bitset about the packed intrinsified return value.
@@ -214,13 +214,13 @@ struct GroupReference {
     data: unsafe::Pointer,
 }
 
-//go:linkname align_up internal/runtime/maps.alignUp
+//x:linkname align_up internal/runtime/maps.alignUp
 // align_up rounds n up to a multiple of a. a must be a power of 2.
 function align_up(n: uintptr, a: uintptr) -> uintptr {
     return (n + a - 1) & ~(a - 1)
 }
 
-//go:linkname align_up_pow2 internal/runtime/maps.alignUpPow2
+//x:linkname align_up_pow2 internal/runtime/maps.alignUpPow2
 // align_up_pow2 rounds n up to the next power of 2.
 // Returns true if round up causes overflow.
 function align_up_pow2(n: uint64) -> (uint64, boolean) {
@@ -258,7 +258,7 @@ struct GroupsReference {
     length_mask: uint64,
 }
 
-//go:linkname new_groups internal/runtime/maps.newGroups
+//x:linkname new_groups internal/runtime/maps.newGroups
 // new_groups allocates a new array of length groups.
 // Length must be a power of two.
 function new_groups(typ: &abi::MapType, length: uint64) -> GroupsReference {
@@ -271,7 +271,7 @@ function (g: &GroupsReference).group(typ: &abi::MapType, i: uint64) -> GroupRefe
     return GroupReference { data: ((g.data as uintptr) + offset) as unsafe::Pointer }
 }
 
-//go:linkname clone_group internal/runtime/maps.cloneGroup
+//x:linkname clone_group internal/runtime/maps.cloneGroup
 function clone_group(mutable typ: &abi::MapType, mutable new_group: GroupReference, mutable old_group: GroupReference) {
     typedmemmove(typ.group, new_group.data, old_group.data)
     if typ.indirect_key() {

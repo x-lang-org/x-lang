@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build gccgo
+//x:build gccgo
 
-// Translated from go1.27.5 src/go/build/gccgo.go
+// X 0.0.1 — src/go/build/gccgo.x
 module build
 
 import runtime

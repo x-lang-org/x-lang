@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements support functions for error messages.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/errsupport.go
+// X 0.0.1 — src/cmd/compile/internal/types2/errsupport.x
 module types2
 
 // Checker.lookup_error returns a case-specific error when a lookup of selector sel in the

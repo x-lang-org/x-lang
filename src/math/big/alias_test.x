@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/alias_test.go
+// X 0.0.1 — src/math/big/alias_test.x
 module big_test
 
 import crypto.rand as cryptorand
@@ -266,7 +266,7 @@ export function (self_recv: BigInt).xor(x: &big::Int, y: &big::Int) -> &big::Int
     return self_recv.int.xor(x, y)
 }
 
-//go:linkname generate_positive_int math/big.generatePositiveInt
+//x:linkname generate_positive_int math/big.generatePositiveInt
 function generate_positive_int(mutable rand: &rand::Rand, size: integer) -> &big::Int {
     let mutable n = big::new_int(1)
     n.lsh(n, rand.intn(size * 8) as uint)
@@ -1066,7 +1066,7 @@ export function (SmallUint).generate(mutable rand: &rand::Rand, size: integer) -
     return reflect::value_of(SmallUint { uint: rand.intn(1024) as uint })
 }
 
-//go:linkname check_aliasing_one_arg math/big.checkAliasingOneArg
+//x:linkname check_aliasing_one_arg math/big.checkAliasingOneArg
 // check_aliasing_one_arg checks if f returns a correct result when v and x alias.
 // f is a function that takes x as an argument, doesn't modify it, sets v to the
 // result, and returns v. It is the function signature of unbound methods like
@@ -1092,7 +1092,7 @@ function check_aliasing_one_arg(mutable t: &testing::T, f: (&big::Int, &big::Int
     return equal(x, x1)
 }
 
-//go:linkname check_aliasing_two_args math/big.checkAliasingTwoArgs
+//x:linkname check_aliasing_two_args math/big.checkAliasingTwoArgs
 // check_aliasing_two_args checks if f returns a correct result when any
 // combination of v, x and y alias.
 // f is a function that takes x and y as arguments, doesn't modify them, sets v
@@ -1157,7 +1157,7 @@ function check_aliasing_two_args(mutable t: &testing::T, f: (&big::Int, &big::In
     return equal(x, x1) and equal(y, y1)
 }
 
-//go:linkname test_aliasing math/big.TestAliasing
+//x:linkname test_aliasing math/big.TestAliasing
 export function test_aliasing(mutable t: &testing::T) {
     for (name, f) in {
         "Abs": function(v: BigInt, x: BigInt) -> boolean {

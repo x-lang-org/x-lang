@@ -4,7 +4,7 @@
 // Annotate Ref in Prog with C types by parsing gcc debug output.
 // Conversion of debug output to Go types.
 
-// Translated from go1.27.5 src/cmd/cgo/gcc.go
+// X 0.0.1 — src/cmd/cgo/gcc.x
 module main
 
 import bytes

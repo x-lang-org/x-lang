@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/net/dnsconfig.go
+// X 0.0.1 — src/net/dnsconfig.x
 module net
 
 import os
@@ -18,7 +18,7 @@ import unsafe as _
 // - github.com/mtibben/androiddnsfix
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname default_ns net.defaultNS
+//x:linkname default_ns net.defaultNS
 let mutable default_ns = ["127.0.0.1:53", "[::1]:53"]
 
 // DnsConfig.is_default_ns reports whether the c.servers field is set to `default_ns`, meaning that
@@ -27,7 +27,7 @@ function (mutable c: &DnsConfig).is_default_ns() -> boolean {
     return c.servers.length() == default_ns.length() and &c.servers[0] == &default_ns[0]
 }
 
-//go:linkname get_hostname net.getHostname
+//x:linkname get_hostname net.getHostname
 let get_hostname = os::hostname
 
 struct DnsConfig {

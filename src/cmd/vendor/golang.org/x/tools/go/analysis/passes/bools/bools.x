@@ -4,7 +4,7 @@
 // Package bools defines an Analyzer that detects common mistakes
 // involving boolean operators.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/bools/bools.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/bools/bools.x
 module bools
 
 import go.ast

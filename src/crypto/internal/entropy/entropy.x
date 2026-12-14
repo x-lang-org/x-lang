@@ -19,7 +19,7 @@
 //
 // [earlier version]: https://csrc.nist.gov/CSRC/media/Projects/cryptographic-module-validation-program/documents/IG%209.3.A%20Resolution%202b%5BMarch%2026%202024%5D.pdf
 
-// Translated from go1.27.5 src/crypto/internal/entropy/entropy.go
+// X 0.0.1 — src/crypto/internal/entropy/entropy.x
 module entropy
 
 import crypto.internal.sysrand

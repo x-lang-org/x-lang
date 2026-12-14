@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo_test.go
+// X 0.0.1 — src/time/zoneinfo_test.x
 module time_test
 
 import errors
@@ -20,7 +20,7 @@ function init() {
     }
 }
 
-//go:linkname test_env_var_usage time.TestEnvVarUsage
+//x:linkname test_env_var_usage time.TestEnvVarUsage
 export function test_env_var_usage(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     const TEST_ZONEINFO = "foo.zip"
@@ -36,7 +36,7 @@ export function test_env_var_usage(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_bad_location_err_msg time.TestBadLocationErrMsg
+//x:linkname test_bad_location_err_msg time.TestBadLocationErrMsg
 export function test_bad_location_err_msg(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     let loc = "Asia/SomethingNotExist"
@@ -47,7 +47,7 @@ export function test_bad_location_err_msg(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_location_validates_names time.TestLoadLocationValidatesNames
+//x:linkname test_load_location_validates_names time.TestLoadLocationValidatesNames
 export function test_load_location_validates_names(mutable t: &testing::T) {
     time::reset_zoneinfo_for_testing()
     const ENV = "ZONEINFO"
@@ -61,7 +61,7 @@ export function test_load_location_validates_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_version3 time.TestVersion3
+//x:linkname test_version3 time.TestVersion3
 export function test_version3(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
@@ -71,7 +71,7 @@ export function test_version3(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_first_zone time.TestFirstZone
+//x:linkname test_first_zone time.TestFirstZone
 // Test that we get the correct results for times before the first
 // transition time. To do this we explicitly check early dates in a
 // couple of specific timezones.
@@ -106,7 +106,7 @@ export function test_first_zone(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_location_names time.TestLocationNames
+//x:linkname test_location_names time.TestLocationNames
 export function test_location_names(mutable t: &testing::T) {
     if time::local.string() != "Local" {
         t.errorf("invalid Local location name: got %q want \"Local\"", time::local)
@@ -116,7 +116,7 @@ export function test_location_names(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_location_from_tz_data time.TestLoadLocationFromTZData
+//x:linkname test_load_location_from_tz_data time.TestLoadLocationFromTZData
 export function test_load_location_from_tz_data(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()
@@ -144,7 +144,7 @@ export function test_load_location_from_tz_data(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_early_location time.TestEarlyLocation
+//x:linkname test_early_location time.TestEarlyLocation
 // Issue 30099.
 export function test_early_location(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
@@ -170,7 +170,7 @@ export function test_early_location(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_malformed_tz_data time.TestMalformedTZData
+//x:linkname test_malformed_tz_data time.TestMalformedTZData
 export function test_malformed_tz_data(mutable t: &testing::T) {
     let issue29437 = "TZif\x00000000000000000\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x0000"
     let (_, err) = time::load_location_from_tz_data("abc", issue29437 as [byte])
@@ -179,7 +179,7 @@ export function test_malformed_tz_data(mutable t: &testing::T) {
     }
 }
 
-//go:linkname slim_tests time.slimTests
+//x:linkname slim_tests time.slimTests
 let slim_tests: [struct { zone_name: string, file_name: string, date: (&time::Location) -> time::Time, want_name: string, want_offset: integer }] = [struct { zone_name: string, file_name: string, date: (&time::Location) -> time::Time, want_name: string, want_offset: integer } {
     zone_name: "Europe/Berlin",
     file_name: "2020b_Europe_Berlin",
@@ -214,7 +214,7 @@ let slim_tests: [struct { zone_name: string, file_name: string, date: (&time::Lo
     want_offset: 3600,
 }]
 
-//go:linkname test_load_location_from_tz_data_slim time.TestLoadLocationFromTZDataSlim
+//x:linkname test_load_location_from_tz_data_slim time.TestLoadLocationFromTZDataSlim
 export function test_load_location_from_tz_data_slim(mutable t: &testing::T) {
     for test in slim_tests {
         let (tz_data, mutable err) = os::read_file("testdata/" + test.file_name)
@@ -239,7 +239,7 @@ export function test_load_location_from_tz_data_slim(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tzset time.TestTzset
+//x:linkname test_tzset time.TestTzset
 export function test_tzset(mutable t: &testing::T) {
     for test in [struct { in_str: string, in_end: int64, in_sec: int64, name: string, off: integer, start: int64, end: int64, is_dst: boolean, ok: boolean } {
         in_str: "",
@@ -359,7 +359,7 @@ export function test_tzset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tzset_name time.TestTzsetName
+//x:linkname test_tzset_name time.TestTzsetName
 export function test_tzset_name(mutable t: &testing::T) {
     for test in [
         struct { in: string, name: string, out: string, ok: boolean } { in: "", name: "", out: "", ok: false },
@@ -376,7 +376,7 @@ export function test_tzset_name(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tzset_offset time.TestTzsetOffset
+//x:linkname test_tzset_offset time.TestTzsetOffset
 export function test_tzset_offset(mutable t: &testing::T) {
     for test in [struct { in: string, off: integer, out: string, ok: boolean } { in: "", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "X", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "+", off: 0, out: "", ok: false }, struct { in: string, off: integer, out: string, ok: boolean } { in: "+08", off: 8 * 60 * 60, out: "", ok: true }, struct { in: string, off: integer, out: string, ok: boolean } {
         in: "-01:02:03",
@@ -391,7 +391,7 @@ export function test_tzset_offset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_tzset_rule time.TestTzsetRule
+//x:linkname test_tzset_rule time.TestTzsetRule
 export function test_tzset_rule(mutable t: &testing::T) {
     for test in [struct { in: string, r: any, out: string, ok: boolean } { in: "", r: time::Rule {}, out: "", ok: false }, struct { in: string, r: any, out: string, ok: boolean } { in: "X", r: time::Rule {}, out: "", ok: false }, struct { in: string, r: any, out: string, ok: boolean } {
         in: "J10",

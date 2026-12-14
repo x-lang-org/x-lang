@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime_linux_test.go
+// X 0.0.1 — src/runtime/runtime_linux_test.x
 module runtime_test
 
 import runtime as .
@@ -31,14 +31,14 @@ function init() {
     }
 }
 
-//go:linkname test_lock_os_thread runtime.TestLockOSThread
+//x:linkname test_lock_os_thread runtime.TestLockOSThread
 export function test_lock_os_thread(mutable t: &testing::T) {
     if pid != tid {
         t.fatalf("pid=%d but tid=%d", pid, tid)
     }
 }
 
-//go:linkname test_mincore_error_sign runtime.TestMincoreErrorSign
+//x:linkname test_mincore_error_sign runtime.TestMincoreErrorSign
 // Test that error values are negative.
 // Use a misaligned pointer to get -EINVAL.
 export function test_mincore_error_sign(mutable t: &testing::T) {
@@ -50,7 +50,7 @@ export function test_mincore_error_sign(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_parse_release runtime.TestParseRelease
+//x:linkname test_parse_release runtime.TestParseRelease
 export function test_parse_release(mutable t: &testing::T) {
     let tests: [struct { in: string, major: integer, minor: integer, patch: integer, ok: boolean }] = [struct { in: string, major: integer, minor: integer, patch: integer, ok: boolean } {
         in: "6.1.0",
@@ -127,7 +127,7 @@ export function test_parse_release(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_kernel_struct_size runtime.TestKernelStructSize
+//x:linkname test_kernel_struct_size runtime.TestKernelStructSize
 export function test_kernel_struct_size(mutable t: &testing::T) {
     {
         let have = unsafe::sizeof(Siginfo {})

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm_nonces.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm_nonces.x
 module gcm
 
 import crypto.internal.fips140
@@ -14,7 +14,7 @@ import errors
 import math
 import unsafe as _
 
-//go:linkname seal_with_random_nonce crypto/internal/fips140/aes/gcm.SealWithRandomNonce
+//x:linkname seal_with_random_nonce crypto/internal/fips140/aes/gcm.SealWithRandomNonce
 // seal_with_random_nonce encrypts plaintext to out, and writes a random nonce to
 // nonce. nonce must be 12 bytes, and out must be 16 bytes longer than plaintext.
 // out and plaintext may overlap exactly or not at all. additionalData and out
@@ -42,7 +42,7 @@ export function seal_with_random_nonce(g: &GCM, nonce: [byte], out: [byte], plai
     seal(out, g, nonce, plaintext, additional_data)
 }
 
-//go:linkname new_gcm_with_counter_nonce crypto/internal/fips140/aes/gcm.NewGCMWithCounterNonce
+//x:linkname new_gcm_with_counter_nonce crypto/internal/fips140/aes/gcm.NewGCMWithCounterNonce
 // new_gcm_with_counter_nonce returns a new AEAD that works like GCM, but enforces
 // the construction of deterministic nonces. The nonce must be 96 bits, the
 // first 32 bits must be an encoding of the module name, and the last 64 bits
@@ -58,7 +58,7 @@ export function new_gcm_with_counter_nonce(cipher: &aes::Block) -> (&GCMWithCoun
     return (&GCMWithCounterNonce { g: *g }, nil)
 }
 
-//go:linkname new_gcm_for_tls12 crypto/internal/fips140/aes/gcm.NewGCMForTLS12
+//x:linkname new_gcm_for_tls12 crypto/internal/fips140/aes/gcm.NewGCMForTLS12
 // new_gcm_for_tls12 returns a new AEAD that works like GCM, but enforces the
 // construction of nonces as specified in RFC 5288, Section 3 and RFC 9325,
 // Section 7.2.1.
@@ -71,7 +71,7 @@ export function new_gcm_for_tls12(cipher: &aes::Block) -> (&GCMWithCounterNonce,
     return (&GCMWithCounterNonce { g: *g, start_ready: true }, nil)
 }
 
-//go:linkname new_gcm_for_ssh crypto/internal/fips140/aes/gcm.NewGCMForSSH
+//x:linkname new_gcm_for_ssh crypto/internal/fips140/aes/gcm.NewGCMForSSH
 // new_gcm_for_ssh returns a new AEAD that works like GCM, but enforces the
 // construction of nonces as specified in RFC 5647.
 // This complies with FIPS 140-3 IG C.H Scenario 1.d.
@@ -138,7 +138,7 @@ export function (mutable g: &GCMWithCounterNonce).open(dst: [byte], nonce: [byte
     return g.g.open(dst, nonce, ciphertext, data)
 }
 
-//go:linkname new_gcm_with_xor_counter_nonce crypto/internal/fips140/aes/gcm.NewGCMWithXORCounterNonce
+//x:linkname new_gcm_with_xor_counter_nonce crypto/internal/fips140/aes/gcm.NewGCMWithXORCounterNonce
 // new_gcm_with_xor_counter_nonce returns a new AEAD that works like GCM, but
 // enforces the construction of deterministic nonces. The nonce must be 96 bits,
 // the first 32 bits must be an encoding of the module name, and the last 64
@@ -156,7 +156,7 @@ export function new_gcm_with_xor_counter_nonce(cipher: &aes::Block) -> (&GCMWith
     return (&GCMWithXORCounterNonce { g: *g }, nil)
 }
 
-//go:linkname new_gcm_for_tls13 crypto/internal/fips140/aes/gcm.NewGCMForTLS13
+//x:linkname new_gcm_for_tls13 crypto/internal/fips140/aes/gcm.NewGCMForTLS13
 // new_gcm_for_tls13 returns a new AEAD that works like GCM, but enforces the
 // construction of nonces as specified in RFC 8446, Section 5.3.
 // This complies with FIPS 140-3 IG C.H Scenario 1.a.
@@ -168,7 +168,7 @@ export function new_gcm_for_tls13(cipher: &aes::Block) -> (&GCMWithXORCounterNon
     return (&GCMWithXORCounterNonce { g: *g }, nil)
 }
 
-//go:linkname new_gcm_for_hpke crypto/internal/fips140/aes/gcm.NewGCMForHPKE
+//x:linkname new_gcm_for_hpke crypto/internal/fips140/aes/gcm.NewGCMForHPKE
 // new_gcm_for_hpke returns a new AEAD that works like GCM, but enforces the
 // construction of nonces as specified in RFC 9180, Section 5.2.
 // This complies with FIPS 140-3 IG C.H Scenario 5.
@@ -180,7 +180,7 @@ export function new_gcm_for_hpke(cipher: &aes::Block) -> (&GCMWithXORCounterNonc
     return (&GCMWithXORCounterNonce { g: *g }, nil)
 }
 
-//go:linkname new_gcm_for_quic crypto/internal/fips140/aes/gcm.NewGCMForQUIC
+//x:linkname new_gcm_for_quic crypto/internal/fips140/aes/gcm.NewGCMForQUIC
 // new_gcm_for_quic returns a new AEAD that works like GCM, but enforces the
 // construction of nonces as specified in RFC 9001, Section 5.3.
 // Unlike in TLS 1.3, the QUIC nonce counter does not always start at zero, as

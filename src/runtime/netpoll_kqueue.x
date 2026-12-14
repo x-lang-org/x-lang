@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || netbsd || openbsd
+//x:build darwin || dragonfly || freebsd || netbsd || openbsd
 
-// Translated from go1.27.5 src/runtime/netpoll_kqueue.go
+// X 0.0.1 — src/runtime/netpoll_kqueue.x
 module runtime
 
 import internal.goarch
@@ -12,7 +12,7 @@ import unsafe
 
 let mutable kq: int32 = -1
 
-//go:linkname netpoll_wake_sig runtime.netpollWakeSig
+//x:linkname netpoll_wake_sig runtime.netpollWakeSig
 let mutable netpoll_wake_sig: atomic::Uint32
 
 function netpollinit() {
@@ -55,7 +55,7 @@ function netpollarm(pd: &PollDesc, mode: integer) {
     throw("runtime: unused")
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 // netpoll_break interrupts a kevent.
 function netpoll_break() {
     if not netpoll_wake_sig.compare_and_swap(0, 1) {

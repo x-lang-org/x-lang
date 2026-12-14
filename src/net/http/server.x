@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP server. See RFC 7230 through 7235.
 
-// Translated from go1.27.5 src/net/http/server.go
+// X 0.0.1 — src/net/http/server.x
 module http
 
 import bufio
@@ -33,13 +33,13 @@ import time
 import unsafe as _
 import "golang.org/x/net/http/httpguts"
 
-//go:linkname err_body_not_allowed net/http.ErrBodyNotAllowed
+//x:linkname err_body_not_allowed net/http.ErrBodyNotAllowed
 // err_body_not_allowed is returned by ResponseWriter.Write calls
 // when the HTTP method or response code does not permit a
 // body.
 export let err_body_not_allowed = internal::err_body_not_allowed
 
-//go:linkname err_hijacked net/http.ErrHijacked
+//x:linkname err_hijacked net/http.ErrHijacked
 // err_hijacked is returned by ResponseWriter.Write calls when
 // the underlying connection has been hijacked using the
 // Hijacker interface. A zero-byte write on a hijacked
@@ -47,14 +47,14 @@ export let err_body_not_allowed = internal::err_body_not_allowed
 // effects.
 export let err_hijacked = errors::new("http: connection has been hijacked")
 
-//go:linkname err_content_length net/http.ErrContentLength
+//x:linkname err_content_length net/http.ErrContentLength
 // err_content_length is returned by ResponseWriter.Write calls
 // when a Handler set a Content-Length response header with a
 // declared size and then attempted to write more bytes than
 // declared.
 export let err_content_length = errors::new("http: wrote more than the declared Content-Length")
 
-//go:linkname err_write_after_flush net/http.ErrWriteAfterFlush
+//x:linkname err_write_after_flush net/http.ErrWriteAfterFlush
 // Deprecated: ErrWriteAfterFlush is no longer returned by
 // anything in the net/http package. Callers should not
 // compare errors against this variable.
@@ -126,14 +126,14 @@ export interface CloseNotifier {
     function close_notify() -> Channel<boolean>
 }
 
-//go:linkname server_context_key net/http.ServerContextKey
+//x:linkname server_context_key net/http.ServerContextKey
 // server_context_key is a context key. It can be used in HTTP
 // handlers with Context.Value to access the server that
 // started the handler. The associated value will be of
 // type *Server.
 export let server_context_key = &ContextKey { name: "http-server" }
 
-//go:linkname local_addr_context_key net/http.LocalAddrContextKey
+//x:linkname local_addr_context_key net/http.LocalAddrContextKey
 // local_addr_context_key is a context key. It can be used in
 // HTTP handlers with Context.Value to access the local
 // address the connection arrived on.
@@ -210,7 +210,7 @@ struct ChunkWriter {
 
 let crlf = "\r\n" as [byte]
 
-//go:linkname colon_space net/http.colonSpace
+//x:linkname colon_space net/http.colonSpace
 let colon_space = ": " as [byte]
 
 export function (mutable cw: &ChunkWriter).write(p: [byte]) -> (integer, Error) {
@@ -642,28 +642,28 @@ export function (mutable cr: &ConnReader).read(mutable p: [byte]) -> (integer, E
     return (n, err)
 }
 
-//go:linkname bufio_reader_pool net/http.bufioReaderPool
+//x:linkname bufio_reader_pool net/http.bufioReaderPool
 let mutable bufio_reader_pool: sync::Pool
 
-//go:linkname bufio_writer2k_pool net/http.bufioWriter2kPool
+//x:linkname bufio_writer2k_pool net/http.bufioWriter2kPool
 let mutable bufio_writer2k_pool: sync::Pool
 
-//go:linkname bufio_writer4k_pool net/http.bufioWriter4kPool
+//x:linkname bufio_writer4k_pool net/http.bufioWriter4kPool
 let mutable bufio_writer4k_pool: sync::Pool
 
 const COPY_BUF_POOL_SIZE = 32 * 1024
 
-//go:linkname copy_buf_pool net/http.copyBufPool
+//x:linkname copy_buf_pool net/http.copyBufPool
 let mutable copy_buf_pool = sync::Pool { new: function() -> any {
     return &([byte; COPY_BUF_POOL_SIZE])::zero()
 } }
 
-//go:linkname get_copy_buf net/http.getCopyBuf
+//x:linkname get_copy_buf net/http.getCopyBuf
 function get_copy_buf() -> [byte] {
     return assert_as<&[byte; COPY_BUF_POOL_SIZE]>(copy_buf_pool.get())[..]
 }
 
-//go:linkname put_copy_buf net/http.putCopyBuf
+//x:linkname put_copy_buf net/http.putCopyBuf
 function put_copy_buf(b: [byte]) {
     if b.length() != COPY_BUF_POOL_SIZE {
         panic("trying to put back buffer of the wrong size in the copyBufPool")
@@ -671,7 +671,7 @@ function put_copy_buf(b: [byte]) {
     copy_buf_pool.put(b as &[byte; COPY_BUF_POOL_SIZE])
 }
 
-//go:linkname bufio_writer_pool net/http.bufioWriterPool
+//x:linkname bufio_writer_pool net/http.bufioWriterPool
 function bufio_writer_pool(size: integer) -> &sync::Pool {
     when size is {
         2 << 10 => {
@@ -684,7 +684,7 @@ function bufio_writer_pool(size: integer) -> &sync::Pool {
     return nil
 }
 
-//go:linkname new_bufio_reader net/http.newBufioReader
+//x:linkname new_bufio_reader net/http.newBufioReader
 function new_bufio_reader(r: io::Reader) -> &bufio::Reader {
     {
         let v = bufio_reader_pool.get()
@@ -697,13 +697,13 @@ function new_bufio_reader(r: io::Reader) -> &bufio::Reader {
     return bufio::new_reader(r)
 }
 
-//go:linkname put_bufio_reader net/http.putBufioReader
+//x:linkname put_bufio_reader net/http.putBufioReader
 function put_bufio_reader(mutable br: &bufio::Reader) {
     br.reset(nil)
     bufio_reader_pool.put(br)
 }
 
-//go:linkname new_bufio_writer_size net/http.newBufioWriterSize
+//x:linkname new_bufio_writer_size net/http.newBufioWriterSize
 function new_bufio_writer_size(w: io::Writer, size: integer) -> &bufio::Writer {
     let mutable pool = bufio_writer_pool(size)
     if pool != nil {
@@ -719,7 +719,7 @@ function new_bufio_writer_size(w: io::Writer, size: integer) -> &bufio::Writer {
     return bufio::new_writer_size(w, size)
 }
 
-//go:linkname put_bufio_writer net/http.putBufioWriter
+//x:linkname put_bufio_writer net/http.putBufioWriter
 function put_bufio_writer(mutable bw: &bufio::Writer) {
     bw.reset(nil)
     {
@@ -817,7 +817,7 @@ export function (mutable ecr: &ExpectContinueReader).close() -> Error {
 // For parsing this time format, see `parse_time`.
 export const TIME_FORMAT = "Mon, 02 Jan 2006 15:04:05 GMT"
 
-//go:linkname err_too_large net/http.errTooLarge
+//x:linkname err_too_large net/http.errTooLarge
 let err_too_large = errors::new("http: request too large")
 
 // Read next request from connection.
@@ -916,7 +916,7 @@ function (mutable c: &Conn).read_request(mutable ctx: context::Context) -> (&Res
     return (w, nil)
 }
 
-//go:linkname http1_server_supports_request net/http.http1ServerSupportsRequest
+//x:linkname http1_server_supports_request net/http.http1ServerSupportsRequest
 // http1_server_supports_request reports whether Go's HTTP/1.x server
 // supports the given request.
 function http1_server_supports_request(req: &Request) -> boolean {
@@ -947,14 +947,14 @@ export function (mutable w: &Response_inner).header() -> Header {
 // well read them)
 const MAX_POST_HANDLER_READ_BYTES = 256 << 10
 
-//go:linkname check_write_header_code net/http.checkWriteHeaderCode
+//x:linkname check_write_header_code net/http.checkWriteHeaderCode
 function check_write_header_code(code: integer) {
     if code < 100 or code > 999 {
         panic(fmt::sprintf("invalid WriteHeader code %v", code))
     }
 }
 
-//go:linkname relevant_caller net/http.relevantCaller
+//x:linkname relevant_caller net/http.relevantCaller
 // relevant_caller searches the call stack for the first function outside of net/http.
 // The purpose of this function is to provide more helpful error messages.
 function relevant_caller() -> runtime::Frame {
@@ -1027,14 +1027,14 @@ struct ExtraHeader {
     content_length: [byte],
 }
 
-//go:linkname extra_header_keys net/http.extraHeaderKeys
+//x:linkname extra_header_keys net/http.extraHeaderKeys
 // Sorted the same as extraHeader.Write's loop.
 let extra_header_keys: [[byte]] = ["Content-Type" as [byte], "Connection" as [byte], "Transfer-Encoding" as [byte]]
 
-//go:linkname header_content_length net/http.headerContentLength
+//x:linkname header_content_length net/http.headerContentLength
 let header_content_length = "Content-Length: " as [byte]
 
-//go:linkname header_date net/http.headerDate
+//x:linkname header_date net/http.headerDate
 let header_date = "Date: " as [byte]
 
 // ExtraHeader.write writes the headers described in h to w.
@@ -1248,7 +1248,7 @@ function (mutable cw: &ChunkWriter).write_header(p: [byte]) {
     w.conn.bufw.write(crlf)
 }
 
-//go:linkname foreach_header_element net/http.foreachHeaderElement
+//x:linkname foreach_header_element net/http.foreachHeaderElement
 // foreach_header_element splits v according to the "#rule" construction
 // in RFC 7230 section 7 and calls fn for each non-empty element.
 function foreach_header_element(mutable v: string, fn: (string) -> unit) {
@@ -1270,7 +1270,7 @@ function foreach_header_element(mutable v: string, fn: (string) -> unit) {
     }
 }
 
-//go:linkname write_status_line net/http.writeStatusLine
+//x:linkname write_status_line net/http.writeStatusLine
 // write_status_line writes an HTTP/1.x Status-Line (RFC 7230 Section 3.1.2)
 // to bw. is11 is whether the HTTP request is HTTP/1.1. false means HTTP/1.0.
 // code is the response status code.
@@ -1447,7 +1447,7 @@ function (mutable c: &Conn).close() {
     c.rwc.close()
 }
 
-//go:linkname rst_avoidance_delay net/http.rstAvoidanceDelay
+//x:linkname rst_avoidance_delay net/http.rstAvoidanceDelay
 // rst_avoidance_delay is the amount of time we sleep after closing the
 // write side of a TCP connection before closing the entire socket.
 // By sleeping, we increase the chances that the client sees our FIN
@@ -1480,7 +1480,7 @@ function (mutable c: &Conn).close_write_and_wait() {
     time::sleep(rst_avoidance_delay)
 }
 
-//go:linkname valid_next_proto net/http.validNextProto
+//x:linkname valid_next_proto net/http.validNextProto
 // valid_next_proto reports whether the proto is a valid ALPN protocol name.
 // Everything is valid except the empty string and built-in protocol types,
 // so that those can't be overridden with alternate implementations.
@@ -1528,7 +1528,7 @@ function (mutable c: &Conn).get_state() -> (ConnState, int64) {
     return ((packed_state & 0xff) as ConnState, (packed_state >> 8) as int64)
 }
 
-//go:linkname bad_request_error net/http.badRequestError
+//x:linkname bad_request_error net/http.badRequestError
 // bad_request_error is a literal string (used by in the server in HTML,
 // unescaped) to tell the user why their request was bad. It should
 // be plain text without user info or other embedded errors.
@@ -1547,14 +1547,14 @@ export function (e: StatusError).error() -> string {
     return status_text(e.code) + ": " + e.text
 }
 
-//go:linkname err_abort_handler net/http.ErrAbortHandler
+//x:linkname err_abort_handler net/http.ErrAbortHandler
 // err_abort_handler is a sentinel panic value to abort a handler.
 // While any panic from ServeHTTP aborts the response to the client,
 // panicking with ErrAbortHandler also suppresses logging of a stack
 // trace to the server's error log.
 export let err_abort_handler = internal::err_abort_handler
 
-//go:linkname is_common_net_read_error net/http.isCommonNetReadError
+//x:linkname is_common_net_read_error net/http.isCommonNetReadError
 // is_common_net_read_error reports whether err is a common error
 // encountered during reading a request off the network when the
 // client has gone away or had its read fail somehow. This is used to
@@ -1879,7 +1879,7 @@ export function (c: UnencryptedNetConnInTLSConn).unencrypted_net_conn() -> net::
     return c.conn
 }
 
-//go:linkname unencrypted_tls_conn net/http.unencryptedTLSConn
+//x:linkname unencrypted_tls_conn net/http.unencryptedTLSConn
 function unencrypted_tls_conn(c: net::Conn) -> &tls::Conn {
     return tls::client(UnencryptedNetConnInTLSConn { conn: c }, nil)
 }
@@ -1990,7 +1990,7 @@ export function (f: HandlerFunc).serve_http(w: ResponseWriter, r: &Request) {
     f(w, r)
 }
 
-//go:linkname error_val net/http.Error
+//x:linkname error_val net/http.Error
 // error_val replies to the request with the specified error message and HTTP code.
 // It does not otherwise end the request; the caller should ensure no further
 // writes are done to w.
@@ -2009,20 +2009,20 @@ export function error_val(w: ResponseWriter, error_val: string, code: integer) {
     fmt::fprintln(w, error_val)
 }
 
-//go:linkname not_found net/http.NotFound
+//x:linkname not_found net/http.NotFound
 // not_found replies to the request with an HTTP 404 not found error.
 export function not_found(w: ResponseWriter, r: &Request) {
     error_val(w, "404 page not found", STATUS_NOT_FOUND)
 }
 
-//go:linkname not_found_handler net/http.NotFoundHandler
+//x:linkname not_found_handler net/http.NotFoundHandler
 // not_found_handler returns a simple request handler
 // that replies to each request with a “404 page not found” reply.
 export function not_found_handler() -> Handler {
     return not_found as HandlerFunc
 }
 
-//go:linkname strip_prefix net/http.StripPrefix
+//x:linkname strip_prefix net/http.StripPrefix
 // strip_prefix returns a handler that serves HTTP requests by removing the
 // given prefix from the request URL's Path (and RawPath if set) and invoking
 // the handler h. StripPrefix handles a request for a path that doesn't begin
@@ -2050,7 +2050,7 @@ export function strip_prefix(prefix: string, h: Handler) -> Handler {
     } as HandlerFunc
 }
 
-//go:linkname redirect net/http.Redirect
+//x:linkname redirect net/http.Redirect
 // redirect replies to the request with a redirect to url,
 // which may be a path relative to the request path.
 // Any non-ASCII characters in url will be percent-encoded,
@@ -2103,10 +2103,10 @@ export function redirect(w: ResponseWriter, mutable r: &Request, mutable url: st
     }
 }
 
-//go:linkname html_replacer net/http.htmlReplacer
+//x:linkname html_replacer net/http.htmlReplacer
 let mutable html_replacer = strings::new_replacer("&", "&amp;", "<", "&lt;", ">", "&gt;", "\"", "&#34;", "'", "&#39;")
 
-//go:linkname html_escape net/http.htmlEscape
+//x:linkname html_escape net/http.htmlEscape
 function html_escape(s: string) -> string {
     return html_replacer.replace(s)
 }
@@ -2121,7 +2121,7 @@ export function (rh: &RedirectHandler).serve_http(w: ResponseWriter, r: &Request
     redirect(w, r, rh.url, rh.code)
 }
 
-//go:linkname redirect_handler net/http.RedirectHandler
+//x:linkname redirect_handler net/http.RedirectHandler
 // redirect_handler returns a request handler that redirects
 // each request it receives to the given url using the given
 // status code.
@@ -2233,20 +2233,20 @@ export struct ServeMux {
     mux121: ServeMux121,
 }
 
-//go:linkname new_serve_mux net/http.NewServeMux
+//x:linkname new_serve_mux net/http.NewServeMux
 // new_serve_mux allocates and returns a new `ServeMux`.
 export function new_serve_mux() -> &ServeMux {
     return &ServeMux {}
 }
 
-//go:linkname default_serve_mux net/http.DefaultServeMux
+//x:linkname default_serve_mux net/http.DefaultServeMux
 // default_serve_mux is the default `ServeMux` used by `serve`.
 export let mutable default_serve_mux = &default_serve_mux_inner
 
-//go:linkname default_serve_mux_inner net/http.defaultServeMux
+//x:linkname default_serve_mux_inner net/http.defaultServeMux
 let mutable default_serve_mux_inner: ServeMux
 
-//go:linkname clean_path net/http.cleanPath
+//x:linkname clean_path net/http.cleanPath
 // clean_path returns the canonical path for p, eliminating . and .. elements.
 function clean_path(mutable p: string) -> string {
     if p == "" {
@@ -2266,7 +2266,7 @@ function clean_path(mutable p: string) -> string {
     return np
 }
 
-//go:linkname strip_host_port net/http.stripHostPort
+//x:linkname strip_host_port net/http.stripHostPort
 // strip_host_port returns h without any trailing ":<port>".
 function strip_host_port(h: string) -> string {
     if not strings::contains(h, ":") {
@@ -2372,7 +2372,7 @@ function (mutable mux: &ServeMux).match_or_redirect(host: string, method: string
     return (n, matches, nil)
 }
 
-//go:linkname url_from_escaped net/http.urlFromEscaped
+//x:linkname url_from_escaped net/http.urlFromEscaped
 // url_from_escaped returns a url.URL constructed from an escaped path and a raw
 // query.
 // It ensures that the Path and RawPath fields are in sync by unescaping the
@@ -2389,7 +2389,7 @@ function url_from_escaped(escaped: string, raw_query: string) -> &url::URL {
     return &url::URL { path: unescaped, raw_path: escaped, raw_query: raw_query }
 }
 
-//go:linkname exact_match net/http.exactMatch
+//x:linkname exact_match net/http.exactMatch
 // exact_match reports whether the node's pattern exactly matches the path.
 // As a special case, if the node is nil, exactMatch return false.
 // Before wildcards were introduced, it was clear that an exact match meant
@@ -2478,7 +2478,7 @@ export function (mutable mux: &ServeMux).handle_func(pattern: string, handler: (
     }
 }
 
-//go:linkname handle net/http.Handle
+//x:linkname handle net/http.Handle
 // handle registers the handler for the given pattern in `default_serve_mux`.
 // The documentation for `ServeMux` explains how patterns are matched.
 export function handle(pattern: string, handler: Handler) {
@@ -2489,7 +2489,7 @@ export function handle(pattern: string, handler: Handler) {
     }
 }
 
-//go:linkname handle_func net/http.HandleFunc
+//x:linkname handle_func net/http.HandleFunc
 // handle_func registers the handler function for the given pattern in `default_serve_mux`.
 // The documentation for `ServeMux` explains how patterns are matched.
 export function handle_func(pattern: string, handler: (ResponseWriter, &Request) -> unit) {
@@ -2551,7 +2551,7 @@ function (mutable mux: &ServeMux).register_err(patstr: string, handler: Handler)
     return nil
 }
 
-//go:linkname serve net/http.Serve
+//x:linkname serve net/http.Serve
 // serve accepts incoming HTTP connections on the listener l,
 // creating a new service task for each. The service tasks
 // read requests and then call handler to reply to them.
@@ -2566,7 +2566,7 @@ export function serve(l: net::Listener, handler: Handler) -> Error {
     return srv.serve(l)
 }
 
-//go:linkname serve_tls net/http.ServeTLS
+//x:linkname serve_tls net/http.ServeTLS
 // serve_tls accepts incoming HTTPS connections on the listener l,
 // creating a new service task for each. The service tasks
 // read requests and then call handler to reply to them.
@@ -2786,7 +2786,7 @@ export const STATE_HIJACKED: ConnState = 3
 // transition to StateClosed.
 export const STATE_CLOSED: ConnState = 4
 
-//go:linkname state_name net/http.stateName
+//x:linkname state_name net/http.stateName
 let state_name = {
     STATE_NEW: "new",
     STATE_ACTIVE: "active",
@@ -2811,7 +2811,7 @@ struct ServerHandler {
 // - github.com/erda-project/erda-infra
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname bad_serve_http net/http.serverHandler.ServeHTTP
+//x:linkname bad_serve_http net/http.serverHandler.ServeHTTP
 export function (sh: ServerHandler).serve_http(rw: ResponseWriter, req: &Request) {
     let mutable handler = sh.srv.handler
     if handler == nil {
@@ -2825,7 +2825,7 @@ export function (sh: ServerHandler).serve_http(rw: ResponseWriter, req: &Request
 
 extern function bad_serve_http(_: ServerHandler, _: ResponseWriter, _: &Request)
 
-//go:linkname allow_query_semicolons net/http.AllowQuerySemicolons
+//x:linkname allow_query_semicolons net/http.AllowQuerySemicolons
 // allow_query_semicolons returns a handler that serves requests by converting any
 // unescaped semicolons in the URL query to ampersands, and invoking the handler h.
 // This restores the pre-Go 1.17 behavior of splitting query parameters on both
@@ -2869,7 +2869,7 @@ export function (mutable s: &Server).listen_and_serve() -> Error {
     return s.serve(ln)
 }
 
-//go:linkname test_hook_server_serve net/http.testHookServerServe
+//x:linkname test_hook_server_serve net/http.testHookServerServe
 let mutable test_hook_server_serve: (&Server, net::Listener) -> unit
 
 // Server.should_configure_http2_for_serve reports whether Server.Serve should configure
@@ -2884,7 +2884,7 @@ function (mutable s: &Server).should_configure_http2_for_serve() -> boolean {
     return slices::contains(s.tls_config.next_protos, "h2")
 }
 
-//go:linkname err_server_closed net/http.ErrServerClosed
+//x:linkname err_server_closed net/http.ErrServerClosed
 // err_server_closed is returned by the `Server.serve`, `serve_tls`, `listen_and_serve`,
 // and `listen_and_serve_tls` methods after a call to `Server.shutdown` or `Server.close`.
 export let err_server_closed = errors::new("http: Server closed")
@@ -3045,7 +3045,7 @@ function (s: &Server).protocols_inner() -> Protocols {
     return p
 }
 
-//go:linkname adjust_next_protos net/http.adjustNextProtos
+//x:linkname adjust_next_protos net/http.adjustNextProtos
 // adjust_next_protos adds or removes "http/1.1" and "h2" entries from
 // a tls.Config.NextProtos list, according to the set of protocols in protos.
 function adjust_next_protos(mutable next_protos: [string], protos: Protocols) -> [string] {
@@ -3172,7 +3172,7 @@ function logf(mutable r: &Request, format: string, args: [any]...) {
     }
 }
 
-//go:linkname listen_and_serve net/http.ListenAndServe
+//x:linkname listen_and_serve net/http.ListenAndServe
 // listen_and_serve listens on the TCP network address addr and then calls
 // `serve` with handler to handle requests on incoming connections.
 // Accepted connections are configured to enable TCP keep-alives.
@@ -3183,7 +3183,7 @@ export function listen_and_serve(addr: string, handler: Handler) -> Error {
     return server.listen_and_serve()
 }
 
-//go:linkname listen_and_serve_tls net/http.ListenAndServeTLS
+//x:linkname listen_and_serve_tls net/http.ListenAndServeTLS
 // listen_and_serve_tls acts identically to `listen_and_serve`, except that it
 // expects HTTPS connections. Additionally, files containing a certificate and
 // matching private key for the server must be provided. If the certificate
@@ -3358,7 +3358,7 @@ function (mutable s: &Server).once_set_next_proto_defaults() {
     s.configure_http2()
 }
 
-//go:linkname timeout_handler net/http.TimeoutHandler
+//x:linkname timeout_handler net/http.TimeoutHandler
 // timeout_handler returns a `Handler` that runs h with the given time limit.
 // The new Handler calls h.ServeHTTP to handle each request, but if a
 // call runs for longer than its time limit, the handler responds with
@@ -3372,7 +3372,7 @@ export function timeout_handler(h: Handler, dt: time::Duration, msg: string) -> 
     return &TimeoutHandler { handler: h, body: msg, dt: dt }
 }
 
-//go:linkname err_handler_timeout net/http.ErrHandlerTimeout
+//x:linkname err_handler_timeout net/http.ErrHandlerTimeout
 // err_handler_timeout is returned on `ResponseWriter` Write calls
 // in handlers which have timed out.
 export let err_handler_timeout = errors::new("http: Handler timeout")
@@ -3606,13 +3606,13 @@ export function (self_recv: LoggingConn).set_write_deadline(t: time::Time) -> Er
     return self_recv.conn.set_write_deadline(t)
 }
 
-//go:linkname uniq_name_mu net/http.uniqNameMu
+//x:linkname uniq_name_mu net/http.uniqNameMu
 let mutable uniq_name_mu: sync::Mutex
 
-//go:linkname uniq_name_next net/http.uniqNameNext
+//x:linkname uniq_name_next net/http.uniqNameNext
 let mutable uniq_name_next = ({string: integer})::new()
 
-//go:linkname new_logging_conn net/http.newLoggingConn
+//x:linkname new_logging_conn net/http.newLoggingConn
 function new_logging_conn(base_name: string, c: net::Conn) -> net::Conn {
     uniq_name_mu.lock()
     defer uniq_name_mu.unlock()
@@ -3664,7 +3664,7 @@ export function (mutable w: CheckConnErrorWriter).write(p: [byte]) -> (integer, 
     return (n, err)
 }
 
-//go:linkname num_leading_c_ror_lf net/http.numLeadingCRorLF
+//x:linkname num_leading_c_ror_lf net/http.numLeadingCRorLF
 function num_leading_c_ror_lf(v: [byte]) -> integer {
     let mutable n: integer = 0
     for b in v {
@@ -3677,7 +3677,7 @@ function num_leading_c_ror_lf(v: [byte]) -> integer {
     return n
 }
 
-//go:linkname tls_record_header_looks_like_http net/http.tlsRecordHeaderLooksLikeHTTP
+//x:linkname tls_record_header_looks_like_http net/http.tlsRecordHeaderLooksLikeHTTP
 // tls_record_header_looks_like_http reports whether a TLS record header
 // looks like it might've been a misdirected plaintext HTTP request.
 function tls_record_header_looks_like_http(hdr: [byte; 5]) -> boolean {
@@ -3689,7 +3689,7 @@ function tls_record_header_looks_like_http(hdr: [byte; 5]) -> boolean {
     return false
 }
 
-//go:linkname max_bytes_handler net/http.MaxBytesHandler
+//x:linkname max_bytes_handler net/http.MaxBytesHandler
 // max_bytes_handler returns a `Handler` that runs h with its `ResponseWriter` and `Request.body` wrapped by a MaxBytesReader.
 export function max_bytes_handler(h: Handler, n: int64) -> Handler {
     return function(w: ResponseWriter, r: &Request) {

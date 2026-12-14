@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/weak/pointer.go
+// X 0.0.1 — src/weak/pointer.x
 module weak
 
 import internal.abi
@@ -78,8 +78,8 @@ export function (p: Pointer<T>).value() -> &T {
     return runtime_make_strong_from_weak(p.u) as &T
 }
 
-//go:linkname runtime_register_weak_pointer weak.runtime_registerWeakPointer
+//x:linkname runtime_register_weak_pointer weak.runtime_registerWeakPointer
 extern function runtime_register_weak_pointer(_: unsafe::Pointer) -> unsafe::Pointer
 
-//go:linkname runtime_make_strong_from_weak weak.runtime_makeStrongFromWeak
+//x:linkname runtime_make_strong_from_weak weak.runtime_makeStrongFromWeak
 extern function runtime_make_strong_from_weak(_: unsafe::Pointer) -> unsafe::Pointer

@@ -19,7 +19,7 @@
 // linker gets more efficient about this, we should revisit this
 // approach.
 
-// Translated from go1.27.5 src/runtime/debuglog_test.go
+// X 0.0.1 — src/runtime/debuglog_test.x
 module runtime_test
 
 import fmt
@@ -30,14 +30,14 @@ import sync
 import testing
 import unsafe as _
 
-//go:linkname skip_debug_log runtime.skipDebugLog
+//x:linkname skip_debug_log runtime.skipDebugLog
 function skip_debug_log(mutable t: &testing::T) {
     if runtime::dlog_enabled {
         t.skip("debug log tests disabled to avoid collisions with real debug logs")
     }
 }
 
-//go:linkname dlog_canonicalize runtime.dlogCanonicalize
+//x:linkname dlog_canonicalize runtime.dlogCanonicalize
 function dlog_canonicalize(mutable x: string) -> string {
     let mutable begin = regexp::must_compile("(?m)^>> begin log \\d+ <<\\n")
     x = begin.replace_all_string(x, "")
@@ -46,7 +46,7 @@ function dlog_canonicalize(mutable x: string) -> string {
     return x
 }
 
-//go:linkname test_debug_log runtime.TestDebugLog
+//x:linkname test_debug_log runtime.TestDebugLog
 export function test_debug_log(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -60,7 +60,7 @@ export function test_debug_log(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_log_types runtime.TestDebugLogTypes
+//x:linkname test_debug_log_types runtime.TestDebugLogTypes
 export function test_debug_log_types(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -75,7 +75,7 @@ export function test_debug_log_types(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_log_sym runtime.TestDebugLogSym
+//x:linkname test_debug_log_sym runtime.TestDebugLogSym
 export function test_debug_log_sym(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -88,7 +88,7 @@ export function test_debug_log_sym(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_log_interleaving runtime.TestDebugLogInterleaving
+//x:linkname test_debug_log_interleaving runtime.TestDebugLogInterleaving
 export function test_debug_log_interleaving(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()
@@ -143,7 +143,7 @@ export function test_debug_log_interleaving(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_log_wraparound runtime.TestDebugLogWraparound
+//x:linkname test_debug_log_wraparound runtime.TestDebugLogWraparound
 export function test_debug_log_wraparound(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::lock_os_thread()
@@ -172,7 +172,7 @@ export function test_debug_log_wraparound(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_debug_log_long_string runtime.TestDebugLogLongString
+//x:linkname test_debug_log_long_string runtime.TestDebugLogLongString
 export function test_debug_log_long_string(mutable t: &testing::T) {
     skip_debug_log(t)
     runtime::reset_debug_log()

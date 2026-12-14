@@ -25,7 +25,7 @@
 // setting.
 // 
 
-// Translated from go1.27.5 src/mime/multipart/multipart.go
+// X 0.0.1 — src/mime/multipart/multipart.x
 module multipart
 
 import bufio

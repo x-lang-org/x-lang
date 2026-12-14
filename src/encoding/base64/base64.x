@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package base64 implements base64 encoding as specified by RFC 4648.
 
-// Translated from go1.27.5 src/encoding/base64/base64.go
+// X 0.0.1 — src/encoding/base64/base64.x
 module base64
 
 import internal.byteorder

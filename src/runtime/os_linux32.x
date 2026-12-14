@@ -1,14 +1,14 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (386 || arm || mips || mipsle || (gccgo && (ppc || s390)))
+//x:build linux && (386 || arm || mips || mipsle || (gccgo && (ppc || s390)))
 
-// Translated from go1.27.5 src/runtime/os_linux32.go
+// X 0.0.1 — src/runtime/os_linux32.x
 module runtime
 
 import unsafe
 
-//go:linkname configure64bits_time_on32_bits_architectures runtime.configure64bitsTimeOn32BitsArchitectures
+//x:linkname configure64bits_time_on32_bits_architectures runtime.configure64bitsTimeOn32BitsArchitectures
 // configure64bits_time_on32_bits_architectures decides whether to use the
 // 64-bit time variants of futex and timer_settime on 32-bit Linux.
 // The choice is normally made by parsing the kernel release string
@@ -33,7 +33,7 @@ function configure64bits_time_on32_bits_architectures() {
     use64bits_time_on32bits = probe_futex_time64()
 }
 
-//go:linkname probe_futex_time64 runtime.probeFutexTime64
+//x:linkname probe_futex_time64 runtime.probeFutexTime64
 // probe_futex_time64 reports whether the futex_time64 syscall is
 // available on the running kernel. It issues a FUTEX_WAKE_PRIVATE
 // with a wake count of 0, which is a no-op if the syscall exists and
@@ -45,16 +45,16 @@ function probe_futex_time64() -> boolean {
     return ret != -ENOSYS
 }
 
-//go:noescape
+//x:noescape
 extern function futex_time32(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec32, addr2: unsafe::Pointer, val3: uint32) -> int32
 
-//go:noescape
+//x:noescape
 extern function futex_time64(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec, addr2: unsafe::Pointer, val3: uint32) -> int32
 
-//go:linkname use64bits_time_on32bits runtime.use64bitsTimeOn32bits
+//x:linkname use64bits_time_on32bits runtime.use64bitsTimeOn32bits
 let mutable use64bits_time_on32bits: boolean
 
-//go:nosplit
+//x:nosplit
 function futex(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec, addr2: unsafe::Pointer, val3: uint32) -> int32 {
     if use64bits_time_on32bits {
         return futex_time64(addr, op, val, ts, addr2, val3)
@@ -68,13 +68,13 @@ function futex(addr: unsafe::Pointer, op: int32, val: uint32, ts: &Timespec, add
     return futex_time32(addr, op, val, pts32, addr2, val3)
 }
 
-//go:noescape
+//x:noescape
 extern function timer_settime32(timerid: int32, flags: int32, new: &Itimerspec32, old: &Itimerspec32) -> int32
 
-//go:noescape
+//x:noescape
 extern function timer_settime64(timerid: int32, flags: int32, new: &Itimerspec, old: &Itimerspec) -> int32
 
-//go:nosplit
+//x:nosplit
 function timer_settime(timerid: int32, flags: int32, new: &Itimerspec, old: &Itimerspec) -> int32 {
     if use64bits_time_on32bits {
         return timer_settime64(timerid, flags, new, old)
@@ -98,7 +98,7 @@ function timer_settime(timerid: int32, flags: int32, new: &Itimerspec, old: &Iti
 
 // Timespec.must_downcast_to_timespec32 converts a 64-bit timespec to a 32-bit
 // timespec and throws if the value cannot be represented in 32 bits.
-//go:nosplit
+//x:nosplit
 function (ts: Timespec).must_downcast_to_timespec32() -> Timespec32 {
     let mutable r = Timespec32 {}
     r.tv_sec = ts.tv_sec as int32

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/cgroup/line_reader.go
+// X 0.0.1 — src/internal/runtime/cgroup/line_reader.x
 module cgroup
 
 import internal.bytealg
@@ -16,15 +16,15 @@ export function (e: StringError).error() -> string {
     return e as string
 }
 
-//go:linkname err_incomplete_line internal/runtime/cgroup.errIncompleteLine
+//x:linkname err_incomplete_line internal/runtime/cgroup.errIncompleteLine
 // The entire line did not fit into the scratch buffer.
 let err_incomplete_line: Error = "incomplete line" as StringError
 
-//go:linkname err_syscall_failed internal/runtime/cgroup.errSyscallFailed
+//x:linkname err_syscall_failed internal/runtime/cgroup.errSyscallFailed
 // A system call failed.
 let err_syscall_failed: Error = "syscall failed" as StringError
 
-//go:linkname err_eof internal/runtime/cgroup.errEOF
+//x:linkname err_eof internal/runtime/cgroup.errEOF
 // Reached EOF.
 let err_eof: Error = "end of file" as StringError
 
@@ -40,7 +40,7 @@ struct LineReader {
     eof: boolean,
 }
 
-//go:linkname new_line_reader internal/runtime/cgroup.newLineReader
+//x:linkname new_line_reader internal/runtime/cgroup.newLineReader
 // new_line_reader returns a lineReader which reads lines from fd.
 // fd is the file descriptor to read from.
 // scratch is the scratch buffer to read into. Note that scratch.length() is the

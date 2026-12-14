@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/proflabel.go
+// X 0.0.1 — src/runtime/proflabel.x
 module runtime
 
 import unsafe
 
-//go:linkname label_sync runtime.labelSync
+//x:linkname label_sync runtime.labelSync
 let mutable label_sync: uintptr
 
 // runtime_set_prof_label should be an internal detail,
@@ -16,7 +16,7 @@ let mutable label_sync: uintptr
 // - github.com/cloudwego/localsession
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_set_prof_label runtime/pprof.runtime_setProfLabel
+//x:linkname runtime_set_prof_label runtime/pprof.runtime_setProfLabel
 function runtime_set_prof_label(labels: unsafe::Pointer) {
     if RACEENABLED {
         racereleasemerge((&label_sync) as unsafe::Pointer)
@@ -30,7 +30,7 @@ function runtime_set_prof_label(labels: unsafe::Pointer) {
 // - github.com/cloudwego/localsession
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname runtime_get_prof_label runtime/pprof.runtime_getProfLabel
+//x:linkname runtime_get_prof_label runtime/pprof.runtime_getProfLabel
 function runtime_get_prof_label() -> unsafe::Pointer {
     return getg().labels
 }

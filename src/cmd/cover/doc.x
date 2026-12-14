@@ -29,5 +29,5 @@
 // go tool cover -help
 // 
 
-// Translated from go1.27.5 src/cmd/cover/doc.go
+// X 0.0.1 — src/cmd/cover/doc.x
 module main

@@ -5,7 +5,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of conversions.
 
-// Translated from go1.27.5 src/go/types/conversions.go
+// X 0.0.1 — src/go/types/conversions.x
 module types
 
 import go.constant

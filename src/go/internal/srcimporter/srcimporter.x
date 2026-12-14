@@ -4,7 +4,7 @@
 // Package srcimporter implements importing directly
 // from source files rather than installed packages.
 
-// Translated from go1.27.5 src/go/internal/srcimporter/srcimporter.go
+// X 0.0.1 — src/go/internal/srcimporter/srcimporter.x
 module srcimporter
 
 import fmt
@@ -29,7 +29,7 @@ export struct Importer {
     packages: {string: &types::Package},
 }
 
-//go:linkname new go/internal/srcimporter.New
+//x:linkname new go/internal/srcimporter.New
 // new returns a new Importer for the given context, file set, and map
 // of packages. The context is used to resolve import paths to package paths,
 // and identifying the files belonging to the package. If the context provides
@@ -237,5 +237,5 @@ function (p: &Importer).join_path(elem: [string]...) -> string {
     return filepath::join(elem...)
 }
 
-//go:linkname set_uses_cgo go/types.srcimporter_setUsesCgo
+//x:linkname set_uses_cgo go/types.srcimporter_setUsesCgo
 extern function set_uses_cgo(conf: &types::Config)

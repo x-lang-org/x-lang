@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/go/types/signature.go
+// X 0.0.1 — src/go/types/signature.x
 module types
 
 import fmt
@@ -33,7 +33,7 @@ let method_expr_sentinel = &Var {}
 // is variadic, it must have at least one parameter, and the last parameter
 // must be of unnamed slice type.
 // Deprecated: Use `new_signature_type` instead which allows for type parameters.
-//go:fix inline
+//x:fix inline
 export function new_signature(recv: &Var, params: &Tuple, results: &Tuple, variadic: boolean) -> &Signature {
     return new_signature_type(recv, nil, nil, params, results, variadic)
 }

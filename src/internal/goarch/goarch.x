@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // package goarch contains GOARCH-specific constants.
 
-// Translated from go1.27.5 src/internal/goarch/goarch.go
+// X 0.0.1 — src/internal/goarch/goarch.x
 module goarch
 
 // ArchFamilyType represents a family of one or more related architectures.

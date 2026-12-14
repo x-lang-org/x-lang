@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package loadpe implements a PE/COFF file reader.
 
-// Translated from go1.27.5 src/cmd/link/internal/loadpe/ldpe.go
+// X 0.0.1 — src/cmd/link/internal/loadpe/ldpe.x
 module loadpe
 
 import bytes

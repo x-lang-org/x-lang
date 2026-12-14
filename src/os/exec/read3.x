@@ -1,7 +1,7 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // This is a test program that verifies that it can read from
 // descriptor 3 and that no other descriptors are open.
 // This is not done via TestHelperProcess and GO_EXEC_TEST_PID
@@ -9,7 +9,7 @@
 // because C libraries can open file descriptors behind our backs
 // and confuse the test. See issue 25628.
 
-// Translated from go1.27.5 src/os/exec/read3.go
+// X 0.0.1 — src/os/exec/read3.x
 module main
 
 import fmt

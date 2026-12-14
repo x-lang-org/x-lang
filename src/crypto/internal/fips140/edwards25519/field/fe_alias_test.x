@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/field/fe_alias_test.go
+// X 0.0.1 — src/crypto/internal/fips140/edwards25519/field/fe_alias_test.x
 module field
 
 import testing
 import testing.quick
 import unsafe as _
 
-//go:linkname check_aliasing_one_arg crypto/internal/fips140/edwards25519/field.checkAliasingOneArg
+//x:linkname check_aliasing_one_arg crypto/internal/fips140/edwards25519/field.checkAliasingOneArg
 function check_aliasing_one_arg(f: (&Element, &Element) -> &Element) -> (Element, Element) -> boolean {
     return function(mutable v: Element, mutable x: Element) -> boolean {
         let x1 = x
@@ -30,7 +30,7 @@ function check_aliasing_one_arg(f: (&Element, &Element) -> &Element) -> (Element
     }
 }
 
-//go:linkname check_aliasing_two_args crypto/internal/fips140/edwards25519/field.checkAliasingTwoArgs
+//x:linkname check_aliasing_two_args crypto/internal/fips140/edwards25519/field.checkAliasingTwoArgs
 function check_aliasing_two_args(f: (&Element, &Element, &Element) -> &Element) -> (Element, Element, Element) -> boolean {
     return function(mutable v: Element, mutable x: Element, mutable y: Element) -> boolean {
         let x1 = x
@@ -87,7 +87,7 @@ function check_aliasing_two_args(f: (&Element, &Element, &Element) -> &Element) 
     }
 }
 
-//go:linkname test_aliasing crypto/internal/fips140/edwards25519/field.TestAliasing
+//x:linkname test_aliasing crypto/internal/fips140/edwards25519/field.TestAliasing
 // test_aliasing checks that receivers and arguments can alias each other without
 // leading to incorrect results. That is, it ensures that it's safe to write
 // v.Invert(v)

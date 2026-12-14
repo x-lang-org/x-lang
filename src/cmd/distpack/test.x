@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains tests applied to the archives before they are written.
 
-// Translated from go1.27.5 src/cmd/distpack/test.go
+// X 0.0.1 — src/cmd/distpack/test.x
 module main
 
 import bytes

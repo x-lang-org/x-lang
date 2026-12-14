@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewrite.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewrite.x
 module ssa
 
 import cmd.compile.internal.base
@@ -37,7 +37,7 @@ const REP_ZERO_THRESHOLD = 1408
 
 const REP_MOVE_THRESHOLD = 1408
 
-//go:linkname apply_rewrite cmd/compile/internal/ssa.applyRewrite
+//x:linkname apply_rewrite cmd/compile/internal/ssa.applyRewrite
 // deadcode indicates whether rewrite should try to remove any values that become dead.
 function apply_rewrite(mutable f: &Func, rb: BlockRewriter, rv: ValueRewriter, deadcode: DeadValueChoice) {
     let mutable pending_lines = f.cached_line_starts
@@ -202,42 +202,42 @@ function apply_rewrite(mutable f: &Func, rb: BlockRewriter, rv: ValueRewriter, d
     }
 }
 
-//go:linkname is64_bit_float cmd/compile/internal/ssa.is64BitFloat
+//x:linkname is64_bit_float cmd/compile/internal/ssa.is64BitFloat
 function is64_bit_float(mutable t: &types::Type) -> boolean {
     return t.size() == 8 and t.is_float()
 }
 
-//go:linkname is32_bit_float cmd/compile/internal/ssa.is32BitFloat
+//x:linkname is32_bit_float cmd/compile/internal/ssa.is32BitFloat
 function is32_bit_float(mutable t: &types::Type) -> boolean {
     return t.size() == 4 and t.is_float()
 }
 
-//go:linkname is64_bit_int cmd/compile/internal/ssa.is64BitInt
+//x:linkname is64_bit_int cmd/compile/internal/ssa.is64BitInt
 function is64_bit_int(mutable t: &types::Type) -> boolean {
     return t.size() == 8 and t.is_integer()
 }
 
-//go:linkname is32_bit_int cmd/compile/internal/ssa.is32BitInt
+//x:linkname is32_bit_int cmd/compile/internal/ssa.is32BitInt
 function is32_bit_int(mutable t: &types::Type) -> boolean {
     return t.size() == 4 and t.is_integer()
 }
 
-//go:linkname is16_bit_int cmd/compile/internal/ssa.is16BitInt
+//x:linkname is16_bit_int cmd/compile/internal/ssa.is16BitInt
 function is16_bit_int(mutable t: &types::Type) -> boolean {
     return t.size() == 2 and t.is_integer()
 }
 
-//go:linkname is8_bit_int cmd/compile/internal/ssa.is8BitInt
+//x:linkname is8_bit_int cmd/compile/internal/ssa.is8BitInt
 function is8_bit_int(mutable t: &types::Type) -> boolean {
     return t.size() == 1 and t.is_integer()
 }
 
-//go:linkname is_ptr cmd/compile/internal/ssa.isPtr
+//x:linkname is_ptr cmd/compile/internal/ssa.isPtr
 function is_ptr(mutable t: &types::Type) -> boolean {
     return t.is_ptr_shaped()
 }
 
-//go:linkname copy_compatible_type cmd/compile/internal/ssa.copyCompatibleType
+//x:linkname copy_compatible_type cmd/compile/internal/ssa.copyCompatibleType
 function copy_compatible_type(mutable t1: &types::Type, mutable t2: &types::Type) -> boolean {
     if t1.size() != t2.size() {
         return false
@@ -251,7 +251,7 @@ function copy_compatible_type(mutable t1: &types::Type, mutable t2: &types::Type
     return t1.compare(t2) == types::CM_PEQ
 }
 
-//go:linkname merge_sym cmd/compile/internal/ssa.mergeSym
+//x:linkname merge_sym cmd/compile/internal/ssa.mergeSym
 // merge_sym merges two symbolic offsets. There is no real merging of
 // offsets, we just pick the non-nil one.
 function merge_sym(x: Sym, y: Sym) -> Sym {
@@ -264,12 +264,12 @@ function merge_sym(x: Sym, y: Sym) -> Sym {
     panic(fmt::sprintf("mergeSym with two non-nil syms %v %v", x, y))
 }
 
-//go:linkname can_merge_sym cmd/compile/internal/ssa.canMergeSym
+//x:linkname can_merge_sym cmd/compile/internal/ssa.canMergeSym
 function can_merge_sym(x: Sym, y: Sym) -> boolean {
     return x == nil or y == nil
 }
 
-//go:linkname can_merge_load_clobber cmd/compile/internal/ssa.canMergeLoadClobber
+//x:linkname can_merge_load_clobber cmd/compile/internal/ssa.canMergeLoadClobber
 // can_merge_load_clobber reports whether the load can be merged into target without
 // invalidating the schedule.
 // It also checks that the other non-load argument x is something we
@@ -289,7 +289,7 @@ function can_merge_load_clobber(target: &Value, load: &Value, mutable x: &Value)
     return can_merge_load(target, load)
 }
 
-//go:linkname can_merge_load cmd/compile/internal/ssa.canMergeLoad
+//x:linkname can_merge_load cmd/compile/internal/ssa.canMergeLoad
 // can_merge_load reports whether the load can be merged into target without
 // invalidating the schedule.
 function can_merge_load(target: &Value, mutable load: &Value) -> boolean {
@@ -377,25 +377,25 @@ function can_merge_load(target: &Value, mutable load: &Value) -> boolean {
     return true
 }
 
-//go:linkname is_same_call cmd/compile/internal/ssa.isSameCall
+//x:linkname is_same_call cmd/compile/internal/ssa.isSameCall
 // is_same_call reports whether aux is the same as the given named symbol.
 function is_same_call(aux: Aux, name: string) -> boolean {
     let mutable fn = (assert_as<&AuxCall>(aux)).fn
     return fn != nil and fn.string() == name
 }
 
-//go:linkname is_malloc cmd/compile/internal/ssa.isMalloc
+//x:linkname is_malloc cmd/compile/internal/ssa.isMalloc
 function is_malloc(aux: Aux) -> boolean {
     return is_new_object_inner(aux) or is_specialized_malloc(aux)
 }
 
-//go:linkname is_new_object_inner cmd/compile/internal/ssa.isNewObject
+//x:linkname is_new_object_inner cmd/compile/internal/ssa.isNewObject
 function is_new_object_inner(aux: Aux) -> boolean {
     let mutable fn = (assert_as<&AuxCall>(aux)).fn
     return fn != nil and fn.string() == "runtime.newobject"
 }
 
-//go:linkname is_specialized_malloc cmd/compile/internal/ssa.isSpecializedMalloc
+//x:linkname is_specialized_malloc cmd/compile/internal/ssa.isSpecializedMalloc
 function is_specialized_malloc(aux: Aux) -> boolean {
     let mutable fn = (assert_as<&AuxCall>(aux)).fn
     if fn == nil {
@@ -405,7 +405,7 @@ function is_specialized_malloc(aux: Aux) -> boolean {
     return strings::has_prefix(name, "runtime.mallocgcSmallNoScanSC") or strings::has_prefix(name, "runtime.mallocgcSmallScanNoHeaderSC") or strings::has_prefix(name, "runtime.mallocgcTinySC")
 }
 
-//go:linkname can_load_unaligned cmd/compile/internal/ssa.canLoadUnaligned
+//x:linkname can_load_unaligned cmd/compile/internal/ssa.canLoadUnaligned
 // can_load_unaligned reports if the architecture supports unaligned load operations.
 function can_load_unaligned(c: &Config) -> boolean {
     return c.ctxt_field.arch.arch.alignment == 1
@@ -496,55 +496,55 @@ function is_power_of_two<T: int8 | int16 | int32 | int64 | uint8 | uint16 | uint
     return n > 0 and n & (n - 1) == 0
 }
 
-//go:linkname is32_bit cmd/compile/internal/ssa.is32Bit
+//x:linkname is32_bit cmd/compile/internal/ssa.is32Bit
 // is32_bit reports whether n can be represented as a signed 32 bit integer.
 function is32_bit(n: int64) -> boolean {
     return n == n as int32 as int64
 }
 
-//go:linkname is16_bit cmd/compile/internal/ssa.is16Bit
+//x:linkname is16_bit cmd/compile/internal/ssa.is16Bit
 // is16_bit reports whether n can be represented as a signed 16 bit integer.
 function is16_bit(n: int64) -> boolean {
     return n == n as int16 as int64
 }
 
-//go:linkname is8_bit cmd/compile/internal/ssa.is8Bit
+//x:linkname is8_bit cmd/compile/internal/ssa.is8Bit
 // is8_bit reports whether n can be represented as a signed 8 bit integer.
 function is8_bit(n: int64) -> boolean {
     return n == n as int8 as int64
 }
 
-//go:linkname is_u8_bit cmd/compile/internal/ssa.isU8Bit
+//x:linkname is_u8_bit cmd/compile/internal/ssa.isU8Bit
 // is_u8_bit reports whether n can be represented as an unsigned 8 bit integer.
 function is_u8_bit(n: int64) -> boolean {
     return n == n as uint8 as int64
 }
 
-//go:linkname is12_bit cmd/compile/internal/ssa.is12Bit
+//x:linkname is12_bit cmd/compile/internal/ssa.is12Bit
 // is12_bit reports whether n can be represented as a signed 12 bit integer.
 function is12_bit(n: int64) -> boolean {
     return -(1 << 11) <= n and n < 1 << 11
 }
 
-//go:linkname is_u12_bit cmd/compile/internal/ssa.isU12Bit
+//x:linkname is_u12_bit cmd/compile/internal/ssa.isU12Bit
 // is_u12_bit reports whether n can be represented as an unsigned 12 bit integer.
 function is_u12_bit(n: int64) -> boolean {
     return 0 <= n and n < 1 << 12
 }
 
-//go:linkname is_u16_bit cmd/compile/internal/ssa.isU16Bit
+//x:linkname is_u16_bit cmd/compile/internal/ssa.isU16Bit
 // is_u16_bit reports whether n can be represented as an unsigned 16 bit integer.
 function is_u16_bit(n: int64) -> boolean {
     return n == n as uint16 as int64
 }
 
-//go:linkname is_u32_bit cmd/compile/internal/ssa.isU32Bit
+//x:linkname is_u32_bit cmd/compile/internal/ssa.isU32Bit
 // is_u32_bit reports whether n can be represented as an unsigned 32 bit integer.
 function is_u32_bit(n: int64) -> boolean {
     return n == n as uint32 as int64
 }
 
-//go:linkname is20_bit cmd/compile/internal/ssa.is20Bit
+//x:linkname is20_bit cmd/compile/internal/ssa.is20Bit
 // is20_bit reports whether n can be represented as a signed 20 bit integer.
 function is20_bit(n: int64) -> boolean {
     return -(1 << 19) <= n and n < 1 << 19
@@ -566,19 +566,19 @@ function b2i32(b: boolean) -> int32 {
     return 0
 }
 
-//go:linkname can_mul_strength_reduce cmd/compile/internal/ssa.canMulStrengthReduce
+//x:linkname can_mul_strength_reduce cmd/compile/internal/ssa.canMulStrengthReduce
 function can_mul_strength_reduce(config: &Config, x: int64) -> boolean {
     let (_, ok) = config.mul_recipes[x]
     return ok
 }
 
-//go:linkname can_mul_strength_reduce32 cmd/compile/internal/ssa.canMulStrengthReduce32
+//x:linkname can_mul_strength_reduce32 cmd/compile/internal/ssa.canMulStrengthReduce32
 function can_mul_strength_reduce32(config: &Config, x: int32) -> boolean {
     let (_, ok) = config.mul_recipes[x as int64]
     return ok
 }
 
-//go:linkname mul_strength_reduce cmd/compile/internal/ssa.mulStrengthReduce
+//x:linkname mul_strength_reduce cmd/compile/internal/ssa.mulStrengthReduce
 // mul_strength_reduce returns v*x evaluated at the location
 // (block and source position) of m.
 // canMulStrengthReduce must have returned true.
@@ -586,7 +586,7 @@ function mul_strength_reduce(m: &Value, v: &Value, x: int64) -> &Value {
     return v.block.func.config.mul_recipes[x].build(m, v)
 }
 
-//go:linkname mul_strength_reduce32 cmd/compile/internal/ssa.mulStrengthReduce32
+//x:linkname mul_strength_reduce32 cmd/compile/internal/ssa.mulStrengthReduce32
 // mul_strength_reduce32 returns v*x evaluated at the location
 // (block and source position) of m.
 // canMulStrengthReduce32 must have returned true.
@@ -595,14 +595,14 @@ function mul_strength_reduce32(m: &Value, v: &Value, x: int32) -> &Value {
     return v.block.func.config.mul_recipes[x as int64].build(m, v)
 }
 
-//go:linkname shift_is_bounded cmd/compile/internal/ssa.shiftIsBounded
+//x:linkname shift_is_bounded cmd/compile/internal/ssa.shiftIsBounded
 // shift_is_bounded reports whether (left/right) shift Value v is known to be bounded.
 // A shift is bounded if it is shifting by less than the width of the shifted value.
 function shift_is_bounded(v: &Value) -> boolean {
     return v.aux_int != 0
 }
 
-//go:linkname canon_less_than cmd/compile/internal/ssa.canonLessThan
+//x:linkname canon_less_than cmd/compile/internal/ssa.canonLessThan
 // canon_less_than returns whether x is "ordered" less than y, for purposes of normalizing
 // generated code as much as possible.
 function canon_less_than(x: &Value, y: &Value) -> boolean {
@@ -615,7 +615,7 @@ function canon_less_than(x: &Value, y: &Value) -> boolean {
     return x.id < y.id
 }
 
-//go:linkname truncate64_fto32_f cmd/compile/internal/ssa.truncate64Fto32F
+//x:linkname truncate64_fto32_f cmd/compile/internal/ssa.truncate64Fto32F
 // truncate64_fto32_f converts a float64 value to a float32 preserving the bit pattern
 // of the mantissa. It will panic if the truncation results in lost information.
 function truncate64_fto32_f(f: float) -> float32 {
@@ -631,19 +631,19 @@ function truncate64_fto32_f(f: float) -> float32 {
     return math::float32frombits(r)
 }
 
-//go:linkname division_needs_fix_up cmd/compile/internal/ssa.DivisionNeedsFixUp
+//x:linkname division_needs_fix_up cmd/compile/internal/ssa.DivisionNeedsFixUp
 // division_needs_fix_up reports whether the division needs fix-up code.
 export function division_needs_fix_up(v: &Value) -> boolean {
     return v.aux_int == 0
 }
 
-//go:linkname aux_to32_f cmd/compile/internal/ssa.auxTo32F
+//x:linkname aux_to32_f cmd/compile/internal/ssa.auxTo32F
 // aux_to32_f decodes a float32 from the AuxInt value provided.
 function aux_to32_f(i: int64) -> float32 {
     return truncate64_fto32_f(math::float64frombits(i as uint64))
 }
 
-//go:linkname aux_int_to_bool cmd/compile/internal/ssa.auxIntToBool
+//x:linkname aux_int_to_bool cmd/compile/internal/ssa.auxIntToBool
 function aux_int_to_bool(i: int64) -> boolean {
     if i == 0 {
         return false
@@ -651,57 +651,57 @@ function aux_int_to_bool(i: int64) -> boolean {
     return true
 }
 
-//go:linkname aux_int_to_int8 cmd/compile/internal/ssa.auxIntToInt8
+//x:linkname aux_int_to_int8 cmd/compile/internal/ssa.auxIntToInt8
 function aux_int_to_int8(i: int64) -> int8 {
     return i as int8
 }
 
-//go:linkname aux_int_to_int16 cmd/compile/internal/ssa.auxIntToInt16
+//x:linkname aux_int_to_int16 cmd/compile/internal/ssa.auxIntToInt16
 function aux_int_to_int16(i: int64) -> int16 {
     return i as int16
 }
 
-//go:linkname aux_int_to_int32 cmd/compile/internal/ssa.auxIntToInt32
+//x:linkname aux_int_to_int32 cmd/compile/internal/ssa.auxIntToInt32
 function aux_int_to_int32(i: int64) -> int32 {
     return i as int32
 }
 
-//go:linkname aux_int_to_int64 cmd/compile/internal/ssa.auxIntToInt64
+//x:linkname aux_int_to_int64 cmd/compile/internal/ssa.auxIntToInt64
 function aux_int_to_int64(i: int64) -> int64 {
     return i
 }
 
-//go:linkname aux_int_to_uint8 cmd/compile/internal/ssa.auxIntToUint8
+//x:linkname aux_int_to_uint8 cmd/compile/internal/ssa.auxIntToUint8
 function aux_int_to_uint8(i: int64) -> uint8 {
     return i as uint8
 }
 
-//go:linkname aux_int_to_uint64 cmd/compile/internal/ssa.auxIntToUint64
+//x:linkname aux_int_to_uint64 cmd/compile/internal/ssa.auxIntToUint64
 function aux_int_to_uint64(i: int64) -> uint64 {
     return i as uint64
 }
 
-//go:linkname aux_int_to_float32 cmd/compile/internal/ssa.auxIntToFloat32
+//x:linkname aux_int_to_float32 cmd/compile/internal/ssa.auxIntToFloat32
 function aux_int_to_float32(i: int64) -> float32 {
     return math::float64frombits(i as uint64) as float32
 }
 
-//go:linkname aux_int_to_float64 cmd/compile/internal/ssa.auxIntToFloat64
+//x:linkname aux_int_to_float64 cmd/compile/internal/ssa.auxIntToFloat64
 function aux_int_to_float64(i: int64) -> float {
     return math::float64frombits(i as uint64)
 }
 
-//go:linkname aux_int_to_val_and_off cmd/compile/internal/ssa.auxIntToValAndOff
+//x:linkname aux_int_to_val_and_off cmd/compile/internal/ssa.auxIntToValAndOff
 function aux_int_to_val_and_off(i: int64) -> ValAndOff {
     return i as ValAndOff
 }
 
-//go:linkname aux_int_to_arm64_bit_field cmd/compile/internal/ssa.auxIntToArm64BitField
+//x:linkname aux_int_to_arm64_bit_field cmd/compile/internal/ssa.auxIntToArm64BitField
 function aux_int_to_arm64_bit_field(i: int64) -> Arm64BitField {
     return i as Arm64BitField
 }
 
-//go:linkname aux_int_to_arm64_conditional_params cmd/compile/internal/ssa.auxIntToArm64ConditionalParams
+//x:linkname aux_int_to_arm64_conditional_params cmd/compile/internal/ssa.auxIntToArm64ConditionalParams
 function aux_int_to_arm64_conditional_params(mutable i: int64) -> Arm64ConditionalParams {
     let mutable params = Arm64ConditionalParams {}
     params.cond_field = (i & 0xffff) as Op
@@ -714,17 +714,17 @@ function aux_int_to_arm64_conditional_params(mutable i: int64) -> Arm64Condition
     return params
 }
 
-//go:linkname aux_int_to_flag_constant cmd/compile/internal/ssa.auxIntToFlagConstant
+//x:linkname aux_int_to_flag_constant cmd/compile/internal/ssa.auxIntToFlagConstant
 function aux_int_to_flag_constant(x: int64) -> FlagConstant {
     return x as FlagConstant
 }
 
-//go:linkname aux_int_to_op cmd/compile/internal/ssa.auxIntToOp
+//x:linkname aux_int_to_op cmd/compile/internal/ssa.auxIntToOp
 function aux_int_to_op(cc: int64) -> Op {
     return cc as Op
 }
 
-//go:linkname bool_to_aux_int cmd/compile/internal/ssa.boolToAuxInt
+//x:linkname bool_to_aux_int cmd/compile/internal/ssa.boolToAuxInt
 function bool_to_aux_int(b: boolean) -> int64 {
     if b {
         return 1
@@ -732,57 +732,57 @@ function bool_to_aux_int(b: boolean) -> int64 {
     return 0
 }
 
-//go:linkname int8_to_aux_int cmd/compile/internal/ssa.int8ToAuxInt
+//x:linkname int8_to_aux_int cmd/compile/internal/ssa.int8ToAuxInt
 function int8_to_aux_int(i: int8) -> int64 {
     return i as int64
 }
 
-//go:linkname int16_to_aux_int cmd/compile/internal/ssa.int16ToAuxInt
+//x:linkname int16_to_aux_int cmd/compile/internal/ssa.int16ToAuxInt
 function int16_to_aux_int(i: int16) -> int64 {
     return i as int64
 }
 
-//go:linkname int32_to_aux_int cmd/compile/internal/ssa.int32ToAuxInt
+//x:linkname int32_to_aux_int cmd/compile/internal/ssa.int32ToAuxInt
 function int32_to_aux_int(i: int32) -> int64 {
     return i as int64
 }
 
-//go:linkname int64_to_aux_int cmd/compile/internal/ssa.int64ToAuxInt
+//x:linkname int64_to_aux_int cmd/compile/internal/ssa.int64ToAuxInt
 function int64_to_aux_int(i: int64) -> int64 {
     return i
 }
 
-//go:linkname uint8_to_aux_int cmd/compile/internal/ssa.uint8ToAuxInt
+//x:linkname uint8_to_aux_int cmd/compile/internal/ssa.uint8ToAuxInt
 function uint8_to_aux_int(i: uint8) -> int64 {
     return i as int8 as int64
 }
 
-//go:linkname uint64_to_aux_int cmd/compile/internal/ssa.uint64ToAuxInt
+//x:linkname uint64_to_aux_int cmd/compile/internal/ssa.uint64ToAuxInt
 function uint64_to_aux_int(i: uint64) -> int64 {
     return i as int64
 }
 
-//go:linkname float32_to_aux_int cmd/compile/internal/ssa.float32ToAuxInt
+//x:linkname float32_to_aux_int cmd/compile/internal/ssa.float32ToAuxInt
 function float32_to_aux_int(f: float32) -> int64 {
     return math::float64bits(f as float) as int64
 }
 
-//go:linkname float64_to_aux_int cmd/compile/internal/ssa.float64ToAuxInt
+//x:linkname float64_to_aux_int cmd/compile/internal/ssa.float64ToAuxInt
 function float64_to_aux_int(f: float) -> int64 {
     return math::float64bits(f) as int64
 }
 
-//go:linkname val_and_off_to_aux_int cmd/compile/internal/ssa.valAndOffToAuxInt
+//x:linkname val_and_off_to_aux_int cmd/compile/internal/ssa.valAndOffToAuxInt
 function val_and_off_to_aux_int(v: ValAndOff) -> int64 {
     return v as int64
 }
 
-//go:linkname arm64_bit_field_to_aux_int cmd/compile/internal/ssa.arm64BitFieldToAuxInt
+//x:linkname arm64_bit_field_to_aux_int cmd/compile/internal/ssa.arm64BitFieldToAuxInt
 function arm64_bit_field_to_aux_int(v: Arm64BitField) -> int64 {
     return v as int64
 }
 
-//go:linkname arm64_conditional_params_to_aux_int cmd/compile/internal/ssa.arm64ConditionalParamsToAuxInt
+//x:linkname arm64_conditional_params_to_aux_int cmd/compile/internal/ssa.arm64ConditionalParamsToAuxInt
 function arm64_conditional_params_to_aux_int(v: Arm64ConditionalParams) -> int64 {
     if v.cond_field & ~0xffff != 0 {
         panic("condition value exceeds 16 bits")
@@ -797,12 +797,12 @@ function arm64_conditional_params_to_aux_int(v: Arm64ConditionalParams) -> int64
     return i
 }
 
-//go:linkname flag_constant_to_aux_int cmd/compile/internal/ssa.flagConstantToAuxInt
+//x:linkname flag_constant_to_aux_int cmd/compile/internal/ssa.flagConstantToAuxInt
 function flag_constant_to_aux_int(x: FlagConstant) -> int64 {
     return x as int64
 }
 
-//go:linkname op_to_aux_int cmd/compile/internal/ssa.opToAuxInt
+//x:linkname op_to_aux_int cmd/compile/internal/ssa.opToAuxInt
 function op_to_aux_int(o: Op) -> int64 {
     return o as int64
 }
@@ -818,7 +818,7 @@ type AuxMark = boolean
 export function (AuxMark).can_be_an_ssa_aux() {
 }
 
-//go:linkname aux_mark cmd/compile/internal/ssa.AuxMark
+//x:linkname aux_mark cmd/compile/internal/ssa.AuxMark
 export let mutable aux_mark: AuxMark
 
 // StringAux wraps string values for use in Aux.
@@ -827,7 +827,7 @@ type StringAux = string
 export function (StringAux).can_be_an_ssa_aux() {
 }
 
-//go:linkname aux_to_string cmd/compile/internal/ssa.auxToString
+//x:linkname aux_to_string cmd/compile/internal/ssa.auxToString
 function aux_to_string(i: Aux) -> string {
     return assert_as<StringAux>(i) as string
 }
@@ -837,74 +837,74 @@ type Int64Aux = int64
 export function (Int64Aux).can_be_an_ssa_aux() {
 }
 
-//go:linkname int64_to_aux cmd/compile/internal/ssa.int64ToAux
+//x:linkname int64_to_aux cmd/compile/internal/ssa.int64ToAux
 function int64_to_aux(v: int64) -> Aux {
     return v as Int64Aux
 }
 
-//go:linkname aux_to_sym cmd/compile/internal/ssa.auxToSym
+//x:linkname aux_to_sym cmd/compile/internal/ssa.auxToSym
 function aux_to_sym(i: Aux) -> Sym {
     let (s, _) = try_as<Sym>(i)
     return s
 }
 
-//go:linkname aux_to_type cmd/compile/internal/ssa.auxToType
+//x:linkname aux_to_type cmd/compile/internal/ssa.auxToType
 function aux_to_type(i: Aux) -> &types::Type {
     return assert_as<&types::Type>(i)
 }
 
-//go:linkname aux_to_call cmd/compile/internal/ssa.auxToCall
+//x:linkname aux_to_call cmd/compile/internal/ssa.auxToCall
 function aux_to_call(i: Aux) -> &AuxCall {
     return assert_as<&AuxCall>(i)
 }
 
-//go:linkname aux_to_s390x_cc_mask cmd/compile/internal/ssa.auxToS390xCCMask
+//x:linkname aux_to_s390x_cc_mask cmd/compile/internal/ssa.auxToS390xCCMask
 function aux_to_s390x_cc_mask(i: Aux) -> s390x::CCMask {
     return assert_as<s390x::CCMask>(i)
 }
 
-//go:linkname aux_to_s390x_rotate_params cmd/compile/internal/ssa.auxToS390xRotateParams
+//x:linkname aux_to_s390x_rotate_params cmd/compile/internal/ssa.auxToS390xRotateParams
 function aux_to_s390x_rotate_params(i: Aux) -> s390x::RotateParams {
     return assert_as<s390x::RotateParams>(i)
 }
 
-//go:linkname string_to_aux cmd/compile/internal/ssa.StringToAux
+//x:linkname string_to_aux cmd/compile/internal/ssa.StringToAux
 export function string_to_aux(s: string) -> Aux {
     return s as StringAux
 }
 
-//go:linkname sym_to_aux cmd/compile/internal/ssa.symToAux
+//x:linkname sym_to_aux cmd/compile/internal/ssa.symToAux
 function sym_to_aux(s: Sym) -> Aux {
     return s
 }
 
-//go:linkname call_to_aux cmd/compile/internal/ssa.callToAux
+//x:linkname call_to_aux cmd/compile/internal/ssa.callToAux
 function call_to_aux(s: &AuxCall) -> Aux {
     return s
 }
 
-//go:linkname type_to_aux cmd/compile/internal/ssa.typeToAux
+//x:linkname type_to_aux cmd/compile/internal/ssa.typeToAux
 function type_to_aux(t: &types::Type) -> Aux {
     return t
 }
 
-//go:linkname s390x_cc_mask_to_aux cmd/compile/internal/ssa.s390xCCMaskToAux
+//x:linkname s390x_cc_mask_to_aux cmd/compile/internal/ssa.s390xCCMaskToAux
 function s390x_cc_mask_to_aux(c: s390x::CCMask) -> Aux {
     return c
 }
 
-//go:linkname s390x_rotate_params_to_aux cmd/compile/internal/ssa.s390xRotateParamsToAux
+//x:linkname s390x_rotate_params_to_aux cmd/compile/internal/ssa.s390xRotateParamsToAux
 function s390x_rotate_params_to_aux(r: s390x::RotateParams) -> Aux {
     return r
 }
 
-//go:linkname uadd_ovf cmd/compile/internal/ssa.uaddOvf
+//x:linkname uadd_ovf cmd/compile/internal/ssa.uaddOvf
 // uadd_ovf reports whether unsigned a+b would overflow.
 function uadd_ovf(a: int64, b: int64) -> boolean {
     return (a as uint64) + (b as uint64) < a as uint64
 }
 
-//go:linkname devirt_le_call cmd/compile/internal/ssa.devirtLECall
+//x:linkname devirt_le_call cmd/compile/internal/ssa.devirtLECall
 function devirt_le_call(mutable v: &Value, sym: &obj::LSym) -> &Value {
     v.op = OP_STATIC_LE_CALL
     let mutable auxcall = assert_as<&AuxCall>(v.aux)
@@ -922,7 +922,7 @@ function devirt_le_call(mutable v: &Value, sym: &obj::LSym) -> &Value {
     return v
 }
 
-//go:linkname is_same_ptr cmd/compile/internal/ssa.isSamePtr
+//x:linkname is_same_ptr cmd/compile/internal/ssa.isSamePtr
 // is_same_ptr reports whether p1 and p2 point to the same address.
 function is_same_ptr(mutable p1: &Value, mutable p2: &Value) -> boolean {
     if p1 == p2 {
@@ -956,7 +956,7 @@ function is_same_ptr(mutable p1: &Value, mutable p2: &Value) -> boolean {
     return false
 }
 
-//go:linkname is_stack_ptr cmd/compile/internal/ssa.isStackPtr
+//x:linkname is_stack_ptr cmd/compile/internal/ssa.isStackPtr
 function is_stack_ptr(mutable v: &Value) -> boolean {
     while v.op == OP_OFF_PTR or v.op == OP_ADD_PTR {
         v = v.args[0]
@@ -1016,7 +1016,7 @@ function disjoint(mutable p1: &Value, n1: int64, mutable p2: &Value, n2: int64) 
     return false
 }
 
-//go:linkname disjoint_types cmd/compile/internal/ssa.disjointTypes
+//x:linkname disjoint_types cmd/compile/internal/ssa.disjointTypes
 // disjoint_types reports whether a memory region pointed to by a pointer of type
 // t1 does not overlap with a memory region pointed to by a pointer of type t2 --
 // based on type aliasing rules.
@@ -1041,7 +1041,7 @@ function disjoint_types(mutable t1: &types::Type, mutable t2: &types::Type) -> b
     return false
 }
 
-//go:linkname move_size cmd/compile/internal/ssa.moveSize
+//x:linkname move_size cmd/compile/internal/ssa.moveSize
 // move_size returns the number of bytes an aligned MOV instruction moves.
 function move_size(align: int64, c: &Config) -> int64 {
     when {
@@ -1058,7 +1058,7 @@ function move_size(align: int64, c: &Config) -> int64 {
     return 1
 }
 
-//go:linkname merge_point cmd/compile/internal/ssa.mergePoint
+//x:linkname merge_point cmd/compile/internal/ssa.mergePoint
 // merge_point finds a block among a's blocks which dominates b and is itself
 // dominated by all of a's blocks. Returns nil if it can't find one.
 // Might return nil even if one does exist.
@@ -1109,7 +1109,7 @@ function clobber(vv: [&Value]...) -> boolean {
     return true
 }
 
-//go:linkname reset_copy cmd/compile/internal/ssa.resetCopy
+//x:linkname reset_copy cmd/compile/internal/ssa.resetCopy
 // reset_copy resets v to be a copy of arg.
 // Always returns true.
 function reset_copy(mutable v: &Value, arg: &Value) -> boolean {
@@ -1118,7 +1118,7 @@ function reset_copy(mutable v: &Value, arg: &Value) -> boolean {
     return true
 }
 
-//go:linkname clobber_if_dead cmd/compile/internal/ssa.clobberIfDead
+//x:linkname clobber_if_dead cmd/compile/internal/ssa.clobberIfDead
 // clobber_if_dead resets v when use count is 1. Returns true.
 // clobberIfDead is used by rewrite rules to decrement
 // use counts of v's args when v is dead and never used.
@@ -1129,7 +1129,7 @@ function clobber_if_dead(mutable v: &Value) -> boolean {
     return true
 }
 
-//go:linkname note_rule cmd/compile/internal/ssa.noteRule
+//x:linkname note_rule cmd/compile/internal/ssa.noteRule
 // note_rule is an easy way to track if a rule is matched when writing
 // new ones.  Make the rule of interest also conditional on
 // noteRule("note to self: rule of interest matched")
@@ -1139,7 +1139,7 @@ function note_rule(s: string) -> boolean {
     return true
 }
 
-//go:linkname count_rule cmd/compile/internal/ssa.countRule
+//x:linkname count_rule cmd/compile/internal/ssa.countRule
 // count_rule increments Func.ruleMatches[key].
 // If Func.ruleMatches is non-nil at the end
 // of compilation, it will be printed to stdout.
@@ -1154,7 +1154,7 @@ function count_rule(v: &Value, key: string) -> boolean {
     return true
 }
 
-//go:linkname warn_rule cmd/compile/internal/ssa.warnRule
+//x:linkname warn_rule cmd/compile/internal/ssa.warnRule
 // warn_rule generates compiler debug output with string s when
 // v is not in autogenerated code, cond is true and the rule has fired.
 function warn_rule(cond: boolean, mutable v: &Value, s: string) -> boolean {
@@ -1167,7 +1167,7 @@ function warn_rule(cond: boolean, mutable v: &Value, s: string) -> boolean {
     return true
 }
 
-//go:linkname flag_arg cmd/compile/internal/ssa.flagArg
+//x:linkname flag_arg cmd/compile/internal/ssa.flagArg
 // for a pseudo-op like (LessThan x), extract x.
 function flag_arg(mutable v: &Value) -> &Value {
     if v.args.length() != 1 or not v.args[0].type.is_flags() {
@@ -1176,7 +1176,7 @@ function flag_arg(mutable v: &Value) -> &Value {
     return v.args[0]
 }
 
-//go:linkname amd64_cap_avx_shift cmd/compile/internal/ssa.amd64CapAVXShift
+//x:linkname amd64_cap_avx_shift cmd/compile/internal/ssa.amd64CapAVXShift
 // amd64_cap_avx_shift caps an AMD64 AVX vector shift amount c so that over-shifts
 // always result in 0.
 // These instructions have room for an 8-bit immediate and any value larger than
@@ -1190,7 +1190,7 @@ function amd64_cap_avx_shift(aux_int: int64) -> uint8 {
     return u as uint8
 }
 
-//go:linkname arm64_negate cmd/compile/internal/ssa.arm64Negate
+//x:linkname arm64_negate cmd/compile/internal/ssa.arm64Negate
 // arm64_negate finds the complement to an ARM64 condition code,
 // for example !Equal -> NotEqual or !LessThan -> GreaterEqual
 // For floating point, it's more subtle because NaN is unordered. We do
@@ -1257,7 +1257,7 @@ function arm64_negate(op: Op) -> Op {
     }
 }
 
-//go:linkname arm64_invert cmd/compile/internal/ssa.arm64Invert
+//x:linkname arm64_invert cmd/compile/internal/ssa.arm64Invert
 // arm64_invert evaluates (InvertFlags op), which
 // is the same as altering the condition codes such
 // that the same result would be produced if the arguments
@@ -1322,7 +1322,7 @@ function arm64_invert(op: Op) -> Op {
     }
 }
 
-//go:linkname cc_arm64_eval cmd/compile/internal/ssa.ccARM64Eval
+//x:linkname cc_arm64_eval cmd/compile/internal/ssa.ccARM64Eval
 // evaluate an ARM64 op against a flags value
 // that is potentially constant; return 1 for true,
 // -1 for false, and 0 for not constant.
@@ -1376,7 +1376,7 @@ function cc_arm64_eval(op: Op, flags: &Value) -> integer {
     return 0
 }
 
-//go:linkname log_rule cmd/compile/internal/ssa.logRule
+//x:linkname log_rule cmd/compile/internal/ssa.logRule
 // log_rule logs the use of the rule s. This will only be enabled if
 // rewrite rules were generated with the -log option, see _gen/rulegen.go.
 function log_rule(s: string) {
@@ -1390,10 +1390,10 @@ function log_rule(s: string) {
     fmt::fprintln(rule_file, s)
 }
 
-//go:linkname rule_file cmd/compile/internal/ssa.ruleFile
+//x:linkname rule_file cmd/compile/internal/ssa.ruleFile
 let mutable rule_file: io::Writer
 
-//go:linkname is_const_zero cmd/compile/internal/ssa.isConstZero
+//x:linkname is_const_zero cmd/compile/internal/ssa.isConstZero
 function is_const_zero(v: &Value) -> boolean {
     when v.op is {
         OP_CONST_NIL => {
@@ -1415,7 +1415,7 @@ function is_const_zero(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname reciprocal_exact64 cmd/compile/internal/ssa.reciprocalExact64
+//x:linkname reciprocal_exact64 cmd/compile/internal/ssa.reciprocalExact64
 // reciprocal_exact64 reports whether 1/c is exactly representable.
 function reciprocal_exact64(c: float) -> boolean {
     let b = math::float64bits(c)
@@ -1440,7 +1440,7 @@ function reciprocal_exact64(c: float) -> boolean {
     }
 }
 
-//go:linkname reciprocal_exact32 cmd/compile/internal/ssa.reciprocalExact32
+//x:linkname reciprocal_exact32 cmd/compile/internal/ssa.reciprocalExact32
 // reciprocal_exact32 reports whether 1/c is exactly representable.
 function reciprocal_exact32(c: float32) -> boolean {
     let b = math::float32bits(c)
@@ -1465,7 +1465,7 @@ function reciprocal_exact32(c: float32) -> boolean {
     }
 }
 
-//go:linkname is_arm_imm_rot cmd/compile/internal/ssa.isARMImmRot
+//x:linkname is_arm_imm_rot cmd/compile/internal/ssa.isARMImmRot
 // check if an immediate can be directly encoded into an ARM's instruction.
 function is_arm_imm_rot(mutable v: uint32) -> boolean {
     {
@@ -1493,7 +1493,7 @@ function overlap(offset1: int64, size1: int64, offset2: int64, size2: int64) -> 
     return false
 }
 
-//go:linkname zero_upper32_bits cmd/compile/internal/ssa.ZeroUpper32Bits
+//x:linkname zero_upper32_bits cmd/compile/internal/ssa.ZeroUpper32Bits
 // check if value zeroes out upper 32-bit of 64-bit register.
 // depth limits recursion depth. In AMD64.rules 3 is used as limit,
 // because it catches same amount of cases as 4.
@@ -1529,7 +1529,7 @@ export function zero_upper32_bits(mutable x: &Value, depth: integer) -> boolean 
     return false
 }
 
-//go:linkname zero_upper48_bits cmd/compile/internal/ssa.ZeroUpper48Bits
+//x:linkname zero_upper48_bits cmd/compile/internal/ssa.ZeroUpper48Bits
 // zero_upper48_bits is similar to ZeroUpper32Bits, but for upper 48 bits.
 export function zero_upper48_bits(mutable x: &Value, depth: integer) -> boolean {
     if x.type.is_signed() and x.type.size() < 8 {
@@ -1560,7 +1560,7 @@ export function zero_upper48_bits(mutable x: &Value, depth: integer) -> boolean 
     return false
 }
 
-//go:linkname zero_upper56_bits cmd/compile/internal/ssa.ZeroUpper56Bits
+//x:linkname zero_upper56_bits cmd/compile/internal/ssa.ZeroUpper56Bits
 // zero_upper56_bits is similar to ZeroUpper32Bits, but for upper 56 bits.
 export function zero_upper56_bits(mutable x: &Value, depth: integer) -> boolean {
     if x.type.is_signed() and x.type.size() < 8 {
@@ -1591,7 +1591,7 @@ export function zero_upper56_bits(mutable x: &Value, depth: integer) -> boolean 
     return false
 }
 
-//go:linkname is_inlinable_memclr cmd/compile/internal/ssa.isInlinableMemclr
+//x:linkname is_inlinable_memclr cmd/compile/internal/ssa.isInlinableMemclr
 function is_inlinable_memclr(c: &Config, sz: int64) -> boolean {
     if sz < 0 {
         return false
@@ -1607,7 +1607,7 @@ function is_inlinable_memclr(c: &Config, sz: int64) -> boolean {
     return false
 }
 
-//go:linkname is_inlinable_memmove_inner cmd/compile/internal/ssa.isInlinableMemmove
+//x:linkname is_inlinable_memmove_inner cmd/compile/internal/ssa.isInlinableMemmove
 // is_inlinable_memmove_inner reports whether the given arch performs a Move of the given size
 // faster than memmove. It will only return true if replacing the memmove with a Move is
 // safe, either because Move will do all of its loads before any of its stores, or
@@ -1637,12 +1637,12 @@ function is_inlinable_memmove_inner(dst: &Value, src: &Value, sz: int64, c: &Con
     return false
 }
 
-//go:linkname is_inlinable_memmove cmd/compile/internal/ssa.IsInlinableMemmove
+//x:linkname is_inlinable_memmove cmd/compile/internal/ssa.IsInlinableMemmove
 export function is_inlinable_memmove(dst: &Value, src: &Value, sz: int64, c: &Config) -> boolean {
     return is_inlinable_memmove_inner(dst, src, sz, c)
 }
 
-//go:linkname log_large_copy_inner cmd/compile/internal/ssa.logLargeCopy
+//x:linkname log_large_copy_inner cmd/compile/internal/ssa.logLargeCopy
 // log_large_copy_inner logs the occurrence of a large copy.
 // The best place to do this is in the rewrite rules where the size of the move is easy to find.
 // "Large" is arbitrarily chosen to be 128 bytes; this may change.
@@ -1656,7 +1656,7 @@ function log_large_copy_inner(v: &Value, s: int64) -> boolean {
     return true
 }
 
-//go:linkname log_large_copy cmd/compile/internal/ssa.LogLargeCopy
+//x:linkname log_large_copy cmd/compile/internal/ssa.LogLargeCopy
 export function log_large_copy(func_name: string, pos: src::XPos, s: int64) {
     if s < 128 {
         return
@@ -1666,7 +1666,7 @@ export function log_large_copy(func_name: string, pos: src::XPos, s: int64) {
     }
 }
 
-//go:linkname has_small_rotate cmd/compile/internal/ssa.hasSmallRotate
+//x:linkname has_small_rotate cmd/compile/internal/ssa.hasSmallRotate
 // has_small_rotate reports whether the architecture has rotate instructions
 // for sizes < 32-bit.  This is used to decide whether to promote some rotations.
 function has_small_rotate(c: &Config) -> boolean {
@@ -1680,12 +1680,12 @@ function has_small_rotate(c: &Config) -> boolean {
     }
 }
 
-//go:linkname supports_ppc64_pc_rel cmd/compile/internal/ssa.supportsPPC64PCRel
+//x:linkname supports_ppc64_pc_rel cmd/compile/internal/ssa.supportsPPC64PCRel
 function supports_ppc64_pc_rel() -> boolean {
     return buildcfg::goppc64 >= 10 and buildcfg::goos == "linux"
 }
 
-//go:linkname new_ppc64_shift_aux_int cmd/compile/internal/ssa.newPPC64ShiftAuxInt
+//x:linkname new_ppc64_shift_aux_int cmd/compile/internal/ssa.newPPC64ShiftAuxInt
 function new_ppc64_shift_aux_int(sh: int64, mb: int64, me: int64, sz: int64) -> int32 {
     if sh < 0 or sh >= sz {
         panic("PPC64 shift arg sh out of range")
@@ -1699,17 +1699,17 @@ function new_ppc64_shift_aux_int(sh: int64, mb: int64, me: int64, sz: int64) -> 
     return ((sh << 16) | (mb << 8) | me) as int32
 }
 
-//go:linkname get_ppc64_shiftsh cmd/compile/internal/ssa.GetPPC64Shiftsh
+//x:linkname get_ppc64_shiftsh cmd/compile/internal/ssa.GetPPC64Shiftsh
 export function get_ppc64_shiftsh(auxint: int64) -> int64 {
     return (auxint >> 16) as int8 as int64
 }
 
-//go:linkname get_ppc64_shiftmb cmd/compile/internal/ssa.GetPPC64Shiftmb
+//x:linkname get_ppc64_shiftmb cmd/compile/internal/ssa.GetPPC64Shiftmb
 export function get_ppc64_shiftmb(auxint: int64) -> int64 {
     return (auxint >> 8) as int8 as int64
 }
 
-//go:linkname is_ppc64_word_rotate_mask cmd/compile/internal/ssa.isPPC64WordRotateMask
+//x:linkname is_ppc64_word_rotate_mask cmd/compile/internal/ssa.isPPC64WordRotateMask
 // Test if this value can encoded as a mask for a rlwinm like
 // operation.  Masks can also extend from the msb and wrap to
 // the lsb too.  That is, the valid masks are 32 bit strings
@@ -1726,7 +1726,7 @@ function is_ppc64_word_rotate_mask(v64: int64) -> boolean {
     return (v & vp == 0 or vn & vpn == 0) and v != 0
 }
 
-//go:linkname is_ppc64_word_rotate_mask_non_wrapping cmd/compile/internal/ssa.isPPC64WordRotateMaskNonWrapping
+//x:linkname is_ppc64_word_rotate_mask_non_wrapping cmd/compile/internal/ssa.isPPC64WordRotateMaskNonWrapping
 // Test if this mask is a valid, contiguous bitmask which can be
 // represented by a RLWNM mask and also clears the upper 32 bits
 // of the register.
@@ -1736,7 +1736,7 @@ function is_ppc64_word_rotate_mask_non_wrapping(v64: int64) -> boolean {
     return v & vp == 0 and v != 0 and v64 as uint32 as uint64 == v64 as uint64
 }
 
-//go:linkname encode_ppc64_rotate_mask cmd/compile/internal/ssa.encodePPC64RotateMask
+//x:linkname encode_ppc64_rotate_mask cmd/compile/internal/ssa.encodePPC64RotateMask
 // Compress mask and shift into single value of the form
 // me | mb<<8 | rotate<<16 | nbits<<24 where me and mb can
 // be used to regenerate the input mask.
@@ -1764,7 +1764,7 @@ function encode_ppc64_rotate_mask(rotate: int64, mask: int64, nbits: int64) -> i
     return (me as int64) | ((mb << 8) as int64) | (rotate << 16) | (nbits << 24)
 }
 
-//go:linkname merge_ppc64_rldic_land_sr_dconst cmd/compile/internal/ssa.mergePPC64RLDICLandSRDconst
+//x:linkname merge_ppc64_rldic_land_sr_dconst cmd/compile/internal/ssa.mergePPC64RLDICLandSRDconst
 // Merge (RLDICL [encoded] (SRDconst [s] x)) into (RLDICL [new_encoded] x)
 // SRDconst on PPC64 is an extended mnemonic of RLDICL. If the input to an
 // RLDICL is an SRDconst, and the RLDICL does not rotate its value, the two
@@ -1782,7 +1782,7 @@ function merge_ppc64_rldic_land_sr_dconst(mutable encoded: int64, s: int64) -> i
     return encoded | (r << 16)
 }
 
-//go:linkname decode_ppc64_rotate_mask cmd/compile/internal/ssa.DecodePPC64RotateMask
+//x:linkname decode_ppc64_rotate_mask cmd/compile/internal/ssa.DecodePPC64RotateMask
 // decode_ppc64_rotate_mask is the inverse operation of encodePPC64RotateMask.  The values returned as
 // mb and me satisfy the POWER ISA definition of MASK(x,y) where MASK(mb,me) = mask.
 export function decode_ppc64_rotate_mask(sauxint: int64) -> (int64, int64, int64, uint64) {
@@ -1806,7 +1806,7 @@ export function decode_ppc64_rotate_mask(sauxint: int64) -> (int64, int64, int64
     return (rotate, mb, me, mask)
 }
 
-//go:linkname is_ppc64_valid_shift_mask cmd/compile/internal/ssa.isPPC64ValidShiftMask
+//x:linkname is_ppc64_valid_shift_mask cmd/compile/internal/ssa.isPPC64ValidShiftMask
 // This verifies that the mask is a set of
 // consecutive bits including the least
 // significant bit.
@@ -1817,12 +1817,12 @@ function is_ppc64_valid_shift_mask(v: int64) -> boolean {
     return false
 }
 
-//go:linkname get_ppc64_shift_mask_length cmd/compile/internal/ssa.getPPC64ShiftMaskLength
+//x:linkname get_ppc64_shift_mask_length cmd/compile/internal/ssa.getPPC64ShiftMaskLength
 function get_ppc64_shift_mask_length(v: int64) -> int64 {
     return bits::len64(v as uint64) as int64
 }
 
-//go:linkname merge_ppc64_r_shift_mask cmd/compile/internal/ssa.mergePPC64RShiftMask
+//x:linkname merge_ppc64_r_shift_mask cmd/compile/internal/ssa.mergePPC64RShiftMask
 // Decompose a shift right into an equivalent rotate/mask,
 // and return mask & m.
 function merge_ppc64_r_shift_mask(m: int64, s: int64, nbits: int64) -> int64 {
@@ -1830,7 +1830,7 @@ function merge_ppc64_r_shift_mask(m: int64, s: int64, nbits: int64) -> int64 {
     return m & (smask as int64)
 }
 
-//go:linkname merge_ppc64_and_srwi cmd/compile/internal/ssa.mergePPC64AndSrwi
+//x:linkname merge_ppc64_and_srwi cmd/compile/internal/ssa.mergePPC64AndSrwi
 // Combine (ANDconst [m] (SRWconst [s])) into (RLWINM [y]) or return 0
 function merge_ppc64_and_srwi(m: int64, s: int64) -> int64 {
     let mask = merge_ppc64_r_shift_mask(m, s, 32)
@@ -1840,7 +1840,7 @@ function merge_ppc64_and_srwi(m: int64, s: int64) -> int64 {
     return encode_ppc64_rotate_mask((32 - s) & 31, mask, 32)
 }
 
-//go:linkname merge_ppc64_and_srdi cmd/compile/internal/ssa.mergePPC64AndSrdi
+//x:linkname merge_ppc64_and_srdi cmd/compile/internal/ssa.mergePPC64AndSrdi
 // Combine (ANDconst [m] (SRDconst [s])) into (RLWINM [y]) or return 0
 function merge_ppc64_and_srdi(m: int64, s: int64) -> int64 {
     let mask = merge_ppc64_r_shift_mask(m, s, 64)
@@ -1854,7 +1854,7 @@ function merge_ppc64_and_srdi(m: int64, s: int64) -> int64 {
     return encode_ppc64_rotate_mask((32 - s) & 31, mask, 32)
 }
 
-//go:linkname merge_ppc64_and_sldi cmd/compile/internal/ssa.mergePPC64AndSldi
+//x:linkname merge_ppc64_and_sldi cmd/compile/internal/ssa.mergePPC64AndSldi
 // Combine (ANDconst [m] (SLDconst [s])) into (RLWINM [y]) or return 0
 function merge_ppc64_and_sldi(m: int64, s: int64) -> int64 {
     let mask = (-1 << s) & m
@@ -1868,7 +1868,7 @@ function merge_ppc64_and_sldi(m: int64, s: int64) -> int64 {
     return encode_ppc64_rotate_mask(s & 31, mask, 32)
 }
 
-//go:linkname merge_ppc64_clrlsldi_srw cmd/compile/internal/ssa.mergePPC64ClrlsldiSrw
+//x:linkname merge_ppc64_clrlsldi_srw cmd/compile/internal/ssa.mergePPC64ClrlsldiSrw
 // Test if a word shift right feeding into a CLRLSLDI can be merged into RLWINM.
 // Return the encoded RLWINM constant, or 0 if they cannot be merged.
 function merge_ppc64_clrlsldi_srw(sld: int64, srw: int64) -> int64 {
@@ -1884,7 +1884,7 @@ function merge_ppc64_clrlsldi_srw(sld: int64, srw: int64) -> int64 {
     return encode_ppc64_rotate_mask(r_3, mask_3 as int64, 32)
 }
 
-//go:linkname merge_ppc64_clrlsldi_srd cmd/compile/internal/ssa.mergePPC64ClrlsldiSrd
+//x:linkname merge_ppc64_clrlsldi_srd cmd/compile/internal/ssa.mergePPC64ClrlsldiSrd
 // Test if a doubleword shift right feeding into a CLRLSLDI can be merged into RLWINM.
 // Return the encoded RLWINM constant, or 0 if they cannot be merged.
 function merge_ppc64_clrlsldi_srd(sld: int64, srd: int64) -> int64 {
@@ -1904,7 +1904,7 @@ function merge_ppc64_clrlsldi_srd(sld: int64, srd: int64) -> int64 {
     return encode_ppc64_rotate_mask(r_3 & 31, mask_3 as int64, 32)
 }
 
-//go:linkname merge_ppc64_clrlsldi_rlwinm cmd/compile/internal/ssa.mergePPC64ClrlsldiRlwinm
+//x:linkname merge_ppc64_clrlsldi_rlwinm cmd/compile/internal/ssa.mergePPC64ClrlsldiRlwinm
 // Test if a RLWINM feeding into a CLRLSLDI can be merged into RLWINM.  Return
 // the encoded RLWINM constant, or 0 if they cannot be merged.
 function merge_ppc64_clrlsldi_rlwinm(sld: int32, rlw: int64) -> int64 {
@@ -1919,7 +1919,7 @@ function merge_ppc64_clrlsldi_rlwinm(sld: int32, rlw: int64) -> int64 {
     return encode_ppc64_rotate_mask(r_3, mask_3 as int64, 32)
 }
 
-//go:linkname merge_ppc64_and_rlwinm cmd/compile/internal/ssa.mergePPC64AndRlwinm
+//x:linkname merge_ppc64_and_rlwinm cmd/compile/internal/ssa.mergePPC64AndRlwinm
 // Test if RLWINM feeding into an ANDconst can be merged. Return the encoded RLWINM constant,
 // or 0 if they cannot be merged.
 function merge_ppc64_and_rlwinm(mask: uint32, rlw: int64) -> int64 {
@@ -1931,7 +1931,7 @@ function merge_ppc64_and_rlwinm(mask: uint32, rlw: int64) -> int64 {
     return encode_ppc64_rotate_mask(r, mask_out as int64, 32)
 }
 
-//go:linkname merge_ppc64_movwzreg_rlwinm cmd/compile/internal/ssa.mergePPC64MovwzregRlwinm
+//x:linkname merge_ppc64_movwzreg_rlwinm cmd/compile/internal/ssa.mergePPC64MovwzregRlwinm
 // Test if RLWINM opcode rlw clears the upper 32 bits of the
 // result. Return rlw if it does, 0 otherwise.
 function merge_ppc64_movwzreg_rlwinm(rlw: int64) -> int64 {
@@ -1942,7 +1942,7 @@ function merge_ppc64_movwzreg_rlwinm(rlw: int64) -> int64 {
     return rlw
 }
 
-//go:linkname merge_ppc64_rlwinm_and cmd/compile/internal/ssa.mergePPC64RlwinmAnd
+//x:linkname merge_ppc64_rlwinm_and cmd/compile/internal/ssa.mergePPC64RlwinmAnd
 // Test if AND feeding into an ANDconst can be merged. Return the encoded RLWINM constant,
 // or 0 if they cannot be merged.
 function merge_ppc64_rlwinm_and(rlw: int64, mask: uint32) -> int64 {
@@ -1955,7 +1955,7 @@ function merge_ppc64_rlwinm_and(rlw: int64, mask: uint32) -> int64 {
     return encode_ppc64_rotate_mask(r, mask_out as int64, 32)
 }
 
-//go:linkname merge_ppc64_sldi_rlwinm cmd/compile/internal/ssa.mergePPC64SldiRlwinm
+//x:linkname merge_ppc64_sldi_rlwinm cmd/compile/internal/ssa.mergePPC64SldiRlwinm
 // Test if RLWINM feeding into SRDconst can be merged. Return the encoded RLIWNM constant,
 // or 0 if they cannot be merged.
 function merge_ppc64_sldi_rlwinm(sldi: int64, rlw: int64) -> int64 {
@@ -1971,7 +1971,7 @@ function merge_ppc64_sldi_rlwinm(sldi: int64, rlw: int64) -> int64 {
     return encode_ppc64_rotate_mask(r_3, mask_3 as int64, 32)
 }
 
-//go:linkname merge_ppc64_sldi_srw cmd/compile/internal/ssa.mergePPC64SldiSrw
+//x:linkname merge_ppc64_sldi_srw cmd/compile/internal/ssa.mergePPC64SldiSrw
 // Compute the encoded RLWINM constant from combining (SLDconst [sld] (SRWconst [srw] x)),
 // or return 0 if they cannot be combined.
 function merge_ppc64_sldi_srw(sld: int64, srw: int64) -> int64 {
@@ -1984,7 +1984,7 @@ function merge_ppc64_sldi_srw(sld: int64, srw: int64) -> int64 {
     return encode_ppc64_rotate_mask((32 - srw + sld) & 31, mask as int64, 32)
 }
 
-//go:linkname convert_ppc64_op_to_op_cc cmd/compile/internal/ssa.convertPPC64OpToOpCC
+//x:linkname convert_ppc64_op_to_op_cc cmd/compile/internal/ssa.convertPPC64OpToOpCC
 // Convert a PPC64 opcode from the Op to OpCC form. This converts (op x y)
 // to (Select0 (opCC x y)) without having to explicitly fixup every user
 // of op.
@@ -2030,7 +2030,7 @@ function convert_ppc64_op_to_op_cc(mutable op: &Value) -> &Value {
     return op
 }
 
-//go:linkname convert_ppc64_rldicl_andccconst cmd/compile/internal/ssa.convertPPC64RldiclAndccconst
+//x:linkname convert_ppc64_rldicl_andccconst cmd/compile/internal/ssa.convertPPC64RldiclAndccconst
 // Try converting a RLDICL to ANDCC. If successful, return the mask otherwise 0.
 function convert_ppc64_rldicl_andccconst(sauxint: int64) -> int64 {
     let (r, _, _, mask) = decode_ppc64_rotate_mask(sauxint)
@@ -2040,18 +2040,18 @@ function convert_ppc64_rldicl_andccconst(sauxint: int64) -> int64 {
     return mask as int64
 }
 
-//go:linkname rotate_left32 cmd/compile/internal/ssa.rotateLeft32
+//x:linkname rotate_left32 cmd/compile/internal/ssa.rotateLeft32
 // Convenience function to rotate a 32 bit constant value by another constant.
 function rotate_left32(v: int64, rotate: int64) -> int64 {
     return bits::rotate_left32(v as uint32, rotate as integer) as int64
 }
 
-//go:linkname rotate_right64 cmd/compile/internal/ssa.rotateRight64
+//x:linkname rotate_right64 cmd/compile/internal/ssa.rotateRight64
 function rotate_right64(v: int64, rotate: int64) -> int64 {
     return bits::rotate_left64(v as uint64, (-rotate) as integer) as int64
 }
 
-//go:linkname arm_bf_aux_int cmd/compile/internal/ssa.armBFAuxInt
+//x:linkname arm_bf_aux_int cmd/compile/internal/ssa.armBFAuxInt
 // encodes the lsb and width for arm(64) bitfield ops into the expected auxInt format.
 function arm_bf_aux_int(lsb: int64, width: int64) -> Arm64BitField {
     if lsb < 0 or lsb > 63 {
@@ -2073,14 +2073,14 @@ function (bfc: Arm64BitField).width() -> int64 {
     return (bfc as int64) & 0xff
 }
 
-//go:linkname is_arm64_bf_mask cmd/compile/internal/ssa.isARM64BFMask
+//x:linkname is_arm64_bf_mask cmd/compile/internal/ssa.isARM64BFMask
 // checks if mask >> rshift applied at lsb is a valid arm64 bitfield op mask.
 function is_arm64_bf_mask(lsb: int64, mask: int64, rshift: int64) -> boolean {
     let shifted_mask = ((mask as uint64) >> (rshift as uint64)) as int64
     return shifted_mask != 0 and is_power_of_two(shifted_mask + 1) and nto(shifted_mask) + lsb < 64
 }
 
-//go:linkname arm64_bf_width cmd/compile/internal/ssa.arm64BFWidth
+//x:linkname arm64_bf_width cmd/compile/internal/ssa.arm64BFWidth
 // returns the bitfield width of mask >> rshift for arm64 bitfield ops.
 function arm64_bf_width(mask: int64, rshift: int64) -> int64 {
     let shifted_mask = ((mask as uint64) >> (rshift as uint64)) as int64
@@ -2090,7 +2090,7 @@ function arm64_bf_width(mask: int64, rshift: int64) -> int64 {
     return nto(shifted_mask)
 }
 
-//go:linkname arm64_conditional_params_aux_int cmd/compile/internal/ssa.arm64ConditionalParamsAuxInt
+//x:linkname arm64_conditional_params_aux_int cmd/compile/internal/ssa.arm64ConditionalParamsAuxInt
 // encodes condition code and NZCV flags into result.
 function arm64_conditional_params_aux_int(cond: Op, nzcv: uint8) -> Arm64ConditionalParams {
     if cond < OP_ARM64_EQUAL or cond > OP_ARM64_GREATER_EQUAL_U {
@@ -2102,7 +2102,7 @@ function arm64_conditional_params_aux_int(cond: Op, nzcv: uint8) -> Arm64Conditi
     return Arm64ConditionalParams { cond_field: cond, nzcv_field: nzcv, const_value_field: 0, ind: false }
 }
 
-//go:linkname arm64_conditional_params_aux_int_with_value cmd/compile/internal/ssa.arm64ConditionalParamsAuxIntWithValue
+//x:linkname arm64_conditional_params_aux_int_with_value cmd/compile/internal/ssa.arm64ConditionalParamsAuxIntWithValue
 // encodes condition code, NZCV flags and constant value into auxint.
 function arm64_conditional_params_aux_int_with_value(cond: Op, nzcv: uint8, value: uint8) -> Arm64ConditionalParams {
     if value & 0x1f != value {
@@ -2142,7 +2142,7 @@ function registerizable(b: &Block, mutable typ: &types::Type) -> boolean {
     return false
 }
 
-//go:linkname need_race_cleanup cmd/compile/internal/ssa.needRaceCleanup
+//x:linkname need_race_cleanup cmd/compile/internal/ssa.needRaceCleanup
 // need_race_cleanup reports whether this call to racefuncenter/exit isn't needed.
 function need_race_cleanup(sym: &AuxCall, mutable v: &Value) -> boolean {
     let f = v.block.func
@@ -2186,14 +2186,14 @@ function need_race_cleanup(sym: &AuxCall, mutable v: &Value) -> boolean {
     return true
 }
 
-//go:linkname sym_is_ro cmd/compile/internal/ssa.symIsRO
+//x:linkname sym_is_ro cmd/compile/internal/ssa.symIsRO
 // sym_is_ro reports whether sym is a read-only global.
 function sym_is_ro(sym: Sym) -> boolean {
     let lsym = assert_as<&obj::LSym>(sym)
     return lsym.type == objabi::SRODATA and lsym.r.length() == 0
 }
 
-//go:linkname sym_is_ro_zero cmd/compile/internal/ssa.symIsROZero
+//x:linkname sym_is_ro_zero cmd/compile/internal/ssa.symIsROZero
 // sym_is_ro_zero reports whether sym is a read-only global whose data contains all zeros.
 function sym_is_ro_zero(sym: Sym) -> boolean {
     let lsym = assert_as<&obj::LSym>(sym)
@@ -2208,7 +2208,7 @@ function sym_is_ro_zero(sym: Sym) -> boolean {
     return true
 }
 
-//go:linkname is_fixed_load cmd/compile/internal/ssa.isFixedLoad
+//x:linkname is_fixed_load cmd/compile/internal/ssa.isFixedLoad
 // is_fixed_load returns true if the load can be resolved to fixed address or constant,
 // and can be rewritten by rewriteFixedLoad.
 function is_fixed_load(mutable v: &Value, sym: Sym, off: int64) -> boolean {
@@ -2246,7 +2246,7 @@ function is_fixed_load(mutable v: &Value, sym: Sym, off: int64) -> boolean {
     return false
 }
 
-//go:linkname rewrite_fixed_load cmd/compile/internal/ssa.rewriteFixedLoad
+//x:linkname rewrite_fixed_load cmd/compile/internal/ssa.rewriteFixedLoad
 // rewrite_fixed_load rewrites a load to a fixed address or constant, if isFixedLoad returns true.
 function rewrite_fixed_load(mutable v: &Value, sym: Sym, sb: &Value, off: int64) -> &Value {
     let b = v.block
@@ -2372,7 +2372,7 @@ function read64(sym: Sym, off: int64, byteorder: binary::ByteOrder) -> uint64 {
     return byteorder.uint64(buf)
 }
 
-//go:linkname sequential_addresses cmd/compile/internal/ssa.sequentialAddresses
+//x:linkname sequential_addresses cmd/compile/internal/ssa.sequentialAddresses
 // sequential_addresses reports true if it can prove that x + n == y
 function sequential_addresses(x: &Value, y: &Value, n: int64) -> boolean {
     if x == y and n == 0 {
@@ -2510,7 +2510,7 @@ function (fcs: FlagConstantBuilder).encode() -> FlagConstant {
     return fc
 }
 
-//go:linkname add_flags64 cmd/compile/internal/ssa.addFlags64
+//x:linkname add_flags64 cmd/compile/internal/ssa.addFlags64
 // add_flags64 returns the flags that would be set from computing x+y.
 function add_flags64(x: int64, y: int64) -> FlagConstant {
     let mutable fcb = FlagConstantBuilder {}
@@ -2521,7 +2521,7 @@ function add_flags64(x: int64, y: int64) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname sub_flags64 cmd/compile/internal/ssa.subFlags64
+//x:linkname sub_flags64 cmd/compile/internal/ssa.subFlags64
 // sub_flags64 returns the flags that would be set from computing x-y.
 function sub_flags64(x: int64, y: int64) -> FlagConstant {
     let mutable fcb = FlagConstantBuilder {}
@@ -2532,7 +2532,7 @@ function sub_flags64(x: int64, y: int64) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname add_flags32 cmd/compile/internal/ssa.addFlags32
+//x:linkname add_flags32 cmd/compile/internal/ssa.addFlags32
 // add_flags32 returns the flags that would be set from computing x+y.
 function add_flags32(x: int32, y: int32) -> FlagConstant {
     let mutable fcb = FlagConstantBuilder {}
@@ -2543,7 +2543,7 @@ function add_flags32(x: int32, y: int32) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname sub_flags32 cmd/compile/internal/ssa.subFlags32
+//x:linkname sub_flags32 cmd/compile/internal/ssa.subFlags32
 // sub_flags32 returns the flags that would be set from computing x-y.
 function sub_flags32(x: int32, y: int32) -> FlagConstant {
     let mutable fcb = FlagConstantBuilder {}
@@ -2554,7 +2554,7 @@ function sub_flags32(x: int32, y: int32) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname logic_flags64 cmd/compile/internal/ssa.logicFlags64
+//x:linkname logic_flags64 cmd/compile/internal/ssa.logicFlags64
 // logic_flags64 returns flags set to the sign/zeroness of x.
 // C and V are set to false.
 function logic_flags64(x: int64) -> FlagConstant {
@@ -2564,7 +2564,7 @@ function logic_flags64(x: int64) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname logic_flags32 cmd/compile/internal/ssa.logicFlags32
+//x:linkname logic_flags32 cmd/compile/internal/ssa.logicFlags32
 // logic_flags32 returns flags set to the sign/zeroness of x.
 // C and V are set to false.
 function logic_flags32(x: int32) -> FlagConstant {
@@ -2574,14 +2574,14 @@ function logic_flags32(x: int32) -> FlagConstant {
     return fcb.encode()
 }
 
-//go:linkname make_jump_table_sym cmd/compile/internal/ssa.makeJumpTableSym
+//x:linkname make_jump_table_sym cmd/compile/internal/ssa.makeJumpTableSym
 function make_jump_table_sym(b: &Block) -> &obj::LSym {
     let mutable s = base::ctxt.lookup(fmt::sprintf("%s.jump%d", b.func.fe.func().l_sym.name, b.id))
     s.attribute.set(obj::ATTR_STATIC, true)
     return s
 }
 
-//go:linkname can_rotate cmd/compile/internal/ssa.canRotate
+//x:linkname can_rotate cmd/compile/internal/ssa.canRotate
 // can_rotate reports whether the architecture supports
 // rotates of integer registers with the given number of bits.
 function can_rotate(c: &Config, bits: int64) -> boolean {
@@ -2601,7 +2601,7 @@ function can_rotate(c: &Config, bits: int64) -> boolean {
     }
 }
 
-//go:linkname is_arm64bitcon cmd/compile/internal/ssa.isARM64bitcon
+//x:linkname is_arm64bitcon cmd/compile/internal/ssa.isARM64bitcon
 // is_arm64bitcon reports whether a constant can be encoded into a logical instruction.
 function is_arm64bitcon(mutable x: uint64) -> boolean {
     if x == (1 << 64) - 1 or x == 0 {
@@ -2626,7 +2626,7 @@ function is_arm64bitcon(mutable x: uint64) -> boolean {
     return sequence_of_ones(x) or sequence_of_ones(~x)
 }
 
-//go:linkname sequence_of_ones cmd/compile/internal/ssa.sequenceOfOnes
+//x:linkname sequence_of_ones cmd/compile/internal/ssa.sequenceOfOnes
 // sequence_of_ones tests whether a constant is a sequence of ones in binary, with leading and trailing zeros.
 function sequence_of_ones(x: uint64) -> boolean {
     let mutable y = x & -x
@@ -2634,7 +2634,7 @@ function sequence_of_ones(x: uint64) -> boolean {
     return (y - 1) & y == 0
 }
 
-//go:linkname is_arm64addcon cmd/compile/internal/ssa.isARM64addcon
+//x:linkname is_arm64addcon cmd/compile/internal/ssa.isARM64addcon
 // is_arm64addcon reports whether x can be encoded as the immediate value in an ADD or SUB instruction.
 function is_arm64addcon(mutable v: int64) -> boolean {
     if v < 0 {
@@ -2646,7 +2646,7 @@ function is_arm64addcon(mutable v: int64) -> boolean {
     return v <= 0xFFF
 }
 
-//go:linkname set_pos cmd/compile/internal/ssa.setPos
+//x:linkname set_pos cmd/compile/internal/ssa.setPos
 // set_pos sets the position of v to pos, then returns true.
 // Useful for setting the result of a rewrite's position to
 // something other than the default.
@@ -2655,7 +2655,7 @@ function set_pos(mutable v: &Value, pos: src::XPos) -> boolean {
     return true
 }
 
-//go:linkname is_non_negative cmd/compile/internal/ssa.isNonNegative
+//x:linkname is_non_negative cmd/compile/internal/ssa.isNonNegative
 // is_non_negative reports whether v is known to be greater or equal to zero.
 // Note that this is pretty simplistic. The prove pass generates more detailed
 // nonnegative information about values.
@@ -2696,7 +2696,7 @@ function is_non_negative(mutable v: &Value) -> boolean {
     return false
 }
 
-//go:linkname rewrite_struct_load cmd/compile/internal/ssa.rewriteStructLoad
+//x:linkname rewrite_struct_load cmd/compile/internal/ssa.rewriteStructLoad
 function rewrite_struct_load(mutable v: &Value) -> &Value {
     let mutable b = v.block
     let ptr = v.args[0]
@@ -2713,7 +2713,7 @@ function rewrite_struct_load(mutable v: &Value) -> &Value {
     return v
 }
 
-//go:linkname rewrite_struct_store cmd/compile/internal/ssa.rewriteStructStore
+//x:linkname rewrite_struct_store cmd/compile/internal/ssa.rewriteStructStore
 function rewrite_struct_store(v: &Value) -> &Value {
     let mutable b = v.block
     let dst = v.args[0]
@@ -2731,7 +2731,7 @@ function rewrite_struct_store(v: &Value) -> &Value {
     return mem
 }
 
-//go:linkname is_direct_and_comparable_type cmd/compile/internal/ssa.isDirectAndComparableType
+//x:linkname is_direct_and_comparable_type cmd/compile/internal/ssa.isDirectAndComparableType
 // is_direct_and_comparable_type reports whether v represents a type
 // (a *runtime._type) whose value is stored directly in an
 // interface (i.e., is pointer or pointer-like) and is comparable.
@@ -2739,7 +2739,7 @@ function is_direct_and_comparable_type(v: &Value) -> boolean {
     return is_direct_and_comparable_type1(v)
 }
 
-//go:linkname is_direct_and_comparable_type1 cmd/compile/internal/ssa.isDirectAndComparableType1
+//x:linkname is_direct_and_comparable_type1 cmd/compile/internal/ssa.isDirectAndComparableType1
 // v is a type
 function is_direct_and_comparable_type1(v: &Value) -> boolean {
     when v.op is {
@@ -2760,7 +2760,7 @@ function is_direct_and_comparable_type1(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname is_direct_and_comparable_type2 cmd/compile/internal/ssa.isDirectAndComparableType2
+//x:linkname is_direct_and_comparable_type2 cmd/compile/internal/ssa.isDirectAndComparableType2
 // v is an empty interface
 function is_direct_and_comparable_type2(v: &Value) -> boolean {
     when v.op is {
@@ -2771,7 +2771,7 @@ function is_direct_and_comparable_type2(v: &Value) -> boolean {
     return false
 }
 
-//go:linkname is_direct_and_comparable_iface cmd/compile/internal/ssa.isDirectAndComparableIface
+//x:linkname is_direct_and_comparable_iface cmd/compile/internal/ssa.isDirectAndComparableIface
 // is_direct_and_comparable_iface reports whether v represents an itab
 // (a *runtime._itab) for a type whose value is stored directly
 // in an interface (i.e., is pointer or pointer-like) and is comparable.
@@ -2779,7 +2779,7 @@ function is_direct_and_comparable_iface(v: &Value) -> boolean {
     return is_direct_and_comparable_iface1(v, 9)
 }
 
-//go:linkname is_direct_and_comparable_iface1 cmd/compile/internal/ssa.isDirectAndComparableIface1
+//x:linkname is_direct_and_comparable_iface1 cmd/compile/internal/ssa.isDirectAndComparableIface1
 // v is an itab
 function is_direct_and_comparable_iface1(v: &Value, depth: integer) -> boolean {
     if depth == 0 {
@@ -2806,7 +2806,7 @@ function is_direct_and_comparable_iface1(v: &Value, depth: integer) -> boolean {
     return false
 }
 
-//go:linkname is_direct_and_comparable_iface2 cmd/compile/internal/ssa.isDirectAndComparableIface2
+//x:linkname is_direct_and_comparable_iface2 cmd/compile/internal/ssa.isDirectAndComparableIface2
 // v is an interface
 function is_direct_and_comparable_iface2(v: &Value, depth: integer) -> boolean {
     if depth == 0 {
@@ -2828,7 +2828,7 @@ function is_direct_and_comparable_iface2(v: &Value, depth: integer) -> boolean {
     return false
 }
 
-//go:linkname bits_add64 cmd/compile/internal/ssa.bitsAdd64
+//x:linkname bits_add64 cmd/compile/internal/ssa.bitsAdd64
 function bits_add64(x: int64, y: int64, carry: int64) -> struct { sum: int64, carry: int64 } {
     let mutable r = struct { sum: int64, carry: int64 } {}
     let (s, c) = bits::add64(x as uint64, y as uint64, carry as uint64)
@@ -2836,7 +2836,7 @@ function bits_add64(x: int64, y: int64, carry: int64) -> struct { sum: int64, ca
     return r
 }
 
-//go:linkname bits_mul_u64 cmd/compile/internal/ssa.bitsMulU64
+//x:linkname bits_mul_u64 cmd/compile/internal/ssa.bitsMulU64
 function bits_mul_u64(x: int64, y: int64) -> struct { hi: int64, lo: int64 } {
     let mutable r = struct { hi: int64, lo: int64 } {}
     let (hi, lo) = bits::mul64(x as uint64, y as uint64)
@@ -2844,7 +2844,7 @@ function bits_mul_u64(x: int64, y: int64) -> struct { hi: int64, lo: int64 } {
     return r
 }
 
-//go:linkname bits_mul_u32 cmd/compile/internal/ssa.bitsMulU32
+//x:linkname bits_mul_u32 cmd/compile/internal/ssa.bitsMulU32
 function bits_mul_u32(x: int32, y: int32) -> struct { hi: int32, lo: int32 } {
     let mutable r = struct { hi: int32, lo: int32 } {}
     let (hi, lo) = bits::mul32(x as uint32, y as uint32)
@@ -2891,32 +2891,32 @@ export function (p: PanicBoundsC).can_be_an_ssa_aux() {
 export function (p: PanicBoundsCC).can_be_an_ssa_aux() {
 }
 
-//go:linkname aux_to_panic_bounds_c cmd/compile/internal/ssa.auxToPanicBoundsC
+//x:linkname aux_to_panic_bounds_c cmd/compile/internal/ssa.auxToPanicBoundsC
 function aux_to_panic_bounds_c(i: Aux) -> PanicBoundsC {
     return assert_as<PanicBoundsC>(i)
 }
 
-//go:linkname aux_to_panic_bounds_cc cmd/compile/internal/ssa.auxToPanicBoundsCC
+//x:linkname aux_to_panic_bounds_cc cmd/compile/internal/ssa.auxToPanicBoundsCC
 function aux_to_panic_bounds_cc(i: Aux) -> PanicBoundsCC {
     return assert_as<PanicBoundsCC>(i)
 }
 
-//go:linkname panic_bounds_c_to_aux cmd/compile/internal/ssa.panicBoundsCToAux
+//x:linkname panic_bounds_c_to_aux cmd/compile/internal/ssa.panicBoundsCToAux
 function panic_bounds_c_to_aux(p: PanicBoundsC) -> Aux {
     return p
 }
 
-//go:linkname panic_bounds_cc_to_aux cmd/compile/internal/ssa.panicBoundsCCToAux
+//x:linkname panic_bounds_cc_to_aux cmd/compile/internal/ssa.panicBoundsCCToAux
 function panic_bounds_cc_to_aux(p: PanicBoundsCC) -> Aux {
     return p
 }
 
-//go:linkname is_dict_arg_sym cmd/compile/internal/ssa.isDictArgSym
+//x:linkname is_dict_arg_sym cmd/compile/internal/ssa.isDictArgSym
 function is_dict_arg_sym(sym: Sym) -> boolean {
     return (assert_as<&ir::Name>(sym)).sym().name == typecheck::LOCAL_DICT_NAME
 }
 
-//go:linkname imake_of_struct_make cmd/compile/internal/ssa.imakeOfStructMake
+//x:linkname imake_of_struct_make cmd/compile/internal/ssa.imakeOfStructMake
 // When v is (IMake typ (StructMake ...)), convert to
 // (IMake typ arg) where arg is the pointer-y argument to
 // the StructMake (there must be exactly one).
@@ -2940,7 +2940,7 @@ function bool2int(x: boolean) -> integer {
     return b
 }
 
-//go:linkname rewrite_cond_select_into_math cmd/compile/internal/ssa.rewriteCondSelectIntoMath
+//x:linkname rewrite_cond_select_into_math cmd/compile/internal/ssa.rewriteCondSelectIntoMath
 // rewrite_cond_select_into_math reports whether x OP (y * constant) should be used instead of a CondSelect.
 // x arbitrary, y in [0,1]
 function rewrite_cond_select_into_math(config: &Config, op: Op, constant: int64) -> boolean {
@@ -2986,7 +2986,7 @@ function rewrite_cond_select_into_math(config: &Config, op: Op, constant: int64)
     return false
 }
 
-//go:linkname add_to_sub cmd/compile/internal/ssa.addToSub
+//x:linkname add_to_sub cmd/compile/internal/ssa.addToSub
 function add_to_sub(op: Op) -> Op {
     when op is {
         OP_ADD64 => {
@@ -3007,7 +3007,7 @@ function add_to_sub(op: Op) -> Op {
     }
 }
 
-//go:linkname modular_multiplicative_inverse cmd/compile/internal/ssa.modularMultiplicativeInverse
+//x:linkname modular_multiplicative_inverse cmd/compile/internal/ssa.modularMultiplicativeInverse
 function modular_multiplicative_inverse(x: uint64) -> uint64 {
     let mutable y: uint64 = 0
     if x % 2 != 1 {

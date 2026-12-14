@@ -6,7 +6,7 @@
 // This is a copy of the file generated during the gccgo build process.
 // Last update 2019-01-22.
 
-// Translated from go1.27.5 src/go/types/gccgosizes.go
+// X 0.0.1 — src/go/types/gccgosizes.x
 module types
 
 let gccgo_arch_sizes = {

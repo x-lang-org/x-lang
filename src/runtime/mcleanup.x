@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mcleanup.go
+// X 0.0.1 — src/runtime/mcleanup.x
 module runtime
 
 import internal.abi
@@ -59,7 +59,7 @@ import unsafe
 // mentions it. To ensure a cleanup does not get called prematurely,
 // pass the object to the `keep_alive` function after the last point
 // where the object must remain reachable.
-//go:nocheckptr
+//x:nocheckptr
 export function add_cleanup<T, S>(mutable ptr: &T, mutable cleanup: (S) -> unit, mutable arg: S) -> Cleanup {
     ptr = abi::escape(ptr)
     cleanup = abi::escape(cleanup)
@@ -137,7 +137,7 @@ export function add_cleanup<T, S>(mutable ptr: &T, mutable cleanup: (S) -> unit,
 
 // call_cleanup is a helper for calling cleanups in a polymorphic way.
 // In practice, all it does is call fn(*arg). arg must be a *T.
-//go:noinline
+//x:noinline
 function call_cleanup<T>(mutable fn: &Funcval, arg: unsafe::Pointer) {
     let cleanup = *((&fn) as unsafe::Pointer as &(T) -> unit)
     cleanup(*(arg as &T))
@@ -211,7 +211,7 @@ struct CleanupBlock {
     cleanups: [CleanupFn; (CLEANUP_BLOCK_SIZE - unsafe::sizeof(CleanupBlockHeader {})) / unsafe::sizeof(CleanupFn {})],
 }
 
-//go:linkname cleanup_fn_ptr_mask runtime.cleanupFnPtrMask
+//x:linkname cleanup_fn_ptr_mask runtime.cleanupFnPtrMask
 let mutable cleanup_fn_ptr_mask = ([byte; 1]) { 0b111 }
 
 // CleanupFn represents a cleanup function with it's argument, yet to be called.
@@ -221,7 +221,7 @@ struct CleanupFn {
     arg: unsafe::Pointer,
 }
 
-//go:linkname cleanup_block_ptr_mask runtime.cleanupBlockPtrMask
+//x:linkname cleanup_block_ptr_mask runtime.cleanupBlockPtrMask
 let mutable cleanup_block_ptr_mask: [byte; CLEANUP_BLOCK_SIZE / goarch::PTR_SIZE / 8]
 
 struct CleanupBlockHeader {
@@ -509,16 +509,16 @@ function (mutable q: &CleanupQueue).read_queue_stats() -> (uint64, uint64) {
     return (queued, executed)
 }
 
-//go:linkname max_cleanup_gs runtime.maxCleanupGs
+//x:linkname max_cleanup_gs runtime.maxCleanupGs
 function max_cleanup_gs() -> uint32 {
     return max(gomaxprocs_inner / 4, 1) as uint32
 }
 
-//go:linkname gc_cleanups runtime.gcCleanups
+//x:linkname gc_cleanups runtime.gcCleanups
 // gc_cleanups is the global cleanup queue.
 let mutable gc_cleanups: CleanupQueue
 
-//go:linkname run_cleanups runtime.runCleanups
+//x:linkname run_cleanups runtime.runCleanups
 // run_cleanups is the entrypoint for all cleanup-running tasks.
 function run_cleanups() {
     loop {
@@ -570,22 +570,22 @@ function (mutable q: &CleanupQueue).block_until_empty(timeout: int64) -> boolean
     return false
 }
 
-//go:linkname unique_runtime_block_until_empty_cleanup_queue unique.runtime_blockUntilEmptyCleanupQueue
+//x:linkname unique_runtime_block_until_empty_cleanup_queue unique.runtime_blockUntilEmptyCleanupQueue
 function unique_runtime_block_until_empty_cleanup_queue(timeout: int64) -> boolean {
     return gc_cleanups.block_until_empty(timeout)
 }
 
-//go:linkname sync_test_runtime_block_until_empty_cleanup_queue sync_test.runtime_blockUntilEmptyCleanupQueue
+//x:linkname sync_test_runtime_block_until_empty_cleanup_queue sync_test.runtime_blockUntilEmptyCleanupQueue
 function sync_test_runtime_block_until_empty_cleanup_queue(timeout: int64) -> boolean {
     return gc_cleanups.block_until_empty(timeout)
 }
 
-//go:linkname race_enter_new_ctx runtime.raceEnterNewCtx
+//x:linkname race_enter_new_ctx runtime.raceEnterNewCtx
 // race_enter_new_ctx creates a new racectx and switches the current
 // task to it. Returns the old racectx.
 // Must be running on a user task. nosplit to match other race
 // instrumentation.
-//go:nosplit
+//x:nosplit
 function race_enter_new_ctx() -> uintptr {
     let mp = acquirem()
     let gp = getg()
@@ -597,12 +597,12 @@ function race_enter_new_ctx() -> uintptr {
     return ctx
 }
 
-//go:linkname race_restore_ctx runtime.raceRestoreCtx
+//x:linkname race_restore_ctx runtime.raceRestoreCtx
 // race_restore_ctx restores ctx on the task. It is the inverse of
 // raceenternewctx and must be called with its result.
 // Must be running on a user task. nosplit to match other race
 // instrumentation.
-//go:nosplit
+//x:nosplit
 function race_restore_ctx(ctx: uintptr) {
     let mp = acquirem()
     let gp = getg()

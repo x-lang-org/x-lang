@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/runtime/cgo/windows.go
+// X 0.0.1 — src/runtime/cgo/windows.x
 module cgo
 
 import unsafe
@@ -16,21 +16,21 @@ import unsafe
 // --export-all-symbols flag, but we don't need to export all symbols
 // and this may overflow the export table (#40795).
 // See https://sourceware.org/bugzilla/show_bug.cgi?id=19011
-//go:cgo_export_static _cgo_stub_export
-//go:linkname cgo_stub_export _cgo_stub_export
+//x:cgo_export_static _cgo_stub_export
+//x:linkname cgo_stub_export _cgo_stub_export
 let mutable cgo_stub_export: uintptr
 
-//go:linkname cgo_init _cgo_init
+//x:linkname cgo_init _cgo_init
 let mutable cgo_init: unsafe::Pointer
 
-//go:linkname cgo_thread_start _cgo_thread_start
+//x:linkname cgo_thread_start _cgo_thread_start
 let mutable cgo_thread_start: unsafe::Pointer
 
-//go:linkname cgo_sys_thread_create _cgo_sys_thread_create
+//x:linkname cgo_sys_thread_create _cgo_sys_thread_create
 let mutable cgo_sys_thread_create: unsafe::Pointer
 
-//go:linkname cgo_bindm _cgo_bindm
+//x:linkname cgo_bindm _cgo_bindm
 let mutable cgo_bindm: unsafe::Pointer
 
-//go:linkname cgo_getstackbound _cgo_getstackbound
+//x:linkname cgo_getstackbound _cgo_getstackbound
 let mutable cgo_getstackbound: unsafe::Pointer

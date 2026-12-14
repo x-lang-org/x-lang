@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/jn.go
+// X 0.0.1 — src/math/jn.x
 module math
 
 import unsafe as _
 
-//go:linkname jn math.Jn
+//x:linkname jn math.Jn
 // jn returns the order-n Bessel function of the first kind.
 // Special cases are:
 // Jn(n, ±Inf) = 0
@@ -152,7 +152,7 @@ export function jn(mutable n: integer, mutable x: float) -> float {
     return b
 }
 
-//go:linkname yn math.Yn
+//x:linkname yn math.Yn
 // yn returns the order-n Bessel function of the second kind.
 // Special cases are:
 // Yn(n, +Inf) = 0

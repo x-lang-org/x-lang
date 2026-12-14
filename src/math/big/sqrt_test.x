@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/sqrt_test.go
+// X 0.0.1 — src/math/big/sqrt_test.x
 module big
 
 import fmt
@@ -11,7 +11,7 @@ import math.rand
 import testing
 import unsafe as _
 
-//go:linkname test_float_sqrt64 math/big.TestFloatSqrt64
+//x:linkname test_float_sqrt64 math/big.TestFloatSqrt64
 // test_float_sqrt64 tests that Float.Sqrt of numbers with 53bit mantissa
 // behaves like float math.Sqrt.
 export function test_float_sqrt64(mutable t: &testing::T) {
@@ -33,7 +33,7 @@ export function test_float_sqrt64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_sqrt math/big.TestFloatSqrt
+//x:linkname test_float_sqrt math/big.TestFloatSqrt
 export function test_float_sqrt(mutable t: &testing::T) {
     for test in [
         struct { x: string, want: string } { x: "0.03125", want: "0.17677669529663688110021109052621225982120898442211850914708496724884155980776337985629844179095519659187673077886403712811560450698134215158051518713749197892665283324093819909447499381264409775757143376369499645074628431682460775184106467733011114982619404115381053858929018135497032545349940642599871090667456829147610370507757690729404938184321879" },
@@ -70,7 +70,7 @@ export function test_float_sqrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_sqrt_special math/big.TestFloatSqrtSpecial
+//x:linkname test_float_sqrt_special math/big.TestFloatSqrtSpecial
 export function test_float_sqrt_special(mutable t: &testing::T) {
     for test in [struct { x: &FloatValue, want: &FloatValue } { x: new_float(+0), want: new_float(+0) }, struct { x: &FloatValue, want: &FloatValue } { x: new_float(-0), want: new_float(-0) }, struct { x: &FloatValue, want: &FloatValue } { x: new_float(math::inf(+1)), want: new_float(math::inf(+1)) }] {
         let got = (&FloatValue {}).sqrt(test.x)
@@ -80,7 +80,7 @@ export function test_float_sqrt_special(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_float_sqrt math/big.BenchmarkFloatSqrt
+//x:linkname benchmark_float_sqrt math/big.BenchmarkFloatSqrt
 export function benchmark_float_sqrt(mutable b: &testing::B) {
     for prec in [64, 128, 256, 1e3, 1e4, 1e5, 1e6] {
         let x = new_float(2)

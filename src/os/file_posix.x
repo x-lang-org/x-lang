@@ -1,9 +1,9 @@
 // Copyright 2009 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1 || windows
+//x:build unix || (js && wasm) || wasip1 || windows
 
-// Translated from go1.27.5 src/os/file_posix.go
+// X 0.0.1 — src/os/file_posix.x
 module os
 
 import internal.testlog
@@ -64,7 +64,7 @@ function (mutable f: &File).pwrite(b: [byte], off: int64) -> (integer, Error) {
     return (n, err)
 }
 
-//go:linkname syscall_mode os.syscallMode
+//x:linkname syscall_mode os.syscallMode
 // syscall_mode returns the syscall-specific mode bits from Go's portable mode bits.
 function syscall_mode(i: FileMode) -> uint32 {
     let mutable o: uint32 = 0
@@ -81,7 +81,7 @@ function syscall_mode(i: FileMode) -> uint32 {
     return o
 }
 
-//go:linkname chmod_inner os.chmod
+//x:linkname chmod_inner os.chmod
 // See docs in file.go:Chmod.
 function chmod_inner(name: string, mode: FileMode) -> Error {
     let long_name = fix_long_path(name)
@@ -111,7 +111,7 @@ function (mutable f: &File).chmod_inner(mode: FileMode) -> Error {
     return nil
 }
 
-//go:linkname chown os.Chown
+//x:linkname chown os.Chown
 // chown changes the numeric uid and gid of the named file.
 // If the file is a symbolic link, it changes the uid and gid of the link's target.
 // A uid or gid of -1 means to not change that value.
@@ -128,7 +128,7 @@ export function chown(name: string, uid: integer, gid: integer) -> Error {
     return nil
 }
 
-//go:linkname lchown os.Lchown
+//x:linkname lchown os.Lchown
 // lchown changes the numeric uid and gid of the named file.
 // If the file is a symbolic link, it changes the uid and gid of the link itself.
 // If there is an error, it will be of type `&PathError`.
@@ -202,7 +202,7 @@ export function (mutable f: &File).sync() -> Error {
     return nil
 }
 
-//go:linkname chtimes os.Chtimes
+//x:linkname chtimes os.Chtimes
 // chtimes changes the access and modification times of the named
 // file, similar to the Unix utime() or utimes() functions.
 // A zero `time::Time` value will leave the corresponding file time unchanged.
@@ -220,7 +220,7 @@ export function chtimes(name: string, atime: time::Time, mtime: time::Time) -> E
     return nil
 }
 
-//go:linkname chtimes_utimes os.chtimesUtimes
+//x:linkname chtimes_utimes os.chtimesUtimes
 function chtimes_utimes(atime: time::Time, mtime: time::Time) -> [syscall::Timespec; 2] {
     let mutable utimes: [syscall::Timespec; 2] = ([syscall::Timespec; 2])::zero()
     let set = function(i: integer, t: time::Time) {
@@ -305,7 +305,7 @@ function (f: &File).check_valid(op: string) -> Error {
     return nil
 }
 
-//go:linkname ignoring_eintr os.ignoringEINTR
+//x:linkname ignoring_eintr os.ignoringEINTR
 // ignoring_eintr makes a function call and repeats it if it returns an
 // EINTR error. This appears to be required even though we install all
 // signal handlers with SA_RESTART: see #22838, #38033, #38836, #40846.

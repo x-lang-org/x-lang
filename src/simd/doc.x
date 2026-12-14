@@ -1,7 +1,7 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd
+//x:build goexperiment.simd
 // 
 // Package simd implements portable and vector-size-agnostic SIMD types,
 // and functions and methods for working with these types.  SIMD types
@@ -83,5 +83,5 @@
 // see the test file sum_amd64_test.go.
 // 
 
-// Translated from go1.27.5 src/simd/doc.go
+// X 0.0.1 — src/simd/doc.x
 module simd

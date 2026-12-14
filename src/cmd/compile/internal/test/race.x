@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !compiler_bootstrap
+//x:build !compiler_bootstrap
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/race.go
+// X 0.0.1 — src/cmd/compile/internal/test/race.x
 module test
 
 // Issue 55357: data race when building multiple instantiations of
@@ -29,7 +29,7 @@ export function issue55357() {
 
 export struct T55357<T> {}
 
-//go:noinline
+//x:noinline
 function (q: &T55357<T>).do(w: boolean, v: boolean, fn: ([byte], T) -> Error) -> Error {
     return nil
 }

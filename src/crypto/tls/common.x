@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/tls/common.go
+// X 0.0.1 — src/crypto/tls/common.x
 module tls
 
 import bytes
@@ -43,7 +43,7 @@ export const VERSION_TLS13 = 0x0304
 // supported by this package. See golang.org/issue/32716.
 export const VERSION_SSL30 = 0x0300
 
-//go:linkname version_name crypto/tls.VersionName
+//x:linkname version_name crypto/tls.VersionName
 // version_name returns the name for the provided TLS version number
 // (e.g. "TLS 1.3"), or a fallback representation of the value if the
 // version is not implemented by this package.
@@ -199,7 +199,7 @@ export const SEC_P384R1_MLKEM1024: CurveID = 4589
 
 export const MLKEM1024: CurveID = 514
 
-//go:linkname is_tls13_only_key_exchange crypto/tls.isTLS13OnlyKeyExchange
+//x:linkname is_tls13_only_key_exchange crypto/tls.isTLS13OnlyKeyExchange
 function is_tls13_only_key_exchange(curve: CurveID) -> boolean {
     when curve is {
         X25519_MLKEM768 | SEC_P256R1_MLKEM768 | SEC_P384R1_MLKEM1024 | MLKEM1024 => {
@@ -211,7 +211,7 @@ function is_tls13_only_key_exchange(curve: CurveID) -> boolean {
     }
 }
 
-//go:linkname is_pq_key_exchange crypto/tls.isPQKeyExchange
+//x:linkname is_pq_key_exchange crypto/tls.isPQKeyExchange
 function is_pq_key_exchange(curve: CurveID) -> boolean {
     when curve is {
         X25519_MLKEM768 | SEC_P256R1_MLKEM768 | SEC_P384R1_MLKEM1024 | MLKEM1024 => {
@@ -261,13 +261,13 @@ const SIGNATURE_ED25519: uint8 = 228
 
 const SIGNATURE_MLDSA: uint8 = 229
 
-//go:linkname direct_signing crypto/tls.directSigning
+//x:linkname direct_signing crypto/tls.directSigning
 // direct_signing is a standard Hash value that signals that no pre-hashing
 // should be performed, and that the input should be signed directly. It is the
 // hash function associated with the Ed25519 and ML-DSA signature schemes.
 let direct_signing: crypto::Hash = 0
 
-//go:linkname hello_retry_request_random crypto/tls.helloRetryRequestRandom
+//x:linkname hello_retry_request_random crypto/tls.helloRetryRequestRandom
 // hello_retry_request_random is set as the Random value of a ServerHello
 // to signal that the message is actually a HelloRetryRequest.
 let hello_retry_request_random: [byte] = [
@@ -283,7 +283,7 @@ const DOWNGRADE_CANARY_TLS12 = "DOWNGRD\x01"
 
 const DOWNGRADE_CANARY_TLS11 = "DOWNGRD\x00"
 
-//go:linkname testing_only_force_downgrade_canary crypto/tls.testingOnlyForceDowngradeCanary
+//x:linkname testing_only_force_downgrade_canary crypto/tls.testingOnlyForceDowngradeCanary
 // testing_only_force_downgrade_canary is set in tests to force the server side to
 // include downgrade canaries even if it's using its highers supported version.
 let mutable testing_only_force_downgrade_canary: boolean
@@ -349,7 +349,7 @@ export const VERIFY_CLIENT_CERT_IF_GIVEN: ClientAuthType = 3
 // to be sent by the client.
 export const REQUIRE_AND_VERIFY_CLIENT_CERT: ClientAuthType = 4
 
-//go:linkname requires_client_cert crypto/tls.requiresClientCert
+//x:linkname requires_client_cert crypto/tls.requiresClientCert
 // requires_client_cert reports whether the ClientAuthType requires a client
 // certificate to be provided.
 function requires_client_cert(c: ClientAuthType) -> boolean {
@@ -618,7 +618,7 @@ export function (mutable c: &Config).clone() -> &Config {
     }
 }
 
-//go:linkname deprecated_session_ticket_key crypto/tls.deprecatedSessionTicketKey
+//x:linkname deprecated_session_ticket_key crypto/tls.deprecatedSessionTicketKey
 // deprecated_session_ticket_key is set as the prefix of SessionTicketKey if it was
 // randomized for backwards compatibility but is not in use.
 let deprecated_session_ticket_key = "DEPRECATED" as [byte]
@@ -769,7 +769,7 @@ function (mutable c: &Config).supported_cipher_suites() -> [uint16] {
     return c.cipher_suites_inner(false)
 }
 
-//go:linkname supported_versions crypto/tls.supportedVersions
+//x:linkname supported_versions crypto/tls.supportedVersions
 let supported_versions: [uint16] = [VERSION_TLS13, VERSION_TLS12, VERSION_TLS11, VERSION_TLS10]
 
 // ROLE_CLIENT and roleServer are meant to call supportedVersions and parents
@@ -817,7 +817,7 @@ function (mutable c: &Config).max_supported_version(is_client: boolean, is_quic:
     return supported_versions[0]
 }
 
-//go:linkname supported_versions_from_max crypto/tls.supportedVersionsFromMax
+//x:linkname supported_versions_from_max crypto/tls.supportedVersionsFromMax
 // supported_versions_from_max returns a list of supported versions derived from a
 // legacy maximum version value. Note that only versions supported by this
 // library are returned. Any newer peer will use supportedVersions anyway.
@@ -883,7 +883,7 @@ function (mutable c: &Config).mutual_version(is_client: boolean, is_quic: boolea
 // - github.com/xtls/xray-core
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname err_no_certificates crypto/tls.errNoCertificates
+//x:linkname err_no_certificates crypto/tls.errNoCertificates
 let err_no_certificates = errors::new("tls: no certificates configured")
 
 // Config.get_certificate_inner returns the best certificate for the given ClientHelloInfo,
@@ -1170,7 +1170,7 @@ function (c: &Config).write_key_log(label: string, client_random: [byte], secret
     return nil
 }
 
-//go:linkname writer_mutex crypto/tls.writerMutex
+//x:linkname writer_mutex crypto/tls.writerMutex
 // writer_mutex protects all KeyLogWriters globally. It is rarely enabled,
 // and is only for debugging, so a global mutex saves space.
 let mutable writer_mutex: sync::Mutex
@@ -1229,7 +1229,7 @@ struct LruSessionCacheEntry {
     state: &ClientSessionState,
 }
 
-//go:linkname new_lru_client_session_cache crypto/tls.NewLRUClientSessionCache
+//x:linkname new_lru_client_session_cache crypto/tls.NewLRUClientSessionCache
 // new_lru_client_session_cache returns a `ClientSessionCache` with the given
 // capacity that uses an LRU strategy. If capacity is < 1, a default capacity
 // is used instead.
@@ -1289,23 +1289,23 @@ export function (mutable c: &LruSessionCache).get(session_key: string) -> (&Clie
     return (nil, false)
 }
 
-//go:linkname empty_config crypto/tls.emptyConfig
+//x:linkname empty_config crypto/tls.emptyConfig
 let mutable empty_config: Config
 
-//go:linkname default_config crypto/tls.defaultConfig
+//x:linkname default_config crypto/tls.defaultConfig
 function default_config() -> &Config {
     return &empty_config
 }
 
-//go:linkname unexpected_message_error crypto/tls.unexpectedMessageError
+//x:linkname unexpected_message_error crypto/tls.unexpectedMessageError
 function unexpected_message_error(wanted: any, got: any) -> Error {
     return fmt::errorf("tls: received unexpected handshake message of type %T when waiting for %T", got, wanted)
 }
 
-//go:linkname testing_only_supported_signature_algorithms crypto/tls.testingOnlySupportedSignatureAlgorithms
+//x:linkname testing_only_supported_signature_algorithms crypto/tls.testingOnlySupportedSignatureAlgorithms
 let mutable testing_only_supported_signature_algorithms: [SignatureScheme]
 
-//go:linkname supported_signature_algorithms crypto/tls.supportedSignatureAlgorithms
+//x:linkname supported_signature_algorithms crypto/tls.supportedSignatureAlgorithms
 // supported_signature_algorithms returns the supported signature algorithms for
 // the given range of TLS versions, to advertise in ClientHello and
 // CertificateRequest messages. An algorithm is included if it is enabled at any
@@ -1334,7 +1334,7 @@ function supported_signature_algorithms(min_vers: uint16, max_vers: uint16) -> [
 
 let mutable tlssha1 = godebug::new("tlssha1")
 
-//go:linkname is_disabled_signature_algorithm crypto/tls.isDisabledSignatureAlgorithm
+//x:linkname is_disabled_signature_algorithm crypto/tls.isDisabledSignatureAlgorithm
 function is_disabled_signature_algorithm(version: uint16, s: SignatureScheme, is_cert: boolean) -> boolean {
     if fips140tls::required() and not slices::contains(allowed_signature_algorithms_fips, s) {
         return true
@@ -1372,7 +1372,7 @@ function is_disabled_signature_algorithm(version: uint16, s: SignatureScheme, is
     return false
 }
 
-//go:linkname supported_signature_algorithms_cert crypto/tls.supportedSignatureAlgorithmsCert
+//x:linkname supported_signature_algorithms_cert crypto/tls.supportedSignatureAlgorithmsCert
 // supported_signature_algorithms_cert returns the algorithms to advertise for
 // signatures in certificates.
 function supported_signature_algorithms_cert(min_vers: uint16, max_vers: uint16) -> [SignatureScheme] {
@@ -1394,7 +1394,7 @@ function supported_signature_algorithms_cert(min_vers: uint16, max_vers: uint16)
     })
 }
 
-//go:linkname is_supported_signature_algorithm crypto/tls.isSupportedSignatureAlgorithm
+//x:linkname is_supported_signature_algorithm crypto/tls.isSupportedSignatureAlgorithm
 function is_supported_signature_algorithm(sig_alg: SignatureScheme, supported_signature_algorithms: [SignatureScheme]) -> boolean {
     return slices::contains(supported_signature_algorithms, sig_alg)
 }
@@ -1413,7 +1413,7 @@ export function (e: &CertificateVerificationError).unwrap() -> Error {
     return e.err
 }
 
-//go:linkname allowed_chains crypto/tls.allowedChains
+//x:linkname allowed_chains crypto/tls.allowedChains
 // allowed_chains returns chains that are allowed to be used in a TLS connection
 // based on the current fips140tls enforcement setting and on the tlsauth
 // GODEBUG setting. If this results in no chains it returns an error.
@@ -1426,7 +1426,7 @@ function allowed_chains(mutable chains: [[&x509::Certificate]]) -> ([[&x509::Cer
     return auth_policy_allowed_chains(chains)
 }
 
-//go:linkname fips_allowed_chains crypto/tls.fipsAllowedChains
+//x:linkname fips_allowed_chains crypto/tls.fipsAllowedChains
 // fips_allowed_chains returns chains that are allowed to be used in a TLS connection
 // based on the current fips140tls enforcement setting.
 // If fips140tls is not required, the chains are returned as-is with no processing.
@@ -1448,7 +1448,7 @@ function fips_allowed_chains(chains: [[&x509::Certificate]]) -> ([[&x509::Certif
     return (permitted_chains, nil)
 }
 
-//go:linkname fips_allow_chain crypto/tls.fipsAllowChain
+//x:linkname fips_allow_chain crypto/tls.fipsAllowChain
 function fips_allow_chain(chain: [&x509::Certificate]) -> boolean {
     if chain.length() == 0 {
         return false
@@ -1461,7 +1461,7 @@ function fips_allow_chain(chain: [&x509::Certificate]) -> boolean {
     return true
 }
 
-//go:linkname any_valid_verified_chain crypto/tls.anyValidVerifiedChain
+//x:linkname any_valid_verified_chain crypto/tls.anyValidVerifiedChain
 // any_valid_verified_chain reports if at least one of the chains in verifiedChains
 // is valid, as indicated by none of the certificates being expired and the root
 // being in opts.Roots (or in the system root pool if opts.Roots is nil). If

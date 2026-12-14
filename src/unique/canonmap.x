@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/unique/canonmap.go
+// X 0.0.1 — src/unique/canonmap.x
 module unique
 
 import internal.abi
@@ -340,5 +340,5 @@ function (mutable e: &Entry<T>).prune() -> &Entry<T> {
 
 // Pull in runtime.rand so that we don't need to take a dependency
 // on math/rand/v2.
-//go:linkname runtime_rand runtime.rand
+//x:linkname runtime_rand runtime.rand
 extern function runtime_rand() -> uint64

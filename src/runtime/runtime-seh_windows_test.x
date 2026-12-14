@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime-seh_windows_test.go
+// X 0.0.1 — src/runtime/runtime-seh_windows_test.x
 module runtime_test
 
 import internal.abi
@@ -20,7 +20,7 @@ function sehf1() -> integer {
 function sehf2() {
 }
 
-//go:linkname test_seh_lookup_function_entry runtime.TestSehLookupFunctionEntry
+//x:linkname test_seh_lookup_function_entry runtime.TestSehLookupFunctionEntry
 export function test_seh_lookup_function_entry(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -56,8 +56,8 @@ export function test_seh_lookup_function_entry(mutable t: &testing::T) {
     }
 }
 
-//go:linkname new_ctx runtime.newCtx
-//go:noinline
+//x:linkname new_ctx runtime.newCtx
+//x:noinline
 function new_ctx() -> &windows::Context {
     let mutable ctx = windows::Context {}
     ctx.set_pc(sys::get_caller_pc())
@@ -66,7 +66,7 @@ function new_ctx() -> &windows::Context {
     return &ctx
 }
 
-//go:linkname seh_callers runtime.sehCallers
+//x:linkname seh_callers runtime.sehCallers
 function seh_callers() -> [uintptr] {
     let mutable ctx = new_ctx()
     let mutable pcs = ([uintptr])::with_length(15)
@@ -90,12 +90,12 @@ function seh_callers() -> [uintptr] {
 }
 
 // SEH unwinding does not report inlined frames.
-//go:noinline
+//x:noinline
 function sehf3(pan: boolean) -> [uintptr] {
     return sehf4(pan)
 }
 
-//go:noinline
+//x:noinline
 function sehf4(pan: boolean) -> [uintptr] {
     let mutable pcs: [uintptr] = nil
     if pan {
@@ -105,7 +105,7 @@ function sehf4(pan: boolean) -> [uintptr] {
     return pcs
 }
 
-//go:linkname test_seh_callers_equal runtime.testSehCallersEqual
+//x:linkname test_seh_callers_equal runtime.testSehCallersEqual
 function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [string]) {
     t.helper()
     let mutable got = ([string])::with_capacity(want.length())
@@ -130,7 +130,7 @@ function test_seh_callers_equal(mutable t: &testing::T, pcs: [uintptr], want: [s
     }
 }
 
-//go:linkname test_seh_unwind runtime.TestSehUnwind
+//x:linkname test_seh_unwind runtime.TestSehUnwind
 export function test_seh_unwind(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -139,7 +139,7 @@ export function test_seh_unwind(mutable t: &testing::T) {
     test_seh_callers_equal(t, pcs, ["runtime_test.sehf4", "runtime_test.sehf3", "runtime_test.TestSehUnwind"])
 }
 
-//go:linkname test_seh_unwind_panic runtime.TestSehUnwindPanic
+//x:linkname test_seh_unwind_panic runtime.TestSehUnwindPanic
 export function test_seh_unwind_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -161,7 +161,7 @@ export function test_seh_unwind_panic(mutable t: &testing::T) {
     sehf3(true)
 }
 
-//go:linkname test_seh_unwind_double_panic runtime.TestSehUnwindDoublePanic
+//x:linkname test_seh_unwind_double_panic runtime.TestSehUnwindDoublePanic
 export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")
@@ -187,7 +187,7 @@ export function test_seh_unwind_double_panic(mutable t: &testing::T) {
     panic(1)
 }
 
-//go:linkname test_seh_unwind_nil_pointer_panic runtime.TestSehUnwindNilPointerPanic
+//x:linkname test_seh_unwind_nil_pointer_panic runtime.TestSehUnwindNilPointerPanic
 export function test_seh_unwind_nil_pointer_panic(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         t.skip("skipping amd64-only test")

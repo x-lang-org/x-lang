@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP file system request handler
 
-// Translated from go1.27.5 src/net/http/fs.go
+// X 0.0.1 — src/net/http/fs.x
 module http
 
 import errors

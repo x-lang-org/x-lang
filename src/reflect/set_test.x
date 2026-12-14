@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/set_test.go
+// X 0.0.1 — src/reflect/set_test.x
 module reflect_test
 
 import bytes
@@ -14,7 +14,7 @@ import strings
 import testing
 import unsafe
 
-//go:linkname test_implicit_map_conversion reflect.TestImplicitMapConversion
+//x:linkname test_implicit_map_conversion reflect.TestImplicitMapConversion
 export function test_implicit_map_conversion(mutable t: &testing::T) {
     {
         let m = ({integer: integer})::new()
@@ -131,7 +131,7 @@ export function test_implicit_map_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_implicit_set_conversion reflect.TestImplicitSetConversion
+//x:linkname test_implicit_set_conversion reflect.TestImplicitSetConversion
 export function test_implicit_set_conversion(mutable t: &testing::T) {
     let mutable r: io::Reader = nil
     let b = &bytes::Buffer {}
@@ -142,7 +142,7 @@ export function test_implicit_set_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_implicit_send_conversion reflect.TestImplicitSendConversion
+//x:linkname test_implicit_send_conversion reflect.TestImplicitSendConversion
 export function test_implicit_send_conversion(mutable t: &testing::T) {
     let c = Channel<io::Reader>::new(10)
     let b = &bytes::Buffer {}
@@ -155,7 +155,7 @@ export function test_implicit_send_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_implicit_call_conversion reflect.TestImplicitCallConversion
+//x:linkname test_implicit_call_conversion reflect.TestImplicitCallConversion
 export function test_implicit_call_conversion(mutable t: &testing::T) {
     let fv = value_of(io::write_string)
     let mutable b = &strings::Builder {}
@@ -165,7 +165,7 @@ export function test_implicit_call_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_implicit_append_conversion reflect.TestImplicitAppendConversion
+//x:linkname test_implicit_append_conversion reflect.TestImplicitAppendConversion
 export function test_implicit_append_conversion(mutable t: &testing::T) {
     let mutable s: [io::Reader] = []
     let sv = value_of(&s).elem()
@@ -176,7 +176,7 @@ export function test_implicit_append_conversion(mutable t: &testing::T) {
     }
 }
 
-//go:linkname implements_tests reflect.implementsTests
+//x:linkname implements_tests reflect.implementsTests
 let implements_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &(&bytes::Buffer)::zero(), t: &io::Reader::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &bytes::Buffer {}, t: &io::Reader::zero(), b: false },
@@ -208,7 +208,7 @@ interface NotASTExpr {
     private function expr_node()
 }
 
-//go:linkname test_implements reflect.TestImplements
+//x:linkname test_implements reflect.TestImplements
 export function test_implements(mutable t: &testing::T) {
     for tt in implements_tests {
         let xv = type_of(tt.x).elem()
@@ -222,7 +222,7 @@ export function test_implements(mutable t: &testing::T) {
     }
 }
 
-//go:linkname assignable_tests reflect.assignableTests
+//x:linkname assignable_tests reflect.assignableTests
 let assignable_tests: [struct { x: any, t: any, b: boolean }] = [
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: true },
     struct { x: any, t: any, b: boolean } { x: &Channel<integer>::zero(), t: &Channel<integer>::zero(), b: false },
@@ -238,7 +238,7 @@ export type IntPtr1 = &integer
 
 export type Ch = Channel<any>
 
-//go:linkname test_assignable_to reflect.TestAssignableTo
+//x:linkname test_assignable_to reflect.TestAssignableTo
 export function test_assignable_to(mutable t: &testing::T) {
     for tt in assignable_tests.extend(implements_tests) {
         let xv = type_of(tt.x).elem()

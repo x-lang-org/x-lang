@@ -10,7 +10,7 @@
 //          changed (no 3-operand slice expressions). If that
 //          changes, alias needs to be updated for correctness.
 
-// Translated from go1.27.5 src/math/big/nat.go
+// X 0.0.1 — src/math/big/nat.x
 module big
 
 import internal.byteorder
@@ -30,16 +30,16 @@ import unsafe as _
 // representation of 0 is the empty or nil slice (length = 0).
 type Nat = [Word]
 
-//go:linkname nat_one math/big.natOne
+//x:linkname nat_one math/big.natOne
 let nat_one: Nat = [1]
 
-//go:linkname nat_two math/big.natTwo
+//x:linkname nat_two math/big.natTwo
 let nat_two: Nat = [2]
 
-//go:linkname nat_five math/big.natFive
+//x:linkname nat_five math/big.natFive
 let nat_five: Nat = [5]
 
-//go:linkname nat_ten math/big.natTen
+//x:linkname nat_ten math/big.natTen
 let nat_ten: Nat = [10]
 
 export function (z: Nat).string() -> string {
@@ -224,7 +224,7 @@ function alias(mutable x: Nat, mutable y: Nat) -> boolean {
     return x.capacity() > 0 and y.capacity() > 0 and &x[0..<x.capacity()][x.capacity() - 1] == &y[0..<y.capacity()][y.capacity() - 1]
 }
 
-//go:linkname add_to math/big.addTo
+//x:linkname add_to math/big.addTo
 // add_to implements z += x; z must be long enough.
 // (we don't use nat.add because we need z to stay the same
 // slice, and we don't need to normalize z after each addition)
@@ -277,10 +277,10 @@ struct StackInner {
     w: [Word],
 }
 
-//go:linkname stack_pool math/big.stackPool
+//x:linkname stack_pool math/big.stackPool
 let mutable stack_pool: sync::Pool
 
-//go:linkname get_stack_inner math/big.getStackInner
+//x:linkname get_stack_inner math/big.getStackInner
 // getStack returns a temporary stack.
 // The caller must call `Stack.free` to give up use of the stack when finished.
 function get_stack_inner() -> &StackInner {
@@ -337,7 +337,7 @@ struct Stack {
     si: &StackInner,
 }
 
-//go:linkname get_stack math/big.getStack
+//x:linkname get_stack math/big.getStack
 function get_stack() -> &Stack {
     return &Stack {}
 }
@@ -987,7 +987,7 @@ function (z: Nat).bytes(mutable buf: [byte]) -> integer {
     return i
 }
 
-//go:linkname big_endian_word math/big.bigEndianWord
+//x:linkname big_endian_word math/big.bigEndianWord
 // big_endian_word returns the contents of buf interpreted as a big-endian encoded Word value.
 function big_endian_word(buf: [byte]) -> Word {
     if W == 64 {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/unsafepoint_test.go
+// X 0.0.1 — src/runtime/unsafepoint_test.x
 module runtime_test
 
 import internal.abi
@@ -17,17 +17,17 @@ import strings
 import testing
 import unsafe
 
-//go:linkname set_global_pointer runtime.setGlobalPointer
+//x:linkname set_global_pointer runtime.setGlobalPointer
 // This is the function we'll be testing.
 // It has a simple write barrier in it.
 function set_global_pointer() {
     global_pointer = nil
 }
 
-//go:linkname global_pointer runtime.globalPointer
+//x:linkname global_pointer runtime.globalPointer
 let mutable global_pointer: &integer
 
-//go:linkname test_unsafe_point runtime.TestUnsafePoint
+//x:linkname test_unsafe_point runtime.TestUnsafePoint
 export function test_unsafe_point(mutable t: &testing::T) {
     testenv::must_have_exec(t)
     when runtime::GOARCH is {
@@ -128,10 +128,10 @@ export function (self_recv: TailCallOuter).m() -> integer {
     return self_recv.tail_call_inner.m()
 }
 
-//go:linkname tail_call_value runtime.tailCallValue
+//x:linkname tail_call_value runtime.tailCallValue
 let mutable tail_call_value: TailCallInner = TailCallOuter { tail_call_inner: TailCallImpl {} }
 
-//go:linkname test_unsafe_point_tail_call runtime.TestUnsafePointTailCall
+//x:linkname test_unsafe_point_tail_call runtime.TestUnsafePointTailCall
 export function test_unsafe_point_tail_call(mutable t: &testing::T) {
     when runtime::GOARCH is {
         "ppc64" | "ppc64le" => {

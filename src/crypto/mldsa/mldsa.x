@@ -11,7 +11,7 @@
 // [FIPS 204]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.204.pdf
 // [FIPS 140-3 Go Cryptographic Module]: https://go.dev/doc/security/fips140
 
-// Translated from go1.27.5 src/crypto/mldsa/mldsa.go
+// X 0.0.1 — src/crypto/mldsa/mldsa.x
 module mldsa
 
 import crypto

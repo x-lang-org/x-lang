@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mfinal_test.go
+// X 0.0.1 — src/runtime/mfinal_test.x
 module runtime_test
 
 import internal.asan
@@ -22,7 +22,7 @@ export interface Tinter {
     private function m()
 }
 
-//go:linkname test_finalizer_type runtime.TestFinalizerType
+//x:linkname test_finalizer_type runtime.TestFinalizerType
 export function test_finalizer_type(mutable t: &testing::T) {
     let ch = Channel<boolean>::new(10)
     let finalize = function(x: &integer) {
@@ -86,7 +86,7 @@ struct BigValue {
     up: string,
 }
 
-//go:linkname test_finalizer_interface_big runtime.TestFinalizerInterfaceBig
+//x:linkname test_finalizer_interface_big runtime.TestFinalizerInterfaceBig
 export function test_finalizer_interface_big(mutable t: &testing::T) {
     let ch = Channel<boolean>::new()
     let done = Channel<boolean>::new(1)
@@ -114,7 +114,7 @@ export function test_finalizer_interface_big(mutable t: &testing::T) {
 function fin(v: &integer) {
 }
 
-//go:linkname test_finalizer_zero_sized_struct runtime.TestFinalizerZeroSizedStruct
+//x:linkname test_finalizer_zero_sized_struct runtime.TestFinalizerZeroSizedStruct
 // Verify we don't crash at least. golang.org/issue/6857
 export function test_finalizer_zero_sized_struct(t: &testing::T) {
     struct Z {}
@@ -123,7 +123,7 @@ export function test_finalizer_zero_sized_struct(t: &testing::T) {
     })
 }
 
-//go:linkname benchmark_finalizer runtime.BenchmarkFinalizer
+//x:linkname benchmark_finalizer runtime.BenchmarkFinalizer
 export function benchmark_finalizer(mutable b: &testing::B) {
     const BATCH = 1000
     b.run_parallel(function(mutable pb: &testing::PB) {
@@ -154,7 +154,7 @@ export function benchmark_finalizer(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_finalizer_run runtime.BenchmarkFinalizerRun
+//x:linkname benchmark_finalizer_run runtime.BenchmarkFinalizerRun
 export function benchmark_finalizer_run(mutable b: &testing::B) {
     b.run_parallel(function(mutable pb: &testing::PB) {
         while pb.next() {
@@ -172,7 +172,7 @@ const OBJSIZE = 320
 
 type Objtype = [byte; OBJSIZE]
 
-//go:linkname adj_chunks runtime.adjChunks
+//x:linkname adj_chunks runtime.adjChunks
 function adj_chunks() -> (&Objtype, &Objtype) {
     let mutable s: [&Objtype] = nil
     loop {
@@ -189,7 +189,7 @@ function adj_chunks() -> (&Objtype, &Objtype) {
     }
 }
 
-//go:linkname test_empty_slice runtime.TestEmptySlice
+//x:linkname test_empty_slice runtime.TestEmptySlice
 // Make sure an empty slice on the stack doesn't pin the next object in memory.
 export function test_empty_slice(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -208,7 +208,7 @@ export function test_empty_slice(mutable t: &testing::T) {
 
 let mutable xsglobal: [byte]
 
-//go:linkname adj_string_chunk runtime.adjStringChunk
+//x:linkname adj_string_chunk runtime.adjStringChunk
 function adj_string_chunk() -> (string, &Objtype) {
     let b = ([byte])::with_length(OBJSIZE)
     loop {
@@ -222,7 +222,7 @@ function adj_string_chunk() -> (string, &Objtype) {
     }
 }
 
-//go:linkname test_empty_string runtime.TestEmptyString
+//x:linkname test_empty_string runtime.TestEmptyString
 // Make sure an empty string on the stack doesn't pin the next object in memory.
 export function test_empty_string(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -241,7 +241,7 @@ export function test_empty_string(mutable t: &testing::T) {
 
 let mutable ssglobal: string
 
-//go:linkname test_finalizer_on_global runtime.TestFinalizerOnGlobal
+//x:linkname test_finalizer_on_global runtime.TestFinalizerOnGlobal
 // Test for issue 7656.
 export function test_finalizer_on_global(t: &testing::T) {
     runtime::set_finalizer(foo1, function(p: &Object1) {
@@ -260,13 +260,13 @@ export struct Object2 {
     export something: byte,
 }
 
-//go:linkname foo2 runtime.Foo2
+//x:linkname foo2 runtime.Foo2
 export let foo2 = &Object2 {}
 
-//go:linkname foo1 runtime.Foo1
+//x:linkname foo1 runtime.Foo1
 export let foo1 = &Object1 {}
 
-//go:linkname test_defer_keep_alive runtime.TestDeferKeepAlive
+//x:linkname test_defer_keep_alive runtime.TestDeferKeepAlive
 export function test_defer_keep_alive(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")

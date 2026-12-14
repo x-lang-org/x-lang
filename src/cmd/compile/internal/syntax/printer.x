@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements printing of syntax trees in source format.
 
-// Translated from go1.27.5 src/cmd/compile/internal/syntax/printer.go
+// X 0.0.1 — src/cmd/compile/internal/syntax/printer.x
 module syntax
 
 import fmt

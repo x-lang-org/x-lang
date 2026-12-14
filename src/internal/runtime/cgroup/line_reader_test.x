@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/cgroup/line_reader_test.go
+// X 0.0.1 — src/internal/runtime/cgroup/line_reader_test.x
 module cgroup_test
 
 import internal.runtime.cgroup
@@ -25,7 +25,7 @@ function incomplete(s: string) -> NextLine {
 
 const SCRATCH_SIZE = 8
 
-//go:linkname reader_tests internal/runtime/cgroup.readerTests
+//x:linkname reader_tests internal/runtime/cgroup.readerTests
 let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] = [
     struct { name: string, contents: string, want: [NextLine] } { name: "empty", contents: "" },
     struct { name: string, contents: string, want: [NextLine] } { name: "single", contents: "1234\n", want: [complete("1234")] },
@@ -39,7 +39,7 @@ let reader_tests: [struct { name: string, contents: string, want: [NextLine] }] 
     struct { name: string, contents: string, want: [NextLine] } { name: "middle-way-too-long", contents: "1234\n12345678900000000000000000000000000000000000000000000000000\n5678\n", want: [complete("1234"), incomplete("12345678"), complete("5678")] }
 ]
 
-//go:linkname test_line_reader internal/runtime/cgroup.TestLineReader
+//x:linkname test_line_reader internal/runtime/cgroup.TestLineReader
 export function test_line_reader(mutable t: &testing::T) {
     for tc in reader_tests {
         t.run(tc.name, function(mutable t: &testing::T) {
@@ -75,7 +75,7 @@ export function test_line_reader(mutable t: &testing::T) {
     }
 }
 
-//go:linkname fuzz_line_reader internal/runtime/cgroup.FuzzLineReader
+//x:linkname fuzz_line_reader internal/runtime/cgroup.FuzzLineReader
 export function fuzz_line_reader(mutable f: &testing::F) {
     for tc in reader_tests {
         f.add(tc.contents)

@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/parse.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/parse.x
 module cpu
 
 import strconv
 import unsafe as _
 
-//go:linkname parse_release golang.org/x/sys/cpu.parseRelease
+//x:linkname parse_release golang.org/x/sys/cpu.parseRelease
 // parse_release parses a dot-separated version number. It follows the semver
 // syntax, but allows the minor and patch versions to be elided.
 // This is a copy of the Go runtime's parseRelease from

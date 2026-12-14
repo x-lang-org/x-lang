@@ -1,12 +1,12 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm || wasm
+//x:build arm || wasm
 
-// Translated from go1.27.5 src/internal/runtime/atomic/atomic_andor_generic.go
+// X 0.0.1 — src/internal/runtime/atomic/atomic_andor_generic.x
 module atomic
 
-//go:nosplit
+//x:nosplit
 export function and32(ptr: &uint32, val: uint32) -> uint32 {
     loop {
         let old = *ptr
@@ -16,7 +16,7 @@ export function and32(ptr: &uint32, val: uint32) -> uint32 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 export function or32(ptr: &uint32, val: uint32) -> uint32 {
     loop {
         let old = *ptr
@@ -26,7 +26,7 @@ export function or32(ptr: &uint32, val: uint32) -> uint32 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 export function and64(ptr: &uint64, val: uint64) -> uint64 {
     loop {
         let old = *ptr
@@ -36,7 +36,7 @@ export function and64(ptr: &uint64, val: uint64) -> uint64 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 export function or64(ptr: &uint64, val: uint64) -> uint64 {
     loop {
         let old = *ptr
@@ -46,7 +46,7 @@ export function or64(ptr: &uint64, val: uint64) -> uint64 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 export function anduintptr(ptr: &uintptr, val: uintptr) -> uintptr {
     loop {
         let old = *ptr
@@ -56,7 +56,7 @@ export function anduintptr(ptr: &uintptr, val: uintptr) -> uintptr {
     }
 }
 
-//go:nosplit
+//x:nosplit
 export function oruintptr(ptr: &uintptr, val: uintptr) -> uintptr {
     loop {
         let old = *ptr

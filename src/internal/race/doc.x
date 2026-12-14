@@ -8,5 +8,5 @@
 // this package exports them unconditionally but without the "race" build tag they are no-ops.
 // 
 
-// Translated from go1.27.5 src/internal/race/doc.go
+// X 0.0.1 — src/internal/race/doc.x
 module race

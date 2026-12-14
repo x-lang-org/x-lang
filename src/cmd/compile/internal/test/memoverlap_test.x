@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/memoverlap_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/memoverlap_test.x
 module test
 
 import testing
@@ -11,14 +11,14 @@ const ARR_FOO_SIZE = 96
 
 type ArrFoo = [integer; ARR_FOO_SIZE]
 
-//go:noinline
+//x:noinline
 function bad_copy(dst: [integer], src: [integer]) {
     let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
     let q = src[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
     *p = (*q) as ArrFoo
 }
 
-//go:noinline
+//x:noinline
 function good_copy(dst: [integer], src: [integer]) {
     let mutable p = dst[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]
     let q = src[..<ARR_FOO_SIZE] as &[integer; ARR_FOO_SIZE]

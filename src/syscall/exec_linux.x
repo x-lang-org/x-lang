@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/syscall/exec_linux.go
+// X 0.0.1 — src/syscall/exec_linux.x
 module syscall
 
 import errors as errpkg
@@ -103,20 +103,20 @@ let mutable none = ([byte; 5]) { 'n', 'o', 'n', 'e', 0 }
 
 let mutable slash = ([byte; 2]) { '/', 0 }
 
-//go:linkname force_clone3 syscall.forceClone3
+//x:linkname force_clone3 syscall.forceClone3
 let force_clone3 = false
 
-//go:linkname runtime_before_fork syscall.runtime_BeforeFork
+//x:linkname runtime_before_fork syscall.runtime_BeforeFork
 // Implemented in runtime package.
 extern function runtime_before_fork()
 
-//go:linkname runtime_after_fork syscall.runtime_AfterFork
+//x:linkname runtime_after_fork syscall.runtime_AfterFork
 extern function runtime_after_fork()
 
-//go:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
+//x:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
 extern function runtime_after_fork_in_child()
 
-//go:linkname fork_and_exec_in_child syscall.forkAndExecInChild
+//x:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // Fork, dup fd onto 0..fd.length(), and exec(argv0, argvv, envv) in child.
 // If a dup or exec fails, write the errno error to pipe.
 // (Pipe is close-on-exec so if exec succeeds, it will be closed.)
@@ -126,7 +126,7 @@ extern function runtime_after_fork_in_child()
 // For the same reason compiler does not race instrument it.
 // The calls to RawSyscall are okay because they are assembly
 // functions that do not grow the stack.
-//go:norace
+//x:norace
 function fork_and_exec_in_child(argv0: &byte, argv: [&byte], envv: [&byte], chroot: &byte, dir: &byte, attr: &ProcAttr, mutable sys: &SysProcAttr, pipe: integer) -> (integer, Errno) {
     let mutable pid: integer = 0
     let mutable err: Errno = 0
@@ -180,13 +180,13 @@ struct Caps {
     data: [CapData; 2],
 }
 
-//go:linkname cap_to_index syscall.capToIndex
+//x:linkname cap_to_index syscall.capToIndex
 // See CAP_TO_INDEX in linux/capability.h:
 function cap_to_index(cap: uintptr) -> uintptr {
     return cap >> 5
 }
 
-//go:linkname cap_to_mask syscall.capToMask
+//x:linkname cap_to_mask syscall.capToMask
 // See CAP_TO_MASK in linux/capability.h:
 function cap_to_mask(cap: uintptr) -> uint32 {
     return 1 << ((cap & 31) as uint)
@@ -207,16 +207,16 @@ struct CloneArgs {
     cgroup: uint64,
 }
 
-//go:linkname fork_and_exec_in_child1 syscall.forkAndExecInChild1
+//x:linkname fork_and_exec_in_child1 syscall.forkAndExecInChild1
 // fork_and_exec_in_child1 implements the body of forkAndExecInChild up to
 // the parent's post-fork path. This is a separate function so we can
 // separate the child's and parent's stack frames if we're using
 // vfork.
 // This is go:noinline because the point is to keep the stack frames
 // of this and forkAndExecInChild separate.
-//go:noinline
-//go:norace
-//go:nocheckptr
+//x:noinline
+//x:norace
+//x:nocheckptr
 function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable envv: [&byte], chroot: &byte, dir: &byte, attr: &ProcAttr, sys: &SysProcAttr, mutable pipe: integer) -> (uintptr, int32, Errno, [integer; 2], boolean) {
     let mutable pid: uintptr = 0
     let mutable pidfd: int32 = 0
@@ -601,7 +601,7 @@ function fork_and_exec_in_child1(argv0: &byte, mutable argv: [&byte], mutable en
     }
 }
 
-//go:linkname format_id_mappings syscall.formatIDMappings
+//x:linkname format_id_mappings syscall.formatIDMappings
 function format_id_mappings(id_map: [SysProcIDMap]) -> [byte] {
     let mutable data: [byte] = nil
     for im in id_map {
@@ -610,7 +610,7 @@ function format_id_mappings(id_map: [SysProcIDMap]) -> [byte] {
     return data
 }
 
-//go:linkname write_id_mappings syscall.writeIDMappings
+//x:linkname write_id_mappings syscall.writeIDMappings
 // write_id_mappings writes the user namespace User ID or Group ID mappings to the specified path.
 function write_id_mappings(path: string, id_map: [SysProcIDMap]) -> Error {
     let (fd, err) = open(path, O_RDWR, 0)
@@ -633,7 +633,7 @@ function write_id_mappings(path: string, id_map: [SysProcIDMap]) -> Error {
     return nil
 }
 
-//go:linkname write_setgroups syscall.writeSetgroups
+//x:linkname write_setgroups syscall.writeSetgroups
 // write_setgroups writes to /proc/PID/setgroups "deny" if enable is false
 // and "allow" if enable is true.
 // This is needed since kernel 3.19, because you can't write gid_map without
@@ -660,7 +660,7 @@ function write_setgroups(pid: integer, enable: boolean) -> Error {
     return close(fd)
 }
 
-//go:linkname write_uid_gid_mappings syscall.writeUidGidMappings
+//x:linkname write_uid_gid_mappings syscall.writeUidGidMappings
 // write_uid_gid_mappings writes User ID and Group ID mappings for user namespaces
 // for a process and it is called from the parent process.
 function write_uid_gid_mappings(pid: integer, sys: &SysProcAttr) -> Error {
@@ -691,7 +691,7 @@ function write_uid_gid_mappings(pid: integer, sys: &SysProcAttr) -> Error {
     return nil
 }
 
-//go:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
+//x:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
 // fork_and_exec_failure_cleanup cleans up after an exec failure.
 function fork_and_exec_failure_cleanup(attr: &ProcAttr, mutable sys: &SysProcAttr) {
     if sys.pid_fd != nil and *sys.pid_fd != -1 {
@@ -702,7 +702,7 @@ function fork_and_exec_failure_cleanup(attr: &ProcAttr, mutable sys: &SysProcAtt
 
 // checkClonePidfd verifies that clone(CLONE_PIDFD) works by actually doing a
 // clone.
-//go:linkname os_check_clone_pidfd os.checkClonePidfd
+//x:linkname os_check_clone_pidfd os.checkClonePidfd
 function os_check_clone_pidfd() -> Error {
     let mutable pidfd = (-1) as int32
     let (pid, mutable errno) = do_check_clone_pidfd(&pidfd)
@@ -749,13 +749,13 @@ function os_check_clone_pidfd() -> Error {
     return nil
 }
 
-//go:linkname do_check_clone_pidfd syscall.doCheckClonePidfd
+//x:linkname do_check_clone_pidfd syscall.doCheckClonePidfd
 // do_check_clone_pidfd implements the actual clone call of os_checkClonePidfd and
 // child execution. This is a separate function so we can separate the child's
 // and parent's stack frames if we're using vfork.
 // This is go:noinline because the point is to keep the stack frames of this
 // and os_checkClonePidfd separate.
-//go:noinline
+//x:noinline
 function do_check_clone_pidfd(pidfd: &int32) -> (uintptr, Errno) {
     let mutable pid: uintptr = 0
     let mutable errno: Errno = 0

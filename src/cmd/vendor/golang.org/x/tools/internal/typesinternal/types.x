@@ -16,7 +16,7 @@
 //   - [golang.org/x/tools/internal/analysisinernal], for helpers for analyzers;
 //   - [golang.org/x/tools/internal/refactor], for operators to compute text edits.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/typesinternal/types.x
 module typesinternal
 
 import go.ast

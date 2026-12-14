@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package color implements a basic color library.
 
-// Translated from go1.27.5 src/image/color/color.go
+// X 0.0.1 — src/image/color/color.x
 module color
 
 // Color can convert itself to alpha-premultiplied 16-bits per channel RGBA.

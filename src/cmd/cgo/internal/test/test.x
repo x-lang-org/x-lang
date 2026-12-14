@@ -7,7 +7,7 @@
 // and so it must NOT contain any //export directives on Go functions.
 // See testx.go for exports.
 
-// Translated from go1.27.5 src/cmd/cgo/internal/test/test.go
+// X 0.0.1 — src/cmd/cgo/internal/test/test.x
 module cgotest
 
 import "C" as c

@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd && (386 || amd64)
+//x:build freebsd && (386 || amd64)
 
-// Translated from go1.27.5 src/runtime/vdso_freebsd_x86.go
+// X 0.0.1 — src/runtime/vdso_freebsd_x86.x
 module runtime
 
 import internal.runtime.atomic
@@ -19,10 +19,10 @@ const HPET_MAIN_COUNTER = 0xf0
 
 const HPET_DEV_PATH = "/dev/hpetX\x00"
 
-//go:linkname hpet_dev_map runtime.hpetDevMap
+//x:linkname hpet_dev_map runtime.hpetDevMap
 let mutable hpet_dev_map: [uintptr; HPET_DEV_MAP_MAX]
 
-//go:nosplit
+//x:nosplit
 function (th: &VdsoTimehands).get_tsc_timecounter() -> uint32 {
     let mutable tsc = cputicks()
     if th.x86_shift > 0 {
@@ -31,7 +31,7 @@ function (th: &VdsoTimehands).get_tsc_timecounter() -> uint32 {
     return tsc as uint32
 }
 
-//go:nosplit
+//x:nosplit
 function (th: &VdsoTimehands).get_hpet_timecounter() -> (uint32, boolean) {
     let idx = th.x86_hpet_idx as integer
     if idx >= hpet_dev_map.length() {
@@ -50,8 +50,8 @@ function (th: &VdsoTimehands).get_hpet_timecounter() -> (uint32, boolean) {
     return (*((p + HPET_MAIN_COUNTER) as unsafe::Pointer as &uint32), true)
 }
 
-//go:linkname init_hpet_timecounter runtime.initHPETTimecounter
-//go:systemstack
+//x:linkname init_hpet_timecounter runtime.initHPETTimecounter
+//x:systemstack
 function init_hpet_timecounter(idx: integer) {
     const DIGITS = "0123456789"
     let mutable dev_path: [byte; HPET_DEV_PATH.length()] = ([byte; 11])::zero()
@@ -73,7 +73,7 @@ function init_hpet_timecounter(idx: integer) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable th: &VdsoTimehands).get_timecounter() -> (uint32, boolean) {
     when th.algo is {
         VDSO_TH_ALGO_X86_TSC => {

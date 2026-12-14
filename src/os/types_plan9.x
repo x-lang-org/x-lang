@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/types_plan9.go
+// X 0.0.1 — src/os/types_plan9.x
 module os
 
 import syscall
@@ -34,7 +34,7 @@ export function (fs: &FileStat).sys() -> any {
     return fs.sys_field
 }
 
-//go:linkname same_file_inner os.sameFile
+//x:linkname same_file_inner os.sameFile
 function same_file_inner(fs1: &FileStat, fs2: &FileStat) -> boolean {
     let a = assert_as<&syscall::Dir>(fs1.sys_field)
     let b = assert_as<&syscall::Dir>(fs2.sys_field)

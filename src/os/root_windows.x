@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build windows
+//x:build windows
 
-// Translated from go1.27.5 src/os/root_windows.go
+// X 0.0.1 — src/os/root_windows.x
 module os
 
 import errors
@@ -15,7 +15,7 @@ import syscall
 import time
 import unsafe
 
-//go:linkname root_clean_path os.rootCleanPath
+//x:linkname root_clean_path os.rootCleanPath
 // root_clean_path uses GetFullPathName to perform lexical path cleaning.
 // On Windows, file names are lexically cleaned at the start of a file operation.
 // For example, on Windows the path `a\..\b` is exactly equivalent to `b` alone,
@@ -73,7 +73,7 @@ function root_clean_path(mutable s: string, prefix: [string], suffix: [string]) 
 // permitting helper functions to be written portably.
 alias SysfdType = syscall::Handle
 
-//go:linkname open_root_nolog os.openRootNolog
+//x:linkname open_root_nolog os.openRootNolog
 // open_root_nolog is OpenRoot.
 function open_root_nolog(name: string) -> (&Root, Error) {
     if name == "" {
@@ -87,7 +87,7 @@ function open_root_nolog(name: string) -> (&Root, Error) {
     return new_root(fd, name)
 }
 
-//go:linkname new_root os.newRoot
+//x:linkname new_root os.newRoot
 // new_root returns a new Root.
 // If fd is not a directory, it closes it and returns an error.
 function new_root(fd: syscall::Handle, name: string) -> (&Root, Error) {
@@ -102,7 +102,7 @@ function new_root(fd: syscall::Handle, name: string) -> (&Root, Error) {
     return (r, nil)
 }
 
-//go:linkname open_root_in_root os.openRootInRoot
+//x:linkname open_root_in_root os.openRootInRoot
 // open_root_in_root is Root.OpenRoot.
 function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     let (fd, err) = do_in_root(r, name, 0, nil, function(parent: syscall::Handle, name: string, ends_in_slash: boolean) -> (syscall::Handle, Error) {
@@ -114,7 +114,7 @@ function open_root_in_root(mutable r: &Root, name: string) -> (&Root, Error) {
     return new_root(fd, join_path(r.name(), name))
 }
 
-//go:linkname root_open_file_nolog os.rootOpenFileNolog
+//x:linkname root_open_file_nolog os.rootOpenFileNolog
 // root_open_file_nolog is Root.OpenFile.
 function root_open_file_nolog(mutable root: &Root, name: string, mutable flag: integer, perm: FileMode) -> (&File, Error) {
     let (fd, err) = do_in_root(root, name, DO_IN_ROOT_NO_HANDLE_TERMINAL_SLASH, nil, function(parent: syscall::Handle, name: string, ends_in_slash: boolean) -> (syscall::Handle, Error) {
@@ -143,7 +143,7 @@ function openat(dirfd: syscall::Handle, name: string, flag: uint64, perm: FileMo
     return (h, err)
 }
 
-//go:linkname read_reparse_link_at os.readReparseLinkAt
+//x:linkname read_reparse_link_at os.readReparseLinkAt
 function read_reparse_link_at(dirfd: syscall::Handle, name: string) -> (string, Error) {
     let (object_name, mutable err) = windows::new_nt_unicode_string(name)
     if err != nil {
@@ -163,7 +163,7 @@ function read_reparse_link_at(dirfd: syscall::Handle, name: string) -> (string, 
     return read_reparse_link_handle(h)
 }
 
-//go:linkname root_open_dir os.rootOpenDir
+//x:linkname root_open_dir os.rootOpenDir
 function root_open_dir(parent: syscall::Handle, name: string) -> (syscall::Handle, Error) {
     let (h, mutable err) = openat(parent, name, syscall::O_RDONLY | syscall::O_CLOEXEC | windows::O_DIRECTORY, 0)
     if err == syscall::ERROR_FILE_NOT_FOUND {
@@ -172,7 +172,7 @@ function root_open_dir(parent: syscall::Handle, name: string) -> (syscall::Handl
     return (h, err)
 }
 
-//go:linkname root_stat os.rootStat
+//x:linkname root_stat os.rootStat
 function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) {
     let mutable flags: uint = 0
     if lstat {
@@ -204,7 +204,7 @@ function root_stat(r: &Root, name: string, lstat: boolean) -> (FileInfo, Error) 
     return (fi, nil)
 }
 
-//go:linkname root_symlink os.rootSymlink
+//x:linkname root_symlink os.rootSymlink
 function root_symlink(mutable r: &Root, mutable oldname: string, newname: string) -> Error {
     if oldname == "" {
         return syscall::EINVAL
@@ -326,7 +326,7 @@ function linkat(oldfd: syscall::Handle, oldname: string, newfd: syscall::Handle,
     return windows::linkat(oldfd, oldname, newfd, newname)
 }
 
-//go:linkname check_symlink os.checkSymlink
+//x:linkname check_symlink os.checkSymlink
 // check_symlink resolves the symlink name in parent,
 // and returns errSymlink with the link contents.
 // If name is not a symlink, return origError.
@@ -361,14 +361,14 @@ function lstatat(parent: syscall::Handle, name: string) -> (FileInfo, Error) {
     return (fi, nil)
 }
 
-//go:linkname is_link os.isLink
+//x:linkname is_link os.isLink
 // is_link reports whether fi is a symlink or other surrogate reparse point (such as a junction).
 function is_link(fi: FileInfo) -> boolean {
     let (mutable fs, ok) = try_as<&FileStat>(fi)
     return ok and fs.is_reparse_tag_name_surrogate()
 }
 
-//go:linkname is_directory_link os.isDirectoryLink
+//x:linkname is_directory_link os.isDirectoryLink
 // is_directory_link reports whether fi (assumed to be a link) is a directory link.
 // Windows links come in two flavors: file and directory. This function distinguishes
 // between the two.

@@ -1,4 +1,4 @@
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/arch/arm/armasm/tables.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/arch/arm/armasm/tables.x
 module armasm
 
 export const ADC_EQ: Op = 16

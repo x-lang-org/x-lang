@@ -1,14 +1,14 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm64 && linux && !android
+//x:build arm64 && linux && !android
 
-// Translated from go1.27.5 src/internal/cpu/cpu_arm64_linux.go
+// X 0.0.1 — src/internal/cpu/cpu_arm64_linux.x
 module cpu
 
 import unsafe as _
 
-//go:linkname os_init internal/cpu.osInit
+//x:linkname os_init internal/cpu.osInit
 function os_init() {
     hwcap_init("linux")
 }

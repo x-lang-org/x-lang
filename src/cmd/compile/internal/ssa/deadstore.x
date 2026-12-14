@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/deadstore.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/deadstore.x
 module ssa
 
 import cmd.compile.internal.ir
@@ -205,7 +205,7 @@ function (mutable sr: &ShadowRanges).add(lo: int64, hi: int64) {
     sr.ranges = out.appending(ShadowRange { lo: nlo as uint16, hi: nhi as uint16 })
 }
 
-//go:linkname elim_dead_autos_generic cmd/compile/internal/ssa.elimDeadAutosGeneric
+//x:linkname elim_dead_autos_generic cmd/compile/internal/ssa.elimDeadAutosGeneric
 // elim_dead_autos_generic deletes autos that are never accessed. To achieve this
 // we track the operations that the address of each auto reaches and if it only
 // reaches stores then we delete all the stores. The other operations will then
@@ -373,7 +373,7 @@ function elim_dead_autos_generic(f: &Func) {
     }
 }
 
-//go:linkname elim_unread_autos cmd/compile/internal/ssa.elimUnreadAutos
+//x:linkname elim_unread_autos cmd/compile/internal/ssa.elimUnreadAutos
 // elim_unread_autos deletes stores (and associated bookkeeping ops VarDef and VarKill)
 // to autos that are never read from.
 function elim_unread_autos(f: &Func) {
@@ -415,7 +415,7 @@ function elim_unread_autos(f: &Func) {
     }
 }
 
-//go:linkname is_abi_internal_param cmd/compile/internal/ssa.isABIInternalParam
+//x:linkname is_abi_internal_param cmd/compile/internal/ssa.isABIInternalParam
 // is_abi_internal_param returns whether n is a parameter of an ABIInternal
 // function. For dead store elimination, we can treat parameters the same
 // way as autos. Storing to a parameter can be removed if it is not read

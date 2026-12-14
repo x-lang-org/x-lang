@@ -9,32 +9,32 @@
 // it in our own nicer implementation, either here or in
 // syscall_solaris.go or syscall_unix.go.
 
-// Translated from go1.27.5 src/syscall/syscall_solaris.go
+// X 0.0.1 — src/syscall/syscall_solaris.x
 module syscall
 
 import unsafe
 
 const F_DUP2_FD_CLOEXEC_inner = F_DUP2_FD_CLOEXEC
 
-//go:linkname syscall syscall.Syscall
+//x:linkname syscall syscall.Syscall
 export extern function syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:linkname syscall6 syscall.Syscall6
+//x:linkname syscall6 syscall.Syscall6
 export extern function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:linkname raw_syscall syscall.RawSyscall
+//x:linkname raw_syscall syscall.RawSyscall
 export extern function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:linkname raw_syscall6 syscall.RawSyscall6
+//x:linkname raw_syscall6 syscall.RawSyscall6
 export extern function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
 // Implemented in asm_solaris_amd64.s.
 // Accessed via assembly in x/sys/unix.
-//go:linkname raw_sysvicall6 syscall.rawSysvicall6
+//x:linkname raw_sysvicall6 syscall.rawSysvicall6
 extern function raw_sysvicall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
 // Accessed via assembly in x/sys/unix and x/net/lif.
-//go:linkname sysvicall6 syscall.sysvicall6
+//x:linkname sysvicall6 syscall.sysvicall6
 extern function sysvicall6(trap: uintptr, nargs: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno)
 
 export struct SockaddrDatalink {
@@ -48,17 +48,17 @@ export struct SockaddrDatalink {
     raw: RawSockaddrDatalink,
 }
 
-//go:linkname dirent_ino syscall.direntIno
+//x:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.ino), unsafe::sizeof(Dirent {}.ino))
 }
 
-//go:linkname dirent_reclen syscall.direntReclen
+//x:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.reclen), unsafe::sizeof(Dirent {}.reclen))
 }
 
-//go:linkname dirent_namlen syscall.direntNamlen
+//x:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     let (reclen, ok) = dirent_reclen(buf)
     if not ok {
@@ -67,12 +67,12 @@ function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return (reclen - (unsafe::offsetof(Dirent {}.name) as uint64), true)
 }
 
-//go:linkname pipe syscall.Pipe
+//x:linkname pipe syscall.Pipe
 export function pipe(p: [integer]) -> Error {
     return pipe2(p, 0)
 }
 
-//go:linkname pipe2 syscall.Pipe2
+//x:linkname pipe2 syscall.Pipe2
 export function pipe2(mutable p: [integer], flags: integer) -> Error {
     if p.length() != 2 {
         return EINVAL
@@ -86,7 +86,7 @@ export function pipe2(mutable p: [integer], flags: integer) -> Error {
     return err
 }
 
-//go:linkname accept4 syscall.Accept4
+//x:linkname accept4 syscall.Accept4
 export function accept4(fd: integer, flags: integer) -> (integer, Sockaddr, Error) {
     let mutable rsa = RawSockaddrAny {}
     let mutable addrlen: Socklen = SIZEOF_SOCKADDR_ANY
@@ -156,7 +156,7 @@ function (mutable sa: &SockaddrUnix).sockaddr() -> (unsafe::Pointer, Socklen, Er
     return ((&sa.raw) as unsafe::Pointer, sl, nil)
 }
 
-//go:linkname getsockname syscall.Getsockname
+//x:linkname getsockname syscall.Getsockname
 export function getsockname(fd: integer) -> (Sockaddr, Error) {
     let sa: Sockaddr = nil
     let mutable err: Error = nil
@@ -173,7 +173,7 @@ export function getsockname(fd: integer) -> (Sockaddr, Error) {
 
 export const IMPLEMENTS_GETWD = true
 
-//go:linkname getwd syscall.Getwd
+//x:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let mutable err: Error = nil
     let buf: [byte; PATH_MAX] = ([byte; 1024])::zero()
@@ -188,7 +188,7 @@ export function getwd() -> (string, Error) {
     return (buf[..<n] as string, nil)
 }
 
-//go:linkname getgroups syscall.Getgroups
+//x:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     let mutable gids: [integer] = nil
     let mutable err: Error = nil
@@ -215,7 +215,7 @@ export function getgroups() -> ([integer], Error) {
     return (gids, err)
 }
 
-//go:linkname setgroups syscall.Setgroups
+//x:linkname setgroups syscall.Setgroups
 export function setgroups(gids: [integer]) -> Error {
     if gids.length() == 0 {
         return setgroups_inner(0, nil)
@@ -227,7 +227,7 @@ export function setgroups(gids: [integer]) -> Error {
     return setgroups_inner(a.length(), &a[0])
 }
 
-//go:linkname read_dirent syscall.ReadDirent
+//x:linkname read_dirent syscall.ReadDirent
 export function read_dirent(fd: integer, buf: [byte]) -> (integer, Error) {
     return getdents(fd, buf, &uintptr::zero())
 }
@@ -290,10 +290,10 @@ export function (w: WaitStatus).trap_cause() -> integer {
     return -1
 }
 
-//go:linkname wait4_inner syscall.wait4
+//x:linkname wait4_inner syscall.wait4
 extern function wait4_inner(pid: uintptr, wstatus: &WaitStatus, options: uintptr, rusage: &Rusage) -> (uintptr, uintptr)
 
-//go:linkname wait4 syscall.Wait4
+//x:linkname wait4 syscall.Wait4
 export function wait4(pid: integer, wstatus: &WaitStatus, options: integer, rusage: &Rusage) -> (integer, Error) {
     let mutable err: Error = nil
     let (r0, e1) = wait4_inner(pid as uintptr, wstatus, options as uintptr, rusage)
@@ -303,10 +303,10 @@ export function wait4(pid: integer, wstatus: &WaitStatus, options: integer, rusa
     return (r0 as integer, err)
 }
 
-//go:linkname gethostname_inner syscall.gethostname
+//x:linkname gethostname_inner syscall.gethostname
 extern function gethostname_inner() -> (string, uintptr)
 
-//go:linkname gethostname syscall.Gethostname
+//x:linkname gethostname syscall.Gethostname
 export function gethostname() -> (string, Error) {
     let mutable name: string = ""
     let mutable err: Error = nil
@@ -318,7 +318,7 @@ export function gethostname() -> (string, Error) {
     return (name, err)
 }
 
-//go:linkname utimes_nano syscall.UtimesNano
+//x:linkname utimes_nano syscall.UtimesNano
 export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     if ts.length() != 2 {
         return EINVAL
@@ -326,7 +326,7 @@ export function utimes_nano(path: string, mutable ts: [Timespec]) -> Error {
     return utimensat(AT_FDCWD, path, (&ts[0]) as unsafe::Pointer as &[Timespec; 2], 0)
 }
 
-//go:linkname fcntl_flock syscall.FcntlFlock
+//x:linkname fcntl_flock syscall.FcntlFlock
 // fcntl_flock performs a fcntl syscall for the `F_GETLK`, `F_SETLK` or `F_SETLKW` command.
 export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     let (_, _, e1) = sysvicall6((&libc_fcntl) as unsafe::Pointer as uintptr, 3, fd as uintptr, cmd as uintptr, lk as unsafe::Pointer as uintptr, 0, 0, 0)
@@ -336,7 +336,7 @@ export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     return nil
 }
 
-//go:linkname any_to_sockaddr syscall.anyToSockaddr
+//x:linkname any_to_sockaddr syscall.anyToSockaddr
 function any_to_sockaddr(rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     when rsa.addr.family is {
         AF_UNIX => {
@@ -370,7 +370,7 @@ function any_to_sockaddr(rsa: &RawSockaddrAny) -> (Sockaddr, Error) {
     return (nil, EAFNOSUPPORT)
 }
 
-//go:linkname accept syscall.Accept
+//x:linkname accept syscall.Accept
 export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     let mutable nfd: integer = 0
     let mutable sa: Sockaddr = nil
@@ -389,7 +389,7 @@ export function accept(fd: integer) -> (integer, Sockaddr, Error) {
     return (nfd, sa, err)
 }
 
-//go:linkname recvmsg_raw syscall.recvmsgRaw
+//x:linkname recvmsg_raw syscall.recvmsgRaw
 function recvmsg_raw(fd: integer, mutable p: [byte], mutable oob: [byte], flags: integer, rsa: &RawSockaddrAny) -> (integer, integer, integer, Error) {
     let mutable n: integer = 0
     let mutable oobn: integer = 0
@@ -424,7 +424,7 @@ function recvmsg_raw(fd: integer, mutable p: [byte], mutable oob: [byte], flags:
     return (n, oobn, recvflags, err)
 }
 
-//go:linkname sendmsg_n_inner syscall.sendmsgN
+//x:linkname sendmsg_n_inner syscall.sendmsgN
 function sendmsg_n_inner(fd: integer, mutable p: [byte], mutable oob: [byte], ptr: unsafe::Pointer, salen: Socklen, flags: integer) -> (integer, Error) {
     let mutable n: integer = 0
     let mutable err: Error = nil
@@ -459,7 +459,7 @@ function sendmsg_n_inner(fd: integer, mutable p: [byte], mutable oob: [byte], pt
     return (n, nil)
 }
 
-//go:linkname getexecname syscall.Getexecname
+//x:linkname getexecname syscall.Getexecname
 export function getexecname() -> (string, Error) {
     let mutable err: Error = nil
     let mutable ptr: unsafe::Pointer = nil
@@ -489,17 +489,17 @@ function readlen(fd: integer, buf: &byte, nbuf: integer) -> (integer, Error) {
 
 let mutable mapper = &Mmapper { active: ({&byte: [byte]})::new(), mmap_field: mmap_inner, munmap_field: munmap_inner }
 
-//go:linkname mmap syscall.Mmap
+//x:linkname mmap syscall.Mmap
 export function mmap(fd: integer, offset: int64, length: integer, prot: integer, flags: integer) -> ([byte], Error) {
     return mapper.mmap(fd, offset, length, prot, flags)
 }
 
-//go:linkname munmap syscall.Munmap
+//x:linkname munmap syscall.Munmap
 export function munmap(b: [byte]) -> Error {
     return mapper.munmap(b)
 }
 
-//go:linkname utimes syscall.Utimes
+//x:linkname utimes syscall.Utimes
 export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     if tv.length() != 2 {
         return EINVAL
@@ -507,5 +507,5 @@ export function utimes(path: string, mutable tv: [Timeval]) -> Error {
     return utimes_inner(path, (&tv[0]) as unsafe::Pointer as &[Timeval; 2])
 }
 
-//go:cgo_ldflag "-lxnet"
-//go:cgo_ldflag "-lsocket"
+//x:cgo_ldflag "-lxnet"
+//x:cgo_ldflag "-lsocket"

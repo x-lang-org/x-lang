@@ -15,7 +15,7 @@
 // See the documentation and examples for the Builder and String types to get
 // started.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/cryptobyte/string.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/cryptobyte/string.x
 module cryptobyte
 
 // StringValue represents a string of bytes. It provides methods for parsing

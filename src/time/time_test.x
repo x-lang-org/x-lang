@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/time_test.go
+// X 0.0.1 — src/time/time_test.x
 module time_test
 
 import bytes
@@ -23,7 +23,7 @@ import testing.quick
 import time as .
 import unsafe as _
 
-//go:linkname test_internal time.TestInternal
+//x:linkname test_internal time.TestInternal
 export function test_internal(mutable t: &testing::T) {
     for (_, tt) in internal_tests {
         t.run(tt.name, function(t: &testing::T) {
@@ -32,7 +32,7 @@ export function test_internal(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zero_time time.TestZeroTime
+//x:linkname test_zero_time time.TestZeroTime
 export function test_zero_time(mutable t: &testing::T) {
     let zero: Time = time::Time {}
     let (year, month, day) = zero.date()
@@ -45,7 +45,7 @@ export function test_zero_time(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zone_data time.TestZoneData
+//x:linkname test_zone_data time.TestZoneData
 // We should be in PST/PDT, but if the time zone files are missing we
 // won't be. The purpose of this test is to at least explain why some of
 // the subsequent tests fail.
@@ -306,7 +306,7 @@ function same(t: Time, u: &ParsedTime) -> boolean {
     return t.year() == u.year and t.month() == u.month and t.day() == u.day and t.hour() == u.hour and t.minute() == u.minute and t.second() == u.second and t.nanosecond() == u.nanosecond and t.weekday() == u.weekday
 }
 
-//go:linkname test_unix_utc time.TestUnixUTC
+//x:linkname test_unix_utc time.TestUnixUTC
 export function test_unix_utc(mutable t: &testing::T) {
     for test in utctests {
         let sec = test.seconds
@@ -324,7 +324,7 @@ export function test_unix_utc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_nano_utc time.TestUnixNanoUTC
+//x:linkname test_unix_nano_utc time.TestUnixNanoUTC
 export function test_unix_nano_utc(mutable t: &testing::T) {
     for test in nanoutctests {
         let golden = &test.golden
@@ -342,7 +342,7 @@ export function test_unix_nano_utc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix time.TestUnix
+//x:linkname test_unix time.TestUnix
 export function test_unix(mutable t: &testing::T) {
     for test in localtests {
         let sec = test.seconds
@@ -360,7 +360,7 @@ export function test_unix(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_nano time.TestUnixNano
+//x:linkname test_unix_nano time.TestUnixNano
 export function test_unix_nano(mutable t: &testing::T) {
     for test in nanolocaltests {
         let golden = &test.golden
@@ -378,7 +378,7 @@ export function test_unix_nano(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_utc_and_back time.TestUnixUTCAndBack
+//x:linkname test_unix_utc_and_back time.TestUnixUTCAndBack
 export function test_unix_utc_and_back(mutable t: &testing::T) {
     let f = function(sec: int64) -> boolean {
         return unix(sec, 0).utc().unix() == sec
@@ -401,7 +401,7 @@ export function test_unix_utc_and_back(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_nano_utc_and_back time.TestUnixNanoUTCAndBack
+//x:linkname test_unix_nano_utc_and_back time.TestUnixNanoUTCAndBack
 export function test_unix_nano_utc_and_back(mutable t: &testing::T) {
     let f = function(nsec: int64) -> boolean {
         let t = unix(0, nsec).utc()
@@ -426,7 +426,7 @@ export function test_unix_nano_utc_and_back(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_milli time.TestUnixMilli
+//x:linkname test_unix_milli time.TestUnixMilli
 export function test_unix_milli(mutable t: &testing::T) {
     let f = function(msec: int64) -> boolean {
         let t = unix_milli(msec)
@@ -441,7 +441,7 @@ export function test_unix_milli(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_micro time.TestUnixMicro
+//x:linkname test_unix_micro time.TestUnixMicro
 export function test_unix_micro(mutable t: &testing::T) {
     let f = function(usec: int64) -> boolean {
         let t = unix_micro(usec)
@@ -472,7 +472,7 @@ function abs(t: Time) -> (int64, int64) {
     return (unix + UNIX_TO_ZERO, nano as int64)
 }
 
-//go:linkname abs_string time.absString
+//x:linkname abs_string time.absString
 // abs_string returns abs as a decimal string.
 function abs_string(t: Time) -> string {
     let (mutable sec, mutable nsec) = abs(t)
@@ -488,7 +488,7 @@ function abs_string(t: Time) -> string {
     return fmt::sprintf("%d%09d", sec, nsec)
 }
 
-//go:linkname truncate_round_tests time.truncateRoundTests
+//x:linkname truncate_round_tests time.truncateRoundTests
 let truncate_round_tests: [struct { t: Time, d: Duration }] = [
     struct { t: time::Time, d: time::Duration } { t: date(-1, JANUARY, 1, 12, 15, 30, 5e8, utc), d: 3 },
     struct { t: time::Time, d: time::Duration } { t: date(-1, JANUARY, 1, 12, 15, 31, 5e8, utc), d: 3 },
@@ -497,7 +497,7 @@ let truncate_round_tests: [struct { t: Time, d: Duration }] = [
     struct { t: time::Time, d: time::Duration } { t: unix(-19012425939, 649146258), d: 7435029458905025217 }
 ]
 
-//go:linkname test_truncate_round time.TestTruncateRound
+//x:linkname test_truncate_round time.TestTruncateRound
 export function test_truncate_round(mutable t: &testing::T) {
     let mutable bsec = &big::Int {}
     let mutable bnsec = &big::Int {}
@@ -626,7 +626,7 @@ export struct ISOWeekTest {
     wex: integer,
 }
 
-//go:linkname iso_week_tests time.isoWeekTests
+//x:linkname iso_week_tests time.isoWeekTests
 let iso_week_tests: [ISOWeekTest] = [
     ISOWeekTest { year: 1981, month: 1, day: 1, yex: 1981, wex: 1 },
     ISOWeekTest { year: 1982, month: 1, day: 1, yex: 1981, wex: 53 },
@@ -728,7 +728,7 @@ let iso_week_tests: [ISOWeekTest] = [
     ISOWeekTest { year: 2040, month: 1, day: 1, yex: 2039, wex: 52 }
 ]
 
-//go:linkname test_iso_week time.TestISOWeek
+//x:linkname test_iso_week time.TestISOWeek
 export function test_iso_week(mutable t: &testing::T) {
     for wt in iso_week_tests {
         let dt = date(wt.year, wt.month as Month, wt.day, 0, 0, 0, 0, utc)
@@ -758,7 +758,7 @@ export struct YearDayTest {
     yday: integer,
 }
 
-//go:linkname year_day_tests time.yearDayTests
+//x:linkname year_day_tests time.yearDayTests
 // Test YearDay in several different scenarios
 // and corner cases
 let year_day_tests: [YearDayTest] = [
@@ -814,14 +814,14 @@ let year_day_tests: [YearDayTest] = [
     YearDayTest { year: 1582, month: 10, day: 15, yday: 288 }
 ]
 
-//go:linkname year_day_locations time.yearDayLocations
+//x:linkname year_day_locations time.yearDayLocations
 // Check to see if YearDay is location sensitive
 let year_day_locations: [&Location] = [
     fixed_zone("UTC-8", -8 * 60 * 60), fixed_zone("UTC-4", -4 * 60 * 60), utc,
     fixed_zone("UTC+4", 4 * 60 * 60), fixed_zone("UTC+8", 8 * 60 * 60)
 ]
 
-//go:linkname test_year_day time.TestYearDay
+//x:linkname test_year_day time.TestYearDay
 export function test_year_day(mutable t: &testing::T) {
     for (i, loc) in year_day_locations {
         for ydt in year_day_tests {
@@ -847,7 +847,7 @@ export function test_year_day(mutable t: &testing::T) {
     }
 }
 
-//go:linkname duration_tests time.durationTests
+//x:linkname duration_tests time.durationTests
 let duration_tests: [struct { str: string, d: Duration }] = [
     struct { str: string, d: time::Duration } { str: "0s", d: 0 },
     struct { str: string, d: time::Duration } { str: "1ns", d: 1 * NANOSECOND },
@@ -862,7 +862,7 @@ let duration_tests: [struct { str: string, d: Duration }] = [
     struct { str: string, d: time::Duration } { str: "-2562047h47m16.854775808s", d: -1 << 63 }
 ]
 
-//go:linkname test_duration_string time.TestDurationString
+//x:linkname test_duration_string time.TestDurationString
 export function test_duration_string(mutable t: &testing::T) {
     for tt in duration_tests {
         {
@@ -882,7 +882,7 @@ export function test_duration_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname date_tests time.dateTests
+//x:linkname date_tests time.dateTests
 let date_tests: [struct { year: integer, month: integer, day: integer, hour: integer, min: integer, sec: integer, nsec: integer, z: &Location, unix: int64 }] = [struct { year: integer, month: integer, day: integer, hour: integer, min: integer, sec: integer, nsec: integer, z: &time::Location, unix: int64 } {
     year: 2011,
     month: 11,
@@ -1095,7 +1095,7 @@ let date_tests: [struct { year: integer, month: integer, day: integer, hour: int
     unix: -2203948800,
 }]
 
-//go:linkname test_date time.TestDate
+//x:linkname test_date time.TestDate
 export function test_date(mutable t: &testing::T) {
     for tt in date_tests {
         let time = date(tt.year, tt.month as Month, tt.day, tt.hour, tt.min, tt.sec, tt.nsec, tt.z)
@@ -1106,14 +1106,14 @@ export function test_date(mutable t: &testing::T) {
     }
 }
 
-//go:linkname add_date_tests time.addDateTests
+//x:linkname add_date_tests time.addDateTests
 // Several ways of getting from
 // Fri Nov 18 7:56:35 PST 2011
 // to
 // Thu Mar 19 7:56:35 PST 2016
 let add_date_tests: [struct { years: integer, months: integer, days: integer }] = [struct { years: integer, months: integer, days: integer } { years: 4, months: 4, days: 1 }, struct { years: integer, months: integer, days: integer } { years: 3, months: 16, days: 1 }, struct { years: integer, months: integer, days: integer } { years: 3, months: 15, days: 30 }, struct { years: integer, months: integer, days: integer } { years: 5, months: -6, days: -18 - 30 - 12 }]
 
-//go:linkname test_add_date time.TestAddDate
+//x:linkname test_add_date time.TestAddDate
 export function test_add_date(mutable t: &testing::T) {
     let t0 = date(2011, 11, 18, 7, 56, 35, 0, utc)
     let t1 = date(2016, 3, 19, 7, 56, 35, 0, utc)
@@ -1131,7 +1131,7 @@ export function test_add_date(mutable t: &testing::T) {
     }
 }
 
-//go:linkname days_in_tests time.daysInTests
+//x:linkname days_in_tests time.daysInTests
 let days_in_tests: [struct { year: integer, month: integer, di: integer }] = [
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 1, di: 31 },
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 2, di: 28 },
@@ -1140,7 +1140,7 @@ let days_in_tests: [struct { year: integer, month: integer, di: integer }] = [
     struct { year: integer, month: integer, di: integer } { year: 2011, month: 12, di: 31 }
 ]
 
-//go:linkname test_days_in time.TestDaysIn
+//x:linkname test_days_in time.TestDaysIn
 export function test_days_in(mutable t: &testing::T) {
     for tt in days_in_tests {
         let di = days_in(tt.month as Month, tt.year)
@@ -1150,7 +1150,7 @@ export function test_days_in(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_to_exact_second time.TestAddToExactSecond
+//x:linkname test_add_to_exact_second time.TestAddToExactSecond
 export function test_add_to_exact_second(mutable t: &testing::T) {
     let t1 = now()
     let t2 = t1.add(SECOND - (t1.nanosecond() as Duration))
@@ -1160,14 +1160,14 @@ export function test_add_to_exact_second(mutable t: &testing::T) {
     }
 }
 
-//go:linkname equal_time_and_zone time.equalTimeAndZone
+//x:linkname equal_time_and_zone time.equalTimeAndZone
 function equal_time_and_zone(a: Time, b: Time) -> boolean {
     let (aname, aoffset) = a.zone()
     let (bname, boffset) = b.zone()
     return a.equal(b) and aoffset == boffset and aname == bname
 }
 
-//go:linkname gob_tests time.gobTests
+//x:linkname gob_tests time.gobTests
 let gob_tests: [Time] = [
     date(0, 1, 2, 3, 4, 5, 6, utc), date(7, 8, 9, 10, 11, 12, 13, fixed_zone("", 0)),
     unix(81985467080890095, 0x76543210), time::Time {},
@@ -1175,7 +1175,7 @@ let gob_tests: [Time] = [
     date(1, 2, 3, 4, 5, 6, 7, fixed_zone("", -32768 * 60))
 ]
 
-//go:linkname test_time_gob time.TestTimeGob
+//x:linkname test_time_gob time.TestTimeGob
 export function test_time_gob(mutable t: &testing::T) {
     let mutable b = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&b)
@@ -1201,10 +1201,10 @@ export function test_time_gob(mutable t: &testing::T) {
     }
 }
 
-//go:linkname invalid_encoding_tests time.invalidEncodingTests
+//x:linkname invalid_encoding_tests time.invalidEncodingTests
 let invalid_encoding_tests: [struct { bytes: [byte], want: string }] = [struct { bytes: [byte], want: string } { bytes: [], want: "Time.UnmarshalBinary: no data" }, struct { bytes: [byte], want: string } { bytes: [0, 2, 3], want: "Time.UnmarshalBinary: unsupported version" }, struct { bytes: [byte], want: string } { bytes: [1, 2, 3], want: "Time.UnmarshalBinary: invalid length" }]
 
-//go:linkname test_invalid_time_gob time.TestInvalidTimeGob
+//x:linkname test_invalid_time_gob time.TestInvalidTimeGob
 export function test_invalid_time_gob(mutable t: &testing::T) {
     for tt in invalid_encoding_tests {
         let mutable ignored: Time = time::Time {}
@@ -1219,10 +1219,10 @@ export function test_invalid_time_gob(mutable t: &testing::T) {
     }
 }
 
-//go:linkname not_encodable_times time.notEncodableTimes
+//x:linkname not_encodable_times time.notEncodableTimes
 let not_encodable_times: [struct { time: Time, want: string }] = [struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", -1 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }, struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", -32769 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }, struct { time: time::Time, want: string } { time: date(0, 1, 2, 3, 4, 5, 6, fixed_zone("", 32768 * 60)), want: "Time.MarshalBinary: unexpected zone offset" }]
 
-//go:linkname test_not_gob_encodable_time time.TestNotGobEncodableTime
+//x:linkname test_not_gob_encodable_time time.TestNotGobEncodableTime
 export function test_not_gob_encodable_time(mutable t: &testing::T) {
     for tt in not_encodable_times {
         let (_, mutable err) = tt.time.gob_encode()
@@ -1236,10 +1236,10 @@ export function test_not_gob_encodable_time(mutable t: &testing::T) {
     }
 }
 
-//go:linkname json_tests time.jsonTests
+//x:linkname json_tests time.jsonTests
 let json_tests: [struct { time: Time, json: string }] = [struct { time: time::Time, json: string } { time: date(9999, 4, 12, 23, 20, 50, 520 * 1e6, utc), json: "\"9999-04-12T23:20:50.52Z\"" }, struct { time: time::Time, json: string } { time: date(1996, 12, 19, 16, 39, 57, 0, local), json: "\"1996-12-19T16:39:57-08:00\"" }, struct { time: time::Time, json: string } { time: date(0, 1, 1, 0, 0, 0, 1, fixed_zone("", 1 * 60)), json: "\"0000-01-01T00:00:00.000000001+00:01\"" }, struct { time: time::Time, json: string } { time: date(2020, 1, 1, 0, 0, 0, 0, fixed_zone("", 23 * 60 * 60 + 59 * 60)), json: "\"2020-01-01T00:00:00+23:59\"" }]
 
-//go:linkname test_time_json time.TestTimeJSON
+//x:linkname test_time_json time.TestTimeJSON
 export function test_time_json(mutable t: &testing::T) {
     for tt in json_tests {
         let mutable json_time: Time = time::Time {}
@@ -1263,7 +1263,7 @@ export function test_time_json(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unmarshal_invalid_times time.TestUnmarshalInvalidTimes
+//x:linkname test_unmarshal_invalid_times time.TestUnmarshalInvalidTimes
 export function test_unmarshal_invalid_times(mutable t: &testing::T) {
     let tests: [struct { in: string, want: string }] = [struct { in: string, want: string } { in: "{}", want: function() -> string {
         if goexperiment::JSO_NV2 {
@@ -1294,7 +1294,7 @@ export function test_unmarshal_invalid_times(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_marshal_invalid_times time.TestMarshalInvalidTimes
+//x:linkname test_marshal_invalid_times time.TestMarshalInvalidTimes
 export function test_marshal_invalid_times(mutable t: &testing::T) {
     let tests: [struct { time: Time, want: string }] = [
         struct { time: time::Time, want: string } { time: date(10000, 1, 1, 0, 0, 0, 0, utc), want: "Time.MarshalJSON: year outside of range [0,9999]" },
@@ -1338,7 +1338,7 @@ export function test_marshal_invalid_times(mutable t: &testing::T) {
     }
 }
 
-//go:linkname parse_duration_tests time.parseDurationTests
+//x:linkname parse_duration_tests time.parseDurationTests
 let parse_duration_tests: [struct { in: string, want: Duration }] = [
     struct { in: string, want: time::Duration } { in: "0", want: 0 },
     struct { in: string, want: time::Duration } { in: "5s", want: 5 * SECOND },
@@ -1385,7 +1385,7 @@ let parse_duration_tests: [struct { in: string, want: Duration }] = [
     struct { in: string, want: time::Duration } { in: "0.830103483285477580700h", want: 49 * MINUTE + 48 * SECOND + 372539827 * NANOSECOND }
 ]
 
-//go:linkname test_parse_duration time.TestParseDuration
+//x:linkname test_parse_duration time.TestParseDuration
 export function test_parse_duration(mutable t: &testing::T) {
     for tc in parse_duration_tests {
         let (d, err) = parse_duration(tc.in)
@@ -1395,7 +1395,7 @@ export function test_parse_duration(mutable t: &testing::T) {
     }
 }
 
-//go:linkname parse_duration_error_tests time.parseDurationErrorTests
+//x:linkname parse_duration_error_tests time.parseDurationErrorTests
 let parse_duration_error_tests: [struct { in: string, expect: string }] = [
     struct { in: string, expect: string } { in: "", expect: "\"\"" },
     struct { in: string, expect: string } { in: "3", expect: "\"3\"" },
@@ -1420,7 +1420,7 @@ let parse_duration_error_tests: [struct { in: string, expect: string }] = [
     struct { in: string, expect: string } { in: "9223372036854ms775us808ns", expect: "\"9223372036854ms775us808ns\"" }
 ]
 
-//go:linkname test_parse_duration_errors time.TestParseDurationErrors
+//x:linkname test_parse_duration_errors time.TestParseDurationErrors
 export function test_parse_duration_errors(mutable t: &testing::T) {
     for tc in parse_duration_error_tests {
         let (_, err) = parse_duration(tc.in)
@@ -1432,7 +1432,7 @@ export function test_parse_duration_errors(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_parse_duration_round_trip time.TestParseDurationRoundTrip
+//x:linkname test_parse_duration_round_trip time.TestParseDurationRoundTrip
 export function test_parse_duration_round_trip(mutable t: &testing::T) {
     let max0 = math::MAX_INT64 as Duration
     let (max1, mutable err) = parse_duration(max0.string())
@@ -1459,7 +1459,7 @@ export function test_parse_duration_round_trip(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_location_race time.TestLocationRace
+//x:linkname test_location_race time.TestLocationRace
 // golang.org/issue/4622
 export function test_location_race(t: &testing::T) {
     reset_local_once_for_test()
@@ -1477,7 +1477,7 @@ let mutable t: Time
 
 let mutable u: int64
 
-//go:linkname malloc_test time.mallocTest
+//x:linkname malloc_test time.mallocTest
 let malloc_test: [struct { count: integer, desc: string, fn: () -> unit }] = [struct { count: integer, desc: string, fn: () -> unit } { count: 0, desc: "time.Now()", fn: function() {
     t = now()
 } }, struct { count: integer, desc: string, fn: () -> unit } { count: 0, desc: "time.Now().UnixNano()", fn: function() {
@@ -1488,7 +1488,7 @@ let malloc_test: [struct { count: integer, desc: string, fn: () -> unit }] = [st
     u = now().unix_micro()
 } }]
 
-//go:linkname test_count_mallocs time.TestCountMallocs
+//x:linkname test_count_mallocs time.TestCountMallocs
 export function test_count_mallocs(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping malloc count in short mode")
@@ -1504,7 +1504,7 @@ export function test_count_mallocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_load_fixed time.TestLoadFixed
+//x:linkname test_load_fixed time.TestLoadFixed
 export function test_load_fixed(mutable t: &testing::T) {
     let (loc, err) = load_location("Etc/GMT+1")
     if err != nil {
@@ -1524,7 +1524,7 @@ const MIN_DURATION: Duration = -1 << 63
 
 const MAX_DURATION: Duration = (1 << 63) - 1
 
-//go:linkname sub_tests time.subTests
+//x:linkname sub_tests time.subTests
 let sub_tests: [struct { t: Time, u: Time, d: Duration }] = [
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: Time {}, u: Time {}, d: 0 as Duration },
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: date(2009, 11, 23, 0, 0, 0, 1, utc), u: date(2009, 11, 23, 0, 0, 0, 0, utc), d: 1 as Duration },
@@ -1544,7 +1544,7 @@ let sub_tests: [struct { t: Time, u: Time, d: Duration }] = [
     struct { t: time::Time, u: time::Time, d: time::Duration } { t: max_mono_time, u: min_mono_time, d: MAX_DURATION }
 ]
 
-//go:linkname test_sub time.TestSub
+//x:linkname test_sub time.TestSub
 export function test_sub(mutable t: &testing::T) {
     for (i, st) in sub_tests {
         let got = st.t.sub(st.u)
@@ -1554,10 +1554,10 @@ export function test_sub(mutable t: &testing::T) {
     }
 }
 
-//go:linkname ns_duration_tests time.nsDurationTests
+//x:linkname ns_duration_tests time.nsDurationTests
 let ns_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000) as Duration, want: -1000 }, struct { d: time::Duration, want: int64 } { d: (-1) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1 as Duration, want: 1 }, struct { d: time::Duration, want: int64 } { d: 1000 as Duration, want: 1000 }]
 
-//go:linkname test_duration_nanoseconds time.TestDurationNanoseconds
+//x:linkname test_duration_nanoseconds time.TestDurationNanoseconds
 export function test_duration_nanoseconds(mutable t: &testing::T) {
     for tt in ns_duration_tests {
         {
@@ -1569,10 +1569,10 @@ export function test_duration_nanoseconds(mutable t: &testing::T) {
     }
 }
 
-//go:linkname us_duration_tests time.usDurationTests
+//x:linkname us_duration_tests time.usDurationTests
 let us_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1000 as Duration, want: 1 }]
 
-//go:linkname test_duration_microseconds time.TestDurationMicroseconds
+//x:linkname test_duration_microseconds time.TestDurationMicroseconds
 export function test_duration_microseconds(mutable t: &testing::T) {
     for tt in us_duration_tests {
         {
@@ -1584,10 +1584,10 @@ export function test_duration_microseconds(mutable t: &testing::T) {
     }
 }
 
-//go:linkname ms_duration_tests time.msDurationTests
+//x:linkname ms_duration_tests time.msDurationTests
 let ms_duration_tests: [struct { d: Duration, want: int64 }] = [struct { d: time::Duration, want: int64 } { d: (-1000000) as Duration, want: -1 }, struct { d: time::Duration, want: int64 } { d: 1000000 as Duration, want: 1 }]
 
-//go:linkname test_duration_milliseconds time.TestDurationMilliseconds
+//x:linkname test_duration_milliseconds time.TestDurationMilliseconds
 export function test_duration_milliseconds(mutable t: &testing::T) {
     for tt in ms_duration_tests {
         {
@@ -1599,10 +1599,10 @@ export function test_duration_milliseconds(mutable t: &testing::T) {
     }
 }
 
-//go:linkname sec_duration_tests time.secDurationTests
+//x:linkname sec_duration_tests time.secDurationTests
 let sec_duration_tests: [struct { d: Duration, want: float }] = [struct { d: time::Duration, want: float } { d: 300000000 as Duration, want: 0.3 }]
 
-//go:linkname test_duration_seconds time.TestDurationSeconds
+//x:linkname test_duration_seconds time.TestDurationSeconds
 export function test_duration_seconds(mutable t: &testing::T) {
     for tt in sec_duration_tests {
         {
@@ -1614,7 +1614,7 @@ export function test_duration_seconds(mutable t: &testing::T) {
     }
 }
 
-//go:linkname min_duration_tests time.minDurationTests
+//x:linkname min_duration_tests time.minDurationTests
 let min_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: (-60000000000) as Duration, want: -1 },
     struct { d: time::Duration, want: float } { d: (-1) as Duration, want: -1 / 60e9 },
@@ -1623,7 +1623,7 @@ let min_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: 3000 as Duration, want: 5e-8 }
 ]
 
-//go:linkname test_duration_minutes time.TestDurationMinutes
+//x:linkname test_duration_minutes time.TestDurationMinutes
 export function test_duration_minutes(mutable t: &testing::T) {
     for tt in min_duration_tests {
         {
@@ -1635,7 +1635,7 @@ export function test_duration_minutes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname hour_duration_tests time.hourDurationTests
+//x:linkname hour_duration_tests time.hourDurationTests
 let hour_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: (-3600000000000) as Duration, want: -1 },
     struct { d: time::Duration, want: float } { d: (-1) as Duration, want: -1 / 3600e9 },
@@ -1644,7 +1644,7 @@ let hour_duration_tests: [struct { d: Duration, want: float }] = [
     struct { d: time::Duration, want: float } { d: 36 as Duration, want: 1e-11 }
 ]
 
-//go:linkname test_duration_hours time.TestDurationHours
+//x:linkname test_duration_hours time.TestDurationHours
 export function test_duration_hours(mutable t: &testing::T) {
     for tt in hour_duration_tests {
         {
@@ -1656,7 +1656,7 @@ export function test_duration_hours(mutable t: &testing::T) {
     }
 }
 
-//go:linkname duration_truncate_tests time.durationTruncateTests
+//x:linkname duration_truncate_tests time.durationTruncateTests
 let duration_truncate_tests: [struct { d: Duration, m: Duration, want: Duration }] = [
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: 0, m: SECOND, want: 0 },
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: MINUTE, m: -7 * SECOND, want: MINUTE },
@@ -1672,7 +1672,7 @@ let duration_truncate_tests: [struct { d: Duration, m: Duration, want: Duration 
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: -10 * MINUTE, m: HOUR, want: 0 }
 ]
 
-//go:linkname test_duration_truncate time.TestDurationTruncate
+//x:linkname test_duration_truncate time.TestDurationTruncate
 export function test_duration_truncate(mutable t: &testing::T) {
     for tt in duration_truncate_tests {
         {
@@ -1684,7 +1684,7 @@ export function test_duration_truncate(mutable t: &testing::T) {
     }
 }
 
-//go:linkname duration_round_tests time.durationRoundTests
+//x:linkname duration_round_tests time.durationRoundTests
 let duration_round_tests: [struct { d: Duration, m: Duration, want: Duration }] = [
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: 0, m: SECOND, want: 0 },
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: MINUTE, m: -11 * SECOND, want: MINUTE },
@@ -1706,7 +1706,7 @@ let duration_round_tests: [struct { d: Duration, m: Duration, want: Duration }] 
     struct { d: time::Duration, m: time::Duration, want: time::Duration } { d: (3 << 61) - 1, m: 3 << 61, want: 3 << 61 }
 ]
 
-//go:linkname test_duration_round time.TestDurationRound
+//x:linkname test_duration_round time.TestDurationRound
 export function test_duration_round(mutable t: &testing::T) {
     for tt in duration_round_tests {
         {
@@ -1718,7 +1718,7 @@ export function test_duration_round(mutable t: &testing::T) {
     }
 }
 
-//go:linkname duration_abs_tests time.durationAbsTests
+//x:linkname duration_abs_tests time.durationAbsTests
 let duration_abs_tests: [struct { d: Duration, want: Duration }] = [
     struct { d: time::Duration, want: time::Duration } { d: 0, want: 0 },
     struct { d: time::Duration, want: time::Duration } { d: 1, want: 1 },
@@ -1732,7 +1732,7 @@ let duration_abs_tests: [struct { d: Duration, want: Duration }] = [
     struct { d: time::Duration, want: time::Duration } { d: MAX_DURATION - 1, want: MAX_DURATION - 1 }
 ]
 
-//go:linkname test_duration_abs time.TestDurationAbs
+//x:linkname test_duration_abs time.TestDurationAbs
 export function test_duration_abs(mutable t: &testing::T) {
     for tt in duration_abs_tests {
         {
@@ -1744,7 +1744,7 @@ export function test_duration_abs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname default_loc_tests time.defaultLocTests
+//x:linkname default_loc_tests time.defaultLocTests
 let default_loc_tests: [struct { name: string, f: (Time, Time) -> boolean }] = [struct { name: string, f: (time::Time, time::Time) -> boolean } { name: "After", f: function(t1: Time, t2: Time) -> boolean {
     return t1.after(t2) == t2.after(t1)
 } }, struct { name: string, f: (time::Time, time::Time) -> boolean } { name: "Before", f: function(t1: Time, t2: Time) -> boolean {
@@ -1848,7 +1848,7 @@ let default_loc_tests: [struct { name: string, f: (Time, Time) -> boolean }] = [
     return (t1 == Time {}) == (t2 == Time {})
 } }]
 
-//go:linkname test_default_loc time.TestDefaultLoc
+//x:linkname test_default_loc time.TestDefaultLoc
 export function test_default_loc(mutable t: &testing::T) {
     for tt in default_loc_tests {
         let t1 = Time {}
@@ -1859,7 +1859,7 @@ export function test_default_loc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_now time.BenchmarkNow
+//x:linkname benchmark_now time.BenchmarkNow
 export function benchmark_now(b: &testing::B) {
     {
         let mutable i = 0
@@ -1870,7 +1870,7 @@ export function benchmark_now(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_now_unix_nano time.BenchmarkNowUnixNano
+//x:linkname benchmark_now_unix_nano time.BenchmarkNowUnixNano
 export function benchmark_now_unix_nano(b: &testing::B) {
     {
         let mutable i = 0
@@ -1881,7 +1881,7 @@ export function benchmark_now_unix_nano(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_now_unix_milli time.BenchmarkNowUnixMilli
+//x:linkname benchmark_now_unix_milli time.BenchmarkNowUnixMilli
 export function benchmark_now_unix_milli(b: &testing::B) {
     {
         let mutable i = 0
@@ -1892,7 +1892,7 @@ export function benchmark_now_unix_milli(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_now_unix_micro time.BenchmarkNowUnixMicro
+//x:linkname benchmark_now_unix_micro time.BenchmarkNowUnixMicro
 export function benchmark_now_unix_micro(b: &testing::B) {
     {
         let mutable i = 0
@@ -1903,7 +1903,7 @@ export function benchmark_now_unix_micro(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_since time.BenchmarkSince
+//x:linkname benchmark_since time.BenchmarkSince
 export function benchmark_since(mutable b: &testing::B) {
     let start = now()
     while b.loop() {
@@ -1911,7 +1911,7 @@ export function benchmark_since(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_until time.BenchmarkUntil
+//x:linkname benchmark_until time.BenchmarkUntil
 export function benchmark_until(mutable b: &testing::B) {
     let end = now().add(1 * HOUR)
     while b.loop() {
@@ -1919,7 +1919,7 @@ export function benchmark_until(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_format time.BenchmarkFormat
+//x:linkname benchmark_format time.BenchmarkFormat
 export function benchmark_format(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1931,7 +1931,7 @@ export function benchmark_format(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_format_rfc3339 time.BenchmarkFormatRFC3339
+//x:linkname benchmark_format_rfc3339 time.BenchmarkFormatRFC3339
 export function benchmark_format_rfc3339(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1943,7 +1943,7 @@ export function benchmark_format_rfc3339(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_format_rfc3339_nano time.BenchmarkFormatRFC3339Nano
+//x:linkname benchmark_format_rfc3339_nano time.BenchmarkFormatRFC3339Nano
 export function benchmark_format_rfc3339_nano(b: &testing::B) {
     let t = unix(1265346057, 0)
     {
@@ -1955,7 +1955,7 @@ export function benchmark_format_rfc3339_nano(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_format_now time.BenchmarkFormatNow
+//x:linkname benchmark_format_now time.BenchmarkFormatNow
 export function benchmark_format_now(b: &testing::B) {
     let t = now()
     {
@@ -1967,7 +1967,7 @@ export function benchmark_format_now(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_marshal_json time.BenchmarkMarshalJSON
+//x:linkname benchmark_marshal_json time.BenchmarkMarshalJSON
 export function benchmark_marshal_json(b: &testing::B) {
     let t = now()
     {
@@ -1979,7 +1979,7 @@ export function benchmark_marshal_json(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_marshal_text time.BenchmarkMarshalText
+//x:linkname benchmark_marshal_text time.BenchmarkMarshalText
 export function benchmark_marshal_text(b: &testing::B) {
     let t = now()
     {
@@ -1991,7 +1991,7 @@ export function benchmark_marshal_text(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_marshal_binary time.BenchmarkMarshalBinary
+//x:linkname benchmark_marshal_binary time.BenchmarkMarshalBinary
 export function benchmark_marshal_binary(b: &testing::B) {
     let t = now()
     {
@@ -2003,7 +2003,7 @@ export function benchmark_marshal_binary(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_parse time.BenchmarkParse
+//x:linkname benchmark_parse time.BenchmarkParse
 export function benchmark_parse(b: &testing::B) {
     {
         let mutable i = 0
@@ -2016,7 +2016,7 @@ export function benchmark_parse(b: &testing::B) {
 
 const TESTDATA_RFC3339_UTC = "2020-08-22T11:27:43.123456789Z"
 
-//go:linkname benchmark_parse_rfc3339_utc time.BenchmarkParseRFC3339UTC
+//x:linkname benchmark_parse_rfc3339_utc time.BenchmarkParseRFC3339UTC
 export function benchmark_parse_rfc3339_utc(b: &testing::B) {
     {
         let mutable i = 0
@@ -2027,10 +2027,10 @@ export function benchmark_parse_rfc3339_utc(b: &testing::B) {
     }
 }
 
-//go:linkname testdata_rfc3339_utc_bytes time.testdataRFC3339UTCBytes
+//x:linkname testdata_rfc3339_utc_bytes time.testdataRFC3339UTCBytes
 let testdata_rfc3339_utc_bytes = TESTDATA_RFC3339_UTC as [byte]
 
-//go:linkname benchmark_parse_rfc3339_utc_bytes time.BenchmarkParseRFC3339UTCBytes
+//x:linkname benchmark_parse_rfc3339_utc_bytes time.BenchmarkParseRFC3339UTCBytes
 export function benchmark_parse_rfc3339_utc_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -2043,7 +2043,7 @@ export function benchmark_parse_rfc3339_utc_bytes(b: &testing::B) {
 
 const TESTDATA_RFC3339_TZ = "2020-08-22T11:27:43.123456789-02:00"
 
-//go:linkname benchmark_parse_rfc3339_tz time.BenchmarkParseRFC3339TZ
+//x:linkname benchmark_parse_rfc3339_tz time.BenchmarkParseRFC3339TZ
 export function benchmark_parse_rfc3339_tz(b: &testing::B) {
     {
         let mutable i = 0
@@ -2054,10 +2054,10 @@ export function benchmark_parse_rfc3339_tz(b: &testing::B) {
     }
 }
 
-//go:linkname testdata_rfc3339_tz_bytes time.testdataRFC3339TZBytes
+//x:linkname testdata_rfc3339_tz_bytes time.testdataRFC3339TZBytes
 let testdata_rfc3339_tz_bytes = TESTDATA_RFC3339_TZ as [byte]
 
-//go:linkname benchmark_parse_rfc3339_tz_bytes time.BenchmarkParseRFC3339TZBytes
+//x:linkname benchmark_parse_rfc3339_tz_bytes time.BenchmarkParseRFC3339TZBytes
 export function benchmark_parse_rfc3339_tz_bytes(b: &testing::B) {
     {
         let mutable i = 0
@@ -2068,7 +2068,7 @@ export function benchmark_parse_rfc3339_tz_bytes(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_parse_duration time.BenchmarkParseDuration
+//x:linkname benchmark_parse_duration time.BenchmarkParseDuration
 export function benchmark_parse_duration(b: &testing::B) {
     {
         let mutable i = 0
@@ -2080,7 +2080,7 @@ export function benchmark_parse_duration(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_parse_duration_error time.BenchmarkParseDurationError
+//x:linkname benchmark_parse_duration_error time.BenchmarkParseDurationError
 export function benchmark_parse_duration_error(b: &testing::B) {
     {
         let mutable i = 0
@@ -2092,7 +2092,7 @@ export function benchmark_parse_duration_error(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_hour time.BenchmarkHour
+//x:linkname benchmark_hour time.BenchmarkHour
 export function benchmark_hour(b: &testing::B) {
     let t = now()
     {
@@ -2104,7 +2104,7 @@ export function benchmark_hour(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_second time.BenchmarkSecond
+//x:linkname benchmark_second time.BenchmarkSecond
 export function benchmark_second(b: &testing::B) {
     let t = now()
     {
@@ -2116,7 +2116,7 @@ export function benchmark_second(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_date time.BenchmarkDate
+//x:linkname benchmark_date time.BenchmarkDate
 export function benchmark_date(b: &testing::B) {
     let t = now()
     {
@@ -2128,7 +2128,7 @@ export function benchmark_date(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_year time.BenchmarkYear
+//x:linkname benchmark_year time.BenchmarkYear
 export function benchmark_year(b: &testing::B) {
     let t = now()
     {
@@ -2140,7 +2140,7 @@ export function benchmark_year(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_year_day time.BenchmarkYearDay
+//x:linkname benchmark_year_day time.BenchmarkYearDay
 export function benchmark_year_day(b: &testing::B) {
     let t = now()
     {
@@ -2152,7 +2152,7 @@ export function benchmark_year_day(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_month time.BenchmarkMonth
+//x:linkname benchmark_month time.BenchmarkMonth
 export function benchmark_month(b: &testing::B) {
     let t = now()
     {
@@ -2164,7 +2164,7 @@ export function benchmark_month(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_day time.BenchmarkDay
+//x:linkname benchmark_day time.BenchmarkDay
 export function benchmark_day(b: &testing::B) {
     let t = now()
     {
@@ -2176,7 +2176,7 @@ export function benchmark_day(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_iso_week time.BenchmarkISOWeek
+//x:linkname benchmark_iso_week time.BenchmarkISOWeek
 export function benchmark_iso_week(b: &testing::B) {
     let t = now()
     {
@@ -2188,7 +2188,7 @@ export function benchmark_iso_week(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_go_string time.BenchmarkGoString
+//x:linkname benchmark_go_string time.BenchmarkGoString
 export function benchmark_go_string(b: &testing::B) {
     let t = now()
     {
@@ -2200,7 +2200,7 @@ export function benchmark_go_string(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_date_func time.BenchmarkDateFunc
+//x:linkname benchmark_date_func time.BenchmarkDateFunc
 export function benchmark_date_func(b: &testing::B) {
     let mutable t: Time = time::Time {}
     for _ in 0..<b.n {
@@ -2209,7 +2209,7 @@ export function benchmark_date_func(b: &testing::B) {
     _ = t
 }
 
-//go:linkname benchmark_unmarshal_text time.BenchmarkUnmarshalText
+//x:linkname benchmark_unmarshal_text time.BenchmarkUnmarshalText
 export function benchmark_unmarshal_text(b: &testing::B) {
     let mutable t: Time = time::Time {}
     let in = "2020-08-22T11:27:43.123456789-02:00" as [byte]
@@ -2222,7 +2222,7 @@ export function benchmark_unmarshal_text(b: &testing::B) {
     }
 }
 
-//go:linkname test_marshal_binary_zero_time time.TestMarshalBinaryZeroTime
+//x:linkname test_marshal_binary_zero_time time.TestMarshalBinaryZeroTime
 export function test_marshal_binary_zero_time(mutable t: &testing::T) {
     let t0 = Time {}
     let (enc, err) = t0.marshal_binary()
@@ -2241,7 +2241,7 @@ export function test_marshal_binary_zero_time(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_marshal_binary_version2 time.TestMarshalBinaryVersion2
+//x:linkname test_marshal_binary_version2 time.TestMarshalBinaryVersion2
 export function test_marshal_binary_version2(mutable t: &testing::T) {
     let (t0, mutable err) = parse(RFC3339, "1880-01-01T00:00:00Z")
     if err != nil {
@@ -2273,7 +2273,7 @@ export function test_marshal_binary_version2(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_marshal_binary_version2_bugfix time.TestMarshalBinaryVersion2Bugfix
+//x:linkname test_marshal_binary_version2_bugfix time.TestMarshalBinaryVersion2Bugfix
 export function test_marshal_binary_version2_bugfix(mutable t: &testing::T) {
     let offset_sec = -5 * 3600 - 30 * 60 - 45
     let loc = fixed_zone("LMT", offset_sec)
@@ -2294,7 +2294,7 @@ export function test_marshal_binary_version2_bugfix(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unmarshal_text_allocations time.TestUnmarshalTextAllocations
+//x:linkname test_unmarshal_text_allocations time.TestUnmarshalTextAllocations
 export function test_unmarshal_text_allocations(mutable t: &testing::T) {
     let in = TESTDATA_RFC3339_UTC as [byte]
     {
@@ -2308,7 +2308,7 @@ export function test_unmarshal_text_allocations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zero_month_string time.TestZeroMonthString
+//x:linkname test_zero_month_string time.TestZeroMonthString
 // Issue 17720: Zero value of time.Month fails to print
 export function test_zero_month_string(mutable t: &testing::T) {
     {
@@ -2320,7 +2320,7 @@ export function test_zero_month_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_weekday_string time.TestWeekdayString
+//x:linkname test_weekday_string time.TestWeekdayString
 // Issue 24692: Out of range weekday panics
 export function test_weekday_string(mutable t: &testing::T) {
     {
@@ -2339,7 +2339,7 @@ export function test_weekday_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_file_limit time.TestReadFileLimit
+//x:linkname test_read_file_limit time.TestReadFileLimit
 export function test_read_file_limit(mutable t: &testing::T) {
     const ZERO = "/dev/zero"
     {
@@ -2354,7 +2354,7 @@ export function test_read_file_limit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concurrent_timer_reset time.TestConcurrentTimerReset
+//x:linkname test_concurrent_timer_reset time.TestConcurrentTimerReset
 // Issue 25686: hard crash on concurrent timer access.
 // Issue 37400: panic with "racy use of timers"
 // This test deliberately invokes a race condition.
@@ -2385,7 +2385,7 @@ export function test_concurrent_timer_reset(t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_concurrent_timer_reset_stop time.TestConcurrentTimerResetStop
+//x:linkname test_concurrent_timer_reset_stop time.TestConcurrentTimerResetStop
 // Issue 37400: panic with "racy use of timers".
 export function test_concurrent_timer_reset_stop(t: &testing::T) {
     const GOROUTINES = 8
@@ -2416,7 +2416,7 @@ export function test_concurrent_timer_reset_stop(t: &testing::T) {
     wg.wait()
 }
 
-//go:linkname test_time_is_dst time.TestTimeIsDST
+//x:linkname test_time_is_dst time.TestTimeIsDST
 export function test_time_is_dst(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()
@@ -2439,7 +2439,7 @@ export function test_time_is_dst(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_time_add_sec_overflow time.TestTimeAddSecOverflow
+//x:linkname test_time_add_sec_overflow time.TestTimeAddSecOverflow
 export function test_time_add_sec_overflow(mutable t: &testing::T) {
     let mutable max_int64: int64 = (1 << 63) - 1
     let time_ext = max_int64 - unix_to_internal - 50
@@ -2476,7 +2476,7 @@ export function test_time_add_sec_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_time_with_zone_transition time.TestTimeWithZoneTransition
+//x:linkname test_time_with_zone_transition time.TestTimeWithZoneTransition
 // Issue 49284: time: ParseInLocation incorrectly because of Daylight Saving Time
 export function test_time_with_zone_transition(mutable t: &testing::T) {
     let undo = disable_platform_sources()
@@ -2493,7 +2493,7 @@ export function test_time_with_zone_transition(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_zone_bounds time.TestZoneBounds
+//x:linkname test_zone_bounds time.TestZoneBounds
 export function test_zone_bounds(mutable t: &testing::T) {
     let undo = disable_platform_sources()
     defer undo()

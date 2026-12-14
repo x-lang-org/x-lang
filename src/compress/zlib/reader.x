@@ -21,7 +21,7 @@
 // r.Close()
 // 
 
-// Translated from go1.27.5 src/compress/zlib/reader.go
+// X 0.0.1 — src/compress/zlib/reader.x
 module zlib
 
 import bufio

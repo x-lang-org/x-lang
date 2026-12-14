@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/reflect/map.go
+// X 0.0.1 — src/reflect/map.x
 module reflect
 
 import internal.abi
@@ -20,7 +20,7 @@ export function (mutable t: &Rtype).key() -> Type {
     return to_type(tt.key)
 }
 
-//go:linkname map_of reflect.MapOf
+//x:linkname map_of reflect.MapOf
 // map_of returns the map type with the given key and element types.
 // For example, if k represents int and e represents string,
 // MapOf(k, e) represents map[int]string.
@@ -95,7 +95,7 @@ export function map_of(mutable key: Type, mutable elem: Type) -> Type {
     return assert_as<Type>(ti)
 }
 
-//go:linkname group_of reflect.groupOf
+//x:linkname group_of reflect.groupOf
 function group_of(mutable ktyp: Type, mutable etyp: Type) -> Type {
     if ktyp.size() > abi::MAP_MAX_KEY_BYTES {
         ktyp = pointer_to(ktyp)
@@ -113,7 +113,7 @@ function group_of(mutable ktyp: Type, mutable etyp: Type) -> Type {
     return struct_of(fields)
 }
 
-//go:linkname string_type reflect.stringType
+//x:linkname string_type reflect.stringType
 let string_type = rtype_of("")
 
 // Value.map_index returns the value associated with key in the map v.
@@ -146,9 +146,9 @@ export function (v: Value).map_index(mutable key: Value) -> Value {
     return copy_val(typ, fl, e)
 }
 
-//go:linkname map_iter_start reflect.mapIterStart
+//x:linkname map_iter_start reflect.mapIterStart
 // Equivalent to runtime.mapIterStart.
-//go:noinline
+//x:noinline
 function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter) {
     if race::ENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -158,9 +158,9 @@ function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter
     it.next()
 }
 
-//go:linkname map_iter_next reflect.mapIterNext
+//x:linkname map_iter_next reflect.mapIterNext
 // Equivalent to runtime.mapIterNext.
-//go:noinline
+//x:noinline
 function map_iter_next(mutable it: &maps::Iter) {
     if race::ENABLED {
         let callerpc = sys::get_caller_pc()
@@ -394,7 +394,7 @@ export function (v: Value).set_map_index(mutable key: Value, mutable elem: Value
 // Force slow panicking path not inlined, so it won't add to the
 // inlining budget of the caller.
 // TODO: undo when the inliner is no longer bottom-up only.
-//go:noinline
+//x:noinline
 function (f: Flag).panic_not_map() {
     f.must_be(MAP)
 }

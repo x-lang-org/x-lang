@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/poset.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/poset.x
 module ssa
 
 import fmt
@@ -10,7 +10,7 @@ import os
 import slices
 import unsafe as _
 
-//go:linkname debug_poset cmd/compile/internal/ssa.debugPoset
+//x:linkname debug_poset cmd/compile/internal/ssa.debugPoset
 // If true, check poset integrity after every mutation
 let mutable debug_poset = false
 
@@ -19,12 +19,12 @@ const UINT_SIZE = 32 << (~(0 as uint) >> 63)
 // Bitset is a bit array for dense indexes.
 type Bitset = [uint]
 
-//go:linkname compute_bitset_size cmd/compile/internal/ssa.computeBitsetSize
+//x:linkname compute_bitset_size cmd/compile/internal/ssa.computeBitsetSize
 function compute_bitset_size(n: integer) -> integer {
     return (n + UINT_SIZE - 1) / UINT_SIZE
 }
 
-//go:linkname new_bitset cmd/compile/internal/ssa.newBitset
+//x:linkname new_bitset cmd/compile/internal/ssa.newBitset
 function new_bitset(n: integer) -> Bitset {
     return Bitset::with_length(compute_bitset_size(n))
 }
@@ -168,7 +168,7 @@ struct Poset {
     undo_field: [PosetUndo],
 }
 
-//go:linkname new_poset cmd/compile/internal/ssa.newPoset
+//x:linkname new_poset cmd/compile/internal/ssa.newPoset
 function new_poset() -> &Poset {
     return &Poset {
         values: ({ID: uint32})::new(),

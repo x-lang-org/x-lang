@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/panicnil_test.go
+// X 0.0.1 — src/runtime/panicnil_test.x
 module runtime_test
 
 import reflect
@@ -11,7 +11,7 @@ import runtime.metrics
 import testing
 import unsafe as _
 
-//go:linkname test_panic_nil runtime.TestPanicNil
+//x:linkname test_panic_nil runtime.TestPanicNil
 export function test_panic_nil(mutable t: &testing::T) {
     t.run("default", function(t: &testing::T) {
         check_panic_nil(t, &runtime::PanicNilError {})
@@ -26,7 +26,7 @@ export function test_panic_nil(mutable t: &testing::T) {
     })
 }
 
-//go:linkname check_panic_nil runtime.checkPanicNil
+//x:linkname check_panic_nil runtime.checkPanicNil
 function check_panic_nil(mutable t: &testing::T, want: any) {
     let name = "/godebug/non-default-behavior/panicnil:events"
     let s: [metrics::Sample] = [metrics::Sample { name: name }]

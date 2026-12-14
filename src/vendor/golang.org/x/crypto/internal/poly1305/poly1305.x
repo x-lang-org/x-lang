@@ -15,7 +15,7 @@
 // However, in this package AES isn't used and the one-time key is specified
 // directly.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/internal/poly1305/poly1305.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/poly1305/poly1305.x
 module poly1305
 
 import crypto.subtle
@@ -24,7 +24,7 @@ import unsafe as _
 // TAG_SIZE is the size, in bytes, of a poly1305 authenticator.
 export const TAG_SIZE = 16
 
-//go:linkname sum golang.org/x/crypto/internal/poly1305.Sum
+//x:linkname sum golang.org/x/crypto/internal/poly1305.Sum
 // sum generates an authenticator for msg using a one-time key and puts the
 // 16-byte result into out. Authenticating two different messages with the same
 // key allows an attacker to forge messages at will.
@@ -34,7 +34,7 @@ export function sum(out: &[byte; 16], m: [byte], key: &[byte; 32]) {
     h.sum(out[..<0])
 }
 
-//go:linkname verify golang.org/x/crypto/internal/poly1305.Verify
+//x:linkname verify golang.org/x/crypto/internal/poly1305.Verify
 // verify returns true if mac is a valid authenticator for m with the given key.
 export function verify(mac: &[byte; 16], m: [byte], key: &[byte; 32]) -> boolean {
     let mutable tmp: [byte; 16] = ([byte; 16])::zero()
@@ -42,7 +42,7 @@ export function verify(mac: &[byte; 16], m: [byte], key: &[byte; 32]) -> boolean
     return subtle::constant_time_compare(tmp[..], mac[..]) == 1
 }
 
-//go:linkname new golang.org/x/crypto/internal/poly1305.New
+//x:linkname new golang.org/x/crypto/internal/poly1305.New
 // new returns a new MAC computing an authentication
 // tag of all data written to it with the given key.
 // This allows writing the message progressively instead

@@ -1,14 +1,14 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build arm64 && darwin && !ios
+//x:build arm64 && darwin && !ios
 
-// Translated from go1.27.5 src/internal/cpu/cpu_arm64_darwin.go
+// X 0.0.1 — src/internal/cpu/cpu_arm64_darwin.x
 module cpu
 
 import unsafe as _
 
-//go:linkname os_init internal/cpu.osInit
+//x:linkname os_init internal/cpu.osInit
 function os_init() {
     arm64.has_atomics = sysctl_enabled("hw.optional.armv8_1_atomics\x00" as [byte])
     arm64.has_crc32 = sysctl_enabled("hw.optional.armv8_crc32\x00" as [byte])

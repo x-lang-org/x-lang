@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/path_windows_test.go
+// X 0.0.1 — src/os/path_windows_test.x
 module os_test
 
 import fmt
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_add_extended_prefix os.TestAddExtendedPrefix
+//x:linkname test_add_extended_prefix os.TestAddExtendedPrefix
 export function test_add_extended_prefix(mutable t: &testing::T) {
     let (mutable cwd, err) = os::getwd()
     if err != nil {
@@ -94,7 +94,7 @@ export function test_add_extended_prefix(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_all_long_path os.TestMkdirAllLongPath
+//x:linkname test_mkdir_all_long_path os.TestMkdirAllLongPath
 export function test_mkdir_all_long_path(mutable t: &testing::T) {
     t.parallel()
     let tmp_dir = t.temp_dir()
@@ -120,7 +120,7 @@ export function test_mkdir_all_long_path(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_all_extended_length os.TestMkdirAllExtendedLength
+//x:linkname test_mkdir_all_extended_length os.TestMkdirAllExtendedLength
 export function test_mkdir_all_extended_length(mutable t: &testing::T) {
     t.parallel()
     let mutable tmp_dir = t.temp_dir()
@@ -148,7 +148,7 @@ export function test_mkdir_all_extended_length(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_open_root_slash os.TestOpenRootSlash
+//x:linkname test_open_root_slash os.TestOpenRootSlash
 export function test_open_root_slash(mutable t: &testing::T) {
     t.parallel()
     let tests = ["/", "\\"]
@@ -161,7 +161,7 @@ export function test_open_root_slash(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_mkdir_all_at_root os.testMkdirAllAtRoot
+//x:linkname test_mkdir_all_at_root os.testMkdirAllAtRoot
 function test_mkdir_all_at_root(mutable t: &testing::T, root: string) {
     let base = fmt::sprintf("%s-%d", t.name(), os::getpid())
     let path = filepath::join(root, base)
@@ -179,7 +179,7 @@ function test_mkdir_all_at_root(mutable t: &testing::T, root: string) {
     }
 }
 
-//go:linkname test_mkdir_all_extended_length_at_root os.TestMkdirAllExtendedLengthAtRoot
+//x:linkname test_mkdir_all_extended_length_at_root os.TestMkdirAllExtendedLengthAtRoot
 export function test_mkdir_all_extended_length_at_root(mutable t: &testing::T) {
     if testenv::builder() == "" {
         t.skipf("skipping non-hermetic test outside of Go builders")
@@ -192,7 +192,7 @@ export function test_mkdir_all_extended_length_at_root(mutable t: &testing::T) {
     test_mkdir_all_at_root(t, vol)
 }
 
-//go:linkname test_mkdir_all_volume_name_at_root os.TestMkdirAllVolumeNameAtRoot
+//x:linkname test_mkdir_all_volume_name_at_root os.TestMkdirAllVolumeNameAtRoot
 export function test_mkdir_all_volume_name_at_root(mutable t: &testing::T) {
     if testenv::builder() == "" {
         t.skipf("skipping non-hermetic test outside of Go builders")
@@ -211,7 +211,7 @@ export function test_mkdir_all_volume_name_at_root(mutable t: &testing::T) {
     test_mkdir_all_at_root(t, vol_name)
 }
 
-//go:linkname test_remove_all_long_path_relative os.TestRemoveAllLongPathRelative
+//x:linkname test_remove_all_long_path_relative os.TestRemoveAllLongPathRelative
 export function test_remove_all_long_path_relative(mutable t: &testing::T) {
     let tmp = t.temp_dir()
     t.chdir(tmp)
@@ -226,7 +226,7 @@ export function test_remove_all_long_path_relative(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_remove_all_fallback os.TestRemoveAllFallback
+//x:linkname test_remove_all_fallback os.TestRemoveAllFallback
 export function test_remove_all_fallback(mutable t: &testing::T) {
     windows::test_deleteat_fallback = true
     t.cleanup(function() {
@@ -253,7 +253,7 @@ export function test_remove_all_fallback(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_long_path_abs_inner os.testLongPathAbs
+//x:linkname test_long_path_abs_inner os.testLongPathAbs
 function test_long_path_abs_inner(mutable t: &testing::T, target: string) {
     t.helper()
     let test_walk_fn = function(path: string, info: os::FileInfo, err: Error) -> Error {
@@ -277,21 +277,21 @@ function test_long_path_abs_inner(mutable t: &testing::T, target: string) {
     }
 }
 
-//go:linkname test_long_path_abs os.TestLongPathAbs
+//x:linkname test_long_path_abs os.TestLongPathAbs
 export function test_long_path_abs(mutable t: &testing::T) {
     t.parallel()
     let target = t.temp_dir() + "\\" + strings::repeat("a\\", 300)
     test_long_path_abs_inner(t, target)
 }
 
-//go:linkname test_long_path_rel os.TestLongPathRel
+//x:linkname test_long_path_rel os.TestLongPathRel
 export function test_long_path_rel(mutable t: &testing::T) {
     t.chdir(t.temp_dir())
     let target = strings::repeat("b\\", 300)
     test_long_path_abs_inner(t, target)
 }
 
-//go:linkname benchmark_add_extended_prefix os.BenchmarkAddExtendedPrefix
+//x:linkname benchmark_add_extended_prefix os.BenchmarkAddExtendedPrefix
 export function benchmark_add_extended_prefix(mutable b: &testing::B) {
     let very_long = "C:\\l" + strings::repeat("o", 248) + "ng"
     b.report_allocs()

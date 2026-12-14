@@ -1,16 +1,16 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64
+//x:build amd64 || arm64
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/flags_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/flags_test.x
 module ssa
 
 import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_add_flags_native cmd/compile/internal/ssa.TestAddFlagsNative
+//x:linkname test_add_flags_native cmd/compile/internal/ssa.TestAddFlagsNative
 export function test_add_flags_native(mutable t: &testing::T) {
     let numbers: [int64] = [1, 0, -1, 2, -2, (1 << 63) - 1, -1 << 63]
     let mutable coverage = ({FlagConstant: boolean})::new()
@@ -29,7 +29,7 @@ export function test_add_flags_native(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sub_flags_native cmd/compile/internal/ssa.TestSubFlagsNative
+//x:linkname test_sub_flags_native cmd/compile/internal/ssa.TestSubFlagsNative
 export function test_sub_flags_native(mutable t: &testing::T) {
     let numbers: [int64] = [1, 0, -1, 2, -2, (1 << 63) - 1, -1 << 63]
     let mutable coverage = ({FlagConstant: boolean})::new()
@@ -48,7 +48,7 @@ export function test_sub_flags_native(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_and_flags_native cmd/compile/internal/ssa.TestAndFlagsNative
+//x:linkname test_and_flags_native cmd/compile/internal/ssa.TestAndFlagsNative
 export function test_and_flags_native(mutable t: &testing::T) {
     let numbers: [int64] = [1, 0, -1, 2, -2, (1 << 63) - 1, -1 << 63]
     let mutable coverage = ({FlagConstant: boolean})::new()
@@ -67,16 +67,16 @@ export function test_and_flags_native(mutable t: &testing::T) {
     }
 }
 
-//go:linkname asm_add_flags cmd/compile/internal/ssa.asmAddFlags
+//x:linkname asm_add_flags cmd/compile/internal/ssa.asmAddFlags
 extern function asm_add_flags(x: int64, y: int64) -> integer
 
-//go:linkname asm_sub_flags cmd/compile/internal/ssa.asmSubFlags
+//x:linkname asm_sub_flags cmd/compile/internal/ssa.asmSubFlags
 extern function asm_sub_flags(x: int64, y: int64) -> integer
 
-//go:linkname asm_and_flags cmd/compile/internal/ssa.asmAndFlags
+//x:linkname asm_and_flags cmd/compile/internal/ssa.asmAndFlags
 extern function asm_and_flags(x: int64, y: int64) -> integer
 
-//go:linkname flag_register2flag_constant cmd/compile/internal/ssa.flagRegister2flagConstant
+//x:linkname flag_register2flag_constant cmd/compile/internal/ssa.flagRegister2flagConstant
 function flag_register2flag_constant(x: integer, sub: boolean) -> FlagConstant {
     let mutable fcb = FlagConstantBuilder {}
     when runtime::GOARCH is {

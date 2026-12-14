@@ -5,12 +5,12 @@
 // so we can get access to the runtime guts.
 // The rest of the implementation of this test is in align_test.go.
 
-// Translated from go1.27.5 src/runtime/align_runtime_test.go
+// X 0.0.1 — src/runtime/align_runtime_test.x
 module runtime
 
 import unsafe
 
-//go:linkname atomic_fields runtime.AtomicFields
+//x:linkname atomic_fields runtime.AtomicFields
 // atomic_fields is the set of fields on which we perform 64-bit atomic
 // operations (all the *64 operations in internal/runtime/atomic).
 export let atomic_fields: [uintptr] = [
@@ -31,7 +31,7 @@ export let atomic_fields: [uintptr] = [
     unsafe::offsetof(WorkType {}.bytes_marked)
 ]
 
-//go:linkname atomic_variables runtime.AtomicVariables
+//x:linkname atomic_variables runtime.AtomicVariables
 // atomic_variables is the set of global variables on which we perform
 // 64-bit atomic operations.
 export let atomic_variables: [unsafe::Pointer] = [

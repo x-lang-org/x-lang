@@ -7,7 +7,7 @@
 //   2) shift decimal by exponent
 //   3) read digits out & format
 
-// Translated from go1.27.5 src/internal/strconv/ftoa.go
+// X 0.0.1 — src/internal/strconv/ftoa.x
 module strconv
 
 import math.bits

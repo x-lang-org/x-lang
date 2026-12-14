@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/reflectlite/reflect_mirror_test.go
+// X 0.0.1 — src/internal/reflectlite/reflect_mirror_test.x
 module reflectlite_test
 
 import fmt
@@ -19,7 +19,7 @@ import sync
 import testing
 import unsafe as _
 
-//go:linkname type_names internal/reflectlite.typeNames
+//x:linkname type_names internal/reflectlite.typeNames
 let type_names = [
     "uncommonType", "arrayType", "chanType", "funcType", "interfaceType", "ptrType",
     "sliceType", "structType"
@@ -29,7 +29,7 @@ struct Visitor {
     m: {string: {string: boolean}},
 }
 
-//go:linkname new_visitor internal/reflectlite.newVisitor
+//x:linkname new_visitor internal/reflectlite.newVisitor
 function new_visitor() -> Visitor {
     let mutable v = Visitor {}
     v.m = ({string: {string: boolean}})::new()
@@ -63,7 +63,7 @@ export function (mutable v: Visitor).visit(n: ast::Node) -> ast::Visitor {
     return v
 }
 
-//go:linkname load_types internal/reflectlite.loadTypes
+//x:linkname load_types internal/reflectlite.loadTypes
 function load_types(path: string, pkg_name: string, v: Visitor) {
     let fset = token::new_file_set()
     let filter = function(fi: fs::FileInfo) -> boolean {
@@ -79,7 +79,7 @@ function load_types(path: string, pkg_name: string, v: Visitor) {
     }
 }
 
-//go:linkname test_mirror_with_reflect internal/reflectlite.TestMirrorWithReflect
+//x:linkname test_mirror_with_reflect internal/reflectlite.TestMirrorWithReflect
 export function test_mirror_with_reflect(mutable t: &testing::T) {
     t.skipf("reflect and reflectlite are out of sync for now")
     let reflect_dir = filepath::join(runtime::goroot(), "src", "reflect")

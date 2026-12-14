@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package socktest provides utilities for socket testing.
 
-// Translated from go1.27.5 src/net/internal/socktest/switch.go
+// X 0.0.1 — src/net/internal/socktest/switch.x
 module socktest
 
 import fmt

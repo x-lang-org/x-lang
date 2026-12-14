@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/runtime/lock_wasip1.go
+// X 0.0.1 — src/runtime/lock_wasip1.x
 module runtime
 
 import unsafe as _
@@ -20,11 +20,11 @@ const MUTEX_M_LOCKS_DELTA = 16
 
 struct MWaitList {}
 
-//go:linkname lock_verify_m_size runtime.lockVerifyMSize
+//x:linkname lock_verify_m_size runtime.lockVerifyMSize
 function lock_verify_m_size() {
 }
 
-//go:linkname mutex_contended runtime.mutexContended
+//x:linkname mutex_contended runtime.mutexContended
 function mutex_contended(l: &Mutex) -> boolean {
     return false
 }
@@ -104,14 +104,14 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
     }
 }
 
-//go:linkname before_idle runtime.beforeIdle
+//x:linkname before_idle runtime.beforeIdle
 function before_idle(_: int64, _: int64) -> (&G, boolean) {
     return (nil, false)
 }
 
-//go:linkname check_timeouts runtime.checkTimeouts
+//x:linkname check_timeouts runtime.checkTimeouts
 function check_timeouts() {
 }
 
-//go:wasmimport wasi_snapshot_preview1 sched_yield
+//x:wasmimport wasi_snapshot_preview1 sched_yield
 extern function sched_yield() -> Errno

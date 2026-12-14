@@ -5,7 +5,7 @@
 // s390x instruction set, to minimize its interaction
 // with the core of the assembler.
 
-// Translated from go1.27.5 src/cmd/asm/internal/arch/s390x.go
+// X 0.0.1 — src/cmd/asm/internal/arch/s390x.x
 module arch
 
 import cmd.internal.obj.s390x

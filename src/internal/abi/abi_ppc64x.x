@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ppc64 || ppc64le
+//x:build ppc64 || ppc64le
 
-// Translated from go1.27.5 src/internal/abi/abi_ppc64x.go
+// X 0.0.1 — src/internal/abi/abi_ppc64x.x
 module abi
 
 // R3 - R10, R14 - R17.

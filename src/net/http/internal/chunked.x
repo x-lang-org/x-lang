@@ -5,7 +5,7 @@
 // Package internal contains HTTP internals shared by net/http and
 // net/http/httputil.
 
-// Translated from go1.27.5 src/net/http/internal/chunked.go
+// X 0.0.1 — src/net/http/internal/chunked.x
 module internal
 
 import bufio

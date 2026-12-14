@@ -82,7 +82,7 @@
 //
 // simdgen supports amd64 and arm64 architectures.
 
-// Translated from go1.27.5 src/simd/archsimd/_gen/simdgen/main.go
+// X 0.0.1 — src/simd/archsimd/_gen/simdgen/main.x
 module main
 
 import cmp

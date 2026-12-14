@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/exec_unix_test.go
+// X 0.0.1 — src/os/exec_unix_test.x
 module os_test
 
 import errors
@@ -15,7 +15,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_err_process_done os.TestErrProcessDone
+//x:linkname test_err_process_done os.TestErrProcessDone
 export function test_err_process_done(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -32,7 +32,7 @@ export function test_err_process_done(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_process_already_done os.TestProcessAlreadyDone
+//x:linkname test_process_already_done os.TestProcessAlreadyDone
 // Lookup of a process that does not exist at time of lookup.
 export function test_process_already_done(mutable t: &testing::T) {
     let mutable pid = math::MAX_INT32
@@ -57,7 +57,7 @@ export function test_process_already_done(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_unix_process_alive os.TestUNIXProcessAlive
+//x:linkname test_unix_process_alive os.TestUNIXProcessAlive
 export function test_unix_process_alive(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     t.parallel()
@@ -77,7 +77,7 @@ export function test_unix_process_alive(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_process_bad_pid os.TestProcessBadPID
+//x:linkname test_process_bad_pid os.TestProcessBadPID
 export function test_process_bad_pid(mutable t: &testing::T) {
     let (mutable p, mutable err) = find_process(-1)
     if err != nil {

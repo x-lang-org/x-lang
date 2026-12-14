@@ -1,11 +1,11 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build boringcrypto
+//x:build boringcrypto
 // Note: Can run these tests against the non-BoringCrypto
 // version of the code by using "CGO_ENABLED=0 go test".
 
-// Translated from go1.27.5 src/crypto/rsa/boring_test.go
+// X 0.0.1 — src/crypto/rsa/boring_test.x
 module rsa
 
 import crypto

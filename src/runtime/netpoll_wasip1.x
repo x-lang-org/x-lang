@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/runtime/netpoll_wasip1.go
+// X 0.0.1 — src/runtime/netpoll_wasip1.x
 module runtime
 
 import unsafe
@@ -30,7 +30,7 @@ function netpollinit() {
     clock.precision = 1e3
 }
 
-//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
+//x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return false
 }
@@ -139,7 +139,7 @@ function netpollclose(fd: uintptr) -> int32 {
     return 0
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
 }
 

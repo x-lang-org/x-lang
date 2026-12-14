@@ -1,16 +1,16 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (amd64 || arm64 || loong64 || ppc64 || ppc64le) && linux
+//x:build (amd64 || arm64 || loong64 || ppc64 || ppc64le) && linux
 
-// Translated from go1.27.5 src/runtime/export_debug_test.go
+// X 0.0.1 — src/runtime/export_debug_test.x
 module runtime
 
 import internal.abi
 import internal.stringslite
 import unsafe
 
-//go:linkname inject_debug_call runtime.InjectDebugCall
+//x:linkname inject_debug_call runtime.InjectDebugCall
 // inject_debug_call injects a debugger call to fn into g. regArgs must
 // contain any arguments to fn that are passed in registers, according
 // to the internal Go ABI. It may be nil if no arguments are passed in

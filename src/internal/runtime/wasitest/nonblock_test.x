@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Not all systems have syscall.Mkfifo.
-//go:build !aix && !plan9 && !solaris && !wasm && !windows
+//x:build !aix && !plan9 && !solaris && !wasm && !windows
 
-// Translated from go1.27.5 src/internal/runtime/wasitest/nonblock_test.go
+// X 0.0.1 — src/internal/runtime/wasitest/nonblock_test.x
 module wasi_test
 
 import bufio
@@ -24,7 +24,7 @@ struct Fifo {
     path: string,
 }
 
-//go:linkname test_nonblock internal/runtime/wasitest.TestNonblock
+//x:linkname test_nonblock internal/runtime/wasitest.TestNonblock
 export function test_nonblock(mutable t: &testing::T) {
     if target != "wasip1/wasm" {
         t.skip()

@@ -8,7 +8,7 @@
 // Build information is available for the currently running binary in
 // runtime/debug.ReadBuildInfo.
 
-// Translated from go1.27.5 src/debug/buildinfo/buildinfo.go
+// X 0.0.1 — src/debug/buildinfo/buildinfo.x
 module buildinfo
 
 import bytes
@@ -32,7 +32,7 @@ import unsafe as _
 // a much larger dependency.
 export alias BuildInfo = debug::BuildInfo
 
-//go:linkname err_unrecognized_format debug/buildinfo.errUnrecognizedFormat
+//x:linkname err_unrecognized_format debug/buildinfo.errUnrecognizedFormat
 // err_unrecognized_format is returned when a given executable file doesn't
 // appear to be in a known format, or it breaks the rules of that format,
 // or when there are I/O errors reading the file.
@@ -46,10 +46,10 @@ let err_unrecognized_format = errors::new("unrecognized file format")
 // - github.com/quay/claircore
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname err_not_go_exe debug/buildinfo.errNotGoExe
+//x:linkname err_not_go_exe debug/buildinfo.errNotGoExe
 let err_not_go_exe = errors::new("not a Go executable")
 
-//go:linkname build_info_magic debug/buildinfo.buildInfoMagic
+//x:linkname build_info_magic debug/buildinfo.buildInfoMagic
 // The build info blob left by the linker is identified by a 32-byte header,
 // consisting of buildInfoMagic (14 bytes), followed by version-dependent
 // fields.
@@ -59,7 +59,7 @@ const BUILD_INFO_ALIGN = 16
 
 const BUILD_INFO_HEADER_SIZE = 32
 
-//go:linkname read_file debug/buildinfo.ReadFile
+//x:linkname read_file debug/buildinfo.ReadFile
 // read_file returns build information embedded in a Go binary
 // file at the given path. Most information is only available for binaries built
 // with module support.
@@ -84,7 +84,7 @@ export function read_file(name: string) -> (&BuildInfo, Error) {
     return read(f)
 }
 
-//go:linkname read debug/buildinfo.Read
+//x:linkname read debug/buildinfo.Read
 // read returns build information embedded in a Go binary file
 // accessed through the given ReaderAt. Most information is only available for
 // binaries built with module support.
@@ -107,7 +107,7 @@ interface Exe {
     function data_reader(addr: uint64) -> (io::ReaderAt, Error)
 }
 
-//go:linkname read_raw_build_info debug/buildinfo.readRawBuildInfo
+//x:linkname read_raw_build_info debug/buildinfo.readRawBuildInfo
 // read_raw_build_info extracts the Go toolchain version and module information
 // strings from a Go binary. On success, vers should be non-empty. mod
 // is empty if the binary was not built with modules enabled.
@@ -241,7 +241,7 @@ function read_raw_build_info(r: io::ReaderAt) -> (string, string, Error) {
     return (vers, mod, nil)
 }
 
-//go:linkname has_plan9_magic debug/buildinfo.hasPlan9Magic
+//x:linkname has_plan9_magic debug/buildinfo.hasPlan9Magic
 function has_plan9_magic(magic: [byte]) -> boolean {
     if magic.length() >= 4 {
         let m = binary::big_endian.uint32(magic)
@@ -254,7 +254,7 @@ function has_plan9_magic(magic: [byte]) -> boolean {
     return false
 }
 
-//go:linkname decode_string debug/buildinfo.decodeString
+//x:linkname decode_string debug/buildinfo.decodeString
 function decode_string(x: Exe, mutable addr: uint64) -> (string, uint64, Error) {
     let (mutable b, mutable err) = read_data(x, addr, binary::MAX_VARINT_LEN64)
     if err == io::eof {
@@ -281,7 +281,7 @@ function decode_string(x: Exe, mutable addr: uint64) -> (string, uint64, Error) 
     return (b as string, addr + length, nil)
 }
 
-//go:linkname read_string debug/buildinfo.readString
+//x:linkname read_string debug/buildinfo.readString
 // read_string returns the string at address addr in the executable x.
 function read_string(x: Exe, ptr_size: integer, read_ptr: ([byte]) -> uint64, addr: uint64) -> string {
     let (hdr, mutable err) = read_data(x, addr, (2 * ptr_size) as uint64)
@@ -300,7 +300,7 @@ function read_string(x: Exe, ptr_size: integer, read_ptr: ([byte]) -> uint64, ad
 
 const SEARCH_CHUNK_SIZE = 1 << 20
 
-//go:linkname search_magic debug/buildinfo.searchMagic
+//x:linkname search_magic debug/buildinfo.searchMagic
 // search_magic returns the aligned first instance of buildInfoMagic in the data
 // range [addr, addr+size). Returns false if not found.
 function search_magic(x: Exe, mutable start: uint64, size: uint64) -> (uint64, Error) {
@@ -355,7 +355,7 @@ function search_magic(x: Exe, mutable start: uint64, size: uint64) -> (uint64, E
     return (0, err_not_go_exe)
 }
 
-//go:linkname read_data debug/buildinfo.readData
+//x:linkname read_data debug/buildinfo.readData
 function read_data(x: Exe, addr: uint64, size: uint64) -> ([byte], Error) {
     let (r, mutable err) = x.data_reader(addr)
     if err != nil {
@@ -369,7 +369,7 @@ function read_data(x: Exe, addr: uint64, size: uint64) -> ([byte], Error) {
     return (b, err)
 }
 
-//go:linkname read_data_into debug/buildinfo.readDataInto
+//x:linkname read_data_into debug/buildinfo.readDataInto
 function read_data_into(x: Exe, addr: uint64, b: [byte]) -> (integer, Error) {
     let (r, mutable err) = x.data_reader(addr)
     if err != nil {

@@ -319,5 +319,5 @@
 // For a guide to writing a custom handler, see https://golang.org/s/slog-handler-guide.
 // 
 
-// Translated from go1.27.5 src/log/slog/doc.go
+// X 0.0.1 — src/log/slog/doc.x
 module slog

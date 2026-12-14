@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/expand_test.go
+// X 0.0.1 — src/internal/runtime/gc/scan/expand_test.x
 module scan_test
 
 import internal.goarch
@@ -13,7 +13,7 @@ import unsafe as _
 
 type ExpandFunc = (integer, &gc::ObjMask, &gc::PtrMask) -> unit
 
-//go:linkname test_expand internal/runtime/gc/scan.testExpand
+//x:linkname test_expand internal/runtime/gc/scan.testExpand
 function test_expand(t: &testing::T, exp_f: ExpandFunc) {
     let exp_r = scan::expand_reference
     test_objs(t, function(mutable t: &testing::T, size_class: integer, objs: &gc::ObjMask) {

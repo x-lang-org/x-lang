@@ -1,7 +1,7 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Build this command explicitly: go build gotype.go
 // 
 // The gotype command, like the front-end of a Go compiler, parses and
@@ -76,7 +76,7 @@
 // echo "package foo" | gotype
 // 
 
-// Translated from go1.27.5 src/go/types/gotype.go
+// X 0.0.1 — src/go/types/gotype.x
 module main
 
 import flag

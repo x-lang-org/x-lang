@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build race
+//x:build race
 
-// Translated from go1.27.5 src/runtime/race/sched_test.go
+// X 0.0.1 — src/runtime/race/sched_test.x
 module race_test
 
 import fmt
@@ -13,7 +13,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_random_scheduling runtime/race.TestRandomScheduling
+//x:linkname test_random_scheduling runtime/race.TestRandomScheduling
 export function test_random_scheduling(mutable t: &testing::T) {
     defer runtime::gomaxprocs(runtime::gomaxprocs(1))
     const N = 10

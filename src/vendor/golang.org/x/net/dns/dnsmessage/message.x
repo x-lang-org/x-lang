@@ -10,7 +10,7 @@
 // This implementation is designed to minimize heap allocations and avoid
 // unnecessary packing and unpacking as much as possible.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/dns/dnsmessage/message.go
+// X 0.0.1 — src/vendor/golang.org/x/net/dns/dnsmessage/message.x
 module dnsmessage
 
 import errors

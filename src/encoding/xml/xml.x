@@ -4,7 +4,7 @@
 // Package xml implements a simple XML 1.0 parser that
 // understands XML name spaces.
 
-// Translated from go1.27.5 src/encoding/xml/xml.go
+// X 0.0.1 — src/encoding/xml/xml.x
 module xml
 
 import bufio

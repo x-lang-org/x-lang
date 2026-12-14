@@ -2,9 +2,9 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 //
-//go:build armbe || arm64be || m68k || mips || mips64 || mips64p32 || ppc || ppc64 || s390 || s390x || shbe || sparc || sparc64
+//x:build armbe || arm64be || m68k || mips || mips64 || mips64p32 || ppc || ppc64 || s390 || s390x || shbe || sparc || sparc64
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/endian_big.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/endian_big.x
 module unix
 
 const IS_BIG_ENDIAN = true

@@ -17,5 +17,5 @@
 // Such calls are always no-ops and often indicate an
 // underlying mistake.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/appends/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/appends/doc.x
 module appends

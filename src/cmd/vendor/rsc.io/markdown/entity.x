@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:generate go run entity2go.go -o entity.go
+//x:generate go run entity2go.go -o entity.go
 
-// Translated from go1.27.5 src/cmd/vendor/rsc.io/markdown/entity.go
+// X 0.0.1 — src/cmd/vendor/rsc.io/markdown/entity.x
 module markdown
 
 // html_entity maps known HTML entity sequences to their meanings.

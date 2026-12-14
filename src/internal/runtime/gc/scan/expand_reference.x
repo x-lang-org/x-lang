@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/expand_reference.go
+// X 0.0.1 — src/internal/runtime/gc/scan/expand_reference.x
 module scan
 
 import internal.goarch
 import internal.runtime.gc
 import unsafe as _
 
-//go:linkname expand_reference internal/runtime/gc/scan.ExpandReference
+//x:linkname expand_reference internal/runtime/gc/scan.ExpandReference
 // expand_reference is a reference implementation of an expander function
 // that translates object mark bits into a bitmap of one bit per word of
 // marked object, assuming the object is of the provided size class.

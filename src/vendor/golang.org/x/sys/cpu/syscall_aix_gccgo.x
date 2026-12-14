@@ -6,15 +6,15 @@
 // the dependency between them. (See golang.org/issue/32102)
 // Moreover, this file will be used during the building of
 // gccgo's libgo and thus must not used a CGo method.
-//go:build aix && gccgo
+//x:build aix && gccgo
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/syscall_aix_gccgo.x
 module cpu
 
 import syscall
 import unsafe as _
 
-//go:linkname gccgo_getsystemcfg golang.org/x/sys/cpu.gccgoGetsystemcfg
+//x:linkname gccgo_getsystemcfg golang.org/x/sys/cpu.gccgoGetsystemcfg
 // extern getsystemcfg
 extern function gccgo_getsystemcfg(label: uint32) -> uint64
 

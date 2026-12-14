@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !js && !plan9 && !wasip1 && !windows
+//x:build !js && !plan9 && !wasip1 && !windows
 
-// Translated from go1.27.5 src/os/timeout_unix_test.go
+// X 0.0.1 — src/os/timeout_unix_test.x
 module os_test
 
 import os
@@ -26,7 +26,7 @@ function init() {
     } }]
 }
 
-//go:linkname test_tty_close os.TestTTYClose
+//x:linkname test_tty_close os.TestTTYClose
 // Closing a TTY while reading from it should not hang.  Issue 23943.
 export function test_tty_close(mutable t: &testing::T) {
     signal::ignore(syscall::SIGTTIN)

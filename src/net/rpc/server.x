@@ -126,7 +126,7 @@
 // client.
 // 
 
-// Translated from go1.27.5 src/net/rpc/server.go
+// X 0.0.1 — src/net/rpc/server.x
 module rpc
 
 import bufio

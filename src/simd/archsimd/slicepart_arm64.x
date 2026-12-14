@@ -1,14 +1,14 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && arm64
+//x:build goexperiment.simd && arm64
 
-// Translated from go1.27.5 src/simd/archsimd/slicepart_arm64.go
+// X 0.0.1 — src/simd/archsimd/slicepart_arm64.x
 module archsimd
 
 import unsafe
 
-//go:linkname load_uint32x4_part simd/archsimd.LoadUint32x4Part
+//x:linkname load_uint32x4_part simd/archsimd.LoadUint32x4Part
 // load_uint32x4_part loads a Int32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadUint32x4.
@@ -55,7 +55,7 @@ export function (x: Uint32x4).store_part(mutable s: [uint32]) -> integer {
     return l
 }
 
-//go:linkname load_uint64x2_part simd/archsimd.LoadUint64x2Part
+//x:linkname load_uint64x2_part simd/archsimd.LoadUint64x2Part
 // load_uint64x2_part loads a Int64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadUint64x2.
@@ -88,7 +88,7 @@ export function (x: Uint64x2).store_part(mutable s: [uint64]) -> integer {
     return 1
 }
 
-//go:linkname load_int32x4_part simd/archsimd.LoadInt32x4Part
+//x:linkname load_int32x4_part simd/archsimd.LoadInt32x4Part
 // load_int32x4_part loads a Int32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadInt32x4.
@@ -113,7 +113,7 @@ export function (x: Int32x4).store_part(mutable s: [int32]) -> integer {
     return x.to_bits().store_part(t)
 }
 
-//go:linkname load_int64x2_part simd/archsimd.LoadInt64x2Part
+//x:linkname load_int64x2_part simd/archsimd.LoadInt64x2Part
 // load_int64x2_part loads a Int64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadInt64x2.
@@ -138,7 +138,7 @@ export function (x: Int64x2).store_part(mutable s: [int64]) -> integer {
     return x.to_bits().store_part(t)
 }
 
-//go:linkname load_float32x4_part simd/archsimd.LoadFloat32x4Part
+//x:linkname load_float32x4_part simd/archsimd.LoadFloat32x4Part
 // load_float32x4_part loads a Float32x4 from the slice s.
 // If s has fewer than 4 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 4 or more elements, the function is equivalent to LoadFloat32x4.
@@ -185,7 +185,7 @@ export function (x: Float32x4).store_part(mutable s: [float32]) -> integer {
     return l
 }
 
-//go:linkname load_float64x2_part simd/archsimd.LoadFloat64x2Part
+//x:linkname load_float64x2_part simd/archsimd.LoadFloat64x2Part
 // load_float64x2_part loads a Float64x2 from the slice s.
 // If s has fewer than 2 elements, the remaining elements of the vector are filled with zeroes.
 // If s has 2 or more elements, the function is equivalent to LoadFloat64x2.

@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux || netbsd
+//x:build linux || netbsd
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/mremap.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/mremap.x
 module unix
 
 import unsafe
@@ -59,12 +59,12 @@ export function (mutable m: &MremapMmapper).mremap(mutable old_data: [byte], new
     return (b_new, nil)
 }
 
-//go:linkname mremap golang.org/x/sys/unix.Mremap
+//x:linkname mremap golang.org/x/sys/unix.Mremap
 export function mremap(old_data: [byte], new_length: integer, flags: integer) -> ([byte], Error) {
     return mapper.mremap(old_data, new_length, flags)
 }
 
-//go:linkname mremap_ptr golang.org/x/sys/unix.MremapPtr
+//x:linkname mremap_ptr golang.org/x/sys/unix.MremapPtr
 export function mremap_ptr(old_addr: unsafe::Pointer, old_size: uintptr, new_addr: unsafe::Pointer, new_size: uintptr, flags: integer) -> (unsafe::Pointer, Error) {
     let mutable err: Error = nil
     let mutable xaddr: uintptr = 0

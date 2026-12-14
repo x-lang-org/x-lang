@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/int_test.go
+// X 0.0.1 — src/math/big/int_test.x
 module big
 
 import bytes
@@ -17,7 +17,7 @@ import testing
 import testing.quick
 import unsafe as _
 
-//go:linkname is_normalized math/big.isNormalized
+//x:linkname is_normalized math/big.isNormalized
 function is_normalized(x: &Int) -> boolean {
     if x.abs_field.length() == 0 {
         return not x.neg_field
@@ -33,7 +33,7 @@ struct ArgZZ {
     y: &Int,
 }
 
-//go:linkname sum_zz math/big.sumZZ
+//x:linkname sum_zz math/big.sumZZ
 let sum_zz: [ArgZZ] = [
     ArgZZ { z: new_int(0), x: new_int(0), y: new_int(0) },
     ArgZZ { z: new_int(1), x: new_int(1), y: new_int(0) },
@@ -43,10 +43,10 @@ let sum_zz: [ArgZZ] = [
     ArgZZ { z: new_int(-1111111110), x: new_int(-123456789), y: new_int(-987654321) }
 ]
 
-//go:linkname prod_zz math/big.prodZZ
+//x:linkname prod_zz math/big.prodZZ
 let prod_zz: [ArgZZ] = [ArgZZ { z: new_int(0), x: new_int(0), y: new_int(0) }, ArgZZ { z: new_int(0), x: new_int(1), y: new_int(0) }, ArgZZ { z: new_int(1), x: new_int(1), y: new_int(1) }, ArgZZ { z: new_int(-991 * 991), x: new_int(991), y: new_int(-991) }]
 
-//go:linkname test_sign_z math/big.TestSignZ
+//x:linkname test_sign_z math/big.TestSignZ
 export function test_sign_z(mutable t: &testing::T) {
     let mutable zero = Int {}
     for a in sum_zz {
@@ -58,7 +58,7 @@ export function test_sign_z(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_set_z math/big.TestSetZ
+//x:linkname test_set_z math/big.TestSetZ
 export function test_set_z(mutable t: &testing::T) {
     for a in sum_zz {
         let mutable z = Int {}
@@ -72,7 +72,7 @@ export function test_set_z(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_abs_z math/big.TestAbsZ
+//x:linkname test_abs_z math/big.TestAbsZ
 export function test_abs_z(mutable t: &testing::T) {
     let mutable zero = Int {}
     for a in sum_zz {
@@ -89,7 +89,7 @@ export function test_abs_z(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fun_zz math/big.testFunZZ
+//x:linkname test_fun_zz math/big.testFunZZ
 function test_fun_zz(mutable t: &testing::T, msg: string, f: FunZZ, a: ArgZZ) {
     let mutable z = Int {}
     f(&z, a.x, a.y)
@@ -101,7 +101,7 @@ function test_fun_zz(mutable t: &testing::T, msg: string, f: FunZZ, a: ArgZZ) {
     }
 }
 
-//go:linkname test_sum_zz math/big.TestSumZZ
+//x:linkname test_sum_zz math/big.TestSumZZ
 export function test_sum_zz(t: &testing::T) {
     let add_zz = function(mutable z: &Int, x: &Int, y: &Int) -> &Int {
         return z.add(x, y)
@@ -121,7 +121,7 @@ export function test_sum_zz(t: &testing::T) {
     }
 }
 
-//go:linkname test_prod_zz math/big.TestProdZZ
+//x:linkname test_prod_zz math/big.TestProdZZ
 export function test_prod_zz(t: &testing::T) {
     let mul_zz = function(mutable z: &Int, x: &Int, y: &Int) -> &Int {
         return z.mul(x, y)
@@ -134,7 +134,7 @@ export function test_prod_zz(t: &testing::T) {
     }
 }
 
-//go:linkname mul_bytes math/big.mulBytes
+//x:linkname mul_bytes math/big.mulBytes
 // mul_bytes returns x*y via grade school multiplication. Both inputs
 // and the result are assumed to be in big-endian representation (to
 // match the semantics of Int.Bytes and Int.SetBytes).
@@ -170,7 +170,7 @@ function mul_bytes(x: [byte], y: [byte]) -> [byte] {
     return z[i..]
 }
 
-//go:linkname check_mul math/big.checkMul
+//x:linkname check_mul math/big.checkMul
 function check_mul(a: [byte], b: [byte]) -> boolean {
     let mutable x = Int {}
     let mutable y = Int {}
@@ -183,7 +183,7 @@ function check_mul(a: [byte], b: [byte]) -> boolean {
     return z1.cmp(&z2) == 0
 }
 
-//go:linkname test_mul math/big.TestMul
+//x:linkname test_mul math/big.TestMul
 export function test_mul(mutable t: &testing::T) {
     {
         let err = quick::check(check_mul, nil)
@@ -193,7 +193,7 @@ export function test_mul(mutable t: &testing::T) {
     }
 }
 
-//go:linkname mul_ranges_z math/big.mulRangesZ
+//x:linkname mul_ranges_z math/big.mulRangesZ
 let mul_ranges_z: [struct { a: int64, b: int64, prod: string }] = [
     struct { a: int64, b: int64, prod: string } { a: -1, b: 1, prod: "0" },
     struct { a: int64, b: int64, prod: string } { a: -2, b: -1, prod: "2" },
@@ -215,7 +215,7 @@ let mul_ranges_z: [struct { a: int64, b: int64, prod: string }] = [
     struct { a: int64, b: int64, prod: string } { a: math::MAX_INT64 - 3, b: math::MAX_INT64, prod: "7237005577332262206126809393809643289012107973151163787181513908099760521240" }
 ]
 
-//go:linkname test_mul_range_z math/big.TestMulRangeZ
+//x:linkname test_mul_range_z math/big.TestMulRangeZ
 export function test_mul_range_z(mutable t: &testing::T) {
     let mutable tmp = Int {}
     for (i, r) in mul_ranges_n {
@@ -235,7 +235,7 @@ export function test_mul_range_z(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_binomial math/big.TestBinomial
+//x:linkname test_binomial math/big.TestBinomial
 export function test_binomial(mutable t: &testing::T) {
     let mutable z = Int {}
     for test in [
@@ -269,7 +269,7 @@ export function test_binomial(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_binomial math/big.BenchmarkBinomial
+//x:linkname benchmark_binomial math/big.BenchmarkBinomial
 export function benchmark_binomial(b: &testing::B) {
     let mutable z = Int {}
     {
@@ -281,7 +281,7 @@ export function benchmark_binomial(b: &testing::B) {
     }
 }
 
-//go:linkname division_signs_tests math/big.divisionSignsTests
+//x:linkname division_signs_tests math/big.divisionSignsTests
 // Examples from the Go Language Spec, section "Arithmetic operators"
 let division_signs_tests: [struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 }] = [
     struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 } { x: 5, y: 3, q: 1, r: 2, d: 1, m: 2 },
@@ -292,7 +292,7 @@ let division_signs_tests: [struct { x: int64, y: int64, q: int64, r: int64, d: i
     struct { x: int64, y: int64, q: int64, r: int64, d: int64, m: int64 } { x: 8, y: 4, q: 2, r: 0, d: 2, m: 0 }
 ]
 
-//go:linkname test_division_signs math/big.TestDivisionSigns
+//x:linkname test_division_signs math/big.TestDivisionSigns
 export function test_division_signs(mutable t: &testing::T) {
     for (i, test) in division_signs_tests {
         let x = new_int(test.x)
@@ -354,7 +354,7 @@ function norm(x: Nat) -> Nat {
     return x[..<i]
 }
 
-//go:linkname test_bits math/big.TestBits
+//x:linkname test_bits math/big.TestBits
 export function test_bits(mutable t: &testing::T) {
     for test in [nil, [0], [1], [0, 1, 2, 3, 4], [4, 3, 2, 1, 0], [4, 3, 2, 1, 0, 0, 0, 0]] {
         let mutable z = Int {}
@@ -374,7 +374,7 @@ export function test_bits(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_set_bytes math/big.checkSetBytes
+//x:linkname check_set_bytes math/big.checkSetBytes
 function check_set_bytes(b: [byte]) -> boolean {
     let mutable hex1 = hex::encode_to_string((&Int {}).set_bytes(b).bytes())
     let mutable hex2 = hex::encode_to_string(b)
@@ -387,7 +387,7 @@ function check_set_bytes(b: [byte]) -> boolean {
     return hex1 == hex2
 }
 
-//go:linkname test_set_bytes math/big.TestSetBytes
+//x:linkname test_set_bytes math/big.TestSetBytes
 export function test_set_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(check_set_bytes, nil)
@@ -397,7 +397,7 @@ export function test_set_bytes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_bytes math/big.checkBytes
+//x:linkname check_bytes math/big.checkBytes
 function check_bytes(mutable b: [byte]) -> boolean {
     while b.length() > 0 and b[0] == 0 {
         b = b[1..]
@@ -406,7 +406,7 @@ function check_bytes(mutable b: [byte]) -> boolean {
     return bytes::equal(b, b2)
 }
 
-//go:linkname test_bytes math/big.TestBytes
+//x:linkname test_bytes math/big.TestBytes
 export function test_bytes(mutable t: &testing::T) {
     {
         let err = quick::check(check_bytes, nil)
@@ -416,7 +416,7 @@ export function test_bytes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname check_quo math/big.checkQuo
+//x:linkname check_quo math/big.checkQuo
 function check_quo(x: [byte], y: [byte]) -> boolean {
     let u = (&Int {}).set_bytes(x)
     let v = (&Int {}).set_bytes(y)
@@ -435,7 +435,7 @@ function check_quo(x: [byte], y: [byte]) -> boolean {
     return uprime.cmp(u) == 0
 }
 
-//go:linkname quo_tests math/big.quoTests
+//x:linkname quo_tests math/big.quoTests
 let quo_tests: [struct { x: string, y: string, q: string, r: string }] = [struct { x: string, y: string, q: string, r: string } {
     x: "476217953993950760840509444250624797097991362735329973741718102894495832294430498335824897858659711275234906400899559094370964723884706254265559534144986498357",
     y: "9353930466774385905609975137998169297361893554149986716853295022578535724979483772383667534691121982974895531435241089241440253066816724367338287092081996",
@@ -448,7 +448,7 @@ let quo_tests: [struct { x: string, y: string, q: string, r: string }] = [struct
     r: "885443715537658812968",
 }]
 
-//go:linkname test_quo math/big.TestQuo
+//x:linkname test_quo math/big.TestQuo
 export function test_quo(mutable t: &testing::T) {
     {
         let err = quick::check(check_quo, nil)
@@ -470,7 +470,7 @@ export function test_quo(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_quo_step_d6 math/big.TestQuoStepD6
+//x:linkname test_quo_step_d6 math/big.TestQuoStepD6
 export function test_quo_step_d6(mutable t: &testing::T) {
     let u = &Int { neg_field: false, abs_field: [0, 0, 1 + (1 << (W - 1)), M ^ (1 << (W - 1))] }
     let v = &Int { neg_field: false, abs_field: [5, 2 + (1 << (W - 1)), 1 << (W - 1)] }
@@ -486,7 +486,7 @@ export function test_quo_step_d6(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_quo_rem math/big.BenchmarkQuoRem
+//x:linkname benchmark_quo_rem math/big.BenchmarkQuoRem
 export function benchmark_quo_rem(mutable b: &testing::B) {
     let (x, _) = (&Int {}).set_string("153980389784927331788354528594524332344709972855165340650588877572729725338415474372475094155672066328274535240275856844648695200875763869073572078279316458648124537905600131008790701752441155668003033945258023841165089852359980273279085783159654751552359397986180318708491098942831252291841441726305535546071", 0)
     let (y, _) = (&Int {}).set_string("7746362281539803897849273317883545285945243323447099728551653406505888775727297253384154743724750941556720663282745352402758568446486952008757638690735720782793164586481245379056001310087907017524411556680030339452580238411650898523599802732790857831596547515523593979861803187084910989428312522918414417263055355460715745539358014631136245887418412633787074173796862711588221766398229333338511838891484974940633857861775630560092874987828057333663969469797013996401149696897591265769095952887917296740109742927689053276850469671231961384715398038978492733178835452859452433234470997285516534065058887757272972533841547437247509415567206632827453524027585684464869520087576386907357207827931645864812453790560013100879070175244115566800303394525802384116508985235998027327908578315965475155235939798618031870849109894283125229184144172630553554607112725169432413343763989564437170644270643461665184965150423819594083121075825", 0)
@@ -502,7 +502,7 @@ export function benchmark_quo_rem(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_int_divide math/big.TestIntDivide
+//x:linkname test_int_divide math/big.TestIntDivide
 export function test_int_divide(mutable t: &testing::T) {
     let mutable x = &Int {}
     let mutable y = &Int {}
@@ -561,7 +561,7 @@ export function test_int_divide(mutable t: &testing::T) {
     }
 }
 
-//go:linkname bit_len_tests math/big.bitLenTests
+//x:linkname bit_len_tests math/big.bitLenTests
 let bit_len_tests: [struct { in: string, out: integer }] = [
     struct { in: string, out: integer } { in: "-1", out: 1 },
     struct { in: string, out: integer } { in: "0", out: 0 },
@@ -577,7 +577,7 @@ let bit_len_tests: [struct { in: string, out: integer }] = [
     struct { in: string, out: integer } { in: "-0x4000000000000000000000", out: 87 }
 ]
 
-//go:linkname test_bit_len math/big.TestBitLen
+//x:linkname test_bit_len math/big.TestBitLen
 export function test_bit_len(mutable t: &testing::T) {
     for (i, test) in bit_len_tests {
         let (mutable x, ok) = (&Int {}).set_string(test.in, 0)
@@ -594,7 +594,7 @@ export function test_bit_len(mutable t: &testing::T) {
     }
 }
 
-//go:linkname exp_tests math/big.expTests
+//x:linkname exp_tests math/big.expTests
 let exp_tests: [struct { x: string, y: string, m: string, out: string }] = [struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-10", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "0", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "17", y: "-100", m: "1234", out: "865" }, struct { x: string, y: string, m: string, out: string } { x: "2", y: "-100", m: "1234", out: "" }, struct { x: string, y: string, m: string, out: string } { x: "0", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "-10", y: "0", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "1234", y: "-1", m: "1", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "1", m: "3", out: "2" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "-7", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "-7", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "0", m: "", out: "1" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "1", m: "", out: "5" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "1", m: "", out: "-5" }, struct { x: string, y: string, m: string, out: string } { x: "-5", y: "1", m: "7", out: "2" }, struct { x: string, y: string, m: string, out: string } { x: "-2", y: "3", m: "2", out: "0" }, struct { x: string, y: string, m: string, out: string } { x: "5", y: "2", m: "", out: "25" }, struct { x: string, y: string, m: string, out: string } { x: "1", y: "65537", m: "2", out: "1" }, struct { x: string, y: string, m: string, out: string } {
     x: "0x8000000000000000",
     y: "2",
@@ -662,7 +662,7 @@ let exp_tests: [struct { x: string, y: string, m: string, out: string }] = [stru
     out: "0x7858794B5897C29F4ED0B40913416AB6C48588484E6A45F2ED3E26C941D878E923575AAC434EE2750E6439A6976F9BB4D64CEDB2A53CE8D04DD48CADCDF8E46F22747C6B81C6CEA86C0D873FBF7CEF262BAAC43A522BD7F32F3CDAC52B9337C77B3DCFB3DB3EDD80476331E82F4B1DF8EFDC1220C92656DFC9197BDC1877804E28D928A2A284B8DED506CBA304435C9D0133C246C98A7D890D1DE60CBC53A024361DA83A9B8775019083D22AC6820ED7C3C68F8E801DD4EC779EE0A05C6EB682EF9840D285B838369BA7E148FA27691D524FAEAF7C6ECE2A4B99A294B9F2C241857B5B90CC8BFFCFCF18DFA7D676131D5CD3855A5A3E8EBFA0CDFADB4D198B4A",
 }]
 
-//go:linkname test_exp math/big.TestExp
+//x:linkname test_exp math/big.TestExp
 export function test_exp(mutable t: &testing::T) {
     for (i, test) in exp_tests {
         let (x, ok1) = (&Int {}).set_string(test.x, 0)
@@ -702,7 +702,7 @@ export function test_exp(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_exp math/big.BenchmarkExp
+//x:linkname benchmark_exp math/big.BenchmarkExp
 export function benchmark_exp(b: &testing::B) {
     let (x, _) = (&Int {}).set_string("11001289118363089646017359372117963499250546375269047542777928006103246876688756735760905680604646624353196869572752623285140408755420374049317646428185270079555372763503115646054602867593662923894140940837479507194934267532831694565516466765025434902348314525627418515646588160955862839022051353653052947073136084780742729727874803457643848197499548297570026926927502505634297079527299004267769780768565695459945235586892627059178884998772989397505061206395455591503771677500931269477503508150175717121828518985901959919560700853226255420793148986854391552859459511723547532575574664944815966793196961286234040892865", 0)
     let (y, _) = (&Int {}).set_string("0xAC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B855F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773BCA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB694B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF72", 0)
@@ -717,7 +717,7 @@ export function benchmark_exp(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_exp_mont math/big.BenchmarkExpMont
+//x:linkname benchmark_exp_mont math/big.BenchmarkExpMont
 export function benchmark_exp_mont(mutable b: &testing::B) {
     let (x, _) = (&Int {}).set_string("297778224889315382157302278696111964193", 0)
     let (y, _) = (&Int {}).set_string("2548977943381019743024248146923164919440527843026415174732254534318292492375775985739511369575861449426580651447974311336267954477239437734832604782764979371984246675241012538135715981292390886872929238062252506842498360562303324154310849745753254532852868768268023732398278338025070694508489163836616810661033068070127919590264734220833816416141878688318329193389865030063416339367925710474801991305827284114894677717927892032165200876093838921477120036402410731159852999623461591709308405270748511350289172153076023215", 0)
@@ -754,7 +754,7 @@ export function benchmark_exp_mont(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_exp2 math/big.BenchmarkExp2
+//x:linkname benchmark_exp2 math/big.BenchmarkExp2
 export function benchmark_exp2(b: &testing::B) {
     let (x, _) = (&Int {}).set_string("2", 0)
     let (y, _) = (&Int {}).set_string("0xAC6BDB41324A9A9BF166DE5E1389582FAF72B6651987EE07FC3192943DB56050A37329CBB4A099ED8193E0757767A13DD52312AB4B03310DCD7F48A9DA04FD50E8083969EDB767B0CF6095179A163AB3661A05FBD5FAAAE82918A9962F0B93B855F97993EC975EEAA80D740ADBF4FF747359D041D5C33EA71D281E446B14773BCA97B43A23FB801676BD207A436C6481F1D2B9078717461A5B9D32E688F87748544523B524B0D57D5EA77A2775D2ECFA032CFBDBF52FB3786160279004E57AE6AF874E7303CE53299CCC041C7BC308D82A5698F3A8D0C38271AE35F8E9DBFBB694B5C803D89F7AE435DE236D525F54759B65E372FCD68EF20FA7111F9E4AFF72", 0)
@@ -769,7 +769,7 @@ export function benchmark_exp2(b: &testing::B) {
     }
 }
 
-//go:linkname check_gcd math/big.checkGcd
+//x:linkname check_gcd math/big.checkGcd
 function check_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable x = &Int {}
     let mutable y = &Int {}
@@ -782,7 +782,7 @@ function check_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return x.cmp(d) == 0
 }
 
-//go:linkname euclid_ext_gcd math/big.euclidExtGCD
+//x:linkname euclid_ext_gcd math/big.euclidExtGCD
 // euclid_ext_gcd is a reference implementation of Euclid's
 // extended GCD algorithm for testing against optimized algorithms.
 // Requirements: a, b > 0
@@ -811,7 +811,7 @@ function euclid_ext_gcd(a: &Int, b: &Int) -> (&Int, &Int, &Int) {
     return (a_1, ua, va)
 }
 
-//go:linkname check_lehmer_gcd math/big.checkLehmerGcd
+//x:linkname check_lehmer_gcd math/big.checkLehmerGcd
 function check_lehmer_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable a = (&Int {}).set_bytes(a_bytes)
     let mutable b = (&Int {}).set_bytes(b_bytes)
@@ -823,7 +823,7 @@ function check_lehmer_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return d.cmp(d0) == 0
 }
 
-//go:linkname check_lehmer_ext_gcd math/big.checkLehmerExtGcd
+//x:linkname check_lehmer_ext_gcd math/big.checkLehmerExtGcd
 function check_lehmer_ext_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     let mutable a = (&Int {}).set_bytes(a_bytes)
     let mutable b = (&Int {}).set_bytes(b_bytes)
@@ -837,7 +837,7 @@ function check_lehmer_ext_gcd(a_bytes: [byte], b_bytes: [byte]) -> boolean {
     return d.cmp(d0) == 0 and x.cmp(x0) == 0 and y.cmp(y0) == 0
 }
 
-//go:linkname gcd_tests math/big.gcdTests
+//x:linkname gcd_tests math/big.gcdTests
 let gcd_tests: [struct { d: string, x: string, y: string, a: string, b: string }] = [struct { d: string, x: string, y: string, a: string, b: string } { d: "0", x: "0", y: "0", a: "0", b: "0" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "0", y: "1", a: "0", b: "7" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "0", y: "-1", a: "0", b: "-7" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "11", x: "1", y: "0", a: "11", b: "0" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "-1", y: "-2", a: "-77", b: "35" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "8", a: "64515", b: "24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "-8", a: "64515", b: "-24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "3", y: "-8", a: "-64515", b: "-24310" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "1", x: "-9", y: "47", a: "120", b: "23" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "7", x: "1", y: "-2", a: "77", b: "35" }, struct { d: string, x: string, y: string, a: string, b: string } { d: "935", x: "-3", y: "8", a: "64515", b: "24310" }, struct { d: string, x: string, y: string, a: string, b: string } {
     d: "935000000000000000",
     x: "-3",
@@ -852,7 +852,7 @@ let gcd_tests: [struct { d: string, x: string, y: string, a: string, b: string }
     b: "991",
 }]
 
-//go:linkname test_gcd_inner math/big.testGcd
+//x:linkname test_gcd_inner math/big.testGcd
 function test_gcd_inner(mutable t: &testing::T, d: &Int, x: &Int, y: &Int, a: &Int, b: &Int) {
     let mutable x_1: &Int = nil
     if x != nil {
@@ -922,7 +922,7 @@ function test_gcd_inner(mutable t: &testing::T, d: &Int, x: &Int, y: &Int, a: &I
     }
 }
 
-//go:linkname test_gcd math/big.TestGcd
+//x:linkname test_gcd math/big.TestGcd
 export function test_gcd(mutable t: &testing::T) {
     for test in gcd_tests {
         let (d, _) = (&Int {}).set_string(test.d, 0)
@@ -961,7 +961,7 @@ struct IntShiftTest {
     out: string,
 }
 
-//go:linkname rsh_tests math/big.rshTests
+//x:linkname rsh_tests math/big.rshTests
 let rsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "0", shift: 0, out: "0" },
     IntShiftTest { in: "-0", shift: 0, out: "0" },
@@ -986,7 +986,7 @@ let rsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "340282366920938463463374607431768211456", shift: 128, out: "1" }
 ]
 
-//go:linkname test_rsh math/big.TestRsh
+//x:linkname test_rsh math/big.TestRsh
 export function test_rsh(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (in, _) = (&Int {}).set_string(test.in, 10)
@@ -1001,7 +1001,7 @@ export function test_rsh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_rsh_self math/big.TestRshSelf
+//x:linkname test_rsh_self math/big.TestRshSelf
 export function test_rsh_self(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (mutable z, _) = (&Int {}).set_string(test.in, 10)
@@ -1016,7 +1016,7 @@ export function test_rsh_self(mutable t: &testing::T) {
     }
 }
 
-//go:linkname lsh_tests math/big.lshTests
+//x:linkname lsh_tests math/big.lshTests
 let lsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "0", shift: 0, out: "0" }, IntShiftTest { in: "0", shift: 1, out: "0" },
     IntShiftTest { in: "0", shift: 2, out: "0" }, IntShiftTest { in: "1", shift: 0, out: "1" },
@@ -1035,7 +1035,7 @@ let lsh_tests: [IntShiftTest] = [
     IntShiftTest { in: "1", shift: 128, out: "340282366920938463463374607431768211456" }
 ]
 
-//go:linkname test_lsh math/big.TestLsh
+//x:linkname test_lsh math/big.TestLsh
 export function test_lsh(mutable t: &testing::T) {
     for (i, test) in lsh_tests {
         let (in, _) = (&Int {}).set_string(test.in, 10)
@@ -1050,7 +1050,7 @@ export function test_lsh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lsh_self math/big.TestLshSelf
+//x:linkname test_lsh_self math/big.TestLshSelf
 export function test_lsh_self(mutable t: &testing::T) {
     for (i, test) in lsh_tests {
         let (mutable z, _) = (&Int {}).set_string(test.in, 10)
@@ -1065,7 +1065,7 @@ export function test_lsh_self(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_lsh_rsh math/big.TestLshRsh
+//x:linkname test_lsh_rsh math/big.TestLshRsh
 export function test_lsh_rsh(mutable t: &testing::T) {
     for (i, test) in rsh_tests {
         let (mutable in, _) = (&Int {}).set_string(test.in, 10)
@@ -1091,7 +1091,7 @@ export function test_lsh_rsh(mutable t: &testing::T) {
     }
 }
 
-//go:linkname cmp_abs_tests math/big.cmpAbsTests
+//x:linkname cmp_abs_tests math/big.cmpAbsTests
 // Entries must be sorted by value in ascending order.
 let cmp_abs_tests = [
     "0", "1", "2", "10", "10000000", "2783678367462374683678456387645876387564783686583485",
@@ -1099,7 +1099,7 @@ let cmp_abs_tests = [
     "32957394867987420967976567076075976570670947609750670956097509670576075067076027578341538"
 ]
 
-//go:linkname test_cmp_abs math/big.TestCmpAbs
+//x:linkname test_cmp_abs math/big.TestCmpAbs
 export function test_cmp_abs(mutable t: &testing::T) {
     let mutable values = ([&Int])::with_length(cmp_abs_tests.length())
     let mutable prev: &Int = nil
@@ -1149,7 +1149,7 @@ export function test_cmp_abs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_cmp_self math/big.TestIntCmpSelf
+//x:linkname test_int_cmp_self math/big.TestIntCmpSelf
 export function test_int_cmp_self(mutable t: &testing::T) {
     for s in cmp_abs_tests {
         let (mutable x, ok) = (&Int {}).set_string(s, 0)
@@ -1164,7 +1164,7 @@ export function test_int_cmp_self(mutable t: &testing::T) {
     }
 }
 
-//go:linkname int64_tests math/big.int64Tests
+//x:linkname int64_tests math/big.int64Tests
 let int64_tests = [
     "0", "1", "-1", "4294967295", "-4294967295", "4294967296", "-4294967296",
     "9223372036854775807", "-9223372036854775807", "-9223372036854775808",
@@ -1172,7 +1172,7 @@ let int64_tests = [
     "-38579843757496759476987459679745"
 ]
 
-//go:linkname test_int64 math/big.TestInt64
+//x:linkname test_int64 math/big.TestInt64
 export function test_int64(mutable t: &testing::T) {
     for s in int64_tests {
         let mutable x = Int {}
@@ -1202,14 +1202,14 @@ export function test_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname uint64_tests math/big.uint64Tests
+//x:linkname uint64_tests math/big.uint64Tests
 let uint64_tests = [
     "0", "1", "4294967295", "4294967296", "8589934591", "8589934592", "9223372036854775807",
     "9223372036854775808", "0x08000000000000000", "0x10000000000000000",
     "-0x08000000000000000", "-1"
 ]
 
-//go:linkname test_uint64 math/big.TestUint64
+//x:linkname test_uint64 math/big.TestUint64
 export function test_uint64(mutable t: &testing::T) {
     for s in uint64_tests {
         let mutable x = Int {}
@@ -1239,7 +1239,7 @@ export function test_uint64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname bitwise_tests math/big.bitwiseTests
+//x:linkname bitwise_tests math/big.bitwiseTests
 let bitwise_tests: [struct { x: string, y: string, and: string, or: string, xor: string, and_not: string }] = [struct { x: string, y: string, and: string, or: string, xor: string, and_not: string } {
     x: "0x00",
     y: "0x00",
@@ -1363,7 +1363,7 @@ let bitwise_tests: [struct { x: string, y: string, and: string, or: string, xor:
 
 type BitFun = (&Int, &Int, &Int) -> &Int
 
-//go:linkname test_bit_fun math/big.testBitFun
+//x:linkname test_bit_fun math/big.testBitFun
 function test_bit_fun(mutable t: &testing::T, msg: string, f: BitFun, x: &Int, y: &Int, exp: string) {
     let mutable expected = &Int {}
     expected.set_string(exp, 0)
@@ -1373,7 +1373,7 @@ function test_bit_fun(mutable t: &testing::T, msg: string, f: BitFun, x: &Int, y
     }
 }
 
-//go:linkname test_bit_fun_self math/big.testBitFunSelf
+//x:linkname test_bit_fun_self math/big.testBitFunSelf
 function test_bit_fun_self(mutable t: &testing::T, msg: string, f: BitFun, x: &Int, y: &Int, exp: string) {
     let mutable self = &Int {}
     self.set(x)
@@ -1385,7 +1385,7 @@ function test_bit_fun_self(mutable t: &testing::T, msg: string, f: BitFun, x: &I
     }
 }
 
-//go:linkname alt_bit math/big.altBit
+//x:linkname alt_bit math/big.altBit
 function alt_bit(x: &Int, i: integer) -> uint {
     let mutable z = (&Int {}).rsh(x, i as uint)
     z = z.and(z, new_int(1))
@@ -1395,7 +1395,7 @@ function alt_bit(x: &Int, i: integer) -> uint {
     return 0
 }
 
-//go:linkname alt_set_bit math/big.altSetBit
+//x:linkname alt_set_bit math/big.altSetBit
 function alt_set_bit(mutable z: &Int, x: &Int, i: integer, b: uint) -> &Int {
     let mutable one = new_int(1)
     let m = one.lsh(one, i as uint)
@@ -1410,7 +1410,7 @@ function alt_set_bit(mutable z: &Int, x: &Int, i: integer, b: uint) -> &Int {
     panic("set bit is not 0 or 1")
 }
 
-//go:linkname test_bitset math/big.testBitset
+//x:linkname test_bitset math/big.testBitset
 function test_bitset(mutable t: &testing::T, mutable x: &Int) {
     let n = x.bit_len()
     let mutable z = (&Int {}).set(x)
@@ -1452,7 +1452,7 @@ function test_bitset(mutable t: &testing::T, mutable x: &Int) {
     }
 }
 
-//go:linkname bitset_tests math/big.bitsetTests
+//x:linkname bitset_tests math/big.bitsetTests
 let bitset_tests: [struct { x: string, i: integer, b: uint }] = [
     struct { x: string, i: integer, b: uint } { x: "0", i: 0, b: 0 },
     struct { x: string, i: integer, b: uint } { x: "0", i: 200, b: 0 },
@@ -1468,7 +1468,7 @@ let bitset_tests: [struct { x: string, i: integer, b: uint }] = [
     struct { x: string, i: integer, b: uint } { x: "-0x2000000000000000000000000001", i: 110, b: 1 }
 ]
 
-//go:linkname test_bit_set math/big.TestBitSet
+//x:linkname test_bit_set math/big.TestBitSet
 export function test_bit_set(mutable t: &testing::T) {
     for test in bitwise_tests {
         let mutable x = &Int {}
@@ -1493,7 +1493,7 @@ export function test_bit_set(mutable t: &testing::T) {
     }
 }
 
-//go:linkname tzb_tests math/big.tzbTests
+//x:linkname tzb_tests math/big.tzbTests
 let tzb_tests: [struct { in: string, out: uint }] = [
     struct { in: string, out: uint } { in: "0", out: 0 },
     struct { in: string, out: uint } { in: "1", out: 0 },
@@ -1504,7 +1504,7 @@ let tzb_tests: [struct { in: string, out: uint }] = [
     struct { in: string, out: uint } { in: "-0x8000000000000000000", out: 75 }
 ]
 
-//go:linkname test_trailing_zero_bits math/big.TestTrailingZeroBits
+//x:linkname test_trailing_zero_bits math/big.TestTrailingZeroBits
 export function test_trailing_zero_bits(mutable t: &testing::T) {
     for (i, test) in tzb_tests {
         let (mutable in, _) = (&Int {}).set_string(test.in, 0)
@@ -1516,7 +1516,7 @@ export function test_trailing_zero_bits(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_bitset math/big.BenchmarkBitset
+//x:linkname benchmark_bitset math/big.BenchmarkBitset
 export function benchmark_bitset(mutable b: &testing::B) {
     let mutable z = &Int {}
     z.set_bit(z, 512, 1)
@@ -1530,7 +1530,7 @@ export function benchmark_bitset(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_bitset_neg math/big.BenchmarkBitsetNeg
+//x:linkname benchmark_bitset_neg math/big.BenchmarkBitsetNeg
 export function benchmark_bitset_neg(mutable b: &testing::B) {
     let mutable z = new_int(-1)
     z.set_bit(z, 512, 0)
@@ -1544,7 +1544,7 @@ export function benchmark_bitset_neg(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_bitset_orig math/big.BenchmarkBitsetOrig
+//x:linkname benchmark_bitset_orig math/big.BenchmarkBitsetOrig
 export function benchmark_bitset_orig(mutable b: &testing::B) {
     let z = &Int {}
     alt_set_bit(z, z, 512, 1)
@@ -1558,7 +1558,7 @@ export function benchmark_bitset_orig(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_bitset_neg_orig math/big.BenchmarkBitsetNegOrig
+//x:linkname benchmark_bitset_neg_orig math/big.BenchmarkBitsetNegOrig
 export function benchmark_bitset_neg_orig(mutable b: &testing::B) {
     let z = new_int(-1)
     alt_set_bit(z, z, 512, 0)
@@ -1583,7 +1583,7 @@ function tri(n: uint) -> &Int {
     return x2
 }
 
-//go:linkname benchmark_mod_sqrt225_tonelli math/big.BenchmarkModSqrt225_Tonelli
+//x:linkname benchmark_mod_sqrt225_tonelli math/big.BenchmarkModSqrt225_Tonelli
 export function benchmark_mod_sqrt225_tonelli(b: &testing::B) {
     let p = tri(225)
     let mutable x = new_int(2)
@@ -1597,7 +1597,7 @@ export function benchmark_mod_sqrt225_tonelli(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mod_sqrt225_3_mod4 math/big.BenchmarkModSqrt225_3Mod4
+//x:linkname benchmark_mod_sqrt225_3_mod4 math/big.BenchmarkModSqrt225_3Mod4
 export function benchmark_mod_sqrt225_3_mod4(b: &testing::B) {
     let p = tri(225)
     let mutable x = (&Int {}).set_uint64(2)
@@ -1611,7 +1611,7 @@ export function benchmark_mod_sqrt225_3_mod4(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mod_sqrt231_tonelli math/big.BenchmarkModSqrt231_Tonelli
+//x:linkname benchmark_mod_sqrt231_tonelli math/big.BenchmarkModSqrt231_Tonelli
 export function benchmark_mod_sqrt231_tonelli(b: &testing::B) {
     let mutable p = tri(231)
     p.sub(p, int_one)
@@ -1627,7 +1627,7 @@ export function benchmark_mod_sqrt231_tonelli(b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_mod_sqrt231_5_mod8 math/big.BenchmarkModSqrt231_5Mod8
+//x:linkname benchmark_mod_sqrt231_5_mod8 math/big.BenchmarkModSqrt231_5Mod8
 export function benchmark_mod_sqrt231_5_mod8(b: &testing::B) {
     let mutable p = tri(231)
     p.sub(p, int_one)
@@ -1643,7 +1643,7 @@ export function benchmark_mod_sqrt231_5_mod8(b: &testing::B) {
     }
 }
 
-//go:linkname test_bitwise math/big.TestBitwise
+//x:linkname test_bitwise math/big.TestBitwise
 export function test_bitwise(t: &testing::T) {
     let mutable x = &Int {}
     let mutable y = &Int {}
@@ -1661,7 +1661,7 @@ export function test_bitwise(t: &testing::T) {
     }
 }
 
-//go:linkname not_tests math/big.notTests
+//x:linkname not_tests math/big.notTests
 let not_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "0", out: "-1" },
     struct { in: string, out: string } { in: "1", out: "-2" },
@@ -1671,7 +1671,7 @@ let not_tests: [struct { in: string, out: string }] = [
     struct { in: string, out: string } { in: "298472983472983471903246121093472394872319615612417471234712061", out: "-298472983472983471903246121093472394872319615612417471234712062" }
 ]
 
-//go:linkname test_not math/big.TestNot
+//x:linkname test_not math/big.TestNot
 export function test_not(mutable t: &testing::T) {
     let mutable in = &Int {}
     let mutable out = &Int {}
@@ -1690,7 +1690,7 @@ export function test_not(mutable t: &testing::T) {
     }
 }
 
-//go:linkname mod_inverse_tests math/big.modInverseTests
+//x:linkname mod_inverse_tests math/big.modInverseTests
 let mod_inverse_tests: [struct { element: string, modulus: string }] = [
     struct { element: string, modulus: string } { element: "1234567", modulus: "458948883992" },
     struct { element: string, modulus: string } { element: "239487239847", modulus: "2410312426921032588552076022197566074856950548502459942654116941958108831682612228890093858261341614673227141477904012196503648957050582631942730706805009223062734745341073406696246014589361659774041027169249453200378729434170325843778659198143763193776859869524088940195577346119843545301547043747207749969763750084308926339295559968882457872412993810129130294592999947926365264059284647209730384947211681434464714438488520940127459844288859336526896320919633919" },
@@ -1699,7 +1699,7 @@ let mod_inverse_tests: [struct { element: string, modulus: string }] = [
     struct { element: string, modulus: string } { element: "-17", modulus: "-13" }
 ]
 
-//go:linkname test_mod_inverse math/big.TestModInverse
+//x:linkname test_mod_inverse math/big.TestModInverse
 export function test_mod_inverse(mutable t: &testing::T) {
     let mutable element = Int {}
     let mutable modulus = Int {}
@@ -1743,7 +1743,7 @@ export function test_mod_inverse(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_mod_inverse math/big.BenchmarkModInverse
+//x:linkname benchmark_mod_inverse math/big.BenchmarkModInverse
 export function benchmark_mod_inverse(b: &testing::B) {
     let mutable p = (&Int {}).set_int64(1)
     p.abs_field = p.abs_field.lsh(p.abs_field, 1279)
@@ -1759,7 +1759,7 @@ export function benchmark_mod_inverse(b: &testing::B) {
     }
 }
 
-//go:linkname test_mod_sqrt_inner math/big.testModSqrt
+//x:linkname test_mod_sqrt_inner math/big.testModSqrt
 // test_mod_sqrt_inner is a helper for TestModSqrt,
 // which checks that ModSqrt can compute a square-root of elt^2.
 function test_mod_sqrt_inner(mutable t: &testing::T, elt: &Int, mod: &Int, mutable sq: &Int, mutable sqrt: &Int) -> boolean {
@@ -1794,7 +1794,7 @@ function test_mod_sqrt_inner(mutable t: &testing::T, elt: &Int, mod: &Int, mutab
     return sq.cmp(&sqrtsq) == 0
 }
 
-//go:linkname test_mod_sqrt math/big.TestModSqrt
+//x:linkname test_mod_sqrt math/big.TestModSqrt
 export function test_mod_sqrt(mutable t: &testing::T) {
     let mutable elt = Int {}
     let mutable mod = Int {}
@@ -1859,7 +1859,7 @@ export function test_mod_sqrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_jacobi math/big.TestJacobi
+//x:linkname test_jacobi math/big.TestJacobi
 export function test_jacobi(mutable t: &testing::T) {
     let test_cases: [struct { x: int64, y: int64, result: integer }] = [
         struct { x: int64, y: int64, result: integer } { x: 0, y: 1, result: 1 },
@@ -1893,7 +1893,7 @@ export function test_jacobi(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_jacobi_panic math/big.TestJacobiPanic
+//x:linkname test_jacobi_panic math/big.TestJacobiPanic
 export function test_jacobi_panic(mutable t: &testing::T) {
     const FAILURE_MSG = "test failure"
     defer function() {
@@ -1909,13 +1909,13 @@ export function test_jacobi_panic(mutable t: &testing::T) {
     panic(FAILURE_MSG)
 }
 
-//go:linkname test_issue2607 math/big.TestIssue2607
+//x:linkname test_issue2607 math/big.TestIssue2607
 export function test_issue2607(t: &testing::T) {
     let mutable n = new_int(10)
     n.rand(rand::new(rand::new_source(9)), n)
 }
 
-//go:linkname test_sqrt math/big.TestSqrt
+//x:linkname test_sqrt math/big.TestSqrt
 export function test_sqrt(mutable t: &testing::T) {
     let mutable root = 0
     let mutable r = &Int {}
@@ -1953,7 +1953,7 @@ export function test_sqrt(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_issue22830 math/big.TestIssue22830
+//x:linkname test_issue22830 math/big.TestIssue22830
 // We can't test this together with the other Exp tests above because
 // it requires a different receiver setup.
 export function test_issue22830(mutable t: &testing::T) {
@@ -1973,7 +1973,7 @@ export function test_issue22830(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_sqrt math/big.BenchmarkSqrt
+//x:linkname benchmark_sqrt math/big.BenchmarkSqrt
 export function benchmark_sqrt(mutable b: &testing::B) {
     let (n, _) = (&Int {}).set_string("1" + strings::repeat("0", 1001), 10)
     b.reset_timer()
@@ -1987,7 +1987,7 @@ export function benchmark_sqrt(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_int_sqr_inner math/big.benchmarkIntSqr
+//x:linkname benchmark_int_sqr_inner math/big.benchmarkIntSqr
 function benchmark_int_sqr_inner(mutable b: &testing::B, nwords: integer) {
     let mutable x = &Int {}
     x.abs_field = rnd_nat(nwords)
@@ -2002,7 +2002,7 @@ function benchmark_int_sqr_inner(mutable b: &testing::B, nwords: integer) {
     }
 }
 
-//go:linkname benchmark_int_sqr math/big.BenchmarkIntSqr
+//x:linkname benchmark_int_sqr math/big.BenchmarkIntSqr
 export function benchmark_int_sqr(mutable b: &testing::B) {
     for n in sqr_bench_sizes {
         if is_race_builder and n > 1e3 {
@@ -2014,7 +2014,7 @@ export function benchmark_int_sqr(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_div_inner math/big.benchmarkDiv
+//x:linkname benchmark_div_inner math/big.benchmarkDiv
 function benchmark_div_inner(mutable b: &testing::B, a_size: integer, b_size: integer) {
     let r = rand::new(rand::new_source(1234))
     let mutable aa = rand_int(r, a_size as uint)
@@ -2034,7 +2034,7 @@ function benchmark_div_inner(mutable b: &testing::B, a_size: integer, b_size: in
     }
 }
 
-//go:linkname benchmark_div math/big.BenchmarkDiv
+//x:linkname benchmark_div math/big.BenchmarkDiv
 export function benchmark_div(mutable b: &testing::B) {
     let sizes = [10, 20, 50, 100, 200, 500, 1000, 1e4, 1e5, 1e6, 1e7]
     for i in sizes {
@@ -2045,7 +2045,7 @@ export function benchmark_div(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_fill_bytes math/big.TestFillBytes
+//x:linkname test_fill_bytes math/big.TestFillBytes
 export function test_fill_bytes(mutable t: &testing::T) {
     let check_result = function(mutable t: &testing::T, buf: [byte], want: &Int) {
         t.helper()
@@ -2093,7 +2093,7 @@ export function test_fill_bytes(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_new_int_min_int64 math/big.TestNewIntMinInt64
+//x:linkname test_new_int_min_int64 math/big.TestNewIntMinInt64
 export function test_new_int_min_int64(mutable t: &testing::T) {
     let want = math::MIN_INT64 as int64
     {
@@ -2104,7 +2104,7 @@ export function test_new_int_min_int64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_new_int_allocs math/big.TestNewIntAllocs
+//x:linkname test_new_int_allocs math/big.TestNewIntAllocs
 export function test_new_int_allocs(mutable t: &testing::T) {
     testenv::skip_if_optimization_off(t)
     for n in [0, 7, -7, 1 << 30, -1 << 30, 1 << 50, -1 << 50] {
@@ -2118,7 +2118,7 @@ export function test_new_int_allocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float64 math/big.TestFloat64
+//x:linkname test_float64 math/big.TestFloat64
 export function test_float64(mutable t: &testing::T) {
     for test in [
         struct { istr: string, f: float, acc: Accuracy } { istr: "-1000000000000000000000000000000000000000000000000000000", f: -1000000000000000078291540404596243842305360299886116864.000000, acc: BELOW },

@@ -5,7 +5,7 @@
 // extended nonce variant XChaCha20-Poly1305, as specified in RFC 8439 and
 // draft-irtf-cfrg-xchacha-01.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305.x
 module chacha20poly1305
 
 import crypto.cipher
@@ -33,7 +33,7 @@ struct Chacha20poly1305 {
     key: [byte; KEY_SIZE],
 }
 
-//go:linkname new golang.org/x/crypto/chacha20poly1305.New
+//x:linkname new golang.org/x/crypto/chacha20poly1305.New
 // new returns a ChaCha20-Poly1305 AEAD that uses the given 256-bit key.
 export function new(key: [byte]) -> (cipher::AEAD, Error) {
     if fips140_enforced() {
@@ -65,7 +65,7 @@ export function (mutable c: &Chacha20poly1305).seal(dst: [byte], nonce: [byte], 
     return c.seal_inner(dst, nonce, plaintext, additional_data)
 }
 
-//go:linkname err_open golang.org/x/crypto/chacha20poly1305.errOpen
+//x:linkname err_open golang.org/x/crypto/chacha20poly1305.errOpen
 let err_open = errors::new("chacha20poly1305: message authentication failed")
 
 export function (mutable c: &Chacha20poly1305).open(dst: [byte], nonce: [byte], ciphertext: [byte], additional_data: [byte]) -> ([byte], Error) {
@@ -81,7 +81,7 @@ export function (mutable c: &Chacha20poly1305).open(dst: [byte], nonce: [byte], 
     return c.open_inner(dst, nonce, ciphertext, additional_data)
 }
 
-//go:linkname slice_for_append golang.org/x/crypto/chacha20poly1305.sliceForAppend
+//x:linkname slice_for_append golang.org/x/crypto/chacha20poly1305.sliceForAppend
 // slice_for_append takes a slice and a requested number of bytes. It returns a
 // slice with the contents of the given slice followed by that many bytes and a
 // second slice that aliases into it and contains only the extra bytes. If the

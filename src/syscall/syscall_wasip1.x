@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/syscall/syscall_wasip1.go
+// X 0.0.1 — src/syscall/syscall_wasip1.x
 module syscall
 
 import errors
@@ -39,18 +39,18 @@ export struct Dirent {
     export name: &byte,
 }
 
-//go:linkname dirent_ino syscall.direntIno
+//x:linkname dirent_ino syscall.direntIno
 function dirent_ino(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.ino), unsafe::sizeof(Dirent {}.ino))
 }
 
-//go:linkname dirent_reclen syscall.direntReclen
+//x:linkname dirent_reclen syscall.direntReclen
 function dirent_reclen(buf: [byte]) -> (uint64, boolean) {
     let (namelen, ok) = dirent_namlen(buf)
     return (24 + namelen, ok)
 }
 
-//go:linkname dirent_namlen syscall.direntNamlen
+//x:linkname dirent_namlen syscall.direntNamlen
 function dirent_namlen(buf: [byte]) -> (uint64, boolean) {
     return read_int(buf, unsafe::offsetof(Dirent {}.namlen), unsafe::sizeof(Dirent {}.namlen))
 }
@@ -466,27 +466,27 @@ export struct ProcAttr {
 
 export struct SysProcAttr {}
 
-//go:linkname syscall syscall.Syscall
+//x:linkname syscall syscall.Syscall
 export function syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname syscall6 syscall.Syscall6
+//x:linkname syscall6 syscall.Syscall6
 export function syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname raw_syscall syscall.RawSyscall
+//x:linkname raw_syscall syscall.RawSyscall
 export function raw_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname raw_syscall6 syscall.RawSyscall6
+//x:linkname raw_syscall6 syscall.RawSyscall6
 export function raw_syscall6(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, Errno) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname sysctl syscall.Sysctl
+//x:linkname sysctl syscall.Sysctl
 export function sysctl(key: string) -> (string, Error) {
     if key == "kern.hostname" {
         return ("wasip1", nil)
@@ -494,42 +494,42 @@ export function sysctl(key: string) -> (string, Error) {
     return ("", ENOSYS)
 }
 
-//go:linkname getuid syscall.Getuid
+//x:linkname getuid syscall.Getuid
 export function getuid() -> integer {
     return 1
 }
 
-//go:linkname getgid syscall.Getgid
+//x:linkname getgid syscall.Getgid
 export function getgid() -> integer {
     return 1
 }
 
-//go:linkname geteuid syscall.Geteuid
+//x:linkname geteuid syscall.Geteuid
 export function geteuid() -> integer {
     return 1
 }
 
-//go:linkname getegid syscall.Getegid
+//x:linkname getegid syscall.Getegid
 export function getegid() -> integer {
     return 1
 }
 
-//go:linkname getgroups syscall.Getgroups
+//x:linkname getgroups syscall.Getgroups
 export function getgroups() -> ([integer], Error) {
     return ([1], nil)
 }
 
-//go:linkname getpid syscall.Getpid
+//x:linkname getpid syscall.Getpid
 export function getpid() -> integer {
     return 3
 }
 
-//go:linkname getppid syscall.Getppid
+//x:linkname getppid syscall.Getppid
 export function getppid() -> integer {
     return 2
 }
 
-//go:linkname gettimeofday syscall.Gettimeofday
+//x:linkname gettimeofday syscall.Gettimeofday
 export function gettimeofday(mutable tv: &Timeval) -> Error {
     let mutable time: Timestamp = 0
     {
@@ -542,7 +542,7 @@ export function gettimeofday(mutable tv: &Timeval) -> Error {
     return nil
 }
 
-//go:linkname kill syscall.Kill
+//x:linkname kill syscall.Kill
 export function kill(pid: integer, signum: Signal) -> Error {
     if pid > 0 and pid != getpid() {
         return ESRCH
@@ -551,22 +551,22 @@ export function kill(pid: integer, signum: Signal) -> Error {
     return nil
 }
 
-//go:linkname sendfile syscall.Sendfile
+//x:linkname sendfile syscall.Sendfile
 export function sendfile(outfd: integer, infd: integer, offset: &int64, count: integer) -> (integer, Error) {
     return (0, ENOSYS)
 }
 
-//go:linkname start_process syscall.StartProcess
+//x:linkname start_process syscall.StartProcess
 export function start_process(argv0: string, argv: [string], attr: &ProcAttr) -> (integer, uintptr, Error) {
     return (0, 0, ENOSYS)
 }
 
-//go:linkname wait4 syscall.Wait4
+//x:linkname wait4 syscall.Wait4
 export function wait4(pid: integer, wstatus: &WaitStatus, options: integer, rusage: &Rusage) -> (integer, Error) {
     return (0, ENOSYS)
 }
 
-//go:linkname umask syscall.Umask
+//x:linkname umask syscall.Umask
 export function umask(mask: integer) -> integer {
     return 0
 }
@@ -599,12 +599,12 @@ function (mutable tv: &Timeval).set_timestamp(t: Timestamp) {
     tv.usec = (t % 1e9 / 1e3) as int64
 }
 
-//go:linkname set_timespec syscall.setTimespec
+//x:linkname set_timespec syscall.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval syscall.setTimeval
+//x:linkname set_timeval syscall.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec, usec: usec }
 }
@@ -619,11 +619,11 @@ const CLOCK_PROCESS_CPU_TIME_ID: Clockid = 2
 
 const CLOCK_THREAD_CPU_TIME_ID: Clockid = 3
 
-//go:wasmimport wasi_snapshot_preview1 clock_time_get
-//go:noescape
+//x:wasmimport wasi_snapshot_preview1 clock_time_get
+//x:noescape
 extern function clock_time_get(id: Clockid, precision: Timestamp, time: &Timestamp) -> Errno
 
-//go:linkname set_nonblock syscall.SetNonblock
+//x:linkname set_nonblock syscall.SetNonblock
 export function set_nonblock(fd: integer, nonblocking: boolean) -> Error {
     let (mutable flags, err) = fd_fdstat_get_flags(fd)
     if err != nil {
@@ -645,7 +645,7 @@ export struct Rlimit {
 
 export const RLIMIT_NOFILE = 0
 
-//go:linkname getrlimit syscall.Getrlimit
+//x:linkname getrlimit syscall.Getrlimit
 export function getrlimit(which: integer, lim: &Rlimit) -> Error {
     return ENOSYS
 }

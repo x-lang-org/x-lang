@@ -4,7 +4,7 @@
 // Package sha3 implements the SHA-3 hash algorithms and the SHAKE extendable
 // output functions defined in FIPS 202.
 
-// Translated from go1.27.5 src/crypto/sha3/sha3.go
+// X 0.0.1 — src/crypto/sha3/sha3.x
 module sha3
 
 import crypto
@@ -27,7 +27,7 @@ function init() {
     })
 }
 
-//go:linkname sum224 crypto/sha3.Sum224
+//x:linkname sum224 crypto/sha3.Sum224
 // sum224 returns the SHA3-224 hash of data.
 export function sum224(data: [byte]) -> [byte; 28] {
     let out: [byte; 28] = ([byte; 28])::zero()
@@ -37,7 +37,7 @@ export function sum224(data: [byte]) -> [byte; 28] {
     return out
 }
 
-//go:linkname sum256 crypto/sha3.Sum256
+//x:linkname sum256 crypto/sha3.Sum256
 // sum256 returns the SHA3-256 hash of data.
 export function sum256(data: [byte]) -> [byte; 32] {
     let out: [byte; 32] = ([byte; 32])::zero()
@@ -47,7 +47,7 @@ export function sum256(data: [byte]) -> [byte; 32] {
     return out
 }
 
-//go:linkname sum384 crypto/sha3.Sum384
+//x:linkname sum384 crypto/sha3.Sum384
 // sum384 returns the SHA3-384 hash of data.
 export function sum384(data: [byte]) -> [byte; 48] {
     let out: [byte; 48] = ([byte; 48])::zero()
@@ -57,7 +57,7 @@ export function sum384(data: [byte]) -> [byte; 48] {
     return out
 }
 
-//go:linkname sum512 crypto/sha3.Sum512
+//x:linkname sum512 crypto/sha3.Sum512
 // sum512 returns the SHA3-512 hash of data.
 export function sum512(data: [byte]) -> [byte; 64] {
     let out: [byte; 64] = ([byte; 64])::zero()
@@ -67,7 +67,7 @@ export function sum512(data: [byte]) -> [byte; 64] {
     return out
 }
 
-//go:linkname sum_shake128 crypto/sha3.SumSHAKE128
+//x:linkname sum_shake128 crypto/sha3.SumSHAKE128
 // sum_shake128 applies the SHAKE128 extendable output function to data and
 // returns an output of the given length in bytes.
 export function sum_shake128(data: [byte], length: integer) -> [byte] {
@@ -75,7 +75,7 @@ export function sum_shake128(data: [byte], length: integer) -> [byte] {
     return sum_shake128_inner(out, data, length)
 }
 
-//go:linkname sum_shake128_inner crypto/sha3.sumSHAKE128
+//x:linkname sum_shake128_inner crypto/sha3.sumSHAKE128
 function sum_shake128_inner(mutable out: [byte], data: [byte], length: integer) -> [byte] {
     if out.length() < length {
         out = ([byte])::with_length(length)
@@ -88,7 +88,7 @@ function sum_shake128_inner(mutable out: [byte], data: [byte], length: integer) 
     return out
 }
 
-//go:linkname sum_shake256 crypto/sha3.SumSHAKE256
+//x:linkname sum_shake256 crypto/sha3.SumSHAKE256
 // sum_shake256 applies the SHAKE256 extendable output function to data and
 // returns an output of the given length in bytes.
 export function sum_shake256(data: [byte], length: integer) -> [byte] {
@@ -96,7 +96,7 @@ export function sum_shake256(data: [byte], length: integer) -> [byte] {
     return sum_shake256_inner(out, data, length)
 }
 
-//go:linkname sum_shake256_inner crypto/sha3.sumSHAKE256
+//x:linkname sum_shake256_inner crypto/sha3.sumSHAKE256
 function sum_shake256_inner(mutable out: [byte], data: [byte], length: integer) -> [byte] {
     if out.length() < length {
         out = ([byte])::with_length(length)
@@ -115,31 +115,31 @@ export struct SHA3 {
     s: sha3::Digest,
 }
 
-//go:linkname fips140hash_sha3_unwrap crypto/internal/fips140hash.sha3Unwrap
+//x:linkname fips140hash_sha3_unwrap crypto/internal/fips140hash.sha3Unwrap
 function fips140hash_sha3_unwrap(mutable s: &SHA3) -> &sha3::Digest {
     s.init()
     return &s.s
 }
 
-//go:linkname new224 crypto/sha3.New224
+//x:linkname new224 crypto/sha3.New224
 // new224 creates a new SHA3-224 hash.
 export function new224() -> &SHA3 {
     return &SHA3 { s: *sha3::new224() }
 }
 
-//go:linkname new256 crypto/sha3.New256
+//x:linkname new256 crypto/sha3.New256
 // new256 creates a new SHA3-256 hash.
 export function new256() -> &SHA3 {
     return &SHA3 { s: *sha3::new256() }
 }
 
-//go:linkname new384 crypto/sha3.New384
+//x:linkname new384 crypto/sha3.New384
 // new384 creates a new SHA3-384 hash.
 export function new384() -> &SHA3 {
     return &SHA3 { s: *sha3::new384() }
 }
 
-//go:linkname new512 crypto/sha3.New512
+//x:linkname new512 crypto/sha3.New512
 // new512 creates a new SHA3-512 hash.
 export function new512() -> &SHA3 {
     return &SHA3 { s: *sha3::new512() }
@@ -217,19 +217,19 @@ function (mutable s: &SHAKE).init() {
     }
 }
 
-//go:linkname new_shake128 crypto/sha3.NewSHAKE128
+//x:linkname new_shake128 crypto/sha3.NewSHAKE128
 // new_shake128 creates a new SHAKE128 XOF.
 export function new_shake128() -> &SHAKE {
     return &SHAKE { s: *sha3::new_shake128() }
 }
 
-//go:linkname new_shake256 crypto/sha3.NewSHAKE256
+//x:linkname new_shake256 crypto/sha3.NewSHAKE256
 // new_shake256 creates a new SHAKE256 XOF.
 export function new_shake256() -> &SHAKE {
     return &SHAKE { s: *sha3::new_shake256() }
 }
 
-//go:linkname new_cshake128 crypto/sha3.NewCSHAKE128
+//x:linkname new_cshake128 crypto/sha3.NewCSHAKE128
 // new_cshake128 creates a new cSHAKE128 XOF.
 // N is used to define functions based on cSHAKE, it can be empty when plain
 // cSHAKE is desired. S is a customization byte string used for domain
@@ -238,7 +238,7 @@ export function new_cshake128(n: [byte], s: [byte]) -> &SHAKE {
     return &SHAKE { s: *sha3::new_c_shake128(n, s) }
 }
 
-//go:linkname new_cshake256 crypto/sha3.NewCSHAKE256
+//x:linkname new_cshake256 crypto/sha3.NewCSHAKE256
 // new_cshake256 creates a new cSHAKE256 XOF.
 // N is used to define functions based on cSHAKE, it can be empty when plain
 // cSHAKE is desired. S is a customization byte string used for domain

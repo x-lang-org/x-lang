@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/gcm/gcm.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/gcm/gcm.x
 module gcm
 
 import crypto.internal.fips140
@@ -19,15 +19,15 @@ export struct GCM {
     gcm_platform_data: GcmPlatformData,
 }
 
-//go:linkname new crypto/internal/fips140/aes/gcm.New
+//x:linkname new crypto/internal/fips140/aes/gcm.New
 export function new(cipher: &aes::Block, nonce_size: integer, tag_size: integer) -> (&GCM, Error) {
     return new_gcm(&GCM {}, cipher, nonce_size, tag_size)
 }
 
-//go:linkname new_gcm crypto/internal/fips140/aes/gcm.newGCM
+//x:linkname new_gcm crypto/internal/fips140/aes/gcm.newGCM
 // new_gcm is marked go:noinline to avoid it inlining into New, and making New
 // too complex to inline itself.
-//go:noinline
+//x:noinline
 function new_gcm(mutable g: &GCM, mutable cipher: &aes::Block, nonce_size: integer, tag_size: integer) -> (&GCM, Error) {
     if tag_size < GCM_MINIMUM_TAG_SIZE or tag_size > GCM_BLOCK_SIZE {
         return (nil, errors::new("cipher: incorrect tag size given to GCM"))
@@ -87,7 +87,7 @@ function (g: &GCM).seal_after_indicator(dst: [byte], nonce: [byte], plaintext: [
     return ret
 }
 
-//go:linkname err_open crypto/internal/fips140/aes/gcm.errOpen
+//x:linkname err_open crypto/internal/fips140/aes/gcm.errOpen
 let err_open = errors::new("cipher: message authentication failed")
 
 export function (g: &GCM).open(dst: [byte], nonce: [byte], ciphertext: [byte], data: [byte]) -> ([byte], Error) {
@@ -121,7 +121,7 @@ export function (g: &GCM).open(dst: [byte], nonce: [byte], ciphertext: [byte], d
     return (ret, nil)
 }
 
-//go:linkname slice_for_append crypto/internal/fips140/aes/gcm.sliceForAppend
+//x:linkname slice_for_append crypto/internal/fips140/aes/gcm.sliceForAppend
 // slice_for_append takes a slice and a requested number of bytes. It returns a
 // slice with the contents of the given slice followed by that many bytes and a
 // second slice that aliases into it and contains only the extra bytes. If the

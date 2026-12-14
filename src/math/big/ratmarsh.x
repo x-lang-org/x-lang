@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements encoding/decoding of Rats.
 
-// Translated from go1.27.5 src/math/big/ratmarsh.go
+// X 0.0.1 — src/math/big/ratmarsh.x
 module big
 
 import errors

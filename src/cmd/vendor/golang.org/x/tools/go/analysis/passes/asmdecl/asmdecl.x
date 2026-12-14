@@ -4,7 +4,7 @@
 // Package asmdecl defines an Analyzer that reports mismatches between
 // assembly files and Go declarations.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/asmdecl/asmdecl.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/asmdecl/asmdecl.x
 module asmdecl
 
 import bytes

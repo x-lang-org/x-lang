@@ -16,7 +16,7 @@
 //
 // [FIPS 140-3 mode]: https://go.dev/doc/security/fips140
 
-// Translated from go1.27.5 src/crypto/tls/tls.go
+// X 0.0.1 — src/crypto/tls/tls.x
 module tls
 
 import context

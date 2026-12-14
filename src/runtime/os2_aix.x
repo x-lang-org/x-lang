@@ -7,7 +7,7 @@
 // Each syscall is made by calling its libc symbol using asmcgocall and asmsyscall6
 // assembly functions.
 
-// Translated from go1.27.5 src/runtime/os2_aix.go
+// X 0.0.1 — src/runtime/os2_aix.x
 module runtime
 
 import internal.runtime.sys
@@ -108,8 +108,8 @@ type LibFunc = uintptr
 // It's defined in sys_aix_ppc64.go.
 let mutable asmsyscall6: LibFunc
 
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function syscall0(mutable fn: &LibFunc) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -129,8 +129,8 @@ function syscall0(mutable fn: &LibFunc) -> (uintptr, uintptr) {
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -150,9 +150,9 @@ function syscall1(fn: &LibFunc, mutable a0: uintptr) -> (uintptr, uintptr) {
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nowritebarrier
+//x:nosplit
+//x:cgo_unsafe_args
 function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -172,9 +172,9 @@ function syscall2(fn: &LibFunc, mutable a0: uintptr, a1: uintptr) -> (uintptr, u
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nowritebarrier
+//x:nosplit
+//x:cgo_unsafe_args
 function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -194,9 +194,9 @@ function syscall3(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr) -
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nowritebarrier
+//x:nosplit
+//x:cgo_unsafe_args
 function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -216,9 +216,9 @@ function syscall4(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nowritebarrier
+//x:nosplit
+//x:cgo_unsafe_args
 function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -238,9 +238,9 @@ function syscall5(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
     return (c.r1, c.err)
 }
 
-//go:nowritebarrier
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nowritebarrier
+//x:nosplit
+//x:cgo_unsafe_args
 function syscall6(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp = gp.m
@@ -262,7 +262,7 @@ function syscall6(fn: &LibFunc, mutable a0: uintptr, a1: uintptr, a2: uintptr, a
 
 extern function exit1(code: int32)
 
-//go:nosplit
+//x:nosplit
 function exit(code: int32) {
     let gp = getg()
     if gp != nil {
@@ -274,7 +274,7 @@ function exit(code: int32) {
 
 extern function write2(fd: uintptr, p: uintptr, n: int32) -> int32
 
-//go:nosplit
+//x:nosplit
 function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     let gp = getg()
     if gp != nil {
@@ -287,7 +287,7 @@ function write1(fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     return write2(fd, p as uintptr, n)
 }
 
-//go:nosplit
+//x:nosplit
 function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     let (r, errno) = syscall3(&libc_read, fd as uintptr, p as uintptr, n as uintptr)
     if r as int32 < 0 {
@@ -296,19 +296,19 @@ function read(fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function open(name: &byte, mode: int32, perm: int32) -> int32 {
     let (r, _) = syscall3(&libc_open, name as unsafe::Pointer as uintptr, mode as uintptr, perm as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function closefd(fd: int32) -> int32 {
     let (r, _) = syscall1(&libc_close, fd as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function pipe() -> (int32, int32, int32) {
     let mutable p: [int32; 2] = ([int32; 2])::zero()
     let (_, err) = syscall1(&libc_pipe, noescape((&p[0]) as unsafe::Pointer) as uintptr)
@@ -320,7 +320,7 @@ function pipe() -> (int32, int32, int32) {
 // assembly routine; the higher bits (if required), should be provided
 // by the assembly routine as 0.
 // The err result is an OS error code such as ENOMEM.
-//go:nosplit
+//x:nosplit
 function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let (r, err0) = syscall6(&libc_mmap, addr as uintptr, n as uintptr, prot as uintptr, flags as uintptr, fd as uintptr, off as uintptr)
     if r == ~(0 as uintptr) {
@@ -329,7 +329,7 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
     return (r as unsafe::Pointer, err0 as integer)
 }
 
-//go:nosplit
+//x:nosplit
 function mprotect(addr: unsafe::Pointer, n: uintptr, prot: int32) -> (unsafe::Pointer, integer) {
     let (r, err0) = syscall3(&libc_mprotect, addr as uintptr, n as uintptr, prot as uintptr)
     if r == ~(0 as uintptr) {
@@ -338,7 +338,7 @@ function mprotect(addr: unsafe::Pointer, n: uintptr, prot: int32) -> (unsafe::Po
     return (r as unsafe::Pointer, err0 as integer)
 }
 
-//go:nosplit
+//x:nosplit
 function munmap(addr: unsafe::Pointer, n: uintptr) {
     let (r, err) = syscall2(&libc_munmap, addr as uintptr, n as uintptr)
     if r as int32 == -1 {
@@ -347,7 +347,7 @@ function munmap(addr: unsafe::Pointer, n: uintptr) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) {
     let (r, err) = syscall3(&libc_madvise, addr as uintptr, n as uintptr, flags as uintptr)
     if r as int32 == -1 {
@@ -358,7 +358,7 @@ function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) {
 
 extern function sigaction1(sig: uintptr, new: uintptr, old: uintptr)
 
-//go:nosplit
+//x:nosplit
 function sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) {
     let gp = getg()
     if gp != nil {
@@ -372,7 +372,7 @@ function sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont) {
     sigaction1(sig, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function sigaltstack(new: &Stackt, old: &Stackt) {
     let (r, err) = syscall2(&libc_sigaltstack, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
     if r as int32 == -1 {
@@ -381,8 +381,8 @@ function sigaltstack(new: &Stackt, old: &Stackt) {
     }
 }
 
-//go:nosplit
-//go:linkname internal_cpu_getsystemcfg internal/cpu.getsystemcfg
+//x:nosplit
+//x:linkname internal_cpu_getsystemcfg internal/cpu.getsystemcfg
 function internal_cpu_getsystemcfg(label: uint) -> uint {
     let (r, _) = syscall1(&libc_getsystemcfg, label as uintptr)
     return r as uint
@@ -390,12 +390,12 @@ function internal_cpu_getsystemcfg(label: uint) -> uint {
 
 extern function usleep1(us: uint32)
 
-//go:nosplit
+//x:nosplit
 function usleep_no_g(us: uint32) {
     usleep1(us)
 }
 
-//go:nosplit
+//x:nosplit
 function usleep(us: uint32) {
     let (r, err) = syscall1(&libc_usleep, us as uintptr)
     if r as int32 == -1 {
@@ -404,13 +404,13 @@ function usleep(us: uint32) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function clock_gettime(clockid: int32, tp: &Timespec) -> int32 {
     let (r, _) = syscall2(&libc_clock_gettime, clockid as uintptr, tp as unsafe::Pointer as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function setitimer(mode: int32, new: &Itimerval, old: &Itimerval) {
     let (r, err) = syscall3(&libc_setitimer, mode as uintptr, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
     if r as int32 == -1 {
@@ -419,37 +419,37 @@ function setitimer(mode: int32, new: &Itimerval, old: &Itimerval) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function malloc(size: uintptr) -> unsafe::Pointer {
     let (r, _) = syscall1(&libc_malloc, size)
     return r as unsafe::Pointer
 }
 
-//go:nosplit
+//x:nosplit
 function sem_init(sem: &Semt, pshared: int32, value: uint32) -> int32 {
     let (r, _) = syscall3(&libc_sem_init, sem as unsafe::Pointer as uintptr, pshared as uintptr, value as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function sem_wait(sem: &Semt) -> (int32, int32) {
     let (r, err) = syscall1(&libc_sem_wait, sem as unsafe::Pointer as uintptr)
     return (r as int32, err as int32)
 }
 
-//go:nosplit
+//x:nosplit
 function sem_post(sem: &Semt) -> int32 {
     let (r, _) = syscall1(&libc_sem_post, sem as unsafe::Pointer as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function sem_timedwait(sem: &Semt, timeout: &Timespec) -> (int32, int32) {
     let (r, err) = syscall2(&libc_sem_timedwait, sem as unsafe::Pointer as uintptr, timeout as unsafe::Pointer as uintptr)
     return (r as int32, err as int32)
 }
 
-//go:nosplit
+//x:nosplit
 function raise(sig: uint32) {
     let (r, err) = syscall1(&libc_raise, sig as uintptr)
     if r as int32 == -1 {
@@ -458,7 +458,7 @@ function raise(sig: uint32) {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function raiseproc(sig: uint32) {
     let (pid, err) = syscall0(&libc_getpid)
     if pid as int32 == -1 {
@@ -470,12 +470,12 @@ function raiseproc(sig: uint32) {
 
 extern function osyield1()
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     osyield1()
 }
 
-//go:nosplit
+//x:nosplit
 function osyield() {
     let (r, err) = syscall0(&libc_sched_yield)
     if r as int32 == -1 {
@@ -484,7 +484,7 @@ function osyield() {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function sysconf(name: int32) -> uintptr {
     let (r, _) = syscall1(&libc_sysconf, name as uintptr)
     if r as int32 == -1 {
@@ -493,7 +493,7 @@ function sysconf(name: int32) -> uintptr {
     return r
 }
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_destroy(attr: &Pthread_attr) -> int32 {
     let (r, _) = syscall1(&libpthread_attr_destroy, attr as unsafe::Pointer as uintptr)
     return r as int32
@@ -501,7 +501,7 @@ function pthread_attr_destroy(attr: &Pthread_attr) -> int32 {
 
 extern function pthread_attr_init1(attr: uintptr) -> int32
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_init(attr: &Pthread_attr) -> int32 {
     let gp = getg()
     if gp != nil {
@@ -513,7 +513,7 @@ function pthread_attr_init(attr: &Pthread_attr) -> int32 {
 
 extern function pthread_attr_setdetachstate1(attr: uintptr, state: int32) -> int32
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_setdetachstate(attr: &Pthread_attr, state: int32) -> int32 {
     let gp = getg()
     if gp != nil {
@@ -523,13 +523,13 @@ function pthread_attr_setdetachstate(attr: &Pthread_attr, state: int32) -> int32
     return pthread_attr_setdetachstate1(attr as unsafe::Pointer as uintptr, state)
 }
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_setstackaddr(attr: &Pthread_attr, stk: unsafe::Pointer) -> int32 {
     let (r, _) = syscall2(&libpthread_attr_setstackaddr, attr as unsafe::Pointer as uintptr, stk as uintptr)
     return r as int32
 }
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_getstacksize(attr: &Pthread_attr, size: &uint64) -> int32 {
     let (r, _) = syscall2(&libpthread_attr_getstacksize, attr as unsafe::Pointer as uintptr, size as unsafe::Pointer as uintptr)
     return r as int32
@@ -537,7 +537,7 @@ function pthread_attr_getstacksize(attr: &Pthread_attr, size: &uint64) -> int32 
 
 extern function pthread_attr_setstacksize1(attr: uintptr, size: uint64) -> int32
 
-//go:nosplit
+//x:nosplit
 function pthread_attr_setstacksize(attr: &Pthread_attr, size: uint64) -> int32 {
     let gp = getg()
     if gp != nil {
@@ -549,7 +549,7 @@ function pthread_attr_setstacksize(attr: &Pthread_attr, size: uint64) -> int32 {
 
 extern function pthread_create1(tid: uintptr, attr: uintptr, fn: uintptr, arg: uintptr) -> int32
 
-//go:nosplit
+//x:nosplit
 function pthread_create(tid: &Pthread, attr: &Pthread_attr, fn: unsafe::Pointer, arg: unsafe::Pointer) -> int32 {
     let gp = getg()
     if gp != nil {
@@ -563,7 +563,7 @@ function pthread_create(tid: &Pthread, attr: &Pthread_attr, fn: unsafe::Pointer,
 // It's replaced by sigthreadmask.
 extern function sigprocmask1(how: uintptr, new: uintptr, old: uintptr)
 
-//go:nosplit
+//x:nosplit
 function sigprocmask(how: int32, new: &Sigset, old: &Sigset) {
     let gp = getg()
     if gp != nil and gp.m != nil {
@@ -577,103 +577,103 @@ function sigprocmask(how: int32, new: &Sigset, old: &Sigset) {
     sigprocmask1(how as uintptr, new as unsafe::Pointer as uintptr, old as unsafe::Pointer as uintptr)
 }
 
-//go:nosplit
+//x:nosplit
 function pthread_self() -> Pthread {
     let (r, _) = syscall0(&libpthread_self)
     return r as Pthread
 }
 
-//go:linkname signal_m runtime.signalM
-//go:nosplit
+//x:linkname signal_m runtime.signalM
+//x:nosplit
 function signal_m(mp: &M, sig: integer) {
     syscall2(&libpthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
 }
 
-//go:cgo_import_dynamic libc___n_pthreads __n_pthreads "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libc___mod_init __mod_init "libc.a/shr_64.o"
-//go:linkname libc_n_pthreads libc___n_pthreads
-//go:linkname libc_mod_init libc___mod_init
-//go:cgo_import_dynamic libc__Errno _Errno "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_close close "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_exit _exit "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_getpid getpid "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_kill kill "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_madvise madvise "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_malloc malloc "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_mmap mmap "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_mprotect mprotect "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_munmap munmap "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_open open "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_pipe pipe "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_raise raise "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_read read "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sched_yield sched_yield "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sem_init sem_init "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sem_post sem_post "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sem_timedwait sem_timedwait "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sem_wait sem_wait "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_setitimer setitimer "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sigaction sigaction "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_sysconf sysconf "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_usleep usleep "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_write write "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_getuid getuid "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_geteuid geteuid "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_getgid getgid "libc.a/shr_64.o"
-//go:cgo_import_dynamic libc_getegid getegid "libc.a/shr_64.o"
-//go:cgo_import_dynamic libpthread___pth_init __pth_init "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_destroy pthread_attr_destroy "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_init pthread_attr_init "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_getstacksize pthread_attr_getstacksize "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_setstacksize pthread_attr_setstacksize "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_attr_setstackaddr pthread_attr_setstackaddr "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_create pthread_create "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_sigthreadmask sigthreadmask "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_self pthread_self "libpthread.a/shr_xpg5_64.o"
-//go:cgo_import_dynamic libpthread_kill pthread_kill "libpthread.a/shr_xpg5_64.o"
-//go:linkname libc_errno libc__Errno
-//go:linkname libc_clock_gettime libc_clock_gettime
-//go:linkname libc_close libc_close
-//go:linkname libc_exit libc_exit
-//go:linkname libc_getpid libc_getpid
-//go:linkname libc_getsystemcfg libc_getsystemcfg
-//go:linkname libc_kill libc_kill
-//go:linkname libc_madvise libc_madvise
-//go:linkname libc_malloc libc_malloc
-//go:linkname libc_mmap libc_mmap
-//go:linkname libc_mprotect libc_mprotect
-//go:linkname libc_munmap libc_munmap
-//go:linkname libc_open libc_open
-//go:linkname libc_pipe libc_pipe
-//go:linkname libc_raise libc_raise
-//go:linkname libc_read libc_read
-//go:linkname libc_sched_yield libc_sched_yield
-//go:linkname libc_sem_init libc_sem_init
-//go:linkname libc_sem_post libc_sem_post
-//go:linkname libc_sem_timedwait libc_sem_timedwait
-//go:linkname libc_sem_wait libc_sem_wait
-//go:linkname libc_setitimer libc_setitimer
-//go:linkname libc_sigaction libc_sigaction
-//go:linkname libc_sigaltstack libc_sigaltstack
-//go:linkname libc_sysconf libc_sysconf
-//go:linkname libc_usleep libc_usleep
-//go:linkname libc_write libc_write
-//go:linkname libc_getuid libc_getuid
-//go:linkname libc_geteuid libc_geteuid
-//go:linkname libc_getgid libc_getgid
-//go:linkname libc_getegid libc_getegid
-//go:linkname libpthread_pth_init libpthread___pth_init
-//go:linkname libpthread_attr_destroy libpthread_attr_destroy
-//go:linkname libpthread_attr_init libpthread_attr_init
-//go:linkname libpthread_attr_getstacksize libpthread_attr_getstacksize
-//go:linkname libpthread_attr_setstacksize libpthread_attr_setstacksize
-//go:linkname libpthread_attr_setdetachstate libpthread_attr_setdetachstate
-//go:linkname libpthread_attr_setstackaddr libpthread_attr_setstackaddr
-//go:linkname libpthread_create libpthread_create
-//go:linkname libpthread_sigthreadmask libpthread_sigthreadmask
-//go:linkname libpthread_self libpthread_self
-//go:linkname libpthread_kill libpthread_kill
+//x:cgo_import_dynamic libc___n_pthreads __n_pthreads "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libc___mod_init __mod_init "libc.a/shr_64.o"
+//x:linkname libc_n_pthreads libc___n_pthreads
+//x:linkname libc_mod_init libc___mod_init
+//x:cgo_import_dynamic libc__Errno _Errno "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_clock_gettime clock_gettime "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_close close "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_exit _exit "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_getpid getpid "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_getsystemcfg getsystemcfg "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_kill kill "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_madvise madvise "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_malloc malloc "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_mmap mmap "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_mprotect mprotect "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_munmap munmap "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_open open "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_pipe pipe "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_raise raise "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_read read "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sched_yield sched_yield "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sem_init sem_init "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sem_post sem_post "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sem_timedwait sem_timedwait "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sem_wait sem_wait "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_setitimer setitimer "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sigaction sigaction "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sigaltstack sigaltstack "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_sysconf sysconf "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_usleep usleep "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_write write "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_getuid getuid "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_geteuid geteuid "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_getgid getgid "libc.a/shr_64.o"
+//x:cgo_import_dynamic libc_getegid getegid "libc.a/shr_64.o"
+//x:cgo_import_dynamic libpthread___pth_init __pth_init "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_destroy pthread_attr_destroy "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_init pthread_attr_init "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_getstacksize pthread_attr_getstacksize "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_setstacksize pthread_attr_setstacksize "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_setdetachstate pthread_attr_setdetachstate "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_attr_setstackaddr pthread_attr_setstackaddr "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_create pthread_create "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_sigthreadmask sigthreadmask "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_self pthread_self "libpthread.a/shr_xpg5_64.o"
+//x:cgo_import_dynamic libpthread_kill pthread_kill "libpthread.a/shr_xpg5_64.o"
+//x:linkname libc_errno libc__Errno
+//x:linkname libc_clock_gettime libc_clock_gettime
+//x:linkname libc_close libc_close
+//x:linkname libc_exit libc_exit
+//x:linkname libc_getpid libc_getpid
+//x:linkname libc_getsystemcfg libc_getsystemcfg
+//x:linkname libc_kill libc_kill
+//x:linkname libc_madvise libc_madvise
+//x:linkname libc_malloc libc_malloc
+//x:linkname libc_mmap libc_mmap
+//x:linkname libc_mprotect libc_mprotect
+//x:linkname libc_munmap libc_munmap
+//x:linkname libc_open libc_open
+//x:linkname libc_pipe libc_pipe
+//x:linkname libc_raise libc_raise
+//x:linkname libc_read libc_read
+//x:linkname libc_sched_yield libc_sched_yield
+//x:linkname libc_sem_init libc_sem_init
+//x:linkname libc_sem_post libc_sem_post
+//x:linkname libc_sem_timedwait libc_sem_timedwait
+//x:linkname libc_sem_wait libc_sem_wait
+//x:linkname libc_setitimer libc_setitimer
+//x:linkname libc_sigaction libc_sigaction
+//x:linkname libc_sigaltstack libc_sigaltstack
+//x:linkname libc_sysconf libc_sysconf
+//x:linkname libc_usleep libc_usleep
+//x:linkname libc_write libc_write
+//x:linkname libc_getuid libc_getuid
+//x:linkname libc_geteuid libc_geteuid
+//x:linkname libc_getgid libc_getgid
+//x:linkname libc_getegid libc_getegid
+//x:linkname libpthread_pth_init libpthread___pth_init
+//x:linkname libpthread_attr_destroy libpthread_attr_destroy
+//x:linkname libpthread_attr_init libpthread_attr_init
+//x:linkname libpthread_attr_getstacksize libpthread_attr_getstacksize
+//x:linkname libpthread_attr_setstacksize libpthread_attr_setstacksize
+//x:linkname libpthread_attr_setdetachstate libpthread_attr_setdetachstate
+//x:linkname libpthread_attr_setstackaddr libpthread_attr_setstackaddr
+//x:linkname libpthread_create libpthread_create
+//x:linkname libpthread_sigthreadmask libpthread_sigthreadmask
+//x:linkname libpthread_self libpthread_self
+//x:linkname libpthread_kill libpthread_kill

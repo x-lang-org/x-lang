@@ -2,296 +2,296 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/shift_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/shift_test.x
 module test
 
 import math.bits
 import reflect
 import testing
 
-//go:noinline
+//x:noinline
 function ofz64l64(n: uint64) -> int64 {
     let x: int64 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz64l32(n: uint32) -> int64 {
     let x: int64 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz64l16(n: uint16) -> int64 {
     let x: int64 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz64l8(n: uint8) -> int64 {
     let x: int64 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz64r64(n: uint64) -> int64 {
     let x: int64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64r32(n: uint32) -> int64 {
     let x: int64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64r16(n: uint16) -> int64 {
     let x: int64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64r8(n: uint8) -> int64 {
     let x: int64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64ur64(n: uint64) -> uint64 {
     let x: uint64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64ur32(n: uint32) -> uint64 {
     let x: uint64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64ur16(n: uint16) -> uint64 {
     let x: uint64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz64ur8(n: uint8) -> uint64 {
     let x: uint64 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32l64(n: uint64) -> int32 {
     let x: int32 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz32l32(n: uint32) -> int32 {
     let x: int32 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz32l16(n: uint16) -> int32 {
     let x: int32 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz32l8(n: uint8) -> int32 {
     let x: int32 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz32r64(n: uint64) -> int32 {
     let x: int32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32r32(n: uint32) -> int32 {
     let x: int32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32r16(n: uint16) -> int32 {
     let x: int32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32r8(n: uint8) -> int32 {
     let x: int32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32ur64(n: uint64) -> uint32 {
     let x: uint32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32ur32(n: uint32) -> uint32 {
     let x: uint32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32ur16(n: uint16) -> uint32 {
     let x: uint32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz32ur8(n: uint8) -> uint32 {
     let x: uint32 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16l64(n: uint64) -> int16 {
     let x: int16 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz16l32(n: uint32) -> int16 {
     let x: int16 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz16l16(n: uint16) -> int16 {
     let x: int16 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz16l8(n: uint8) -> int16 {
     let x: int16 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz16r64(n: uint64) -> int16 {
     let x: int16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16r32(n: uint32) -> int16 {
     let x: int16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16r16(n: uint16) -> int16 {
     let x: int16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16r8(n: uint8) -> int16 {
     let x: int16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16ur64(n: uint64) -> uint16 {
     let x: uint16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16ur32(n: uint32) -> uint16 {
     let x: uint16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16ur16(n: uint16) -> uint16 {
     let x: uint16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz16ur8(n: uint8) -> uint16 {
     let x: uint16 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8l64(n: uint64) -> int8 {
     let x: int8 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz8l32(n: uint32) -> int8 {
     let x: int8 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz8l16(n: uint16) -> int8 {
     let x: int8 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz8l8(n: uint8) -> int8 {
     let x: int8 = 0
     return x << n
 }
 
-//go:noinline
+//x:noinline
 function ofz8r64(n: uint64) -> int8 {
     let x: int8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8r32(n: uint32) -> int8 {
     let x: int8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8r16(n: uint16) -> int8 {
     let x: int8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8r8(n: uint8) -> int8 {
     let x: int8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8ur64(n: uint64) -> uint8 {
     let x: uint8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8ur32(n: uint32) -> uint8 {
     let x: uint8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8ur16(n: uint16) -> uint8 {
     let x: uint8 = 0
     return x >> n
 }
 
-//go:noinline
+//x:noinline
 function ofz8ur8(n: uint8) -> uint8 {
     let x: uint8 = 0
     return x >> n
@@ -588,62 +588,62 @@ export function test_shift_of_zero(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function byz64l(n: int64) -> int64 {
     return n << 0
 }
 
-//go:noinline
+//x:noinline
 function byz64r(n: int64) -> int64 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz64ur(n: uint64) -> uint64 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz32l(n: int32) -> int32 {
     return n << 0
 }
 
-//go:noinline
+//x:noinline
 function byz32r(n: int32) -> int32 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz32ur(n: uint32) -> uint32 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz16l(n: int16) -> int16 {
     return n << 0
 }
 
-//go:noinline
+//x:noinline
 function byz16r(n: int16) -> int16 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz16ur(n: uint16) -> uint16 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz8l(n: int8) -> int8 {
     return n << 0
 }
 
-//go:noinline
+//x:noinline
 function byz8r(n: int8) -> int8 {
     return n >> 0
 }
 
-//go:noinline
+//x:noinline
 function byz8ur(n: uint8) -> uint8 {
     return n >> 0
 }
@@ -747,62 +747,62 @@ export function test_shift_by_zero(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function two64l(x: int64) -> int64 {
     return x << 1 << 1
 }
 
-//go:noinline
+//x:noinline
 function two64r(x: int64) -> int64 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two64ur(x: uint64) -> uint64 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two32l(x: int32) -> int32 {
     return x << 1 << 1
 }
 
-//go:noinline
+//x:noinline
 function two32r(x: int32) -> int32 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two32ur(x: uint32) -> uint32 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two16l(x: int16) -> int16 {
     return x << 1 << 1
 }
 
-//go:noinline
+//x:noinline
 function two16r(x: int16) -> int16 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two16ur(x: uint16) -> uint16 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two8l(x: int8) -> int8 {
     return x << 1 << 1
 }
 
-//go:noinline
+//x:noinline
 function two8r(x: int8) -> int8 {
     return x >> 1 >> 1
 }
 
-//go:noinline
+//x:noinline
 function two8ur(x: uint8) -> uint8 {
     return x >> 1 >> 1
 }
@@ -894,82 +894,82 @@ export function test_shift_combine(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function three64l(x: int64) -> int64 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three64ul(x: uint64) -> uint64 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three64r(x: int64) -> int64 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three64ur(x: uint64) -> uint64 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three32l(x: int32) -> int32 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three32ul(x: uint32) -> uint32 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three32r(x: int32) -> int32 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three32ur(x: uint32) -> uint32 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three16l(x: int16) -> int16 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three16ul(x: uint16) -> uint16 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three16r(x: int16) -> int16 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three16ur(x: uint16) -> uint16 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three8l(x: int8) -> int8 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three8ul(x: uint8) -> uint8 {
     return ((x << 3) >> 1) << 2
 }
 
-//go:noinline
+//x:noinline
 function three8r(x: int8) -> int8 {
     return ((x >> 3) << 1) >> 2
 }
 
-//go:noinline
+//x:noinline
 function three8ur(x: uint8) -> uint8 {
     return ((x >> 3) << 1) >> 2
 }
@@ -1684,12 +1684,12 @@ export function benchmark_shift_arithmetic_right(b: &testing::B) {
     shift_sink64 = x
 }
 
-//go:noinline
+//x:noinline
 function incorrect_rotate1(x: uint64, c: uint64) -> uint64 {
     return (x << c) | (x >> (64 - c))
 }
 
-//go:noinline
+//x:noinline
 function incorrect_rotate2(x: uint64) -> uint64 {
     let c: uint64 = 66
     return (x << c) | (x >> (64 - c))
@@ -1710,52 +1710,52 @@ export function test_incorrect_rotate(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow64x8(x: int64, y: uint8, z: uint8) -> (int64, int64, int64) {
     return (x >> (y + z), x << (y + z), ((x as uint64) >> (y + z)) as int64)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow32x8(x: int32, y: uint8, z: uint8) -> (int32, int32, int32) {
     return (x >> (y + z), x << (y + z), ((x as uint32) >> (y + z)) as int32)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow16x8(x: int16, y: uint8, z: uint8) -> (int16, int16, int16) {
     return (x >> (y + z), x << (y + z), ((x as uint16) >> (y + z)) as int16)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow8x8(x: int8, y: uint8, z: uint8) -> (int8, int8, int8) {
     return (x >> (y + z), x << (y + z), ((x as uint8) >> (y + z)) as int8)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow64x16(x: int64, y: uint16, z: uint16) -> (int64, int64, int64) {
     return (x >> (y + z), x << (y + z), ((x as uint64) >> (y + z)) as int64)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow32x16(x: int32, y: uint16, z: uint16) -> (int32, int32, int32) {
     return (x >> (y + z), x << (y + z), ((x as uint32) >> (y + z)) as int32)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow16x16(x: int16, y: uint16, z: uint16) -> (int16, int16, int16) {
     return (x >> (y + z), x << (y + z), ((x as uint16) >> (y + z)) as int16)
 }
 
-//go:noinline
+//x:noinline
 function variable_shift_overflow8x16(x: int8, y: uint16, z: uint16) -> (int8, int8, int8) {
     return (x >> (y + z), x << (y + z), ((x as uint8) >> (y + z)) as int8)
 }
 
-//go:noinline
+//x:noinline
 function make_u8(x: uint64) -> uint8 {
     return x as uint8
 }
 
-//go:noinline
+//x:noinline
 function make_u16(x: uint64) -> uint16 {
     return x as uint16
 }
@@ -1811,82 +1811,82 @@ export function test_shift_overflow(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function lsh64s(n: int64, k: integer) -> int64 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh64u(n: uint64, k: integer) -> uint64 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh32s(n: int32, k: integer) -> int32 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh32u(n: uint32, k: integer) -> uint32 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh16s(n: int16, k: integer) -> int16 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh16u(n: uint16, k: integer) -> uint16 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh8s(n: int8, k: integer) -> int8 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function lsh8u(n: uint8, k: integer) -> uint8 {
     return n << k
 }
 
-//go:noinline
+//x:noinline
 function rsh64s(n: int64, k: integer) -> int64 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh64u(n: uint64, k: integer) -> uint64 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh32s(n: int32, k: integer) -> int32 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh32u(n: uint32, k: integer) -> uint32 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh16s(n: int16, k: integer) -> int16 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh16u(n: uint16, k: integer) -> uint16 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh8s(n: int8, k: integer) -> int8 {
     return n >> k
 }
 
-//go:noinline
+//x:noinline
 function rsh8u(n: uint8, k: integer) -> uint8 {
     return n >> k
 }

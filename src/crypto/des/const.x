@@ -8,7 +8,7 @@
 // DES is cryptographically broken and should not be used for secure
 // applications.
 
-// Translated from go1.27.5 src/crypto/des/const.go
+// X 0.0.1 — src/crypto/des/const.x
 module des
 
 // Used to perform an initial permutation of a 64-bit input block.

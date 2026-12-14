@@ -3,13 +3,13 @@
 // license that can be found in the LICENSE file.
 // CPU profile -> trace
 
-// Translated from go1.27.5 src/runtime/tracecpu.go
+// X 0.0.1 — src/runtime/tracecpu.x
 module runtime
 
 import internal.trace.tracev2
 import unsafe as _
 
-//go:linkname trace_init_read_cpu runtime.traceInitReadCPU
+//x:linkname trace_init_read_cpu runtime.traceInitReadCPU
 // trace_init_read_cpu initializes CPU profile -> tracer state for tracing.
 // Returns a profBuf for reading from.
 function trace_init_read_cpu() {
@@ -22,7 +22,7 @@ function trace_init_read_cpu() {
     trace.cpu_log_write[1].store(trace.cpu_log_read[1])
 }
 
-//go:linkname trace_start_read_cpu runtime.traceStartReadCPU
+//x:linkname trace_start_read_cpu runtime.traceStartReadCPU
 // trace_start_read_cpu creates a task to start reading CPU profile
 // data into an active trace.
 // traceAdvanceSema must be held.
@@ -50,7 +50,7 @@ function trace_start_read_cpu() {
     trace.cpu_log_done = done
 }
 
-//go:linkname trace_stop_read_cpu runtime.traceStopReadCPU
+//x:linkname trace_stop_read_cpu runtime.traceStopReadCPU
 // trace_stop_read_cpu blocks until the trace CPU reading task exits.
 // traceAdvanceSema must be held, and tracing must be disabled.
 function trace_stop_read_cpu() {
@@ -69,7 +69,7 @@ function trace_stop_read_cpu() {
     trace.cpu_sleep.close()
 }
 
-//go:linkname trace_read_cpu runtime.traceReadCPU
+//x:linkname trace_read_cpu runtime.traceReadCPU
 // trace_read_cpu attempts to read from the provided profBuf[gen%2] and write
 // into the trace. Returns true if there might be more to read or false
 // if the profBuf is closed or the caller should otherwise stop reading.
@@ -135,7 +135,7 @@ function trace_read_cpu(gen: uintptr) -> boolean {
     return not eof
 }
 
-//go:linkname trace_cpu_flush runtime.traceCPUFlush
+//x:linkname trace_cpu_flush runtime.traceCPUFlush
 // trace_cpu_flush flushes trace.cpuBuf[gen%2]. The caller must be certain that gen
 // has completed and that there are no more writers to it.
 function trace_cpu_flush(gen: uintptr) {
@@ -152,7 +152,7 @@ function trace_cpu_flush(gen: uintptr) {
     }
 }
 
-//go:linkname trace_cpu_sample runtime.traceCPUSample
+//x:linkname trace_cpu_sample runtime.traceCPUSample
 // trace_cpu_sample writes a CPU profile sample stack to the execution tracer's
 // profiling buffer. It is called from a signal handler, so is limited in what
 // it can do. mp must be the thread that is currently stopped in a signal.

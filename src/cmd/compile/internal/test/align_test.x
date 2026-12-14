@@ -5,7 +5,7 @@
 // functions) don't do unaligned reads on architectures
 // that can't do unaligned reads. See issue 46283.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/align_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/align_test.x
 module test
 
 import testing
@@ -32,35 +32,35 @@ export type A4 = [byte; 4]
 
 export type A8 = [byte; 8]
 
-//go:noinline
+//x:noinline
 function cmp_t1(p: &T1, q: &T1) {
     if *p != *q {
         panic("comparison test wrong")
     }
 }
 
-//go:noinline
+//x:noinline
 function cmp_t2(p: &T2, q: &T2) {
     if *p != *q {
         panic("comparison test wrong")
     }
 }
 
-//go:noinline
+//x:noinline
 function cmp_a2(p: &A2, q: &A2) {
     if *p != *q {
         panic("comparison test wrong")
     }
 }
 
-//go:noinline
+//x:noinline
 function cmp_a4(p: &A4, q: &A4) {
     if *p != *q {
         panic("comparison test wrong")
     }
 }
 
-//go:noinline
+//x:noinline
 function cmp_a8(p: &A8, q: &A8) {
     if *p != *q {
         panic("comparison test wrong")

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/stmtlines_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/stmtlines_test.x
 module ssa_test
 
 import cmd.internal.dwarf as cmddwarf
@@ -63,7 +63,7 @@ export struct Line {
     export line: integer,
 }
 
-//go:linkname test_stmt_lines cmd/compile/internal/ssa.TestStmtLines
+//x:linkname test_stmt_lines cmd/compile/internal/ssa.TestStmtLines
 export function test_stmt_lines(mutable t: &testing::T) {
     if not platform::executable_has_dwarf(runtime::GOOS, runtime::GOARCH) {
         t.skipf("skipping on %s/%s: no DWARF symbol table in executables", runtime::GOOS, runtime::GOARCH)

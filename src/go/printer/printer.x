@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package printer implements printing of AST nodes.
 
-// Translated from go1.27.5 src/go/printer/printer.go
+// X 0.0.1 — src/go/printer/printer.x
 module printer
 
 import fmt

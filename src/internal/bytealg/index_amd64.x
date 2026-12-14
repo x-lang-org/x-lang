@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/bytealg/index_amd64.go
+// X 0.0.1 — src/internal/bytealg/index_amd64.x
 module bytealg
 
 import internal.cpu
@@ -18,7 +18,7 @@ function init() {
     }
 }
 
-//go:linkname cutover internal/bytealg.Cutover
+//x:linkname cutover internal/bytealg.Cutover
 // cutover reports the number of failures of IndexByte we should tolerate
 // before switching over to Index.
 // n is the number of bytes processed so far.

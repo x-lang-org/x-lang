@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/subtle/constant_time.go
+// X 0.0.1 — src/crypto/internal/fips140/subtle/constant_time.x
 module subtle
 
 import crypto.internal.constanttime
@@ -10,7 +10,7 @@ import crypto.internal.fips140deps.byteorder
 import math.bits
 import unsafe as _
 
-//go:linkname constant_time_compare crypto/internal/fips140/subtle.ConstantTimeCompare
+//x:linkname constant_time_compare crypto/internal/fips140/subtle.ConstantTimeCompare
 // constant_time_compare returns 1 if the two slices, x and y, have equal contents
 // and 0 otherwise. The time taken is a function of the length of the slices and
 // is independent of the contents. If the lengths of x and y do not match it
@@ -30,7 +30,7 @@ export function constant_time_compare(x: [byte], y: [byte]) -> integer {
     return constanttime::byte_eq(v, 0)
 }
 
-//go:linkname constant_time_less_or_eq_bytes crypto/internal/fips140/subtle.ConstantTimeLessOrEqBytes
+//x:linkname constant_time_less_or_eq_bytes crypto/internal/fips140/subtle.ConstantTimeLessOrEqBytes
 // constant_time_less_or_eq_bytes returns 1 if x <= y and 0 otherwise. The comparison
 // is lexicographical, or big-endian. The time taken is a function of the length of
 // the slices and is independent of the contents. If the lengths of x and y do not
@@ -59,7 +59,7 @@ export function constant_time_less_or_eq_bytes(mutable x: [byte], mutable y: [by
     return (b ^ 1) as integer
 }
 
-//go:linkname constant_time_copy crypto/internal/fips140/subtle.ConstantTimeCopy
+//x:linkname constant_time_copy crypto/internal/fips140/subtle.ConstantTimeCopy
 // constant_time_copy copies the contents of y into x (a slice of equal length)
 // if v == 1. If v == 0, x is left unchanged. Its behavior is undefined if v
 // takes any other value.

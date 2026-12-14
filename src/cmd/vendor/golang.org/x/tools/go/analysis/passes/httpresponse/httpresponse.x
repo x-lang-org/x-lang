@@ -4,7 +4,7 @@
 // Package httpresponse defines an Analyzer that checks for mistakes
 // using HTTP responses.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/httpresponse/httpresponse.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/httpresponse/httpresponse.x
 module httpresponse
 
 import go.ast

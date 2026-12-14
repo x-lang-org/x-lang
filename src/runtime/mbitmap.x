@@ -52,7 +52,7 @@
 // The bitmap for small unallocated objects in scannable spans is not maintained
 // (can be junk).
 
-// Translated from go1.27.5 src/runtime/mbitmap.go
+// X 0.0.1 — src/runtime/mbitmap.x
 module runtime
 
 import internal.abi
@@ -63,13 +63,13 @@ import internal.runtime.gc as gc_pkg
 import internal.runtime.sys
 import unsafe
 
-//go:linkname heap_bits_in_span runtime.heapBitsInSpan
+//x:linkname heap_bits_in_span runtime.heapBitsInSpan
 // heap_bits_in_span returns true if the size of an object implies its ptr/scalar
 // data is stored at the end of the span, and is accessible via span.heapBits.
 // Note: this works for both rounded-up sizes (span.elemsize) and unrounded
 // type sizes because gc.MinSizeForMallocHeader is guaranteed to be at a size
 // class boundary.
-//go:nosplit
+//x:nosplit
 function heap_bits_in_span(user_size: uintptr) -> boolean {
     return user_size <= gc_pkg::MIN_SIZE_FOR_MALLOC_HEADER
 }
@@ -90,7 +90,7 @@ struct TypePointers {
 // each iteration. This slightly awkward API is to allow typePointers to be destructured
 // by the compiler.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).type_pointers_of(addr: uintptr, size: uintptr) -> TypePointers {
     let base = span.obj_base(addr)
     let tp = span.type_pointers_of_unchecked(base)
@@ -105,7 +105,7 @@ function (mutable span: &Mspan).type_pointers_of(addr: uintptr, size: uintptr) -
 // header otherwise). It returns an iterator that generates all pointers
 // in the range [addr, addr+span.elemsize).
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).type_pointers_of_unchecked(mutable addr: uintptr) -> TypePointers {
     const DOUBLE_CHECK = false
     if DOUBLE_CHECK and span.obj_base(addr) != addr {
@@ -138,7 +138,7 @@ function (mutable span: &Mspan).type_pointers_of_unchecked(mutable addr: uintptr
 // It returns an iterator that tiles typ's gcmask starting from addr. It's the caller's
 // responsibility to limit iteration.
 // nosplit because its callers are nosplit and require all their callees to be nosplit.
-//go:nosplit
+//x:nosplit
 function (span: &Mspan).type_pointers_of_type(typ: &abi::Type, addr: uintptr) -> TypePointers {
     const DOUBLE_CHECK = false
     if DOUBLE_CHECK and typ == nil {
@@ -166,7 +166,7 @@ function (span: &Mspan).type_pointers_of_type(typ: &abi::Type, addr: uintptr) ->
 // ...
 // }
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function (mutable tp: TypePointers).next_fast() -> (TypePointers, uintptr) {
     if tp.mask == 0 {
         return (tp, 0)
@@ -189,7 +189,7 @@ function (mutable tp: TypePointers).next_fast() -> (TypePointers, uintptr) {
 // the address of the next pointer.
 // limit must be the same each time it is passed to next.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function (mutable tp: TypePointers).next(limit: uintptr) -> (TypePointers, uintptr) {
     loop {
         if tp.mask != 0 {
@@ -219,7 +219,7 @@ function (mutable tp: TypePointers).next(limit: uintptr) -> (TypePointers, uintp
 // of goarch.PtrSize. limit must be the same limit passed to next for this
 // iterator.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nosplit
+//x:nosplit
 function (mutable tp: TypePointers).fast_forward(n: uintptr, limit: uintptr) -> TypePointers {
     let target = tp.addr + n
     if target >= limit {
@@ -260,12 +260,12 @@ function (mutable tp: TypePointers).fast_forward(n: uintptr, limit: uintptr) -> 
 
 // Mspan.obj_base returns the base pointer for the object containing addr in span.
 // Assumes that addr points into a valid part of span (span.base() <= addr < span.limit).
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).obj_base(addr: uintptr) -> uintptr {
     return span.base() + span.obj_index(addr) * span.elemsize
 }
 
-//go:linkname bulk_barrier_pre_write runtime.bulkBarrierPreWrite
+//x:linkname bulk_barrier_pre_write runtime.bulkBarrierPreWrite
 // bulk_barrier_pre_write executes a write barrier
 // for every pointer slot in the memory range [src, src+size),
 // using pointer/scalar information from [dst, dst+size).
@@ -299,7 +299,7 @@ function (mutable span: &Mspan).obj_base(addr: uintptr) -> uintptr {
 // right pointers.
 // When in doubt, pass nil for typ. That is safe and will always work.
 // Callers must perform cgo checks if goexperiment.CgoCheck2.
-//go:nosplit
+//x:nosplit
 function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: &abi::Type) {
     if (dst | src | size) & (goarch::PTR_SIZE - 1) != 0 {
         throw("bulkBarrierPreWrite: unaligned arguments")
@@ -368,7 +368,7 @@ function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: 
     }
 }
 
-//go:linkname bulk_barrier_pre_write_src_only runtime.bulkBarrierPreWriteSrcOnly
+//x:linkname bulk_barrier_pre_write_src_only runtime.bulkBarrierPreWriteSrcOnly
 // bulk_barrier_pre_write_src_only is like bulkBarrierPreWrite but
 // does not execute write barriers for [dst, dst+size).
 // In addition to the requirements of bulkBarrierPreWrite
@@ -378,7 +378,7 @@ function bulk_barrier_pre_write(dst: uintptr, src: uintptr, size: uintptr, typ: 
 // The type of the space can be provided purely as an optimization.
 // See bulkBarrierPreWrite's comment for more details -- use this
 // optimization with great care.
-//go:nosplit
+//x:nosplit
 function bulk_barrier_pre_write_src_only(dst: uintptr, src: uintptr, size: uintptr, typ: &abi::Type) {
     if (dst | src | size) & (goarch::PTR_SIZE - 1) != 0 {
         throw("bulkBarrierPreWrite: unaligned arguments")
@@ -439,7 +439,7 @@ function (mutable s: &Mspan).init_heap_bits() {
 // emits the bitmap data in little endian byte ordering, so on big endian platforms these
 // uintptrs will have their byte orders swapped from what they normally would be.
 // heapBitsInSpan(span.elemsize) or span.isUserArenaChunk must be true.
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).heap_bits() -> [uintptr] {
     const DOUBLE_CHECK = false
     if DOUBLE_CHECK and not span.is_user_arena_chunk {
@@ -456,9 +456,9 @@ function (mutable span: &Mspan).heap_bits() -> [uintptr] {
     return heap_bits_slice(span.base(), span.npages * PAGE_SIZE_inner, span.elemsize)
 }
 
-//go:linkname heap_bits_slice runtime.heapBitsSlice
+//x:linkname heap_bits_slice runtime.heapBitsSlice
 // Helper for constructing a slice for the span's heap bits.
-//go:nosplit
+//x:nosplit
 function heap_bits_slice(span_base: uintptr, span_size: uintptr, elemsize: uintptr) -> [uintptr] {
     let (base, bitmap_size) = span_heap_bits_range(span_base, span_size, elemsize)
     let elems = (bitmap_size / goarch::PTR_SIZE) as integer
@@ -467,8 +467,8 @@ function heap_bits_slice(span_base: uintptr, span_size: uintptr, elemsize: uintp
     return *((&sl) as unsafe::Pointer as &[uintptr])
 }
 
-//go:linkname span_heap_bits_range runtime.spanHeapBitsRange
-//go:nosplit
+//x:linkname span_heap_bits_range runtime.spanHeapBitsRange
+//x:nosplit
 function span_heap_bits_range(span_base: uintptr, span_size: uintptr, elemsize: uintptr) -> (uintptr, uintptr) {
     let mutable base: uintptr = 0
     let mutable size: uintptr = 0
@@ -483,7 +483,7 @@ function span_heap_bits_range(span_base: uintptr, span_size: uintptr, elemsize: 
 // Mspan.heap_bits_small_for_addr loads the heap bits for the object stored at addr from span.heapBits.
 // addr must be the base pointer of an object in the span. heapBitsInSpan(span.elemsize)
 // must be true.
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).heap_bits_small_for_addr(addr: uintptr) -> uintptr {
     let (hbits_base, _) = span_heap_bits_range(span.base(), span.npages * PAGE_SIZE_inner, span.elemsize)
     let hbits = hbits_base as unsafe::Pointer as &byte
@@ -508,7 +508,7 @@ function (mutable span: &Mspan).heap_bits_small_for_addr(addr: uintptr) -> uintp
 // stored as a bitmap at the end of the span.
 // Assumes dataSize is <= ptrBits*goarch.PtrSize. x must be a pointer into the span.
 // heapBitsInSpan(dataSize) must be true. dataSize must be >= typ.Size_.
-//go:nosplit
+//x:nosplit
 function (mutable span: &Mspan).write_heap_bits_small(x: uintptr, data_size: uintptr, typ: &Type) -> uintptr {
     let mutable scan_size: uintptr = 0
     let src0 = read_uintptr(get_gc_mask(typ))
@@ -565,7 +565,7 @@ function (mutable span: &Mspan).write_heap_bits_small(x: uintptr, data_size: uin
 
 const DOUBLE_CHECK_HEAP_SET_TYPE = DOUBLE_CHECK_MALLOC
 
-//go:linkname heap_set_type_no_header runtime.heapSetTypeNoHeader
+//x:linkname heap_set_type_no_header runtime.heapSetTypeNoHeader
 function heap_set_type_no_header(x: uintptr, data_size: uintptr, typ: &Type, mutable span: &Mspan) -> uintptr {
     if DOUBLE_CHECK_HEAP_SET_TYPE and (not heap_bits_in_span(data_size) or not heap_bits_in_span(span.elemsize)) {
         throw("tried to write heap bits, but no heap bits in span")
@@ -577,7 +577,7 @@ function heap_set_type_no_header(x: uintptr, data_size: uintptr, typ: &Type, mut
     return scan_size
 }
 
-//go:linkname heap_set_type_small_header runtime.heapSetTypeSmallHeader
+//x:linkname heap_set_type_small_header runtime.heapSetTypeSmallHeader
 function heap_set_type_small_header(x: uintptr, data_size: uintptr, typ: &Type, mutable header: &&Type, span: &Mspan) -> uintptr {
     if header == nil {
         throw("runtime: pointer to heap type header nil?")
@@ -589,7 +589,7 @@ function heap_set_type_small_header(x: uintptr, data_size: uintptr, typ: &Type, 
     return span.elemsize
 }
 
-//go:linkname heap_set_type_large runtime.heapSetTypeLarge
+//x:linkname heap_set_type_large runtime.heapSetTypeLarge
 function heap_set_type_large(x: uintptr, data_size: uintptr, typ: &Type, mutable span: &Mspan) -> uintptr {
     let gctyp = typ
     atomic::storep_no_wb((&span.large_type) as unsafe::Pointer, gctyp as unsafe::Pointer)
@@ -599,7 +599,7 @@ function heap_set_type_large(x: uintptr, data_size: uintptr, typ: &Type, mutable
     return span.elemsize
 }
 
-//go:linkname double_check_heap_type runtime.doubleCheckHeapType
+//x:linkname double_check_heap_type runtime.doubleCheckHeapType
 function double_check_heap_type(x: uintptr, data_size: uintptr, gctyp: &Type, header: &&Type, span: &Mspan) {
     double_check_heap_pointers(x, data_size, gctyp, header, span)
     let mutable max_iter_bytes = span.elemsize
@@ -624,7 +624,7 @@ function double_check_heap_type(x: uintptr, data_size: uintptr, gctyp: &Type, he
     double_check_heap_pointers_interior(x, interior, size, data_size, gctyp, header, span)
 }
 
-//go:linkname double_check_heap_pointers runtime.doubleCheckHeapPointers
+//x:linkname double_check_heap_pointers runtime.doubleCheckHeapPointers
 function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, header: &&Type, mutable span: &Mspan) {
     let mutable tp = span.type_pointers_of_unchecked(span.obj_base(x))
     let mutable max_iter_bytes = span.elemsize
@@ -687,7 +687,7 @@ function double_check_heap_pointers(x: uintptr, data_size: uintptr, typ: &Type, 
     throw("heapSetType: pointer entry not correct")
 }
 
-//go:linkname double_check_heap_pointers_interior runtime.doubleCheckHeapPointersInterior
+//x:linkname double_check_heap_pointers_interior runtime.doubleCheckHeapPointersInterior
 function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size: uintptr, data_size: uintptr, typ: &Type, header: &&Type, mutable span: &Mspan) {
     let mutable bad = false
     if interior < x {
@@ -772,8 +772,8 @@ function double_check_heap_pointers_interior(x: uintptr, interior: uintptr, size
     throw("heapSetType: pointer entry not correct")
 }
 
-//go:linkname double_check_type_pointers_of_type runtime.doubleCheckTypePointersOfType
-//go:nosplit
+//x:linkname double_check_type_pointers_of_type runtime.doubleCheckTypePointersOfType
+//x:nosplit
 function double_check_type_pointers_of_type(mutable s: &Mspan, mutable typ: &Type, addr: uintptr, size: uintptr) {
     if typ == nil {
         return
@@ -818,7 +818,7 @@ function double_check_type_pointers_of_type(mutable s: &Mspan, mutable typ: &Typ
     }
 }
 
-//go:linkname dump_type_pointers runtime.dumpTypePointers
+//x:linkname dump_type_pointers runtime.dumpTypePointers
 function dump_type_pointers(tp: TypePointers) {
     print("runtime: tp.elem=", tp.elem as Hex, " tp.typ=", tp.typ as unsafe::Pointer, "\n")
     print("runtime: tp.addr=", tp.addr as Hex, " tp.mask=")
@@ -837,30 +837,30 @@ function dump_type_pointers(tp: TypePointers) {
 }
 
 // addb returns the byte pointer p+n.
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function addb(p: &byte, n: uintptr) -> &byte {
     return ((p as unsafe::Pointer as uintptr) + n) as unsafe::Pointer as &byte
 }
 
 // subtractb returns the byte pointer p-n.
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function subtractb(p: &byte, n: uintptr) -> &byte {
     return ((p as unsafe::Pointer as uintptr) - n) as unsafe::Pointer as &byte
 }
 
 // add1 returns the byte pointer p+1.
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function add1(p: &byte) -> &byte {
     return ((p as unsafe::Pointer as uintptr) + 1) as unsafe::Pointer as &byte
 }
 
 // subtract1 returns the byte pointer p-1.
 // nosplit because it is used during write barriers and must not be preempted.
-//go:nowritebarrier
-//go:nosplit
+//x:nowritebarrier
+//x:nosplit
 function subtract1(p: &byte) -> &byte {
     return ((p as unsafe::Pointer as uintptr) - 1) as unsafe::Pointer as &byte
 }
@@ -880,7 +880,7 @@ struct MarkBits {
     index: uintptr,
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable s: &Mspan).alloc_bits_for_index(alloc_bit_index: uintptr) -> MarkBits {
     let (bytep, mask) = s.alloc_bits.bitp(alloc_bit_index)
     return MarkBits { bytep: bytep, mask: mask, index: alloc_bit_index }
@@ -984,7 +984,7 @@ function (mutable s: &Mspan).is_free_or_newly_allocated(index: uintptr) -> boole
 // or may be exactly s.npages*_PageSize
 // if s.elemsize is from sizeclasses.go.
 // nosplit, because it is called by objIndex, which is nosplit
-//go:nosplit
+//x:nosplit
 function (s: &Mspan).divide_by_elem_size(n: uintptr) -> uintptr {
     const DOUBLE_CHECK = false
     let q = (((n as uint64) * (s.div_mul as uint64)) >> 32) as uintptr
@@ -996,12 +996,12 @@ function (s: &Mspan).divide_by_elem_size(n: uintptr) -> uintptr {
 }
 
 // nosplit, because it is called by other nosplit code like findObject
-//go:nosplit
+//x:nosplit
 function (mutable s: &Mspan).obj_index(p: uintptr) -> uintptr {
     return s.divide_by_elem_size(p - s.base())
 }
 
-//go:linkname mark_bits_for_addr runtime.markBitsForAddr
+//x:linkname mark_bits_for_addr runtime.markBitsForAddr
 function mark_bits_for_addr(p: uintptr) -> MarkBits {
     let mutable s = span_of(p)
     let obj_index = s.obj_index(p)
@@ -1028,7 +1028,7 @@ function (m: MarkBits).clear_marked() {
     atomic::and8(m.bytep, ~m.mask)
 }
 
-//go:linkname mark_bits_for_span runtime.markBitsForSpan
+//x:linkname mark_bits_for_span runtime.markBitsForSpan
 // mark_bits_for_span returns the markBits for the span base address base.
 function mark_bits_for_span(base: uintptr) -> MarkBits {
     let mutable mbits = MarkBits {}
@@ -1039,7 +1039,7 @@ function mark_bits_for_span(base: uintptr) -> MarkBits {
     return mbits
 }
 
-//go:linkname is_marked_or_not_in_heap runtime.isMarkedOrNotInHeap
+//x:linkname is_marked_or_not_in_heap runtime.isMarkedOrNotInHeap
 // is_marked_or_not_in_heap returns true if a pointer is in the heap and marked,
 // or if the pointer is not in the heap. Used by task leak detection
 // to determine if concurrency resources are reachable in memory.
@@ -1067,7 +1067,7 @@ function (mutable m: &MarkBits).advance() {
 // clobber dead stack slots, when -clobberdead flag is set.
 const CLOBBERDEAD_PTR = (0xdeaddead | (0xdeaddead << ((~(0 as uintptr) >> 63) * 32))) as uintptr
 
-//go:linkname bad_pointer runtime.badPointer
+//x:linkname bad_pointer runtime.badPointer
 // bad_pointer throws bad pointer in heap panic.
 function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: uintptr) {
     printlock()
@@ -1106,8 +1106,8 @@ function bad_pointer(mutable s: &Mspan, p: uintptr, ref_base: uintptr, ref_off: 
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname find_object runtime.findObject
-//go:nosplit
+//x:linkname find_object runtime.findObject
+//x:nosplit
 function find_object(p: uintptr, ref_base: uintptr, ref_off: uintptr) -> (uintptr, &Mspan, uintptr) {
     let mutable base: uintptr = 0
     let mutable s: &Mspan = nil
@@ -1137,20 +1137,20 @@ function find_object(p: uintptr, ref_base: uintptr, ref_off: uintptr) -> (uintpt
 }
 
 // reflect_verify_not_in_heap_ptr reports whether converting the not-in-heap pointer into a unsafe.Pointer is ok.
-//go:linkname reflect_verify_not_in_heap_ptr reflect.verifyNotInHeapPtr
+//x:linkname reflect_verify_not_in_heap_ptr reflect.verifyNotInHeapPtr
 function reflect_verify_not_in_heap_ptr(p: uintptr) -> boolean {
     return span_of(p) == nil and p != CLOBBERDEAD_PTR
 }
 
 const PTR_BITS = 8 * goarch::PTR_SIZE
 
-//go:linkname bulk_barrier_bitmap runtime.bulkBarrierBitmap
+//x:linkname bulk_barrier_bitmap runtime.bulkBarrierBitmap
 // bulk_barrier_bitmap executes write barriers for copying from [src,
 // src+size) to [dst, dst+size) using a 1-bit pointer bitmap. src is
 // assumed to start maskOffset bytes into the data covered by the
 // bitmap in bits (which may not be a multiple of 8).
 // This is used by bulkBarrierPreWrite for writes to data and BSS.
-//go:nosplit
+//x:nosplit
 function bulk_barrier_bitmap(dst: uintptr, src: uintptr, size: uintptr, mask_offset: uintptr, mutable bits: &uint8) {
     let word = mask_offset / goarch::PTR_SIZE
     bits = addb(bits, word / 8)
@@ -1186,7 +1186,7 @@ function bulk_barrier_bitmap(dst: uintptr, src: uintptr, size: uintptr, mask_off
     }
 }
 
-//go:linkname type_bits_bulk_barrier runtime.typeBitsBulkBarrier
+//x:linkname type_bits_bulk_barrier runtime.typeBitsBulkBarrier
 // type_bits_bulk_barrier executes a write barrier for every
 // pointer that would be copied from [src, src+size) to [dst,
 // dst+size) by a memmove using the type bitmap to locate those
@@ -1196,7 +1196,7 @@ function bulk_barrier_bitmap(dst: uintptr, src: uintptr, size: uintptr, mask_off
 // Must not be preempted because it typically runs right before memmove,
 // and the GC must observe them as an atomic action.
 // Callers must perform cgo checks if goexperiment.CgoCheck2.
-//go:nosplit
+//x:nosplit
 function type_bits_bulk_barrier(typ: &Type, dst: uintptr, src: uintptr, size: uintptr) {
     if typ == nil {
         throw("runtime: typeBitsBulkBarrier without type")
@@ -1248,7 +1248,7 @@ function (mutable s: &Mspan).count_alloc() -> integer {
     return count
 }
 
-//go:linkname read_uintptr runtime.readUintptr
+//x:linkname read_uintptr runtime.readUintptr
 // Read the bytes starting at the aligned pointer p into a uintptr.
 // Read is little-endian.
 function read_uintptr(p: &byte) -> uintptr {
@@ -1262,10 +1262,10 @@ function read_uintptr(p: &byte) -> uintptr {
     return x
 }
 
-//go:linkname debug_ptrmask runtime.debugPtrmask
+//x:linkname debug_ptrmask runtime.debugPtrmask
 let mutable debug_ptrmask: struct { lock: Mutex, data: &byte }
 
-//go:linkname prog_to_pointer_mask runtime.progToPointerMask
+//x:linkname prog_to_pointer_mask runtime.progToPointerMask
 // prog_to_pointer_mask returns the 1-bit pointer mask output by the GC program prog.
 // size the size of the region described by prog, in bytes.
 // The resulting bitvector will have no more than size/goarch.PtrSize bits.
@@ -1280,7 +1280,7 @@ function prog_to_pointer_mask(prog: &byte, size: uintptr) -> Bitvector {
     return Bitvector { n: n as int32, bytedata: &x[0] }
 }
 
-//go:linkname run_gc_prog runtime.runGCProg
+//x:linkname run_gc_prog runtime.runGCProg
 // run_gc_prog returns the number of 1-bit entries written to memory.
 function run_gc_prog(prog: &byte, mutable dst: &byte) -> uintptr {
     let dst_start = dst
@@ -1448,7 +1448,7 @@ function run_gc_prog(prog: &byte, mutable dst: &byte) -> uintptr {
     return total_bits
 }
 
-//go:linkname dump_gc_prog runtime.dumpGCProg
+//x:linkname dump_gc_prog runtime.dumpGCProg
 function dump_gc_prog(mutable p: &byte) {
     let mutable nptr = 0
     loop {
@@ -1508,12 +1508,12 @@ function dump_gc_prog(mutable p: &byte) {
 
 // reflect_gcbits returns the GC type info for x, for testing.
 // The result is the bitmap entries (0 or 1), one entry per byte.
-//go:linkname reflect_gcbits reflect.gcbits
+//x:linkname reflect_gcbits reflect.gcbits
 function reflect_gcbits(x: any) -> [byte] {
     return pointer_mask(x)
 }
 
-//go:linkname pointer_mask runtime.pointerMask
+//x:linkname pointer_mask runtime.pointerMask
 // Returns GC type info for the pointer stored in ep for testing.
 // If ep points to the stack, only static live information will be returned
 // (i.e. not for objects which are only dynamically live stack objects).

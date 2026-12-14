@@ -12,7 +12,7 @@
 // The functions in this package do not completely eliminate spurious errors,
 // but substantially reduce their rate of occurrence in practice.
 
-// Translated from go1.27.5 src/cmd/internal/robustio/robustio.go
+// X 0.0.1 — src/cmd/internal/robustio/robustio.x
 module robustio
 
 // rename is like os.Rename, but on Windows retries errors that may occur if the

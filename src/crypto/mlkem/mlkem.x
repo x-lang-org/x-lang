@@ -9,7 +9,7 @@
 //
 // [NIST FIPS 203]: https://doi.org/10.6028/NIST.FIPS.203
 
-// Translated from go1.27.5 src/crypto/mlkem/mlkem.go
+// X 0.0.1 — src/crypto/mlkem/mlkem.x
 module mlkem
 
 import crypto

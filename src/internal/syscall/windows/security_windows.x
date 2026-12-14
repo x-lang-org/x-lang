@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/security_windows.go
+// X 0.0.1 — src/internal/syscall/windows/security_windows.x
 module windows
 
 import runtime
@@ -36,7 +36,7 @@ export struct TOKEN_PRIVILEGES {
     export privileges: [LUID_AND_ATTRIBUTES; 1],
 }
 
-//go:linkname adjust_token_privileges internal/syscall/windows.AdjustTokenPrivileges
+//x:linkname adjust_token_privileges internal/syscall/windows.AdjustTokenPrivileges
 export function adjust_token_privileges(token: syscall::Token, disable_all_privileges: boolean, newstate: &TOKEN_PRIVILEGES, buflen: uint32, prevstate: &TOKEN_PRIVILEGES, returnlen: &uint32) -> Error {
     let (ret, err) = adjust_token_privileges_inner(token, disable_all_privileges, newstate, buflen, prevstate, returnlen)
     if ret == 0 {
@@ -128,10 +128,10 @@ export struct UserInfo4 {
 
 // get_system_directory retrieves the path to current location of the system
 // directory, which is typically, though not always, `C:\Windows\System32`.
-//go:linkname get_system_directory internal/syscall/windows.GetSystemDirectory
+//x:linkname get_system_directory internal/syscall/windows.GetSystemDirectory
 export extern function get_system_directory() -> string
 
-//go:linkname get_user_name internal/syscall/windows.GetUserName
+//x:linkname get_user_name internal/syscall/windows.GetUserName
 // get_user_name retrieves the user name of the current thread
 // in the specified format.
 export function get_user_name(format: uint32) -> (string, Error) {
@@ -151,7 +151,7 @@ export function get_user_name(format: uint32) -> (string, Error) {
     }
 }
 
-//go:linkname get_token_info internal/syscall/windows.getTokenInfo
+//x:linkname get_token_info internal/syscall/windows.getTokenInfo
 // get_token_info retrieves a specified type of information about an access token.
 function get_token_info(t: syscall::Token, class_val: uint32, init_size: integer) -> (unsafe::Pointer, Error) {
     let mutable n = init_size as uint32
@@ -179,7 +179,7 @@ export function (mutable g: &TOKEN_GROUPS).all_groups() -> [SID_AND_ATTRIBUTES] 
     return ((&g.groups[0]) as unsafe::Pointer as &[SID_AND_ATTRIBUTES; (1 << 28) - 1])[..<g.group_count].clip()
 }
 
-//go:linkname get_token_groups internal/syscall/windows.GetTokenGroups
+//x:linkname get_token_groups internal/syscall/windows.GetTokenGroups
 export function get_token_groups(t: syscall::Token) -> (&TOKEN_GROUPS, Error) {
     let (i, e) = get_token_info(t, syscall::TOKEN_GROUPS, 50)
     if e != nil {
@@ -204,25 +204,25 @@ export const SECURITY_LOCAL_SERVICE_RID = 19
 // https://learn.microsoft.com/en-us/windows/win32/services/networkservice-account
 export const SECURITY_NETWORK_SERVICE_RID = 20
 
-//go:linkname security_nt_authority internal/syscall/windows.SECURITY_NT_AUTHORITY
+//x:linkname security_nt_authority internal/syscall/windows.SECURITY_NT_AUTHORITY
 export let security_nt_authority = SID_IDENTIFIER_AUTHORITY { value: ([byte; 6]) { 0, 0, 0, 0, 0, 5 } }
 
-//go:linkname get_sid_identifier_authority internal/syscall/windows.GetSidIdentifierAuthority
-//go:nocheckptr
+//x:linkname get_sid_identifier_authority internal/syscall/windows.GetSidIdentifierAuthority
+//x:nocheckptr
 export function get_sid_identifier_authority(sid: &syscall::SID) -> SID_IDENTIFIER_AUTHORITY {
     defer runtime::keep_alive(sid)
     return *(get_sid_identifier_authority_inner(sid) as unsafe::Pointer as &SID_IDENTIFIER_AUTHORITY)
 }
 
-//go:linkname get_sid_sub_authority internal/syscall/windows.GetSidSubAuthority
-//go:nocheckptr
+//x:linkname get_sid_sub_authority internal/syscall/windows.GetSidSubAuthority
+//x:nocheckptr
 export function get_sid_sub_authority(sid: &syscall::SID, sub_authority_idx: uint32) -> uint32 {
     defer runtime::keep_alive(sid)
     return *(get_sid_sub_authority_inner(sid, sub_authority_idx) as unsafe::Pointer as &uint32)
 }
 
-//go:linkname get_sid_sub_authority_count internal/syscall/windows.GetSidSubAuthorityCount
-//go:nocheckptr
+//x:linkname get_sid_sub_authority_count internal/syscall/windows.GetSidSubAuthorityCount
+//x:nocheckptr
 export function get_sid_sub_authority_count(sid: &syscall::SID) -> uint8 {
     defer runtime::keep_alive(sid)
     return *(get_sid_sub_authority_count_inner(sid) as unsafe::Pointer as &uint8)

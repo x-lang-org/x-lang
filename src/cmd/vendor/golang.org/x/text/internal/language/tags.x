@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/text/internal/language/tags.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/text/internal/language/tags.x
 module language
 
 // must_parse is like Parse, but panics if the given BCP 47 tag cannot be parsed.

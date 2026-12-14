@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin
+//x:build darwin
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_libSystem.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_darwin_libSystem.x
 module unix
 
 import unsafe as _
@@ -23,10 +23,10 @@ extern function syscall_raw_syscall6(fn: uintptr, a1: uintptr, a2: uintptr, a3: 
 
 extern function syscall_syscall_ptr(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr, Errno)
 
-//go:linkname syscall_syscall syscall.syscall
-//go:linkname syscall_syscall6 syscall.syscall6
-//go:linkname syscall_syscall6_x syscall.syscall6X
-//go:linkname syscall_syscall9 syscall.syscall9
-//go:linkname syscall_raw_syscall syscall.rawSyscall
-//go:linkname syscall_raw_syscall6 syscall.rawSyscall6
-//go:linkname syscall_syscall_ptr syscall.syscallPtr
+//x:linkname syscall_syscall syscall.syscall
+//x:linkname syscall_syscall6 syscall.syscall6
+//x:linkname syscall_syscall6_x syscall.syscall6X
+//x:linkname syscall_syscall9 syscall.syscall9
+//x:linkname syscall_raw_syscall syscall.rawSyscall
+//x:linkname syscall_raw_syscall6 syscall.rawSyscall6
+//x:linkname syscall_syscall_ptr syscall.syscallPtr

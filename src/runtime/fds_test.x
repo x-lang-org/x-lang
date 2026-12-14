@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/fds_test.go
+// X 0.0.1 — src/runtime/fds_test.x
 module runtime_test
 
 import internal.testenv
@@ -12,7 +12,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_check_f_ds runtime.TestCheckFDs
+//x:linkname test_check_f_ds runtime.TestCheckFDs
 export function test_check_f_ds(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")

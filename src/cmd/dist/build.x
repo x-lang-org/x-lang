@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/build.go
+// X 0.0.1 — src/cmd/dist/build.x
 module main
 
 import bytes
@@ -27,10 +27,10 @@ import unsafe as _
 
 let mutable goarch: string
 
-//go:linkname goroot_bin cmd/dist.gorootBin
+//x:linkname goroot_bin cmd/dist.gorootBin
 let mutable goroot_bin: string
 
-//go:linkname goroot_bin_go cmd/dist.gorootBinGo
+//x:linkname goroot_bin_go cmd/dist.gorootBinGo
 let mutable goroot_bin_go: string
 
 let mutable gohostarch: string
@@ -89,10 +89,10 @@ let mutable defaultldso: string
 
 let mutable rebuildall: boolean
 
-//go:linkname no_opt cmd/dist.noOpt
+//x:linkname no_opt cmd/dist.noOpt
 let mutable no_opt: boolean
 
-//go:linkname is_release cmd/dist.isRelease
+//x:linkname is_release cmd/dist.isRelease
 let mutable is_release: boolean
 
 let mutable vflag: integer
@@ -245,7 +245,7 @@ function xinit() {
     is_release = (strings::has_prefix(goversion, "release.") or strings::has_prefix(goversion, "go") or strings::has_prefix(goversion, "x")) and not strings::contains(goversion, "devel")
 }
 
-//go:linkname compiler_env cmd/dist.compilerEnv
+//x:linkname compiler_env cmd/dist.compilerEnv
 // compiler_env returns a map from "goos/goarch" to the
 // compiler setting to use for that platform.
 // The entry for key "" covers any goos/goarch not explicitly set in the map.
@@ -294,7 +294,7 @@ function compiler_env(env_name: string, def: string) -> {string: string} {
 // clangos lists the operating systems where we prefer clang to gcc.
 let clangos = ["darwin", "ios", "freebsd", "openbsd"]
 
-//go:linkname compiler_env_lookup cmd/dist.compilerEnvLookup
+//x:linkname compiler_env_lookup cmd/dist.compilerEnvLookup
 // compiler_env_lookup returns the compiler settings for goos/goarch in map m.
 // kind is "CC" or "CXX".
 function compiler_env_lookup(kind: string, m: {string: string}, goos: string, goarch: string) -> string {
@@ -403,7 +403,7 @@ function findgoversion() -> string {
     return version
 }
 
-//go:linkname go_mod_version cmd/dist.goModVersion
+//x:linkname go_mod_version cmd/dist.goModVersion
 // go_mod_version returns the go version declared in src/go.mod. This is the
 // go version to use in the go.mod building go_bootstrap, toolchain2, and toolchain3.
 // (toolchain1 must be built with requiredBootstrapVersion(goModVersion))
@@ -416,7 +416,7 @@ function go_mod_version() -> string {
     return m[1]
 }
 
-//go:linkname required_bootstrap_version cmd/dist.requiredBootstrapVersion
+//x:linkname required_bootstrap_version cmd/dist.requiredBootstrapVersion
 function required_bootstrap_version(v: string) -> string {
     let (minorstr, ok) = strings::cut_prefix(v, "1.")
     if not ok {
@@ -430,7 +430,7 @@ function required_bootstrap_version(v: string) -> string {
     return "1." + strconv::itoa(required_minor)
 }
 
-//go:linkname is_git_repo cmd/dist.isGitRepo
+//x:linkname is_git_repo cmd/dist.isGitRepo
 // is_git_repo reports whether the working directory is inside a Git repository.
 function is_git_repo() -> boolean {
     let mutable git_dir = chomp(run(goroot, 0, "git", "rev-parse", "--git-dir"))
@@ -440,7 +440,7 @@ function is_git_repo() -> boolean {
     return isdir(git_dir)
 }
 
-//go:linkname is_jj_repo cmd/dist.isJJRepo
+//x:linkname is_jj_repo cmd/dist.isJJRepo
 // is_jj_repo reports whether the working directory is inside a jj repository.
 function is_jj_repo() -> boolean {
     let mutable jj_dir = chomp(run(goroot, 0, "jj", "--no-pager", "--color=never", "root"))
@@ -538,7 +538,7 @@ function setup() {
     }
 }
 
-//go:linkname must_link_external cmd/dist.mustLinkExternal
+//x:linkname must_link_external cmd/dist.mustLinkExternal
 // must_link_external is a copy of internal/platform.MustLinkExternal,
 // duplicated here to avoid version skew in the MustLinkExternal function
 // during bootstrapping.
@@ -589,14 +589,14 @@ let gentab: [struct { pkg: string, file: string, gen: (string, string) -> unit }
 // closed when the dir's package is installed.
 let mutable installed = ({string: Channel<struct {}>})::new()
 
-//go:linkname installed_mu cmd/dist.installedMu
+//x:linkname installed_mu cmd/dist.installedMu
 let mutable installed_mu: sync::Mutex
 
 function install(dir: string) {
     start_install(dir).receive()
 }
 
-//go:linkname start_install cmd/dist.startInstall
+//x:linkname start_install cmd/dist.startInstall
 function start_install(dir: string) -> Channel<struct {}> {
     installed_mu.lock()
     let mutable ch = installed[dir]
@@ -609,7 +609,7 @@ function start_install(dir: string) -> Channel<struct {}> {
     return ch
 }
 
-//go:linkname run_install cmd/dist.runInstall
+//x:linkname run_install cmd/dist.runInstall
 // run_install installs the library, package, or binary associated with pkg,
 // which is relative to $GOROOT/src.
 function run_install(pkg: string, ch: Channel<struct {}>) {
@@ -907,7 +907,7 @@ function packagefile(pkg: string) -> string {
     return pathf("%s/pkg/obj/go-bootstrap/%s_%s/%s.a", goroot, goos, goarch, pkg)
 }
 
-//go:linkname unix_os cmd/dist.unixOS
+//x:linkname unix_os cmd/dist.unixOS
 // unix_os is the set of GOOS values matched by the "unix" build tag.
 // This is the same list as in internal/syslist/syslist.go.
 let unix_os = {
@@ -1158,16 +1158,16 @@ function cmdenv() {
     }
 }
 
-//go:linkname time_log_enabled cmd/dist.timeLogEnabled
+//x:linkname time_log_enabled cmd/dist.timeLogEnabled
 let time_log_enabled = os::getenv("GOBUILDTIMELOGFILE") != ""
 
-//go:linkname time_log_mu cmd/dist.timeLogMu
+//x:linkname time_log_mu cmd/dist.timeLogMu
 let mutable time_log_mu: sync::Mutex
 
-//go:linkname time_log_file cmd/dist.timeLogFile
+//x:linkname time_log_file cmd/dist.timeLogFile
 let mutable time_log_file: &os::File
 
-//go:linkname time_log_start cmd/dist.timeLogStart
+//x:linkname time_log_start cmd/dist.timeLogStart
 let mutable time_log_start: time::Time
 
 function timelog(op: string, name: string) {
@@ -1223,18 +1223,18 @@ function toolenv() -> [string] {
 
 let toolchain = ["cmd/asm", "cmd/cgo", "cmd/compile", "cmd/link", "cmd/preprofile"]
 
-//go:linkname bin_exes_included_in_distpack cmd/dist.binExesIncludedInDistpack
+//x:linkname bin_exes_included_in_distpack cmd/dist.binExesIncludedInDistpack
 // Keep in sync with binExes in cmd/distpack/pack.go.
 let bin_exes_included_in_distpack = ["cmd/go", "cmd/gofmt"]
 
-//go:linkname tools_included_in_distpack cmd/dist.toolsIncludedInDistpack
+//x:linkname tools_included_in_distpack cmd/dist.toolsIncludedInDistpack
 // Keep in sync with the filter in cmd/distpack/pack.go.
 let tools_included_in_distpack = [
     "cmd/asm", "cmd/cgo", "cmd/compile", "cmd/cover", "cmd/fix", "cmd/link", "cmd/preprofile",
     "cmd/vet"
 ]
 
-//go:linkname tools_to_install cmd/dist.toolsToInstall
+//x:linkname tools_to_install cmd/dist.toolsToInstall
 // We could install all tools in "cmd", but is unnecessary because we will
 // remove them in distpack, so instead install the tools that will actually
 // be included in distpack, which is a superset of toolchain. Not installing
@@ -1423,7 +1423,7 @@ function cmdbootstrap() {
     }
 }
 
-//go:linkname wrapper_path_for cmd/dist.wrapperPathFor
+//x:linkname wrapper_path_for cmd/dist.wrapperPathFor
 function wrapper_path_for(goos: string, goarch: string) -> string {
     when {
         goos == "android" => {
@@ -1440,12 +1440,12 @@ function wrapper_path_for(goos: string, goarch: string) -> string {
     return ""
 }
 
-//go:linkname go_install cmd/dist.goInstall
+//x:linkname go_install cmd/dist.goInstall
 function go_install(env: [string], go_binary: string, args: [string]...) {
     go_cmd(env, go_binary, "install", args...)
 }
 
-//go:linkname append_compiler_flags cmd/dist.appendCompilerFlags
+//x:linkname append_compiler_flags cmd/dist.appendCompilerFlags
 function append_compiler_flags(mutable args: [string]) -> [string] {
     if gogcflags != "" {
         args = args.appending("-gcflags=all=" + gogcflags)
@@ -1456,7 +1456,7 @@ function append_compiler_flags(mutable args: [string]) -> [string] {
     return args
 }
 
-//go:linkname go_cmd cmd/dist.goCmd
+//x:linkname go_cmd cmd/dist.goCmd
 function go_cmd(env: [string], go_binary: string, cmd: string, args: [string]...) {
     let mutable go_cmd = [go_binary, cmd]
     if no_opt {
@@ -1472,7 +1472,7 @@ function go_cmd(env: [string], go_binary: string, cmd: string, args: [string]...
     run_env(workdir, SHOW_OUTPUT | CHECK_EXIT, env, go_cmd.extend(args)...)
 }
 
-//go:linkname check_not_stale cmd/dist.checkNotStale
+//x:linkname check_not_stale cmd/dist.checkNotStale
 function check_not_stale(env: [string], go_binary: string, targets: [string]...) {
     let mutable go_cmd = [go_binary, "list"]
     if no_opt {
@@ -1493,7 +1493,7 @@ function check_not_stale(env: [string], go_binary: string, targets: [string]...)
     }
 }
 
-//go:linkname cgo_enabled cmd/dist.cgoEnabled
+//x:linkname cgo_enabled cmd/dist.cgoEnabled
 // Cannot use go/build directly because cmd/dist for a new release
 // builds against an old release's go/build, which may be out of sync.
 // To reduce duplication, we generate the list for go/build from this.
@@ -1558,7 +1558,7 @@ let cgo_enabled = {
 // See go.dev/issue/56679.
 let broken = { "freebsd/riscv64": true, "linux/sparc64": true }
 
-//go:linkname first_class cmd/dist.firstClass
+//x:linkname first_class cmd/dist.firstClass
 // List of platforms which are first class ports. See go.dev/issue/38874.
 let first_class = {
     "darwin/amd64": true,
@@ -1571,14 +1571,14 @@ let first_class = {
     "windows/amd64": true,
 }
 
-//go:linkname need_cc cmd/dist.needCC
+//x:linkname need_cc cmd/dist.needCC
 // We only need CC if cgo is forced on, or if the platform requires external linking.
 // Otherwise the go command will automatically disable it.
 function need_cc() -> boolean {
     return os::getenv("CGO_ENABLED") == "1" or must_link_external(gohostos, gohostarch, false)
 }
 
-//go:linkname check_cc cmd/dist.checkCC
+//x:linkname check_cc cmd/dist.checkCC
 function check_cc() {
     if not need_cc() {
         return
@@ -1731,7 +1731,7 @@ function cmdlist() {
     }
 }
 
-//go:linkname set_no_opt cmd/dist.setNoOpt
+//x:linkname set_no_opt cmd/dist.setNoOpt
 function set_no_opt() {
     for gcflag in strings::split_seq(gogcflags, " ") {
         if gcflag == "-N" or gcflag == "-l" {

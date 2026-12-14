@@ -6,9 +6,9 @@
 // toolchain.
 // This program is only used by cmd/dist. Add an "ignore" build tag so it
 // is not installed. cmd/dist does "go run main.go" directly.
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/cmd/internal/metadata/main.go
+// X 0.0.1 — src/cmd/internal/metadata/main.x
 module main
 
 import cmd.internal.osinfo

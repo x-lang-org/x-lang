@@ -4,7 +4,7 @@
 // This file holds test cases for individual issues
 // for which there is (currently) no better location.
 
-// Translated from go1.27.5 src/cmd/compile/internal/syntax/issues_test.go
+// X 0.0.1 — src/cmd/compile/internal/syntax/issues_test.x
 module syntax
 
 import strings

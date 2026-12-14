@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/abi/abi.go
+// X 0.0.1 — src/internal/abi/abi.x
 module abi
 
 import internal.goarch
@@ -70,7 +70,7 @@ export function (mutable b: &IntArgRegBitmap).set(i: integer) {
 // IntArgRegBitmap.get returns whether the i'th bit of the bitmap is set.
 // nosplit because it's called in extremely sensitive contexts, like
 // on the reflectcall return path.
-//go:nosplit
+//x:nosplit
 export function (b: &IntArgRegBitmap).get(i: integer) -> boolean {
     let p = ((b as unsafe::Pointer as uintptr) + ((i / 8) as uintptr)) as unsafe::Pointer as &byte
     return *p & ((1 as uint8) << (i % 8)) != 0

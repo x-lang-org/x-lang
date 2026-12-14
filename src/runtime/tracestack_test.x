@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/tracestack_test.go
+// X 0.0.1 — src/runtime/tracestack_test.x
 module runtime_test
 
 import runtime
@@ -10,7 +10,7 @@ import strconv
 import testing
 import unsafe as _
 
-//go:linkname benchmark_trace_stack runtime.BenchmarkTraceStack
+//x:linkname benchmark_trace_stack runtime.BenchmarkTraceStack
 export function benchmark_trace_stack(mutable b: &testing::B) {
     for stack_depth in [1, 10, 100] {
         b.run("stackDepth=" + strconv::itoa(stack_depth), function(b: &testing::B) {
@@ -19,7 +19,7 @@ export function benchmark_trace_stack(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_trace_stack_inner runtime.benchmarkTraceStack
+//x:linkname benchmark_trace_stack_inner runtime.benchmarkTraceStack
 function benchmark_trace_stack_inner(mutable b: &testing::B, stack_depth: integer) {
     let mutable tab: runtime::TraceStackTable = any::zero()
     defer tab.reset()

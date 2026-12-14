@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd
+//x:build goexperiment.simd
 
-// Translated from go1.27.5 src/simd/clmul_test.go
+// X 0.0.1 — src/simd/clmul_test.x
 module simd_test
 
 import fmt
@@ -79,7 +79,7 @@ function em3(xlo: uint64, xhi: uint64, ylo: uint64, yhi: uint64) -> string {
     return fmt::sprintf("0x%08x%08x", hi, lo)
 }
 
-//go:linkname test_cl_mul simd.TestClMul
+//x:linkname test_cl_mul simd.TestClMul
 export function test_cl_mul(mutable t: &testing::T) {
     fmt::println("Vector length:", simd::vector_bit_size())
     fmt::println("Emulated:", simd::emulated())
@@ -131,7 +131,7 @@ export struct T {
     b: uint64,
 }
 
-//go:linkname new_t simd.newT
+//x:linkname new_t simd.newT
 function new_t(lo: uint64, hi: uint64) -> T {
     return T { a: lo, b: hi }
 }

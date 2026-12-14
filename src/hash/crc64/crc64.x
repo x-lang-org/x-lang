@@ -5,7 +5,7 @@
 // checksum. See https://en.wikipedia.org/wiki/Cyclic_redundancy_check for
 // information.
 
-// Translated from go1.27.5 src/hash/crc64/crc64.go
+// X 0.0.1 — src/hash/crc64/crc64.x
 module crc64
 
 import errors

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements typechecking of index/slice expressions.
 
-// Translated from go1.27.5 src/go/types/index.go
+// X 0.0.1 — src/go/types/index.x
 module types
 
 import go.ast

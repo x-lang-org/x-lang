@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/zcse.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/zcse.x
 module ssa
 
 import cmd.compile.internal.types
@@ -64,7 +64,7 @@ struct Vkey {
     t: &types::Type,
 }
 
-//go:linkname key_for cmd/compile/internal/ssa.keyFor
+//x:linkname key_for cmd/compile/internal/ssa.keyFor
 // key_for returns the AuxInt portion of a  key structure uniquely identifying a
 // zero arg value for the supported ops.
 function key_for(v: &Value) -> int64 {

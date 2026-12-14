@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cgroup_linux_test.go
+// X 0.0.1 — src/runtime/cgroup_linux_test.x
 module runtime_test
 
 import fmt
@@ -13,7 +13,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname must_have_four_cp_us runtime.mustHaveFourCPUs
+//x:linkname must_have_four_cp_us runtime.mustHaveFourCPUs
 function must_have_four_cp_us(mutable t: &testing::T) {
     if runtime::num_cpu() < 4 {
         t.helper()
@@ -21,7 +21,7 @@ function must_have_four_cp_us(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cgroup_gomaxprocs runtime.TestCgroupGOMAXPROCS
+//x:linkname test_cgroup_gomaxprocs runtime.TestCgroupGOMAXPROCS
 export function test_cgroup_gomaxprocs(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -48,7 +48,7 @@ export function test_cgroup_gomaxprocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cgroup_gomaxprocs_no_limit runtime.TestCgroupGOMAXPROCSNoLimit
+//x:linkname test_cgroup_gomaxprocs_no_limit runtime.TestCgroupGOMAXPROCSNoLimit
 // Without a cgroup limit, GOMAXPROCS uses NumCPU.
 export function test_cgroup_gomaxprocs_no_limit(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -70,7 +70,7 @@ export function test_cgroup_gomaxprocs_no_limit(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_cgroup_gomaxprocs_higher_than_num_cpu runtime.TestCgroupGOMAXPROCSHigherThanNumCPU
+//x:linkname test_cgroup_gomaxprocs_higher_than_num_cpu runtime.TestCgroupGOMAXPROCSHigherThanNumCPU
 // If the cgroup limit is higher than NumCPU, GOMAXPROCS uses NumCPU.
 export function test_cgroup_gomaxprocs_higher_than_num_cpu(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -92,7 +92,7 @@ export function test_cgroup_gomaxprocs_higher_than_num_cpu(mutable t: &testing::
     })
 }
 
-//go:linkname test_cgroup_gomaxprocs_round runtime.TestCgroupGOMAXPROCSRound
+//x:linkname test_cgroup_gomaxprocs_round runtime.TestCgroupGOMAXPROCSRound
 export function test_cgroup_gomaxprocs_round(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -126,7 +126,7 @@ export function test_cgroup_gomaxprocs_round(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cgroup_gomaxprocs_environment runtime.TestCgroupGOMAXPROCSEnvironment
+//x:linkname test_cgroup_gomaxprocs_environment runtime.TestCgroupGOMAXPROCSEnvironment
 // Environment variable takes precedence over defaults.
 export function test_cgroup_gomaxprocs_environment(mutable t: &testing::T) {
     must_have_four_cp_us(t)
@@ -149,7 +149,7 @@ export function test_cgroup_gomaxprocs_environment(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_cgroup_gomaxprocs_sched_affinity runtime.TestCgroupGOMAXPROCSSchedAffinity
+//x:linkname test_cgroup_gomaxprocs_sched_affinity runtime.TestCgroupGOMAXPROCSSchedAffinity
 // CPU affinity takes priority if lower than cgroup limit.
 export function test_cgroup_gomaxprocs_sched_affinity(mutable t: &testing::T) {
     let (exe, err) = build_test_prog(t, "testprog")
@@ -194,7 +194,7 @@ export function test_cgroup_gomaxprocs_sched_affinity(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_cgroup_gomaxprocs_set_default runtime.TestCgroupGOMAXPROCSSetDefault
+//x:linkname test_cgroup_gomaxprocs_set_default runtime.TestCgroupGOMAXPROCSSetDefault
 export function test_cgroup_gomaxprocs_set_default(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     let (exe, err) = build_test_prog(t, "testprog")
@@ -216,7 +216,7 @@ export function test_cgroup_gomaxprocs_set_default(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cgroup_gomaxprocs_update runtime.TestCgroupGOMAXPROCSUpdate
+//x:linkname test_cgroup_gomaxprocs_update runtime.TestCgroupGOMAXPROCSUpdate
 export function test_cgroup_gomaxprocs_update(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     if testing::short() {
@@ -234,7 +234,7 @@ export function test_cgroup_gomaxprocs_update(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_cgroup_gomaxprocs_dont_update runtime.TestCgroupGOMAXPROCSDontUpdate
+//x:linkname test_cgroup_gomaxprocs_dont_update runtime.TestCgroupGOMAXPROCSDontUpdate
 export function test_cgroup_gomaxprocs_dont_update(mutable t: &testing::T) {
     must_have_four_cp_us(t)
     if testing::short() {

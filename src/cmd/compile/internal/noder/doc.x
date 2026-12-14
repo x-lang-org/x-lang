@@ -269,5 +269,5 @@
 // * Sync
 // 
 
-// Translated from go1.27.5 src/cmd/compile/internal/noder/doc.go
+// X 0.0.1 — src/cmd/compile/internal/noder/doc.x
 module noder

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package bcache implements a GC-friendly cache (see [Cache]) for BoringCrypto.
 
-// Translated from go1.27.5 src/crypto/internal/boring/bcache/cache.go
+// X 0.0.1 — src/crypto/internal/boring/bcache/cache.x
 module bcache
 
 import sync.atomic
@@ -33,7 +33,7 @@ struct CacheEntry<K, V> {
     next: &CacheEntry<K, V>,
 }
 
-//go:linkname register_cache crypto/internal/boring/bcache.registerCache
+//x:linkname register_cache crypto/internal/boring/bcache.registerCache
 extern function register_cache(_: unsafe::Pointer)
 
 // Cache.register registers the cache with the runtime,

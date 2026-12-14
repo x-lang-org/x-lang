@@ -14,7 +14,7 @@
 //
 // [RFC 9562]: https://www.rfc-editor.org/rfc/rfc9562.html
 
-// Translated from go1.27.5 src/uuid/uuid.go
+// X 0.0.1 — src/uuid/uuid.x
 module uuid
 
 import bytes

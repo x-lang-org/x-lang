@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/flock_aix.go
+// X 0.0.1 — src/syscall/flock_aix.x
 module syscall
 
 import unsafe
 
-//go:linkname fcntl_flock syscall.FcntlFlock
+//x:linkname fcntl_flock syscall.FcntlFlock
 // fcntl_flock performs a fcntl syscall for the `F_GETLK`, `F_SETLK` or `F_SETLKW` command.
 export function fcntl_flock(fd: uintptr, cmd: integer, lk: &Flock_t) -> Error {
     let mutable err: Error = nil

@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build race
+//x:build race
 
-// Translated from go1.27.5 src/runtime/race/output_test.go
+// X 0.0.1 — src/runtime/race/output_test.x
 module race_test
 
 import fmt
@@ -17,7 +17,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_output runtime/race.TestOutput
+//x:linkname test_output runtime/race.TestOutput
 export function test_output(mutable t: &testing::T) {
     let pkgdir = t.temp_dir()
     let (out, err) = exec::command(testenv::go_tool_path(t), "install", "-race", "-pkgdir=" + pkgdir, "testing").combined_output()

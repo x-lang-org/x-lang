@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Lock-free stack.
 
-// Translated from go1.27.5 src/runtime/lfstack.go
+// X 0.0.1 — src/runtime/lfstack.x
 module runtime
 
 import internal.runtime.atomic
@@ -52,7 +52,7 @@ function (head: &Lfstack).empty() -> boolean {
     return atomic::load64(head as &uint64) == 0
 }
 
-//go:linkname lfnode_validate runtime.lfnodeValidate
+//x:linkname lfnode_validate runtime.lfnodeValidate
 // lfnode_validate panics if node is not a valid address for use with
 // lfstack.push. This only needs to be called when node is allocated.
 function lfnode_validate(node: &Lfnode) {
@@ -65,12 +65,12 @@ function lfnode_validate(node: &Lfnode) {
     lfstack_pack(node, ~(0 as uintptr))
 }
 
-//go:linkname lfstack_pack runtime.lfstackPack
+//x:linkname lfstack_pack runtime.lfstackPack
 function lfstack_pack(node: &Lfnode, cnt: uintptr) -> uint64 {
     return tagged_pointer_pack(node as unsafe::Pointer, cnt & ((1 << TAG_BITS) - 1)) as uint64
 }
 
-//go:linkname lfstack_unpack runtime.lfstackUnpack
+//x:linkname lfstack_unpack runtime.lfstackUnpack
 function lfstack_unpack(val: uint64) -> &Lfnode {
     return (val as TaggedPointer).pointer() as &Lfnode
 }

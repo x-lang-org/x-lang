@@ -4,7 +4,7 @@
 // Package cmp provides types and functions related to comparing
 // ordered values.
 
-// Translated from go1.27.5 src/cmp/cmp.go
+// X 0.0.1 — src/cmp/cmp.x
 module cmp
 
 // Ordered is a constraint that permits any ordered type: any type

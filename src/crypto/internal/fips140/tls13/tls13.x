@@ -4,7 +4,7 @@
 // Package tls13 implements the TLS 1.3 Key Schedule as specified in RFC 8446,
 // Section 7.1 and allowed by FIPS 140-3 IG 2.4.B Resolution 7.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/tls13/tls13.go
+// X 0.0.1 — src/crypto/internal/fips140/tls13/tls13.x
 module tls13
 
 import crypto.internal.fips140.hkdf

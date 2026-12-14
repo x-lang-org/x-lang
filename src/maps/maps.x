@@ -6,7 +6,7 @@
 // This package does not have any special handling for non-reflexive keys
 // (keys k where k != k), such as floating-point NaNs.
 
-// Translated from go1.27.5 src/maps/maps.go
+// X 0.0.1 — src/maps/maps.x
 module maps
 
 import unsafe as _
@@ -46,7 +46,7 @@ export function equal_func<M1: {K: V1}, M2: {K: V2}, K: Comparable, V1, V2>(m1: 
 }
 
 // clone_inner is implemented in the runtime package.
-//go:linkname clone_inner maps.clone
+//x:linkname clone_inner maps.clone
 extern function clone_inner(m: any) -> any
 
 // clone returns a copy of m.  This is a shallow clone:

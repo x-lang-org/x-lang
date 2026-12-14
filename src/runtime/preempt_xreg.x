@@ -1,7 +1,7 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || arm64 || loong64
+//x:build amd64 || arm64 || loong64
 // This provides common support for architectures that use extended register
 // state in asynchronous preemption.
 //
@@ -15,7 +15,7 @@
 // definition of an xRegState type for storing the state, and its asyncPreempt
 // implementation must write this register state to p.xRegs.scratch.
 
-// Translated from go1.27.5 src/runtime/preempt_xreg.go
+// X 0.0.1 — src/runtime/preempt_xreg.x
 module runtime
 
 import internal.abi
@@ -41,20 +41,20 @@ struct XRegPerP {
     cache: &XRegState,
 }
 
-//go:linkname x_reg_alloc runtime.xRegAlloc
+//x:linkname x_reg_alloc runtime.xRegAlloc
 // x_reg_alloc allocates xRegState objects.
 let mutable x_reg_alloc: struct { lock: Mutex, alloc: Fixalloc }
 
-//go:linkname x_reg_init_alloc runtime.xRegInitAlloc
+//x:linkname x_reg_init_alloc runtime.xRegInitAlloc
 function x_reg_init_alloc() {
     lock_init(&x_reg_alloc.lock, LOCK_RANK_X_REG_ALLOC)
     x_reg_alloc.alloc.init(unsafe::sizeof(XRegState {}), nil, nil, &memstats.other_sys)
 }
 
-//go:linkname x_reg_save runtime.xRegSave
+//x:linkname x_reg_save runtime.xRegSave
 // x_reg_save saves the extended register state on this P to gp.
 // This must run on the system stack because it assumes the P won't change.
-//go:systemstack
+//x:systemstack
 function x_reg_save(mutable gp: &G) {
     if gp.x_regs.state != nil {
         throw("gp.xRegState.p != nil on async preempt")
@@ -73,7 +73,7 @@ function x_reg_save(mutable gp: &G) {
     gp.x_regs.state = dest
 }
 
-//go:linkname x_reg_restore runtime.xRegRestore
+//x:linkname x_reg_restore runtime.xRegRestore
 // x_reg_restore prepares the extended register state on gp to be restored.
 // It moves the state to gp.m.p.xRegs.cache where `async_preempt` expects to find
 // it. This means nothing else may use the cache between this call and the
@@ -81,7 +81,7 @@ function x_reg_save(mutable gp: &G) {
 // uses gp.m.p.xRegs.scratch. By using cache instead, we save a block copy.
 // This is called with asyncPreempt on the stack and thus must not grow the
 // stack.
-//go:nosplit
+//x:nosplit
 function x_reg_restore(mutable gp: &G) {
     if gp.x_regs.state == nil {
         throw("gp.xRegState.p == nil on return from async preempt")
@@ -105,7 +105,7 @@ function (mutable x_regs: &XRegPerP).free() {
     }
 }
 
-//go:linkname x_reg_scan runtime.xRegScan
+//x:linkname x_reg_scan runtime.xRegScan
 // x_reg_scan conservatively scans the extended register state.
 // This is supposed to be called only by scanstack when it handles async preemption.
 function x_reg_scan(mutable gp: &G, gcw: &GcWork, state: &StackScanState) {

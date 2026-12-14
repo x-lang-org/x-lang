@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/sparsemap.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/sparsemap.x
 module ssa
 
 import unsafe as _
@@ -80,7 +80,7 @@ function (s: &GenericSparseMap<K, V>).contents() -> [SparseEntry<K, V>] {
 
 alias SparseMap = GenericSparseMap<ID, int32>
 
-//go:linkname new_sparse_map cmd/compile/internal/ssa.newSparseMap
+//x:linkname new_sparse_map cmd/compile/internal/ssa.newSparseMap
 // new_sparse_map returns a sparseMap that can map
 // integers between 0 and n-1 to int32s.
 function new_sparse_map(n: integer) -> &SparseMap {

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_arm.go
+// X 0.0.1 — src/vendor/golang.org/x/sys/cpu/cpu_arm.x
 module cpu
 
 import unsafe as _
@@ -63,7 +63,7 @@ const HWCAP2_SHA2 = 1 << 3
 
 const HWCAP2_CRC32 = 1 << 4
 
-//go:linkname init_options golang.org/x/sys/cpu.initOptions
+//x:linkname init_options golang.org/x/sys/cpu.initOptions
 function init_options() {
     options = [
         Option { name: "pmull", feature: &arm.has_pmull },

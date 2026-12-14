@@ -11,5 +11,5 @@
 // These are almost always useless, and even when they aren't they are
 // usually a mistake.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/assign/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/assign/doc.x
 module assign

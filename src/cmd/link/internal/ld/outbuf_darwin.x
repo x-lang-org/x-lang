@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/link/internal/ld/outbuf_darwin.go
+// X 0.0.1 — src/cmd/link/internal/ld/outbuf_darwin.x
 module ld
 
 import syscall
 import unsafe
 
 // Implemented in the syscall package.
-//go:linkname fcntl syscall.fcntl
+//x:linkname fcntl syscall.fcntl
 extern function fcntl(fd: integer, cmd: integer, arg: integer) -> (integer, Error)
 
 function (mutable out: &OutBuf).fallocate(size: uint64) -> Error {

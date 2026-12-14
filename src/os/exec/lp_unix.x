@@ -1,9 +1,9 @@
 // Copyright 2010 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/os/exec/lp_unix.go
+// X 0.0.1 — src/os/exec/lp_unix.x
 module exec
 
 import errors

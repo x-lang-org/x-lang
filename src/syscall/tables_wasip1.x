@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build wasip1
+//x:build wasip1
 
-// Translated from go1.27.5 src/syscall/tables_wasip1.go
+// X 0.0.1 — src/syscall/tables_wasip1.x
 module syscall
 
 import runtime
@@ -169,16 +169,16 @@ export const EOPNOTSUPP = ENOTSUP
 // TODO: Auto-generate some day. (Hard-coded in binaries so not likely to change.)
 let errorstr = ([string; 78]) { "", "Argument list too long", "Permission denied", "Address already in use", "Address not available", "Address family not supported by protocol family", "Try again", "Socket already connected", "Bad file number", "Trying to read unreadable message", "Device or resource busy", "Operation canceled.", "No child processes", "Connection aborted", "Connection refused", "Connection reset by peer", "Deadlock condition", "Destination address required", "Math arg out of domain of func", "Quota exceeded", "File exists", "Bad address", "File too large", "Host is unreachable", "Identifier removed", "EILSEQ", "Connection already in progress", "Interrupted system call", "Invalid argument", "I/O error", "Socket is already connected", "Is a directory", "Too many symbolic links", "Too many open files", "Too many links", "Message too long", "Multihop attempted", "File name too long", "Network interface is not configured", "Network dropped connection on reset", "Network is unreachable", "File table overflow", "No buffer space available", "No such device", "No such file or directory", "Exec format error", "No record locks available", "The link has been severed", "Out of memory", "No message of desired type", "Protocol not available", "No space left on device", "Not implemented on " + runtime::GOOS, "Socket is not connected", "Not a directory", "Directory not empty", "State not recoverable", "Socket operation on non-socket", "Not supported", "Not a typewriter", "No such device or address", "Value too large for defined data type", "Owner died", "Operation not permitted", "Broken pipe", "Protocol error", "Unknown protocol", "Protocol wrong type for socket", "Math result not representable", "Read-only file system", "Illegal seek", "No such process", "Stale file handle", "Connection timed out", "Text file busy", "Cross-device link", "Capabilities insufficient", "file descriptor in bad state" }
 
-//go:linkname err_eagain syscall.errEAGAIN
+//x:linkname err_eagain syscall.errEAGAIN
 let err_eagain: Error = EAGAIN
 
-//go:linkname err_einval syscall.errEINVAL
+//x:linkname err_einval syscall.errEINVAL
 let err_einval: Error = EINVAL
 
-//go:linkname err_enoent syscall.errENOENT
+//x:linkname err_enoent syscall.errENOENT
 let err_enoent: Error = ENOENT
 
-//go:linkname errno_err syscall.errnoErr
+//x:linkname errno_err syscall.errnoErr
 // errno_err returns common boxed Errno values, to prevent
 // allocations at runtime.
 // We set both noinline and nosplit to reduce code size, this function has many
@@ -186,8 +186,8 @@ let err_enoent: Error = ENOENT
 // of the compiled code; the function call ultimately does not make a difference
 // in the performance of syscall functions since the time is dominated by calls
 // to the imports and path resolution.
-//go:noinline
-//go:nosplit
+//x:noinline
+//x:nosplit
 function errno_err(e: Errno) -> Error {
     when e is {
         0 => {

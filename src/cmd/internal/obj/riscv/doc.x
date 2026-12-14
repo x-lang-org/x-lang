@@ -341,5 +341,5 @@
 // [rva23u64]: https://github.com/riscv/riscv-profiles/blob/main/src/rva23-profile.adoc#rva23u64-profile
 // 
 
-// Translated from go1.27.5 src/cmd/internal/obj/riscv/doc.go
+// X 0.0.1 — src/cmd/internal/obj/riscv/doc.x
 module riscv

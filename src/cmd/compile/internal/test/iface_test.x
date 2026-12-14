@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/iface_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/iface_test.x
 module test
 
 import testing
@@ -44,7 +44,7 @@ export function test_eface_conv3(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function e2int3(i: any) -> integer {
     x = 7
     return assert_as<integer>(i)
@@ -60,7 +60,7 @@ export function test_eface_conv4(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function e2int4(i: any, mutable p: &integer) -> integer {
     *p = 7
     return assert_as<integer>(i)
@@ -112,7 +112,7 @@ export function test_iface_conv3(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function i2_int3(i: I) -> Int {
     y = 7
     return assert_as<Int>(i)
@@ -128,7 +128,7 @@ export function test_iface_conv4(mutable t: &testing::T) {
     }
 }
 
-//go:noinline
+//x:noinline
 function i2_int4(i: I, mutable p: &Int) -> Int {
     *p = 7
     return assert_as<Int>(i)
@@ -146,7 +146,7 @@ export function benchmark_eface_integer(b: &testing::B) {
     sink = sum
 }
 
-//go:noinline
+//x:noinline
 function i2int(i: any) -> integer {
     return assert_as<integer>(i)
 }

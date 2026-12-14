@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !purego
+//x:build !purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/bigmod/nat_wasm.go
+// X 0.0.1 — src/crypto/internal/fips140/bigmod/nat_wasm.x
 module bigmod
 
 import unsafe
@@ -12,7 +12,7 @@ function idx(x: &uint, i: uintptr) -> &uint {
     return ((x as unsafe::Pointer as uintptr) + i * 8) as unsafe::Pointer as &uint
 }
 
-//go:linkname add_mul_vvw_wasm crypto/internal/fips140/bigmod.addMulVVWWasm
+//x:linkname add_mul_vvw_wasm crypto/internal/fips140/bigmod.addMulVVWWasm
 function add_mul_vvw_wasm(z: &uint, x: &uint, y: uint, n: uintptr) -> uint {
     let mutable carry: uint = 0
     const MASK32 = (1 << 32) - 1
@@ -45,17 +45,17 @@ function add_mul_vvw_wasm(z: &uint, x: &uint, y: uint, n: uintptr) -> uint {
     return carry
 }
 
-//go:linkname add_mul_vvw1024 crypto/internal/fips140/bigmod.addMulVVW1024
+//x:linkname add_mul_vvw1024 crypto/internal/fips140/bigmod.addMulVVW1024
 function add_mul_vvw1024(z: &uint, x: &uint, y: uint) -> uint {
     return add_mul_vvw_wasm(z, x, y, 1024 / W)
 }
 
-//go:linkname add_mul_vvw1536 crypto/internal/fips140/bigmod.addMulVVW1536
+//x:linkname add_mul_vvw1536 crypto/internal/fips140/bigmod.addMulVVW1536
 function add_mul_vvw1536(z: &uint, x: &uint, y: uint) -> uint {
     return add_mul_vvw_wasm(z, x, y, 1536 / W)
 }
 
-//go:linkname add_mul_vvw2048 crypto/internal/fips140/bigmod.addMulVVW2048
+//x:linkname add_mul_vvw2048 crypto/internal/fips140/bigmod.addMulVVW2048
 function add_mul_vvw2048(z: &uint, x: &uint, y: uint) -> uint {
     return add_mul_vvw_wasm(z, x, y, 2048 / W)
 }

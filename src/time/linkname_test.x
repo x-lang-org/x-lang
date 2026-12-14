@@ -2,23 +2,23 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/linkname_test.go
+// X 0.0.1 — src/time/linkname_test.x
 module time_test
 
 import testing
 import time
 import unsafe as _
 
-//go:linkname time_abs time.Time.abs
+//x:linkname time_abs time.Time.abs
 extern function time_abs(_: time::Time) -> uint64
 
-//go:linkname abs_clock time.absClock
+//x:linkname abs_clock time.absClock
 extern function abs_clock(_: uint64) -> (integer, integer, integer)
 
-//go:linkname abs_date time.absDate
+//x:linkname abs_date time.absDate
 extern function abs_date(_: uint64, _: boolean) -> (integer, time::Month, integer, integer)
 
-//go:linkname test_linkname time.TestLinkname
+//x:linkname test_linkname time.TestLinkname
 export function test_linkname(mutable t: &testing::T) {
     let tm = time::date(2006, time::JANUARY, 2, 15, 4, 5, 6, time::utc)
     let abs = time_abs(tm)

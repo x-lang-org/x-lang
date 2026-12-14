@@ -1,15 +1,15 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build freebsd || linux
+//x:build freebsd || linux
 
-// Translated from go1.27.5 src/internal/poll/copy_file_range_unix.go
+// X 0.0.1 — src/internal/poll/copy_file_range_unix.x
 module poll
 
 import internal.syscall.unix
 import unsafe as _
 
-//go:linkname copy_file_range internal/poll.CopyFileRange
+//x:linkname copy_file_range internal/poll.CopyFileRange
 // copy_file_range copies at most remain bytes of data from src to dst, using
 // the copy_file_range system call. dst and src must refer to regular files.
 export function copy_file_range(dst: &FD, src: &FD, mutable remain: int64) -> (int64, boolean, Error) {
@@ -34,7 +34,7 @@ export function copy_file_range(dst: &FD, src: &FD, mutable remain: int64) -> (i
     return (written, true, nil)
 }
 
-//go:linkname copy_file_range_inner internal/poll.copyFileRange
+//x:linkname copy_file_range_inner internal/poll.copyFileRange
 // copy_file_range_inner performs one round of copy_file_range(2).
 function copy_file_range_inner(mutable dst: &FD, mutable src: &FD, max: integer) -> (int64, Error) {
     {

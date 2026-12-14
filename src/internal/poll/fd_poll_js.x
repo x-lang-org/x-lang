@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/internal/poll/fd_poll_js.go
+// X 0.0.1 — src/internal/poll/fd_poll_js.x
 module poll
 
 import syscall
@@ -85,7 +85,7 @@ export function (fd: &FD).set_write_deadline(t: time::Time) -> Error {
     return set_deadline_impl(fd, t, 'w')
 }
 
-//go:linkname set_deadline_impl internal/poll.setDeadlineImpl
+//x:linkname set_deadline_impl internal/poll.setDeadlineImpl
 function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Error {
     let mutable d = t.unix_nano()
     if t.is_zero() {
@@ -113,7 +113,7 @@ function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Err
     return nil
 }
 
-//go:linkname is_poll_descriptor internal/poll.IsPollDescriptor
+//x:linkname is_poll_descriptor internal/poll.IsPollDescriptor
 // is_poll_descriptor reports whether fd is the descriptor being used by the poller.
 // This is only used for testing.
 export function is_poll_descriptor(fd: uintptr) -> boolean {

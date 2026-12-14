@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/annotation.go
+// X 0.0.1 — src/runtime/trace/annotation.x
 module trace
 
 import context
@@ -12,7 +12,7 @@ import unsafe as _
 
 struct TraceContextKey {}
 
-//go:linkname new_task runtime/trace.NewTask
+//x:linkname new_task runtime/trace.NewTask
 // new_task creates a task instance with the type taskType and returns
 // it along with a Context that carries the task.
 // If the input context contains a task, the new task is its subtask.
@@ -40,7 +40,7 @@ export function new_task(pctx: context::Context, task_type: string) -> (context:
     return (context::with_value(pctx, TraceContextKey {}, s), s)
 }
 
-//go:linkname from_context runtime/trace.fromContext
+//x:linkname from_context runtime/trace.fromContext
 function from_context(ctx: context::Context) -> &Task {
     {
         let (s, ok) = try_as<&Task>(ctx.value(TraceContextKey {}))
@@ -61,18 +61,18 @@ export function (t: &Task).end() {
     user_task_end(t.id)
 }
 
-//go:linkname last_task_id runtime/trace.lastTaskID
+//x:linkname last_task_id runtime/trace.lastTaskID
 let mutable last_task_id: uint64 = 0
 
-//go:linkname new_id runtime/trace.newID
+//x:linkname new_id runtime/trace.newID
 function new_id() -> uint64 {
     return atomic::add_uint64(&last_task_id, 1)
 }
 
-//go:linkname bg_task runtime/trace.bgTask
+//x:linkname bg_task runtime/trace.bgTask
 let mutable bg_task = Task { id: 0 as uint64 }
 
-//go:linkname log runtime/trace.Log
+//x:linkname log runtime/trace.Log
 // log emits a one-off event with the given category and message.
 // Category can be empty and the API assumes there are only a handful of
 // unique categories in the system.
@@ -81,7 +81,7 @@ export function log(ctx: context::Context, category: string, message: string) {
     user_log(id, category, message)
 }
 
-//go:linkname logf runtime/trace.Logf
+//x:linkname logf runtime/trace.Logf
 // logf is like `log`, but the value is formatted using the specified format spec.
 export function logf(ctx: context::Context, category: string, format: string, args: [any]...) {
     if is_enabled() {
@@ -94,7 +94,7 @@ const REGION_START_CODE = 0 as uint64
 
 const REGION_END_CODE = 1 as uint64
 
-//go:linkname with_region runtime/trace.WithRegion
+//x:linkname with_region runtime/trace.WithRegion
 // with_region starts a region associated with its calling task, runs fn,
 // and then ends the region. If the context carries a task, the region is
 // associated with the task. Otherwise, the region is attached to the background
@@ -108,7 +108,7 @@ export function with_region(ctx: context::Context, region_type: string, fn: () -
     fn()
 }
 
-//go:linkname start_region runtime/trace.StartRegion
+//x:linkname start_region runtime/trace.StartRegion
 // start_region starts a region and returns it.
 // The returned Region's `Region.end` method must be called
 // from the same task where the region was started.
@@ -131,7 +131,7 @@ export struct Region {
     region_type: string,
 }
 
-//go:linkname noop_region runtime/trace.noopRegion
+//x:linkname noop_region runtime/trace.noopRegion
 let noop_region = &Region {}
 
 // Region.end marks the end of the traced code region.
@@ -142,7 +142,7 @@ export function (r: &Region).end() {
     user_region(r.id, REGION_END_CODE, r.region_type)
 }
 
-//go:linkname is_enabled runtime/trace.IsEnabled
+//x:linkname is_enabled runtime/trace.IsEnabled
 // is_enabled reports whether tracing is enabled.
 // The information is advisory only. The tracing status
 // may have changed by the time this function returns.
@@ -150,18 +150,18 @@ export function is_enabled() -> boolean {
     return tracing.enabled.load()
 }
 
-//go:linkname user_task_create runtime/trace.userTaskCreate
+//x:linkname user_task_create runtime/trace.userTaskCreate
 // emits UserTaskCreate event.
 extern function user_task_create(id: uint64, parent_id: uint64, task_type: string)
 
-//go:linkname user_task_end runtime/trace.userTaskEnd
+//x:linkname user_task_end runtime/trace.userTaskEnd
 // emits UserTaskEnd event.
 extern function user_task_end(id: uint64)
 
-//go:linkname user_region runtime/trace.userRegion
+//x:linkname user_region runtime/trace.userRegion
 // emits UserRegion event.
 extern function user_region(id: uint64, mode: uint64, region_type: string)
 
-//go:linkname user_log runtime/trace.userLog
+//x:linkname user_log runtime/trace.userLog
 // emits UserLog event.
 extern function user_log(id: uint64, category: string, message: string)

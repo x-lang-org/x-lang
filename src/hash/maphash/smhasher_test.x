@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !race
+//x:build !race
 
-// Translated from go1.27.5 src/hash/maphash/smhasher_test.go
+// X 0.0.1 — src/hash/maphash/smhasher_test.x
 module maphash
 
 import fmt

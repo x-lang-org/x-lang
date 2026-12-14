@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/sync/oncefunc_test.go
+// X 0.0.1 — src/sync/oncefunc_test.x
 module sync_test
 
 import bytes
@@ -14,7 +14,7 @@ import sync.atomic
 import testing
 import unsafe as _
 
-//go:linkname test_once_func sync.TestOnceFunc
+//x:linkname test_once_func sync.TestOnceFunc
 export function test_once_func(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() {
@@ -36,7 +36,7 @@ export function test_once_func(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_once_value sync.TestOnceValue
+//x:linkname test_once_value sync.TestOnceValue
 export function test_once_value(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() -> integer {
@@ -65,7 +65,7 @@ export function test_once_value(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_once_values sync.TestOnceValues
+//x:linkname test_once_values sync.TestOnceValues
 export function test_once_values(mutable t: &testing::T) {
     let mutable calls = 0
     let of = function() -> (integer, integer) {
@@ -94,7 +94,7 @@ export function test_once_values(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_once_panic_x sync.testOncePanicX
+//x:linkname test_once_panic_x sync.testOncePanicX
 function test_once_panic_x(mutable t: &testing::T, calls: &integer, f: () -> unit) {
     test_once_panic_with(t, calls, f, function(label: string, p: any) {
         if p != "x" {
@@ -103,7 +103,7 @@ function test_once_panic_x(mutable t: &testing::T, calls: &integer, f: () -> uni
     })
 }
 
-//go:linkname test_once_panic_with sync.testOncePanicWith
+//x:linkname test_once_panic_with sync.testOncePanicWith
 function test_once_panic_with(mutable t: &testing::T, calls: &integer, f: () -> unit, check: (string, any) -> unit) {
     for label in ["first time", "second time"] {
         let mutable p: any = nil
@@ -125,7 +125,7 @@ function test_once_panic_with(mutable t: &testing::T, calls: &integer, f: () -> 
     }
 }
 
-//go:linkname test_once_func_panic sync.TestOnceFuncPanic
+//x:linkname test_once_func_panic sync.TestOnceFuncPanic
 export function test_once_func_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -135,7 +135,7 @@ export function test_once_func_panic(t: &testing::T) {
     test_once_panic_x(t, &calls, f)
 }
 
-//go:linkname test_once_value_panic sync.TestOnceValuePanic
+//x:linkname test_once_value_panic sync.TestOnceValuePanic
 export function test_once_value_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_value(function() -> integer {
@@ -147,7 +147,7 @@ export function test_once_value_panic(t: &testing::T) {
     })
 }
 
-//go:linkname test_once_values_panic sync.TestOnceValuesPanic
+//x:linkname test_once_values_panic sync.TestOnceValuesPanic
 export function test_once_values_panic(t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_values(function() -> (integer, integer) {
@@ -159,7 +159,7 @@ export function test_once_values_panic(t: &testing::T) {
     })
 }
 
-//go:linkname test_once_func_panic_nil sync.TestOnceFuncPanicNil
+//x:linkname test_once_func_panic_nil sync.TestOnceFuncPanicNil
 export function test_once_func_panic_nil(mutable t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -176,7 +176,7 @@ export function test_once_func_panic_nil(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_once_func_goexit sync.TestOnceFuncGoexit
+//x:linkname test_once_func_goexit sync.TestOnceFuncGoexit
 export function test_once_func_goexit(mutable t: &testing::T) {
     let mutable calls = 0
     let f = sync::once_func(function() {
@@ -204,7 +204,7 @@ export function test_once_func_goexit(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_once_func_panic_traceback sync.TestOnceFuncPanicTraceback
+//x:linkname test_once_func_panic_traceback sync.TestOnceFuncPanicTraceback
 export function test_once_func_panic_traceback(mutable t: &testing::T) {
     let f = sync::once_func(once_func_panic)
     defer function() {
@@ -223,12 +223,12 @@ export function test_once_func_panic_traceback(mutable t: &testing::T) {
     f()
 }
 
-//go:linkname once_func_panic sync.onceFuncPanic
+//x:linkname once_func_panic sync.onceFuncPanic
 function once_func_panic() {
     panic("x")
 }
 
-//go:linkname test_once_xgc sync.TestOnceXGC
+//x:linkname test_once_xgc sync.TestOnceXGC
 export function test_once_xgc(mutable t: &testing::T) {
     let fns = {
         "OnceFunc": function(mutable buf: [byte]) -> () -> unit {
@@ -311,33 +311,33 @@ export function test_once_xgc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname run_cleanups sync.runCleanups
+//x:linkname run_cleanups sync.runCleanups
 // run_cleanups performs garbage collection and waits for all cleanups to run.
 function run_cleanups() {
     runtime::gc()
     runtime_block_until_empty_cleanup_queue(math::MAX_INT64)
 }
 
-//go:linkname runtime_block_until_empty_cleanup_queue sync.runtime_blockUntilEmptyCleanupQueue
+//x:linkname runtime_block_until_empty_cleanup_queue sync.runtime_blockUntilEmptyCleanupQueue
 extern function runtime_block_until_empty_cleanup_queue(_: int64) -> boolean
 
-//go:linkname once_func sync.onceFunc
+//x:linkname once_func sync.onceFunc
 let once_func = sync::once_func(function() {
 })
 
-//go:linkname once_func_once sync.onceFuncOnce
+//x:linkname once_func_once sync.onceFuncOnce
 let mutable once_func_once: sync::Once
 
-//go:linkname once_func_func sync.onceFuncFunc
+//x:linkname once_func_func sync.onceFuncFunc
 let mutable once_func_func: () -> unit
 
-//go:linkname do_once_func sync.doOnceFunc
+//x:linkname do_once_func sync.doOnceFunc
 function do_once_func() {
     once_func_once.do(function() {
     })
 }
 
-//go:linkname benchmark_once_func sync.BenchmarkOnceFunc
+//x:linkname benchmark_once_func sync.BenchmarkOnceFunc
 export function benchmark_once_func(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()
@@ -384,21 +384,21 @@ export function benchmark_once_func(mutable b: &testing::B) {
     })
 }
 
-//go:linkname once_value sync.onceValue
+//x:linkname once_value sync.onceValue
 let once_value = sync::once_value(function() -> integer {
     return 42
 })
 
-//go:linkname once_value_once sync.onceValueOnce
+//x:linkname once_value_once sync.onceValueOnce
 let mutable once_value_once: sync::Once
 
-//go:linkname once_value_value sync.onceValueValue
+//x:linkname once_value_value sync.onceValueValue
 let mutable once_value_value: integer
 
-//go:linkname once_value_func sync.onceValueFunc
+//x:linkname once_value_func sync.onceValueFunc
 let mutable once_value_func: () -> integer
 
-//go:linkname do_once_value sync.doOnceValue
+//x:linkname do_once_value sync.doOnceValue
 function do_once_value() -> integer {
     once_value_once.do(function() {
         once_value_value = 42
@@ -406,7 +406,7 @@ function do_once_value() -> integer {
     return once_value_value
 }
 
-//go:linkname benchmark_once_value sync.BenchmarkOnceValue
+//x:linkname benchmark_once_value sync.BenchmarkOnceValue
 export function benchmark_once_value(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()
@@ -477,24 +477,24 @@ const ONCE_VALUES_WANT1 = 42
 
 const ONCE_VALUES_WANT2 = true
 
-//go:linkname once_values sync.onceValues
+//x:linkname once_values sync.onceValues
 let once_values = sync::once_values(function() -> (integer, boolean) {
     return (ONCE_VALUES_WANT1, ONCE_VALUES_WANT2)
 })
 
-//go:linkname once_values_once sync.onceValuesOnce
+//x:linkname once_values_once sync.onceValuesOnce
 let mutable once_values_once: sync::Once
 
-//go:linkname once_values_value1 sync.onceValuesValue1
+//x:linkname once_values_value1 sync.onceValuesValue1
 let mutable once_values_value1: integer
 
-//go:linkname once_values_value2 sync.onceValuesValue2
+//x:linkname once_values_value2 sync.onceValuesValue2
 let mutable once_values_value2: boolean
 
-//go:linkname once_values_func sync.onceValuesFunc
+//x:linkname once_values_func sync.onceValuesFunc
 let mutable once_values_func: () -> (integer, boolean)
 
-//go:linkname do_once_values sync.doOnceValues
+//x:linkname do_once_values sync.doOnceValues
 function do_once_values() -> (integer, boolean) {
     once_values_once.do(function() {
         once_values_value1 = ONCE_VALUES_WANT1
@@ -503,7 +503,7 @@ function do_once_values() -> (integer, boolean) {
     return (once_values_value1, once_values_value2)
 }
 
-//go:linkname benchmark_once_values sync.BenchmarkOnceValues
+//x:linkname benchmark_once_values sync.BenchmarkOnceValues
 export function benchmark_once_values(mutable b: &testing::B) {
     b.run("v=Once", function(mutable b: &testing::B) {
         b.report_allocs()

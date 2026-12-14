@@ -4,9 +4,9 @@
 // This file is used as input to cgo --godefs (GOOS=arm64 or amd64) to
 // generate the types used in viminfo_darwin_{arm64,amd64}.go which are
 // hand edited as appropriate, primarily to avoid exporting the types.
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/runtime/pprof/defs_darwin.go
+// X 0.0.1 — src/runtime/pprof/defs_darwin.x
 module pprof
 
 import "C" as c

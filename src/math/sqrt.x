@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/sqrt.go
+// X 0.0.1 — src/math/sqrt.x
 module math
 
 import unsafe as _
 
-//go:linkname sqrt math.Sqrt
+//x:linkname sqrt math.Sqrt
 // sqrt returns the square root of x.
 // Special cases are:
 // Sqrt(+Inf) = +Inf
@@ -18,7 +18,7 @@ export function sqrt(x: float) -> float {
     return sqrt_inner(x)
 }
 
-//go:linkname sqrt_inner math.sqrt
+//x:linkname sqrt_inner math.sqrt
 function sqrt_inner(x: float) -> float {
     when {
         x == 0 or is_nan(x) or is_inf(x, 1) => {

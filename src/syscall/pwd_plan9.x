@@ -8,7 +8,7 @@
 // Instead, track a Go process-wide intent of the current working directory,
 // and switch to it at important points.
 
-// Translated from go1.27.5 src/syscall/pwd_plan9.go
+// X 0.0.1 — src/syscall/pwd_plan9.x
 module syscall
 
 import runtime
@@ -17,13 +17,13 @@ import unsafe as _
 
 let mutable wdmu: sync::Mutex
 
-//go:linkname wd_set syscall.wdSet
+//x:linkname wd_set syscall.wdSet
 let mutable wd_set: boolean
 
-//go:linkname wd_str syscall.wdStr
+//x:linkname wd_str syscall.wdStr
 let mutable wd_str: string
 
-//go:linkname fixwd syscall.Fixwd
+//x:linkname fixwd syscall.Fixwd
 // Ensure current working directory seen by this task matches
 // the most recent `chdir` called in any task. It's called internally
 // before executing any syscall which uses a relative pathname. Must
@@ -36,7 +36,7 @@ export function fixwd() {
     fixwd_locked()
 }
 
-//go:linkname fixwd_locked syscall.fixwdLocked
+//x:linkname fixwd_locked syscall.fixwdLocked
 function fixwd_locked() {
     if not wd_set {
         return
@@ -53,7 +53,7 @@ function fixwd_locked() {
     }
 }
 
-//go:linkname fixwd_inner syscall.fixwd
+//x:linkname fixwd_inner syscall.fixwd
 // If any of the paths is relative, call Fixwd and return true
 // (locked to OS thread). Otherwise return false.
 function fixwd_inner(paths: [string]...) -> boolean {
@@ -67,7 +67,7 @@ function fixwd_inner(paths: [string]...) -> boolean {
     return false
 }
 
-//go:linkname getwd_inner syscall.getwd
+//x:linkname getwd_inner syscall.getwd
 // task-specific getwd
 function getwd_inner() -> (string, Error) {
     let mutable err: Error = nil
@@ -80,7 +80,7 @@ function getwd_inner() -> (string, Error) {
     return fd2path(fd)
 }
 
-//go:linkname getwd syscall.Getwd
+//x:linkname getwd syscall.Getwd
 export function getwd() -> (string, Error) {
     let mutable wd: string = ""
     let mutable err: Error = nil
@@ -98,7 +98,7 @@ export function getwd() -> (string, Error) {
     return (wd, nil)
 }
 
-//go:linkname chdir syscall.Chdir
+//x:linkname chdir syscall.Chdir
 export function chdir(path: string) -> Error {
     if fixwd_inner(path) {
         defer runtime::unlock_os_thread()

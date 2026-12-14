@@ -1,13 +1,13 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // This program generates md5block.go
 // Invoke as
 //
 //	go run gen.go -output md5block.go
 
-// Translated from go1.27.5 src/crypto/md5/gen.go
+// X 0.0.1 — src/crypto/md5/gen.x
 module main
 
 import bytes

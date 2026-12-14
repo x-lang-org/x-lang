@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements exported type predicates.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/api_predicates.go
+// X 0.0.1 — src/cmd/compile/internal/types2/api_predicates.x
 module types2
 
 // assertable_to reports whether a value of type V can be asserted to have type T.

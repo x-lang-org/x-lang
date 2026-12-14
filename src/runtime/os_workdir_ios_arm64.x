@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_workdir_ios_arm64.go
+// X 0.0.1 — src/runtime/os_workdir_ios_arm64.x
 module runtime
 
 import unsafe
@@ -11,7 +11,7 @@ const MAX_PATH_LEN = 1024
 
 const K_CF_STRING_ENCODING_UTF8 = 0x08000100
 
-//go:linkname init_working_dir runtime.initWorkingDir
+//x:linkname init_working_dir runtime.initWorkingDir
 // init_working_dir sets the current working directory to the app root on iOS.
 // By default ios/arm64 processes start in "/".
 function init_working_dir() {
@@ -62,7 +62,7 @@ function init_working_dir() {
     }
 }
 
-//go:linkname bundle_has_info_plist runtime.bundleHasInfoPlist
+//x:linkname bundle_has_info_plist runtime.bundleHasInfoPlist
 // bundle_has_info_plist reports whether bundle contains an Info.plist. The main
 // bundle of an executable that is not inside an app bundle is the directory
 // holding the executable, which has no Info.plist. It can also happen on

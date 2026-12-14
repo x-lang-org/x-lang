@@ -1,9 +1,9 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (amd64 || arm64 || ppc64le || s390x) && !purego && (linux || darwin)
+//x:build (amd64 || arm64 || ppc64le || s390x) && !purego && (linux || darwin)
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/p256_asm_test.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/p256_asm_test.x
 module nistec
 
 import syscall
@@ -17,7 +17,7 @@ function dangerous_objs<T>(t: &testing::T) -> (&T, &T) {
     return ((&start_buf[0]) as unsafe::Pointer as &T, (&end_buf[0]) as unsafe::Pointer as &T)
 }
 
-//go:linkname boundary_slices crypto/internal/fips140/nistec.boundarySlices
+//x:linkname boundary_slices crypto/internal/fips140/nistec.boundarySlices
 // boundary_slices is a copy of [crypto/internal/cryptotest.BoundarySlices].
 function boundary_slices(mutable t: &testing::T, size: integer) -> ([byte], [byte]) {
     let page_size = syscall::getpagesize()
@@ -44,7 +44,7 @@ function boundary_slices(mutable t: &testing::T, size: integer) -> ([byte], [byt
     return (b[page_size..<page_size + size].clip(), b[b.length() - page_size - size..<b.length() - page_size].clip())
 }
 
-//go:linkname test_p256_select_affine_page_boundary crypto/internal/fips140/nistec.TestP256SelectAffinePageBoundary
+//x:linkname test_p256_select_affine_page_boundary crypto/internal/fips140/nistec.TestP256SelectAffinePageBoundary
 export function test_p256_select_affine_page_boundary(t: &testing::T) {
     let mutable out = P256AffinePoint {}
     let (begintp, endtp) = dangerous_objs<P256AffineTable>(t)
@@ -58,7 +58,7 @@ export function test_p256_select_affine_page_boundary(t: &testing::T) {
     }
 }
 
-//go:linkname test_p256_select_page_boundary crypto/internal/fips140/nistec.TestP256SelectPageBoundary
+//x:linkname test_p256_select_page_boundary crypto/internal/fips140/nistec.TestP256SelectPageBoundary
 export function test_p256_select_page_boundary(t: &testing::T) {
     let mutable out = P256Point {}
     let (begintp, endtp) = dangerous_objs<P256Table>(t)

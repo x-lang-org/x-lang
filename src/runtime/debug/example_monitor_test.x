@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/debug/example_monitor_test.go
+// X 0.0.1 — src/runtime/debug/example_monitor_test.x
 module debug_test
 
 import io
@@ -12,7 +12,7 @@ import os.exec
 import runtime.debug
 import unsafe as _
 
-//go:linkname example_set_crash_output_monitor runtime/debug.ExampleSetCrashOutput_monitor
+//x:linkname example_set_crash_output_monitor runtime/debug.ExampleSetCrashOutput_monitor
 // example_set_crash_output_monitor shows an example of using
 // `debug::set_crash_output` to direct crashes to a "monitor" process,
 // for automated crash reporting. The monitor is the same executable,

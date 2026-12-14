@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/subtle/dit.go
+// X 0.0.1 — src/crypto/subtle/dit.x
 module subtle
 
 import internal.runtime.sys
 import unsafe as _
 
-//go:linkname with_data_independent_timing crypto/subtle.WithDataIndependentTiming
+//x:linkname with_data_independent_timing crypto/subtle.WithDataIndependentTiming
 // with_data_independent_timing enables architecture specific features which ensure
 // that the timing of specific instructions is independent of their inputs
 // before executing f. On f returning it disables these features.
@@ -28,7 +28,7 @@ import unsafe as _
 // PSTATE.DIT. See https://developer.arm.com/documentation/ka005181/1-0/?lang=en.
 // Currently, on all other architectures WithDataIndependentTiming executes f immediately
 // with no other side-effects.
-//go:noinline
+//x:noinline
 export function with_data_independent_timing(f: () -> unit) {
     if not sys::dit_supported {
         f()
@@ -43,8 +43,8 @@ export function with_data_independent_timing(f: () -> unit) {
     f()
 }
 
-//go:linkname set_dit_enabled crypto/subtle.setDITEnabled
+//x:linkname set_dit_enabled crypto/subtle.setDITEnabled
 extern function set_dit_enabled() -> boolean
 
-//go:linkname set_dit_disabled crypto/subtle.setDITDisabled
+//x:linkname set_dit_disabled crypto/subtle.setDITDisabled
 extern function set_dit_disabled()

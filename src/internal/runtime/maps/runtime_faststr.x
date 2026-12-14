@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_faststr.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_faststr.x
 module maps
 
 import internal.abi
@@ -75,7 +75,7 @@ function (m: &Map).get_without_key_small_fast_str(typ: &abi::MapType, key: strin
     return nil
 }
 
-//go:linkname long_string_quick_equality_test internal/runtime/maps.longStringQuickEqualityTest
+//x:linkname long_string_quick_equality_test internal/runtime/maps.longStringQuickEqualityTest
 // Returns true if a and b might be equal.
 // Returns false if a and b are definitely not equal.
 // Requires a.length()>=8.
@@ -96,13 +96,13 @@ function long_string_quick_equality_test(a: string, b: string) -> boolean {
     return true
 }
 
-//go:linkname runtime_mapaccess1_faststr runtime.mapaccess1_faststr
+//x:linkname runtime_mapaccess1_faststr runtime.mapaccess1_faststr
 function runtime_mapaccess1_faststr(typ: &abi::MapType, m: &Map, key: string) -> unsafe::Pointer {
     let (p, _) = runtime_mapaccess2_faststr(typ, m, key)
     return p
 }
 
-//go:linkname runtime_mapaccess2_faststr runtime.mapaccess2_faststr
+//x:linkname runtime_mapaccess2_faststr runtime.mapaccess2_faststr
 function runtime_mapaccess2_faststr(typ: &abi::MapType, mutable m: &Map, key: string) -> (unsafe::Pointer, boolean) {
     if race::ENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -204,7 +204,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign_fast_str(typ: &abi::M
     }
 }
 
-//go:linkname runtime_mapassign_faststr runtime.mapassign_faststr
+//x:linkname runtime_mapassign_faststr runtime.mapassign_faststr
 function runtime_mapassign_faststr(typ: &abi::MapType, mutable m: &Map, key: string) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)
@@ -309,7 +309,7 @@ function runtime_mapassign_faststr(typ: &abi::MapType, mutable m: &Map, key: str
     return slot_elem
 }
 
-//go:linkname runtime_mapdelete_faststr runtime.mapdelete_faststr
+//x:linkname runtime_mapdelete_faststr runtime.mapdelete_faststr
 function runtime_mapdelete_faststr(typ: &abi::MapType, mutable m: &Map, mutable key: string) {
     if race::ENABLED {
         let callerpc = sys::get_caller_pc()

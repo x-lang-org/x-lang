@@ -5,12 +5,12 @@
 // in cmd/compile/internal/typecheck
 // to update builtin.go. This is not done automatically
 // to avoid depending on having a working compiler binary.
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/cmd/compile/internal/typecheck/_builtin/coverage.go
+// X 0.0.1 — src/cmd/compile/internal/typecheck/_builtin/coverage.x
 module coverage
 
 import unsafe as _
 
-//go:linkname init_hook cmd/compile/internal/typecheck/_builtin.initHook
+//x:linkname init_hook cmd/compile/internal/typecheck/_builtin.initHook
 extern function init_hook(istest: boolean)

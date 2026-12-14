@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/dist/testjson.go
+// X 0.0.1 — src/cmd/dist/testjson.x
 module main
 
 import bytes
@@ -107,10 +107,10 @@ struct JsonValue {
     seq: [JsonValue],
 }
 
-//go:linkname json_pop cmd/dist.jsonPop
+//x:linkname json_pop cmd/dist.jsonPop
 let json_pop = errors::new("end of JSON sequence")
 
-//go:linkname decode_json_value cmd/dist.decodeJSONValue
+//x:linkname decode_json_value cmd/dist.decodeJSONValue
 function decode_json_value(mutable dec: &json::Decoder) -> (JsonValue, Error) {
     let (t, mutable err) = dec.token()
     if err != nil {
@@ -185,7 +185,7 @@ export function (v: JsonValue).marshal_json() -> ([byte], Error) {
     return (buf.bytes(), err)
 }
 
-//go:linkname synthesize_skip_event cmd/dist.synthesizeSkipEvent
+//x:linkname synthesize_skip_event cmd/dist.synthesizeSkipEvent
 function synthesize_skip_event(mutable enc: &json::Encoder, pkg: string, msg: string) {
     struct Event {
         export time: time::Time,

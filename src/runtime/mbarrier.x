@@ -10,7 +10,7 @@
 // assembly. This file contains write barrier entry points for bulk
 // operations. See also mwbbuf.go.
 
-// Translated from go1.27.5 src/runtime/mbarrier.go
+// X 0.0.1 — src/runtime/mbarrier.x
 module runtime
 
 import internal.abi
@@ -30,8 +30,8 @@ import unsafe
 // - github.com/segmentio/encoding
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typedmemmove runtime.typedmemmove
-//go:nosplit
+//x:linkname typedmemmove runtime.typedmemmove
+//x:nosplit
 function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     if dst == src {
         return
@@ -45,22 +45,22 @@ function typedmemmove(mutable typ: &abi::Type, dst: unsafe::Pointer, src: unsafe
     }
 }
 
-//go:linkname wb_zero runtime.wbZero
+//x:linkname wb_zero runtime.wbZero
 // wb_zero performs the write barrier operations necessary before
 // zeroing a region of memory at address dst of type typ.
 // Does not actually do the zeroing.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function wb_zero(typ: &Type, dst: unsafe::Pointer) {
     bulk_barrier_pre_write(dst as uintptr, 0, typ.ptr_bytes, typ)
 }
 
-//go:linkname wb_move runtime.wbMove
+//x:linkname wb_move runtime.wbMove
 // wb_move performs the write barrier operations necessary before
 // copying a region of memory from src to dst of type typ.
 // Does not actually do the copying.
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function wb_move(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     bulk_barrier_pre_write(dst as uintptr, src as uintptr, typ.ptr_bytes, typ)
 }
@@ -75,7 +75,7 @@ function wb_move(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_typedmemmove reflect.typedmemmove
+//x:linkname reflect_typedmemmove reflect.typedmemmove
 function reflect_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     if RACEENABLED {
         race_write_object_pc(typ, dst, sys::get_caller_pc(), abi::func_pcabi_internal(reflect_typedmemmove))
@@ -92,12 +92,12 @@ function reflect_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Poi
     typedmemmove(typ, dst, src)
 }
 
-//go:linkname reflectlite_typedmemmove internal/reflectlite.typedmemmove
+//x:linkname reflectlite_typedmemmove internal/reflectlite.typedmemmove
 function reflectlite_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     reflect_typedmemmove(typ, dst, src)
 }
 
-//go:linkname maps_typedmemmove internal/runtime/maps.typedmemmove
+//x:linkname maps_typedmemmove internal/runtime/maps.typedmemmove
 function maps_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer) {
     typedmemmove(typ, dst, src)
 }
@@ -109,7 +109,7 @@ function maps_typedmemmove(typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointe
 // typ may be nil, which indicates write barriers are not needed.
 // It must be nosplit and must only call nosplit functions because the
 // stack map of reflectcall is wrong.
-//go:nosplit
+//x:nosplit
 function reflectcallmove(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::Pointer, size: uintptr, mutable regs: &abi::RegArgs) {
     if write_barrier.enabled and typ != nil and typ.pointers() and size >= goarch::PTR_SIZE {
         bulk_barrier_pre_write(dst as uintptr, src as uintptr, size, nil)
@@ -128,8 +128,8 @@ function reflectcallmove(mutable typ: &Type, dst: unsafe::Pointer, src: unsafe::
 // - github.com/segmentio/encoding
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname typedslicecopy runtime.typedslicecopy
-//go:nosplit
+//x:linkname typedslicecopy runtime.typedslicecopy
+//x:nosplit
 function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, src_ptr: unsafe::Pointer, src_len: integer) -> integer {
     let mutable n = dst_len
     if n > src_len {
@@ -177,7 +177,7 @@ function typedslicecopy(typ: &Type, dst_ptr: unsafe::Pointer, dst_len: integer, 
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_typedslicecopy reflect.typedslicecopy
+//x:linkname reflect_typedslicecopy reflect.typedslicecopy
 function reflect_typedslicecopy(mutable elem_type: &Type, dst: Slice, src: Slice) -> integer {
     if not elem_type.pointers() {
         return slicecopy(dst.array, dst.len, src.array, src.len, elem_type.size_)
@@ -192,7 +192,7 @@ function reflect_typedslicecopy(mutable elem_type: &Type, dst: Slice, src: Slice
 // If the caller knows that typ has pointers, it can alternatively
 // call memclrHasPointers.
 // TODO: A "go:nosplitrec" annotation would be perfect for this.
-//go:nosplit
+//x:nosplit
 function typedmemclr(mutable typ: &Type, ptr: unsafe::Pointer) {
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(ptr as uintptr, 0, typ.ptr_bytes, typ)
@@ -206,17 +206,17 @@ function typedmemclr(mutable typ: &Type, ptr: unsafe::Pointer) {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_typedmemclr reflect.typedmemclr
+//x:linkname reflect_typedmemclr reflect.typedmemclr
 function reflect_typedmemclr(typ: &Type, ptr: unsafe::Pointer) {
     typedmemclr(typ, ptr)
 }
 
-//go:linkname maps_typedmemclr internal/runtime/maps.typedmemclr
+//x:linkname maps_typedmemclr internal/runtime/maps.typedmemclr
 function maps_typedmemclr(typ: &Type, ptr: unsafe::Pointer) {
     typedmemclr(typ, ptr)
 }
 
-//go:linkname reflect_typedmemclrpartial reflect.typedmemclrpartial
+//x:linkname reflect_typedmemclrpartial reflect.typedmemclrpartial
 function reflect_typedmemclrpartial(mutable typ: &Type, ptr: unsafe::Pointer, off: uintptr, size: uintptr) {
     if write_barrier.enabled and typ.pointers() {
         bulk_barrier_pre_write(ptr as uintptr, 0, size, nil)
@@ -224,7 +224,7 @@ function reflect_typedmemclrpartial(mutable typ: &Type, ptr: unsafe::Pointer, of
     memclr_no_heap_pointers(ptr, size)
 }
 
-//go:linkname reflect_typedarrayclear reflect.typedarrayclear
+//x:linkname reflect_typedarrayclear reflect.typedarrayclear
 function reflect_typedarrayclear(mutable typ: &Type, ptr: unsafe::Pointer, len: integer) {
     let size = typ.size_ * (len as uintptr)
     if write_barrier.enabled and typ.pointers() {
@@ -243,8 +243,8 @@ function reflect_typedarrayclear(mutable typ: &Type, ptr: unsafe::Pointer, len: 
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname memclr_has_pointers runtime.memclrHasPointers
-//go:nosplit
+//x:linkname memclr_has_pointers runtime.memclrHasPointers
+//x:nosplit
 function memclr_has_pointers(ptr: unsafe::Pointer, n: uintptr) {
     bulk_barrier_pre_write(ptr as uintptr, 0, n, nil)
     memclr_no_heap_pointers(ptr, n)

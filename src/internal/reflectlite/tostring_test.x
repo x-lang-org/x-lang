@@ -5,7 +5,7 @@
 // Not defined as methods so they do not need to be linked into most binaries;
 // the functions are not used by the library itself, only in tests.
 
-// Translated from go1.27.5 src/internal/reflectlite/tostring_test.go
+// X 0.0.1 — src/internal/reflectlite/tostring_test.x
 module reflectlite_test
 
 import internal.reflectlite as .
@@ -13,14 +13,14 @@ import reflect
 import strconv
 import unsafe as _
 
-//go:linkname value_to_string internal/reflectlite.valueToString
+//x:linkname value_to_string internal/reflectlite.valueToString
 // value_to_string returns a textual representation of the reflection value val.
 // For debugging only.
 function value_to_string(v: Value) -> string {
     return value_to_string_impl(reflect::value_of(to_interface(v)))
 }
 
-//go:linkname value_to_string_impl internal/reflectlite.valueToStringImpl
+//x:linkname value_to_string_impl internal/reflectlite.valueToStringImpl
 function value_to_string_impl(val: reflect::Value) -> string {
     let mutable str: string = ""
     if not val.is_valid() {

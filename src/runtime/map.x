@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/map.go
+// X 0.0.1 — src/runtime/map.x
 module runtime
 
 import internal.abi
@@ -15,7 +15,7 @@ const LOAD_FACTOR_NUM = 7
 
 const LOAD_FACTOR_DEN = 8
 
-//go:linkname maps_err_nil_assign internal/runtime/maps.errNilAssign
+//x:linkname maps_err_nil_assign internal/runtime/maps.errNilAssign
 let maps_err_nil_assign: Error = "assignment to entry in nil map" as PlainError
 
 function makemap64(t: &abi::MapType, mutable hint: int64, m: &maps::Map) -> &maps::Map {
@@ -34,7 +34,7 @@ function makemap64(t: &abi::MapType, mutable hint: int64, m: &maps::Map) -> &map
 // - github.com/bytedance/sonic
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname makemap_small runtime.makemap_small
+//x:linkname makemap_small runtime.makemap_small
 function makemap_small() -> &maps::Map {
     return maps::new_empty_map()
 }
@@ -50,7 +50,7 @@ function makemap_small() -> &maps::Map {
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname makemap runtime.makemap
+//x:linkname makemap runtime.makemap
 function makemap(t: &abi::MapType, mutable hint: integer, m: &maps::Map) -> &maps::Map {
     if hint < 0 {
         hint = 0
@@ -65,7 +65,7 @@ function makemap(t: &abi::MapType, mutable hint: integer, m: &maps::Map) -> &map
 // hold onto it for very long.
 // mapaccess1 is pushed from internal/runtime/maps. We could just call it, but
 // we want to avoid one layer of call.
-//go:linkname mapaccess1 runtime.mapaccess1
+//x:linkname mapaccess1 runtime.mapaccess1
 extern function mapaccess1(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> unsafe::Pointer
 
 // mapaccess2 should be an internal detail,
@@ -74,7 +74,7 @@ extern function mapaccess1(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapaccess2 runtime.mapaccess2
+//x:linkname mapaccess2 runtime.mapaccess2
 extern function mapaccess2(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> (unsafe::Pointer, boolean)
 
 function mapaccess1_fat(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer, zero: unsafe::Pointer) -> unsafe::Pointer {
@@ -104,7 +104,7 @@ function mapaccess2_fat(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer, z
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapassign runtime.mapassign
+//x:linkname mapassign runtime.mapassign
 extern function mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> unsafe::Pointer
 
 // mapdelete should be an internal detail,
@@ -113,7 +113,7 @@ extern function mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer)
 // - github.com/ugorji/go/codec
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname mapdelete runtime.mapdelete
+//x:linkname mapdelete runtime.mapdelete
 function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer) {
     if RACEENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -130,7 +130,7 @@ function mapdelete(t: &abi::MapType, mutable m: &maps::Map, key: unsafe::Pointer
     m.delete(t, key)
 }
 
-//go:linkname map_iter_start runtime.mapIterStart
+//x:linkname map_iter_start runtime.mapIterStart
 // map_iter_start initializes the Iter struct used for ranging over maps and
 // performs the first step of iteration. The Iter struct pointed to by 'it' is
 // allocated on the stack by the compilers order pass or on the heap by
@@ -144,7 +144,7 @@ function map_iter_start(t: &abi::MapType, m: &maps::Map, mutable it: &maps::Iter
     it.next()
 }
 
-//go:linkname map_iter_next runtime.mapIterNext
+//x:linkname map_iter_next runtime.mapIterNext
 // map_iter_next performs the next step of iteration. Afterwards, the next
 // key/elem are in it.Key()/it.Elem().
 function map_iter_next(mutable it: &maps::Iter) {
@@ -176,7 +176,7 @@ function mapclear(t: &abi::MapType, mutable m: &maps::Map) {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_makemap reflect.makemap
+//x:linkname reflect_makemap reflect.makemap
 function reflect_makemap(t: &abi::MapType, cap: integer) -> &maps::Map {
     if t.key.equal == nil {
         throw("runtime.reflect_makemap: unsupported map key type")
@@ -192,7 +192,7 @@ function reflect_makemap(t: &abi::MapType, cap: integer) -> &maps::Map {
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_mapaccess reflect.mapaccess
+//x:linkname reflect_mapaccess reflect.mapaccess
 function reflect_mapaccess(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) -> unsafe::Pointer {
     let (mutable elem, ok) = mapaccess2(t, m, key)
     if not ok {
@@ -201,7 +201,7 @@ function reflect_mapaccess(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer
     return elem
 }
 
-//go:linkname reflect_mapaccess_faststr reflect.mapaccess_faststr
+//x:linkname reflect_mapaccess_faststr reflect.mapaccess_faststr
 function reflect_mapaccess_faststr(t: &abi::MapType, m: &maps::Map, key: string) -> unsafe::Pointer {
     let (mutable elem, ok) = mapaccess2_faststr(t, m, key)
     if not ok {
@@ -216,24 +216,24 @@ function reflect_mapaccess_faststr(t: &abi::MapType, m: &maps::Map, key: string)
 // - gitee.com/quant1x/gox
 // - github.com/v2pro/plz
 // Do not remove or change the type signature.
-//go:linkname reflect_mapassign reflect.mapassign0
+//x:linkname reflect_mapassign reflect.mapassign0
 function reflect_mapassign(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer, elem: unsafe::Pointer) {
     let p = mapassign(t, m, key)
     typedmemmove(t.elem, p, elem)
 }
 
-//go:linkname reflect_mapassign_faststr reflect.mapassign_faststr0
+//x:linkname reflect_mapassign_faststr reflect.mapassign_faststr0
 function reflect_mapassign_faststr(t: &abi::MapType, m: &maps::Map, key: string, elem: unsafe::Pointer) {
     let p = mapassign_faststr(t, m, key)
     typedmemmove(t.elem, p, elem)
 }
 
-//go:linkname reflect_mapdelete reflect.mapdelete
+//x:linkname reflect_mapdelete reflect.mapdelete
 function reflect_mapdelete(t: &abi::MapType, m: &maps::Map, key: unsafe::Pointer) {
     mapdelete(t, m, key)
 }
 
-//go:linkname reflect_mapdelete_faststr reflect.mapdelete_faststr
+//x:linkname reflect_mapdelete_faststr reflect.mapdelete_faststr
 function reflect_mapdelete_faststr(t: &abi::MapType, m: &maps::Map, key: string) {
     mapdelete_faststr(t, m, key)
 }
@@ -245,7 +245,7 @@ function reflect_mapdelete_faststr(t: &abi::MapType, m: &maps::Map, key: string)
 // - github.com/wI2L/jettison
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname reflect_maplen reflect.maplen
+//x:linkname reflect_maplen reflect.maplen
 function reflect_maplen(mutable m: &maps::Map) -> integer {
     if m == nil {
         return 0
@@ -257,12 +257,12 @@ function reflect_maplen(mutable m: &maps::Map) -> integer {
     return m.used() as integer
 }
 
-//go:linkname reflect_mapclear reflect.mapclear
+//x:linkname reflect_mapclear reflect.mapclear
 function reflect_mapclear(t: &abi::MapType, m: &maps::Map) {
     mapclear(t, m)
 }
 
-//go:linkname reflectlite_maplen internal/reflectlite.maplen
+//x:linkname reflectlite_maplen internal/reflectlite.maplen
 function reflectlite_maplen(mutable m: &maps::Map) -> integer {
     if m == nil {
         return 0
@@ -282,7 +282,7 @@ function reflectlite_maplen(mutable m: &maps::Map) -> integer {
 extern function mapinitnoop()
 
 // mapclone for implementing maps.Clone
-//go:linkname mapclone maps.clone
+//x:linkname mapclone maps.clone
 function mapclone(mutable m: any) -> any {
     let mutable e = eface_of(&m)
     let typ = e.type as unsafe::Pointer as &abi::MapType

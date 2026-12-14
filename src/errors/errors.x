@@ -57,7 +57,7 @@
 //
 // because the former will succeed if err wraps an [*io/fs.PathError].
 
-// Translated from go1.27.5 src/errors/errors.go
+// X 0.0.1 — src/errors/errors.x
 module errors
 
 // new returns an error that formats as the given text.

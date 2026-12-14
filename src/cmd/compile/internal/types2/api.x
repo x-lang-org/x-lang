@@ -21,7 +21,7 @@
 // and checks for compliance with the language specification.
 // Use Info.Types[expr].Type for the results of type inference.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/api.go
+// X 0.0.1 — src/cmd/compile/internal/types2/api.x
 module types2
 
 import cmd.compile.internal.syntax

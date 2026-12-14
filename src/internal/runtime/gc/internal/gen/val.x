@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/gc/internal/gen/val.go
+// X 0.0.1 — src/internal/runtime/gc/internal/gen/val.x
 module gen
 
 import sync
@@ -56,7 +56,7 @@ function (self_recv: Void).write(w: io::Writer) {
     self_recv.val_any.op.write(w)
 }
 
-//go:linkname void_kind internal/runtime/gc/internal/gen.voidKind
+//x:linkname void_kind internal/runtime/gc/internal/gen.voidKind
 let void_kind = &Kind { typ: "void", reg: REG_CLASS_NONE }
 
 function (Void).kind() -> &Kind {
@@ -91,7 +91,7 @@ function (self_recv: Ptr<T>).write(w: io::Writer) {
     self_recv.val_gp.val_any.op.write(w)
 }
 
-//go:linkname ptr_kinds internal/runtime/gc/internal/gen.ptrKinds
+//x:linkname ptr_kinds internal/runtime/gc/internal/gen.ptrKinds
 let mutable ptr_kinds = sync::Map {}
 
 function (Ptr<T>).kind() -> &Kind {

@@ -4,7 +4,7 @@
 // Package impl is a registry of alternative implementations of cryptographic
 // primitives, to allow selecting them for testing.
 
-// Translated from go1.27.5 src/crypto/internal/impl/impl.go
+// X 0.0.1 — src/crypto/internal/impl/impl.x
 module impl
 
 import strings

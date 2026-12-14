@@ -4,7 +4,7 @@
 // Package asn1 contains supporting types for parsing and building ASN.1
 // messages with the cryptobyte package.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/cryptobyte/asn1/asn1.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/cryptobyte/asn1/asn1.x
 module asn1
 
 // Tag represents an ASN.1 identifier octet, consisting of a tag number

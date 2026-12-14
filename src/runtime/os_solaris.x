@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_solaris.go
+// X 0.0.1 — src/runtime/os_solaris.x
 module runtime
 
 import internal.runtime.sys
@@ -27,12 +27,12 @@ struct MOS {
 
 type LibcFunc = uintptr
 
-//go:linkname asmsysvicall6x runtime.asmsysvicall6
+//x:linkname asmsysvicall6x runtime.asmsysvicall6
 let mutable asmsysvicall6x: LibcFunc
 
 extern function asmsysvicall6()
 
-//go:nosplit
+//x:nosplit
 function sysvicall0(fn: &LibcFunc) -> uintptr {
     let gp = getg()
     let mutable mp: &M = nil
@@ -57,16 +57,16 @@ function sysvicall0(fn: &LibcFunc) -> uintptr {
     return libcall.r1
 }
 
-//go:nosplit
+//x:nosplit
 function sysvicall1(fn: &LibcFunc, a1: uintptr) -> uintptr {
     let (r1, _) = sysvicall1_err(fn, a1)
     return r1
 }
 
-//go:linkname sysvicall1_err runtime.sysvicall1Err
+//x:linkname sysvicall1_err runtime.sysvicall1Err
 // sysvicall1_err returns both the system call result and the errno value.
 // This is used by sysvicall1 and pipe.
-//go:nosplit
+//x:nosplit
 function sysvicall1_err(fn: &LibcFunc, mutable a1: uintptr) -> (uintptr, uintptr) {
     let gp = getg()
     let mutable mp: &M = nil
@@ -91,13 +91,13 @@ function sysvicall1_err(fn: &LibcFunc, mutable a1: uintptr) -> (uintptr, uintptr
     return (libcall.r1, libcall.err)
 }
 
-//go:nosplit
+//x:nosplit
 function sysvicall2(fn: &LibcFunc, a1: uintptr, a2: uintptr) -> uintptr {
     let (r1, _) = sysvicall2_err(fn, a1, a2)
     return r1
 }
 
-//go:linkname sysvicall2_err runtime.sysvicall2Err
+//x:linkname sysvicall2_err runtime.sysvicall2Err
 // sysvicall2_err returns both the system call result and the errno value.
 // This is used by sysvicall2 and pipe2.
 function sysvicall2_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr) -> (uintptr, uintptr) {
@@ -124,13 +124,13 @@ function sysvicall2_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr) -> (uin
     return (libcall.r1, libcall.err)
 }
 
-//go:nosplit
+//x:nosplit
 function sysvicall3(fn: &LibcFunc, a1: uintptr, a2: uintptr, a3: uintptr) -> uintptr {
     let (r1, _) = sysvicall3_err(fn, a1, a2, a3)
     return r1
 }
 
-//go:linkname sysvicall3_err runtime.sysvicall3Err
+//x:linkname sysvicall3_err runtime.sysvicall3Err
 // sysvicall3_err returns both the system call result and the errno value.
 // This is used by sysvicall3 and write1.
 function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr) -> (uintptr, uintptr) {
@@ -157,8 +157,8 @@ function sysvicall3_err(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uin
     return (libcall.r1, libcall.err)
 }
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr) -> uintptr {
     let gp = getg()
     let mutable mp: &M = nil
@@ -183,8 +183,8 @@ function sysvicall4(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
     return libcall.r1
 }
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr) -> uintptr {
     let gp = getg()
     let mutable mp: &M = nil
@@ -209,8 +209,8 @@ function sysvicall5(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr
     return libcall.r1
 }
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sysvicall6(fn: &LibcFunc, mutable a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> uintptr {
     let gp = getg()
     let mutable mp: &M = nil
@@ -239,5 +239,5 @@ function issetugid() -> int32 {
     return sysvicall0(&libc_issetugid) as int32
 }
 
-//go:cgo_unsafe_args
-//go:cgo_unsafe_args
+//x:cgo_unsafe_args
+//x:cgo_unsafe_args

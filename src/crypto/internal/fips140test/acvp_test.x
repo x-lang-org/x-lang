@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140test/acvp_test.go
+// X 0.0.1 — src/crypto/internal/fips140test/acvp_test.x
 module fipstest
 
 import bufio
@@ -108,7 +108,7 @@ const AES_DECRYPT: AesDirection = 1
 // This implementation differs from the FIPS module's SHA2-384 in its supported input sizes.
 // Set the GOENTROPYSOURCEACVP environment variable to use these capabilities in place of
 // capabilitiesJson
-//go:embed acvp_capabilities.entropy.json
+//x:embed acvp_capabilities.entropy.json
 let mutable entropy_capabilities_json: [byte]
 
 // commands should reflect what config says we support. E.g. adding a command here will be a NOP

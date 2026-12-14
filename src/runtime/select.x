@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/select.go
+// X 0.0.1 — src/runtime/select.x
 module runtime
 
 import internal.abi
@@ -466,7 +466,7 @@ const SELECT_RECV: SelectDir = 2
 
 const SELECT_DEFAULT: SelectDir = 3
 
-//go:linkname reflect_rselect reflect.rselect
+//x:linkname reflect_rselect reflect.rselect
 function reflect_rselect(cases: [RuntimeSelect]) -> (integer, boolean) {
     if cases.length() == 0 {
         block()

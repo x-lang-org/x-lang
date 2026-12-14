@@ -1,9 +1,9 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix
+//x:build unix
 
-// Translated from go1.27.5 src/runtime/crash_unix_test.go
+// X 0.0.1 — src/runtime/crash_unix_test.x
 module runtime_test
 
 import bytes
@@ -26,7 +26,7 @@ function init() {
     }
 }
 
-//go:linkname test_bad_open runtime.TestBadOpen
+//x:linkname test_bad_open runtime.TestBadOpen
 export function test_bad_open(mutable t: &testing::T) {
     let mutable nonfile = "/notreallyafile" as [byte]
     let fd = runtime::open(&nonfile[0], 0, 0)
@@ -56,7 +56,7 @@ export function test_bad_open(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_crash_dumps_all_threads runtime.TestCrashDumpsAllThreads
+//x:linkname test_crash_dumps_all_threads runtime.TestCrashDumpsAllThreads
 export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     if *flag_quick {
         t.skip("-quick")
@@ -131,7 +131,7 @@ export function test_crash_dumps_all_threads(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_panic_systemstack runtime.TestPanicSystemstack
+//x:linkname test_panic_systemstack runtime.TestPanicSystemstack
 export function test_panic_systemstack(mutable t: &testing::T) {
     if testing::short() {
         t.skip("Skipping in short mode (GOTRACEBACK=crash is slow)")
@@ -203,13 +203,13 @@ function init() {
     }
 }
 
-//go:linkname test_panic_systemstack_internal runtime.testPanicSystemstackInternal
+//x:linkname test_panic_systemstack_internal runtime.testPanicSystemstackInternal
 function test_panic_systemstack_internal() {
     runtime::block_on_system_stack()
     os::exit(1)
 }
 
-//go:linkname test_signal_exit_status runtime.TestSignalExitStatus
+//x:linkname test_signal_exit_status runtime.TestSignalExitStatus
 export function test_signal_exit_status(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     let (exe, mutable err) = build_test_prog(t, "testprog")
@@ -238,7 +238,7 @@ export function test_signal_exit_status(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_signal_ignore_sigtrap runtime.TestSignalIgnoreSIGTRAP
+//x:linkname test_signal_ignore_sigtrap runtime.TestSignalIgnoreSIGTRAP
 export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     if runtime::GOOS == "openbsd" {
         testenv::skip_flaky(t, 49725)
@@ -250,7 +250,7 @@ export function test_signal_ignore_sigtrap(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_signal_during_exec runtime.TestSignalDuringExec
+//x:linkname test_signal_during_exec runtime.TestSignalDuringExec
 export function test_signal_during_exec(mutable t: &testing::T) {
     when runtime::GOOS is {
         "darwin" | "dragonfly" | "freebsd" | "linux" | "netbsd" | "openbsd" => {
@@ -266,7 +266,7 @@ export function test_signal_during_exec(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_signal_m runtime.TestSignalM
+//x:linkname test_signal_m runtime.TestSignalM
 export function test_signal_m(mutable t: &testing::T) {
     let (r, w, errno) = runtime::pipe()
     if errno != 0 {

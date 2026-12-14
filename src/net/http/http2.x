@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !nethttpomithttp2
+//x:build !nethttpomithttp2
 
-// Translated from go1.27.5 src/net/http/http2.go
+// X 0.0.1 — src/net/http/http2.x
 module http
 
 import context
@@ -75,7 +75,7 @@ function (mutable s: &Server).serve_http2_conn(ctx: context::Context, nc: net::C
     })
 }
 
-//go:linkname http2_server_request_from_request net/http.http2ServerRequestFromRequest
+//x:linkname http2_server_request_from_request net/http.http2ServerRequestFromRequest
 function http2_server_request_from_request(mutable req: &Request) -> &http2::ServerRequest {
     return &http2::ServerRequest {
         context: req.context(),
@@ -299,7 +299,7 @@ export function (rt: Http2ErringRoundTripper).round_trip(_: &Request) -> (&Respo
     return (nil, rt.err)
 }
 
-//go:linkname http2_round_trip net/http.http2RoundTrip
+//x:linkname http2_round_trip net/http.http2RoundTrip
 function http2_round_trip(mutable req: &Request, rt: (&http2::ClientRequest) -> (&http2::ClientResponse, Error)) -> (&Response, Error) {
     let mutable resp = &Response {}
     let (cresp, err) = rt(&http2::ClientRequest {
@@ -515,7 +515,7 @@ interface Http2Configer {
     function http2_config() -> HTTP2Config
 }
 
-//go:linkname merge_http2_config net/http.mergeHTTP2Config
+//x:linkname merge_http2_config net/http.mergeHTTP2Config
 function merge_http2_config(c1: &HTTP2Config, confer: Http2Configer) -> http2::Config {
     if c1 == nil and confer == nil {
         return http2::Config {}
@@ -573,7 +573,7 @@ export function (t: TransportConfig).http2_config() -> http2::Config {
 
 // transport_from_h1_transport provides a way for HTTP/2 tests to extract
 // the http2.Transport from an http.Transport.
-//go:linkname transport_from_h1_transport net/http/internal/http2_test.transportFromH1Transport
+//x:linkname transport_from_h1_transport net/http/internal/http2_test.transportFromH1Transport
 function transport_from_h1_transport(mutable t: &Transport) -> any {
     t.next_proto_once.do(t.once_set_next_proto_defaults)
     return t.h2_transport

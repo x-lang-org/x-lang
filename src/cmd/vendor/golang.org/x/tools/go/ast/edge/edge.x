@@ -4,7 +4,7 @@
 // Package edge defines identifiers for each field of an ast.Node
 // struct type that refers to another Node.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/ast/edge/edge.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/ast/edge/edge.x
 module edge
 
 import fmt

@@ -2,19 +2,19 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/vminfo_darwin.go
+// X 0.0.1 — src/runtime/pprof/vminfo_darwin.x
 module pprof
 
 import internal.byteorder
 import os
 import unsafe
 
-//go:linkname is_executable runtime/pprof.isExecutable
+//x:linkname is_executable runtime/pprof.isExecutable
 function is_executable(protection: int32) -> boolean {
     return protection & VM_PROT_EXECUTE != 0 and protection & VM_PROT_READ != 0
 }
 
-//go:linkname mach_vm_info runtime/pprof.machVMInfo
+//x:linkname mach_vm_info runtime/pprof.machVMInfo
 // mach_vm_info uses the mach_vm_region region system call to add mapping entries
 // for the text region of the running process.
 function mach_vm_info(add_mapping: (uint64, uint64, uint64, string, string) -> unit) -> boolean {
@@ -38,7 +38,7 @@ function mach_vm_info(add_mapping: (uint64, uint64, uint64, string, string) -> u
     }
 }
 
-//go:linkname region_filename runtime/pprof.regionFilename
+//x:linkname region_filename runtime/pprof.regionFilename
 function region_filename(address: uint64) -> string {
     let buf = ([byte])::with_length(MAXPATHLEN)
     let r = proc_regionfilename(os::getpid(), address, unsafe::slice_data(buf), buf.capacity() as int64)
@@ -50,8 +50,8 @@ function region_filename(address: uint64) -> string {
 
 // mach_vm_region and proc_regionfilename are implemented by
 // the runtime package (runtime/sys_darwin.go).
-//go:noescape
+//x:noescape
 extern function mach_vm_region(address: &uint64, region_size: &uint64, info: unsafe::Pointer) -> int32
 
-//go:noescape
+//x:noescape
 extern function proc_regionfilename(pid: integer, address: uint64, buf: &byte, buflen: int64) -> int32

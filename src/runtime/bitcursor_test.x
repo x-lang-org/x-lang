@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/bitcursor_test.go
+// X 0.0.1 — src/runtime/bitcursor_test.x
 module runtime_test
 
 import runtime as .
 import testing
 import unsafe as _
 
-//go:linkname test_bit_cursor runtime.TestBitCursor
+//x:linkname test_bit_cursor runtime.TestBitCursor
 export function test_bit_cursor(mutable t: &testing::T) {
     let mutable ones = ([byte; 5]) { 0xff, 0xff, 0xff, 0xff, 0xff }
     let mutable zeros = ([byte; 5]) { 0, 0, 0, 0, 0 }

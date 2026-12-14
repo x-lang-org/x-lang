@@ -6,7 +6,7 @@
 // See malloc.go for overview.
 // See also mksizeclasses.go for how we decide what size classes to use.
 
-// Translated from go1.27.5 src/runtime/msize.go
+// X 0.0.1 — src/runtime/msize.x
 module runtime
 
 import internal.runtime.gc as gc_pkg

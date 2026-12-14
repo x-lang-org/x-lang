@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package diff computes differences between text files or strings.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/diff/diff.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/diff/diff.x
 module diff
 
 import fmt

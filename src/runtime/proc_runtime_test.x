@@ -3,12 +3,12 @@
 // license that can be found in the LICENSE file.
 // Proc unit tests. In runtime package so can use runtime guts.
 
-// Translated from go1.27.5 src/runtime/proc_runtime_test.go
+// X 0.0.1 — src/runtime/proc_runtime_test.x
 module runtime
 
 import unsafe as _
 
-//go:linkname run_steal_order_test runtime.RunStealOrderTest
+//x:linkname run_steal_order_test runtime.RunStealOrderTest
 export function run_steal_order_test() {
     let mutable ord = RandomOrder {}
     {

@@ -13,7 +13,7 @@
 //	offsets1 := index.Lookup(s, -1) // the list of all indices where s occurs in data
 //	offsets2 := index.Lookup(s, 3)  // the list of at most 3 indices where s occurs in data
 
-// Translated from go1.27.5 src/index/suffixarray/suffixarray.go
+// X 0.0.1 — src/index/suffixarray/suffixarray.x
 module suffixarray
 
 import bytes

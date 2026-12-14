@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements string-to-Float conversion functions.
 
-// Translated from go1.27.5 src/math/big/floatconv.go
+// X 0.0.1 — src/math/big/floatconv.x
 module big
 
 import fmt
@@ -11,7 +11,7 @@ import io
 import strings
 import unsafe as _
 
-//go:linkname float_zero math/big.floatZero
+//x:linkname float_zero math/big.floatZero
 let mutable float_zero: FloatValue
 
 // FloatValue.set_string sets z to the value of s and returns z and a boolean indicating
@@ -219,7 +219,7 @@ export function (mutable z: &FloatValue).parse(s: string, base: integer) -> (&Fl
     return (f, b, err)
 }
 
-//go:linkname parse_float math/big.ParseFloat
+//x:linkname parse_float math/big.ParseFloat
 // parse_float is like f.Parse(s, base) with f set to the given precision
 // and rounding mode.
 export function parse_float(s: string, base: integer, prec: uint, mode: RoundingMode) -> (&FloatValue, integer, Error) {

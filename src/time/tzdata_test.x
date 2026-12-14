@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/tzdata_test.go
+// X 0.0.1 — src/time/tzdata_test.x
 module time_test
 
 import reflect
@@ -13,7 +13,7 @@ import unsafe as _
 
 let zones = ["Asia/Jerusalem", "America/Los_Angeles"]
 
-//go:linkname test_embedded_tz_data time.TestEmbeddedTZData
+//x:linkname test_embedded_tz_data time.TestEmbeddedTZData
 export function test_embedded_tz_data(mutable t: &testing::T) {
     let undo = time::disable_platform_sources()
     defer undo()

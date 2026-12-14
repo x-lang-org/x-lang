@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/cpu/cpu_arm64.go
+// X 0.0.1 — src/internal/cpu/cpu_arm64.x
 module cpu
 
 import unsafe as _
@@ -34,15 +34,15 @@ extern function getisar1() -> uint64
 
 extern function getpfr0() -> uint64
 
-//go:linkname get_midr internal/cpu.getMIDR
+//x:linkname get_midr internal/cpu.getMIDR
 extern function get_midr() -> uint64
 
-//go:linkname extract_bits internal/cpu.extractBits
+//x:linkname extract_bits internal/cpu.extractBits
 function extract_bits(data: uint64, start: uint, end: uint) -> uint {
     return ((data >> start) as uint) & ((1 << (end - start + 1)) - 1)
 }
 
-//go:linkname parse_arm64_system_registers internal/cpu.parseARM64SystemRegisters
+//x:linkname parse_arm64_system_registers internal/cpu.parseARM64SystemRegisters
 function parse_arm64_system_registers(isar0: uint64, isa1: uint64, pfr0: uint64) {
     when extract_bits(isar0, 4, 7) is {
         1 => {

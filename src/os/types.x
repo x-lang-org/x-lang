@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/types.go
+// X 0.0.1 — src/os/types.x
 module os
 
 import io.fs
 import syscall
 import unsafe as _
 
-//go:linkname getpagesize os.Getpagesize
+//x:linkname getpagesize os.Getpagesize
 // getpagesize returns the underlying system's memory page size.
 export function getpagesize() -> integer {
     return syscall::getpagesize()
@@ -72,7 +72,7 @@ export function (mutable fs: &FileStat).is_dir() -> boolean {
     return fs.mode().is_dir()
 }
 
-//go:linkname same_file os.SameFile
+//x:linkname same_file os.SameFile
 // same_file reports whether fi1 and fi2 describe the same file.
 // For example, on Unix this means that the device and inode fields
 // of the two underlying structures are identical; on other systems

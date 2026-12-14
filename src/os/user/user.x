@@ -16,7 +16,7 @@
 // the pure Go implementation.
 // 
 
-// Translated from go1.27.5 src/os/user/user.go
+// X 0.0.1 — src/os/user/user.x
 module user
 
 import strconv

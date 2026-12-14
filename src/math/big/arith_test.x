@@ -4,7 +4,7 @@
 // This file defines tests of consistent behavior between assembly and Go versions of basic operators,
 // as well as tests of pure Go implementations.
 
-// Translated from go1.27.5 src/math/big/arith_test.go
+// X 0.0.1 — src/math/big/arith_test.x
 module big
 
 import fmt
@@ -17,7 +17,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname is_race_builder math/big.isRaceBuilder
+//x:linkname is_race_builder math/big.isRaceBuilder
 let is_race_builder = strings::has_suffix(testenv::builder(), "-race")
 
 let words4: [Word] = [0, 1, M - 1, M]
@@ -30,47 +30,47 @@ let adds: [Word] = [0, 1, M - 1, M]
 
 let shifts: [uint] = [1, 2, 3, W / 4 - 1, W / 4, W / 4 + 1, W / 2 - 1, W / 2, W / 2 + 1, W - 3, W - 2, W - 1]
 
-//go:linkname test_add_vv math/big.TestAddVV
+//x:linkname test_add_vv math/big.TestAddVV
 export function test_add_vv(t: &testing::T) {
     test_vv(t, "addVV", add_vv, add_vv_g)
 }
 
-//go:linkname test_sub_vv math/big.TestSubVV
+//x:linkname test_sub_vv math/big.TestSubVV
 export function test_sub_vv(t: &testing::T) {
     test_vv(t, "subVV", sub_vv, sub_vv_g)
 }
 
-//go:linkname test_add_vw math/big.TestAddVW
+//x:linkname test_add_vw math/big.TestAddVW
 export function test_add_vw(t: &testing::T) {
     test_vw(t, "addVW", add_vw, add_vw_ref, words4)
 }
 
-//go:linkname test_sub_vw math/big.TestSubVW
+//x:linkname test_sub_vw math/big.TestSubVW
 export function test_sub_vw(t: &testing::T) {
     test_vw(t, "subVW", sub_vw, sub_vw_ref, words4)
 }
 
-//go:linkname test_lsh_vu math/big.TestLshVU
+//x:linkname test_lsh_vu math/big.TestLshVU
 export function test_lsh_vu(t: &testing::T) {
     test_vu(t, "lshVU", lsh_vu, lsh_vu_g, shifts)
 }
 
-//go:linkname test_rsh_vu math/big.TestRshVU
+//x:linkname test_rsh_vu math/big.TestRshVU
 export function test_rsh_vu(t: &testing::T) {
     test_vu(t, "rshVU", rsh_vu, rsh_vu_g, shifts)
 }
 
-//go:linkname test_mul_add_vww math/big.TestMulAddVWW
+//x:linkname test_mul_add_vww math/big.TestMulAddVWW
 export function test_mul_add_vww(t: &testing::T) {
     test_vww(t, "mulAddVWW", mul_add_vww, mul_add_vww_g, muls)
 }
 
-//go:linkname test_add_mul_vvww math/big.TestAddMulVVWW
+//x:linkname test_add_mul_vvww math/big.TestAddMulVVWW
 export function test_add_mul_vvww(t: &testing::T) {
     test_vvww(t, "addMulVVWW", add_mul_vvww, add_mul_vvww_g, muls, adds)
 }
 
-//go:linkname test_vv math/big.testVV
+//x:linkname test_vv math/big.testVV
 function test_vv(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Word]) -> Word, ref: ([Word], [Word], [Word]) -> Word) {
     for size in 0..<100 {
         let xx = ([Word])::with_length(1 + size + 1)
@@ -121,7 +121,7 @@ function test_vv(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wor
     }
 }
 
-//go:linkname test_vv2 math/big.testVV2
+//x:linkname test_vv2 math/big.testVV2
 function test_vv2(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Word], [Word]) -> (Word, Word), ref: ([Word], [Word], [Word], [Word]) -> (Word, Word)) {
     for size in 0..<100 {
         let xx = ([Word])::with_length(1 + size + 1)
@@ -181,7 +181,7 @@ function test_vv2(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wo
     }
 }
 
-//go:linkname test_vw math/big.testVW
+//x:linkname test_vw math/big.testVW
 function test_vw(mutable t: &testing::T, name: string, fn: ([Word], [Word], Word) -> Word, ref: ([Word], [Word], Word) -> Word, ws: [Word]) {
     const MAGIC0 = 0x123450
     const MAGIC1 = 0x543210
@@ -232,7 +232,7 @@ function test_vw(mutable t: &testing::T, name: string, fn: ([Word], [Word], Word
     }
 }
 
-//go:linkname test_vu math/big.testVU
+//x:linkname test_vu math/big.testVU
 function test_vu(t: &testing::T, name: string, fn: ([Word], [Word], uint) -> Word, ref: ([Word], [Word], uint) -> Word, ys: [uint]) {
     let mutable wys = ([Word])::with_length(ys.length())
     for (i, y) in ys {
@@ -245,7 +245,7 @@ function test_vu(t: &testing::T, name: string, fn: ([Word], [Word], uint) -> Wor
     }, wys)
 }
 
-//go:linkname test_vww math/big.testVWW
+//x:linkname test_vww math/big.testVWW
 function test_vww(mutable t: &testing::T, name: string, fn: ([Word], [Word], Word, Word) -> Word, ref: ([Word], [Word], Word, Word) -> Word, ys: [Word]) {
     const MAGIC0 = 0x123450
     const MAGIC1 = 0x543210
@@ -298,7 +298,7 @@ function test_vww(mutable t: &testing::T, name: string, fn: ([Word], [Word], Wor
     }
 }
 
-//go:linkname test_vvu math/big.testVVU
+//x:linkname test_vvu math/big.testVVU
 function test_vvu(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Word], uint) -> Word, ref: ([Word], [Word], [Word], uint) -> Word, shifts: [uint]) {
     for size in 0..<100 {
         let xx = ([Word])::with_length(1 + size + 1)
@@ -351,7 +351,7 @@ function test_vvu(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Wo
     }
 }
 
-//go:linkname test_vvww math/big.testVVWW
+//x:linkname test_vvww math/big.testVVWW
 function test_vvww(mutable t: &testing::T, name: string, fn: ([Word], [Word], [Word], Word, Word) -> Word, ref: ([Word], [Word], [Word], Word, Word) -> Word, ms: [Word], as: [Word]) {
     for size in 0..<100 {
         let zz = ([Word])::with_length(1 + size + 1)
@@ -410,7 +410,7 @@ const MAGIC0 = 0x123450
 
 const MAGIC1 = 0x543210
 
-//go:linkname set_slice math/big.setSlice
+//x:linkname set_slice math/big.setSlice
 // set_slice sets x[1:x.length()-1] to orig, leaving magic values in x[0] and x[x.length()-1]
 // so that we can tell if routines accidentally write before or after the data.
 function set_slice(mutable x: [Word], id: Word, orig: [Word]) {
@@ -419,7 +419,7 @@ function set_slice(mutable x: [Word], id: Word, orig: [Word]) {
     x[x.length() - 1] = MAGIC1 + id
 }
 
-//go:linkname check_slice math/big.checkSlice
+//x:linkname check_slice math/big.checkSlice
 // check_slice checks that the magic values left by setSlices are still there.
 // If orig != nil, it also checks that the actual data in x is unmodified since setSlice.
 function check_slice(mutable t: &testing::T, name: string, val: string, x: [Word], id: Word, orig: [Word]) {
@@ -488,12 +488,12 @@ function nats(words: [Word], size: integer) -> iter::Seq<[Word]> {
 // Always the same seed for reproducible results.
 let mutable rnd = rand::new(rand::new_pcg(1, 2))
 
-//go:linkname rnd_w math/big.rndW
+//x:linkname rnd_w math/big.rndW
 function rnd_w() -> Word {
     return rnd.uint() as Word
 }
 
-//go:linkname rnd_v math/big.rndV
+//x:linkname rnd_v math/big.rndV
 function rnd_v(n: integer) -> [Word] {
     let mutable v = ([Word])::with_length(n)
     for i in 0..<v.length() {
@@ -502,7 +502,7 @@ function rnd_v(n: integer) -> [Word] {
     return v
 }
 
-//go:linkname make_word_vec math/big.makeWordVec
+//x:linkname make_word_vec math/big.makeWordVec
 // Construct a vector comprising the same word, usually '0' or 'maximum uint'
 function make_word_vec(e: Word, n: integer) -> [Word] {
     let mutable v = ([Word])::with_length(n)
@@ -523,19 +523,19 @@ struct ArgVU {
     m: string,
 }
 
-//go:linkname arglsh_vu_in math/big.arglshVUIn
+//x:linkname arglsh_vu_in math/big.arglshVUIn
 let arglsh_vu_in: [Word] = [1, 2, 4, 8, 16, 32, 64, 0, 0, 0]
 
-//go:linkname arglsh_v_ur0 math/big.arglshVUr0
+//x:linkname arglsh_v_ur0 math/big.arglshVUr0
 let arglsh_v_ur0: [Word] = [1, 2, 4, 8, 16, 32, 64]
 
-//go:linkname arglsh_v_ur1 math/big.arglshVUr1
+//x:linkname arglsh_v_ur1 math/big.arglshVUr1
 let arglsh_v_ur1: [Word] = [2, 4, 8, 16, 32, 64, 128]
 
-//go:linkname arglsh_v_ur_wm1 math/big.arglshVUrWm1
+//x:linkname arglsh_v_ur_wm1 math/big.arglshVUrWm1
 let arglsh_v_ur_wm1: [Word] = [1 << (W - 1), 0, 1, 2, 4, 8, 16]
 
-//go:linkname arglsh_vu math/big.arglshVU
+//x:linkname arglsh_vu math/big.arglshVU
 let arglsh_vu: [ArgVU] = [ArgVU {
     d: [1, M, M, M, M, M, 3 << (W - 2), 0],
     l: 7,
@@ -646,19 +646,19 @@ let arglsh_vu: [ArgVU] = [ArgVU {
     m: "partial overlap by 4 Words of lshVU and shift of _W - 1",
 }]
 
-//go:linkname argrsh_vu_in math/big.argrshVUIn
+//x:linkname argrsh_vu_in math/big.argrshVUIn
 let argrsh_vu_in: [Word] = [0, 0, 0, 1, 2, 4, 8, 16, 32, 64]
 
-//go:linkname argrsh_v_ur0 math/big.argrshVUr0
+//x:linkname argrsh_v_ur0 math/big.argrshVUr0
 let argrsh_v_ur0: [Word] = [1, 2, 4, 8, 16, 32, 64]
 
-//go:linkname argrsh_v_ur1 math/big.argrshVUr1
+//x:linkname argrsh_v_ur1 math/big.argrshVUr1
 let argrsh_v_ur1: [Word] = [0, 1, 2, 4, 8, 16, 32]
 
-//go:linkname argrsh_v_ur_wm1 math/big.argrshVUrWm1
+//x:linkname argrsh_v_ur_wm1 math/big.argrshVUrWm1
 let argrsh_v_ur_wm1: [Word] = [4, 8, 16, 32, 64, 128, 0]
 
-//go:linkname argrsh_vu math/big.argrshVU
+//x:linkname argrsh_vu math/big.argrshVU
 let argrsh_vu: [ArgVU] = [ArgVU {
     d: [0, 3, M, M, M, M, M, 1 << (W - 1)],
     l: 7,
@@ -769,7 +769,7 @@ let argrsh_vu: [ArgVU] = [ArgVU {
     m: "partial overlap by 4 Words of rshVU and shift of _W - 1",
 }]
 
-//go:linkname test_shift_func math/big.testShiftFunc
+//x:linkname test_shift_func math/big.testShiftFunc
 function test_shift_func(mutable t: &testing::T, f: ([Word], [Word], uint) -> Word, a: ArgVU) {
     let b = ([Word])::with_length(a.d.length())
     b.copy_from(a.d)
@@ -787,7 +787,7 @@ function test_shift_func(mutable t: &testing::T, f: ([Word], [Word], uint) -> Wo
     }
 }
 
-//go:linkname test_shift_overlap math/big.TestShiftOverlap
+//x:linkname test_shift_overlap math/big.TestShiftOverlap
 export function test_shift_overlap(t: &testing::T) {
     for a in arglsh_vu {
         let arg = a
@@ -799,7 +799,7 @@ export function test_shift_overlap(t: &testing::T) {
     }
 }
 
-//go:linkname test_issue31084 math/big.TestIssue31084
+//x:linkname test_issue31084 math/big.TestIssue31084
 export function test_issue31084(mutable t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -816,7 +816,7 @@ export function test_issue31084(mutable t: &testing::T) {
 
 const ISSUE42838_VALUE = "159309191113245227702888039776771180559110455519261878607388585338616290151305816094308987472018268594098344692611135542392730712890625"
 
-//go:linkname test_issue42838 math/big.TestIssue42838
+//x:linkname test_issue42838 math/big.TestIssue42838
 export function test_issue42838(mutable t: &testing::T) {
     const S = 192
     let (mutable z, _, _, _) = (nil as Nat).scan(strings::new_reader(ISSUE42838_VALUE), 0, false)
@@ -838,7 +838,7 @@ struct ArgVWW {
     c: Word,
 }
 
-//go:linkname prod_vww math/big.prodVWW
+//x:linkname prod_vww math/big.prodVWW
 let prod_vww: [ArgVWW] = [
     ArgVWW {}, ArgVWW { z: [0], x: [0], y: 0, r: 0, c: 0 },
     ArgVWW { z: [991], x: [0], y: 0, r: 991, c: 0 },
@@ -864,7 +864,7 @@ let prod_vww: [ArgVWW] = [
     ArgVWW { z: [((M << 7) & M) + (1 << 6), M, M, M], x: [M, M, M, M], y: 1 << 7, r: 1 << 6, c: M >> (W - 7) }
 ]
 
-//go:linkname test_fun_vww_inner math/big.testFunVWW
+//x:linkname test_fun_vww_inner math/big.testFunVWW
 function test_fun_vww_inner(mutable t: &testing::T, msg: string, f: FunVWW, a: ArgVWW) {
     let z = Nat::with_length(a.z.length())
     let c = f(z, a.x, a.y, a.r)
@@ -889,7 +889,7 @@ struct ArgWVW {
     r: Word,
 }
 
-//go:linkname test_fun_wvw math/big.testFunWVW
+//x:linkname test_fun_wvw math/big.testFunWVW
 function test_fun_wvw(mutable t: &testing::T, msg: string, f: FunWVW, a: ArgWVW) {
     let z = Nat::with_length(a.z.length())
     let r = f(z, a.xn, a.x, a.y)
@@ -900,7 +900,7 @@ function test_fun_wvw(mutable t: &testing::T, msg: string, f: FunWVW, a: ArgWVW)
     }
 }
 
-//go:linkname test_fun_vww math/big.TestFunVWW
+//x:linkname test_fun_vww math/big.TestFunVWW
 export function test_fun_vww(t: &testing::T) {
     for a in prod_vww {
         let arg = a
@@ -913,10 +913,10 @@ export function test_fun_vww(t: &testing::T) {
     }
 }
 
-//go:linkname mul_ww_tests math/big.mulWWTests
+//x:linkname mul_ww_tests math/big.mulWWTests
 let mul_ww_tests: [struct { x: Word, y: Word, q: Word, r: Word }] = [struct { x: Word, y: Word, q: Word, r: Word } { x: M, y: M, q: M - 1, r: 1 }]
 
-//go:linkname test_mul_ww math/big.TestMulWW
+//x:linkname test_mul_ww math/big.TestMulWW
 export function test_mul_ww(mutable t: &testing::T) {
     for (i, test) in mul_ww_tests {
         let (q, r) = mul_ww(test.x, test.y)
@@ -926,10 +926,10 @@ export function test_mul_ww(mutable t: &testing::T) {
     }
 }
 
-//go:linkname mul_add_www_tests math/big.mulAddWWWTests
+//x:linkname mul_add_www_tests math/big.mulAddWWWTests
 let mul_add_www_tests: [struct { x: Word, y: Word, c: Word, q: Word, r: Word }] = [struct { x: Word, y: Word, c: Word, q: Word, r: Word } { x: M, y: M, c: 0, q: M - 1, r: 1 }, struct { x: Word, y: Word, c: Word, q: Word, r: Word } { x: M, y: M, c: M, q: M, r: 0 }]
 
-//go:linkname test_mul_add_www math/big.TestMulAddWWW
+//x:linkname test_mul_add_www math/big.TestMulAddWWW
 export function test_mul_add_www(mutable t: &testing::T) {
     for (i, test) in mul_add_www_tests {
         let (q, r) = mul_add_www_g(test.x, test.y, test.c)
@@ -939,7 +939,7 @@ export function test_mul_add_www(mutable t: &testing::T) {
     }
 }
 
-//go:linkname div_ww_tests math/big.divWWTests
+//x:linkname div_ww_tests math/big.divWWTests
 let div_ww_tests: [struct { x1: Word, x0: Word, y: Word, q: Word, r: Word }] = [struct { x1: Word, x0: Word, y: Word, q: Word, r: Word } { x1: M >> 1, x0: 0, y: M, q: M >> 1, r: M >> 1 }, struct { x1: Word, x0: Word, y: Word, q: Word, r: Word } {
     x1: M - (1 << (W - 2)),
     x0: M,
@@ -950,7 +950,7 @@ let div_ww_tests: [struct { x1: Word, x0: Word, y: Word, q: Word, r: Word }] = [
 
 const TESTS_NUMBER = 1 << 16
 
-//go:linkname test_div_ww math/big.TestDivWW
+//x:linkname test_div_ww math/big.TestDivWW
 export function test_div_ww(mutable t: &testing::T) {
     let mutable i = 0
     for (i, test) in div_ww_tests {
@@ -978,7 +978,7 @@ export function test_div_ww(mutable t: &testing::T) {
     }
 }
 
-//go:linkname bench_sizes math/big.benchSizes
+//x:linkname bench_sizes math/big.benchSizes
 // bench_sizes are the benchmark word sizes.
 let bench_sizes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 32, 64, 100, 1000, 10_000, 100_000]
 
@@ -1015,23 +1015,23 @@ function bench(mutable b: &testing::B, suffix: string, fn: BenchFunc) {
     }
 }
 
-//go:linkname benchmark_copy_vv math/big.BenchmarkCopyVV
+//x:linkname benchmark_copy_vv math/big.BenchmarkCopyVV
 export function benchmark_copy_vv(b: &testing::B) {
     bench(b, "", bench_vv(copy_vv))
 }
 
-//go:linkname copy_vv math/big.copyVV
+//x:linkname copy_vv math/big.copyVV
 function copy_vv(z: [Word], x: [Word], y: [Word]) -> Word {
     z.copy_from(x)
     return 0
 }
 
-//go:linkname benchmark_arith_vv math/big.BenchmarkArithVV
+//x:linkname benchmark_arith_vv math/big.BenchmarkArithVV
 export function benchmark_arith_vv(b: &testing::B) {
     bench(b, "", bench_vv(arith_vv))
 }
 
-//go:linkname arith_vv math/big.arithVV
+//x:linkname arith_vv math/big.arithVV
 function arith_vv(z: [Word], x: [Word], y: [Word]) -> Word {
     let mutable a: Word = 0
     let mutable b: Word = 0
@@ -1069,47 +1069,47 @@ function arith_vv(z: [Word], x: [Word], y: [Word]) -> Word {
     return s
 }
 
-//go:linkname benchmark_add_vv math/big.BenchmarkAddVV
+//x:linkname benchmark_add_vv math/big.BenchmarkAddVV
 export function benchmark_add_vv(b: &testing::B) {
     bench(b, "/impl=asm", bench_vv(add_vv))
     bench(b, "/impl=go", bench_vv(add_vv_g))
 }
 
-//go:linkname benchmark_sub_vv math/big.BenchmarkSubVV
+//x:linkname benchmark_sub_vv math/big.BenchmarkSubVV
 export function benchmark_sub_vv(b: &testing::B) {
     bench(b, "/impl=asm", bench_vv(sub_vv))
     bench(b, "/impl=go", bench_vv(sub_vv_g))
 }
 
-//go:linkname bench_vv math/big.benchVV
+//x:linkname bench_vv math/big.benchVV
 function bench_vv(fn: ([Word], [Word], [Word]) -> Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, x, y)
     }
 }
 
-//go:linkname benchmark_add_vw math/big.BenchmarkAddVW
+//x:linkname benchmark_add_vw math/big.BenchmarkAddVW
 export function benchmark_add_vw(b: &testing::B) {
     bench(b, "/data=random", bench_vw(add_vw, 123))
     bench(b, "/data=carry", bench_carry_vw(add_vw, ~(0 as Word), 1))
     bench(b, "/data=shortcut", bench_short_vw(add_vw, 123))
 }
 
-//go:linkname benchmark_sub_vw math/big.BenchmarkSubVW
+//x:linkname benchmark_sub_vw math/big.BenchmarkSubVW
 export function benchmark_sub_vw(b: &testing::B) {
     bench(b, "/data=random", bench_vw(sub_vw, 123))
     bench(b, "/data=carry", bench_carry_vw(sub_vw, 0, 1))
     bench(b, "/data=shortcut", bench_short_vw(sub_vw, 123))
 }
 
-//go:linkname bench_vw math/big.benchVW
+//x:linkname bench_vw math/big.benchVW
 function bench_vw(fn: ([Word], [Word], Word) -> Word, w: Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, x, w)
     }
 }
 
-//go:linkname bench_carry_vw math/big.benchCarryVW
+//x:linkname bench_carry_vw math/big.benchCarryVW
 function bench_carry_vw(fn: ([Word], [Word], Word) -> Word, xi: Word, w: Word) -> BenchFunc {
     return function(z: [Word], mutable x: [Word], y: [Word]) {
         if x[0] != w or (x.length() >= 2 and x[1] != w) {
@@ -1121,64 +1121,64 @@ function bench_carry_vw(fn: ([Word], [Word], Word) -> Word, xi: Word, w: Word) -
     }
 }
 
-//go:linkname bench_short_vw math/big.benchShortVW
+//x:linkname bench_short_vw math/big.benchShortVW
 function bench_short_vw(fn: ([Word], [Word], Word) -> Word, w: Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(x, x, w)
     }
 }
 
-//go:linkname benchmark_lsh_vu math/big.BenchmarkLshVU
+//x:linkname benchmark_lsh_vu math/big.BenchmarkLshVU
 export function benchmark_lsh_vu(b: &testing::B) {
     bench(b, "/impl=asm", bench_vu(lsh_vu, 3))
     bench(b, "/impl=go", bench_vu(lsh_vu_g, 3))
 }
 
-//go:linkname benchmark_rsh_vu math/big.BenchmarkRshVU
+//x:linkname benchmark_rsh_vu math/big.BenchmarkRshVU
 export function benchmark_rsh_vu(b: &testing::B) {
     bench(b, "/impl=asm", bench_vu(rsh_vu, 3))
     bench(b, "/impl=go", bench_vu(rsh_vu_g, 3))
 }
 
-//go:linkname bench_vu math/big.benchVU
+//x:linkname bench_vu math/big.benchVU
 function bench_vu(fn: ([Word], [Word], uint) -> Word, s: uint) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, x, s)
     }
 }
 
-//go:linkname benchmark_mul_add_vww math/big.BenchmarkMulAddVWW
+//x:linkname benchmark_mul_add_vww math/big.BenchmarkMulAddVWW
 export function benchmark_mul_add_vww(b: &testing::B) {
     bench(b, "/impl=asm", bench_vww(mul_add_vww, 42, 100))
     bench(b, "/impl=go", bench_vww(mul_add_vww_g, 42, 100))
 }
 
-//go:linkname bench_vww math/big.benchVWW
+//x:linkname bench_vww math/big.benchVWW
 function bench_vww(fn: ([Word], [Word], Word, Word) -> Word, w1: Word, w2: Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, x, w1, w2)
     }
 }
 
-//go:linkname benchmark_add_mul_vvww math/big.BenchmarkAddMulVVWW
+//x:linkname benchmark_add_mul_vvww math/big.BenchmarkAddMulVVWW
 export function benchmark_add_mul_vvww(b: &testing::B) {
     bench(b, "/impl=asm", bench_vvww(add_mul_vvww, 42, 100))
     bench(b, "/impl=go", bench_vvww(add_mul_vvww_g, 42, 100))
 }
 
-//go:linkname bench_vvww math/big.benchVVWW
+//x:linkname bench_vvww math/big.benchVVWW
 function bench_vvww(fn: ([Word], [Word], [Word], Word, Word) -> Word, w1: Word, w2: Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, x, y, w1, w2)
     }
 }
 
-//go:linkname benchmark_div_wvw math/big.BenchmarkDivWVW
+//x:linkname benchmark_div_wvw math/big.BenchmarkDivWVW
 export function benchmark_div_wvw(b: &testing::B) {
     bench(b, "", bench_wvw(div_wvw, 100, 200))
 }
 
-//go:linkname bench_wvw math/big.benchWVW
+//x:linkname bench_wvw math/big.benchWVW
 function bench_wvw(fn: ([Word], Word, [Word], Word) -> Word, w1: Word, w2: Word) -> BenchFunc {
     return function(z: [Word], x: [Word], y: [Word]) {
         fn(z, w1, x, w2)

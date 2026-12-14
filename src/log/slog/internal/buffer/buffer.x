@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package buffer provides a pool-allocated byte buffer.
 
-// Translated from go1.27.5 src/log/slog/internal/buffer/buffer.go
+// X 0.0.1 — src/log/slog/internal/buffer/buffer.x
 module buffer
 
 import sync

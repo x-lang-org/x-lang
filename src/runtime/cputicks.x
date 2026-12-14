@@ -1,9 +1,9 @@
 // Copyright 2014 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !arm && !arm64 && !mips64 && !mips64le && !mips && !mipsle && !wasm
+//x:build !arm && !arm64 && !mips64 && !mips64le && !mips && !mipsle && !wasm
 
-// Translated from go1.27.5 src/runtime/cputicks.go
+// X 0.0.1 — src/runtime/cputicks.x
 module runtime
 
 // careful: cputicks is not guaranteed to be monotonic! In particular, we have

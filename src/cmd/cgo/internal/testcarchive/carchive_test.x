@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // This test uses various syscall.SIG* constants that are defined on Unix
 // platforms and Windows.
-//go:build unix || windows
+//x:build unix || windows
 
-// Translated from go1.27.5 src/cmd/cgo/internal/testcarchive/carchive_test.go
+// X 0.0.1 — src/cmd/cgo/internal/testcarchive/carchive_test.x
 module carchive_test
 
 import bufio

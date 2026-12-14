@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/float.go
+// X 0.0.1 — src/runtime/float.x
 module runtime
 
 import unsafe
@@ -15,19 +15,19 @@ const FLOAT64_BIAS = 1023
 
 let inf = float64frombits(0x7FF0000000000000)
 
-//go:linkname is_nan runtime.isNaN
+//x:linkname is_nan runtime.isNaN
 // is_nan reports whether f is an IEEE 754 “not-a-number” value.
 function is_nan(f: float) -> boolean {
     return f != f
 }
 
-//go:linkname is_finite runtime.isFinite
+//x:linkname is_finite runtime.isFinite
 // is_finite reports whether f is neither NaN nor an infinity.
 function is_finite(f: float) -> boolean {
     return not is_nan(f - f)
 }
 
-//go:linkname is_inf runtime.isInf
+//x:linkname is_inf runtime.isInf
 // is_inf reports whether f is an infinity.
 function is_inf(f: float) -> boolean {
     return not is_nan(f) and not is_finite(f)

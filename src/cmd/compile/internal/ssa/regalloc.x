@@ -106,7 +106,7 @@
 // will have no use (so don't run deadcode after regalloc!).
 // TODO: maybe we should introduce these extra phis?
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/regalloc.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/regalloc.x
 module ssa
 
 import cmd.compile.internal.base
@@ -149,7 +149,7 @@ type Register_inner = uint8
 
 const NO_REGISTER: Register_inner = 255
 
-//go:linkname no_registers cmd/compile/internal/ssa.noRegisters
+//x:linkname no_registers cmd/compile/internal/ssa.noRegisters
 // For bulk initializing
 let no_registers: [Register_inner; 32] = ([Register_inner; 32]) { NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER, NO_REGISTER }
 
@@ -185,7 +185,7 @@ function (r: RegMask).pick_reg() -> Register_inner {
     return (bits::trailing_zeros64(r.v2) + 64) as Register_inner
 }
 
-//go:linkname reg_mask_at cmd/compile/internal/ssa.regMaskAt
+//x:linkname reg_mask_at cmd/compile/internal/ssa.regMaskAt
 function reg_mask_at(i: Register_inner) -> RegMask {
     if i < 64 {
         return RegMask { v1: 1 << i }
@@ -254,7 +254,7 @@ export function (mutable s: &RegAllocState).reg_mask_string(mutable m: RegMask) 
     return str
 }
 
-//go:linkname count_regs cmd/compile/internal/ssa.countRegs
+//x:linkname count_regs cmd/compile/internal/ssa.countRegs
 // count_regs returns the number of set bits in the register mask.
 function count_regs(r: RegMask) -> integer {
     return bits::ones_count64(r.v1) + bits::ones_count64(r.v2)
@@ -591,7 +591,7 @@ function (mutable s: &RegAllocState).alloc_val_to_reg(mutable v: &Value, mutable
     return c
 }
 
-//go:linkname is_leaf cmd/compile/internal/ssa.isLeaf
+//x:linkname is_leaf cmd/compile/internal/ssa.isLeaf
 // is_leaf reports whether f performs any calls.
 function is_leaf(f: &Func) -> boolean {
     for b in f.blocks {
@@ -909,7 +909,7 @@ function (s: &RegAllocState).is_g_reg(r: Register_inner) -> boolean {
     return s.f.config.has_g_reg and s.g_reg == r
 }
 
-//go:linkname tmp_val cmd/compile/internal/ssa.tmpVal
+//x:linkname tmp_val cmd/compile/internal/ssa.tmpVal
 // Dummy value used to represent the value being held in a temporary register.
 let mutable tmp_val: Value
 
@@ -2789,7 +2789,7 @@ function (mutable s: &RegAllocState).compute_desired() {
     }
 }
 
-//go:linkname update_live cmd/compile/internal/ssa.updateLive
+//x:linkname update_live cmd/compile/internal/ssa.updateLive
 // update_live updates a given liveInfo slice with the contents of t
 function update_live(mutable t: &SparseMapPos, mutable live: [LiveInfo]) -> [LiveInfo] {
     live = live[..<0]
@@ -2802,7 +2802,7 @@ function update_live(mutable t: &SparseMapPos, mutable live: [LiveInfo]) -> [Liv
     return live
 }
 
-//go:linkname branch_distance cmd/compile/internal/ssa.branchDistance
+//x:linkname branch_distance cmd/compile/internal/ssa.branchDistance
 // branch_distance calculates the distance between a block and a
 // successor in pseudo-instructions. This is used to indicate
 // likeliness

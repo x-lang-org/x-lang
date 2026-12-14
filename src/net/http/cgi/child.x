@@ -4,7 +4,7 @@
 // This file implements CGI from the perspective of a child
 // process.
 
-// Translated from go1.27.5 src/net/http/cgi/child.go
+// X 0.0.1 — src/net/http/cgi/child.x
 module cgi
 
 import bufio

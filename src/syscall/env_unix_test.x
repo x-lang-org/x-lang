@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || plan9 || wasip1
+//x:build unix || (js && wasm) || plan9 || wasip1
 
-// Translated from go1.27.5 src/syscall/env_unix_test.go
+// X 0.0.1 — src/syscall/env_unix_test.x
 module syscall_test
 
 import fmt
@@ -18,7 +18,7 @@ struct Env {
     val: string,
 }
 
-//go:linkname gen_dummy_env syscall.genDummyEnv
+//x:linkname gen_dummy_env syscall.genDummyEnv
 function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     tb.helper()
     let mutable env_list = ([Env])::with_length(size)
@@ -28,7 +28,7 @@ function gen_dummy_env(tb: testing::TB, size: integer) -> [Env] {
     return env_list
 }
 
-//go:linkname set_dummy_env syscall.setDummyEnv
+//x:linkname set_dummy_env syscall.setDummyEnv
 function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     tb.helper()
     for env in env_list {
@@ -41,7 +41,7 @@ function set_dummy_env(tb: testing::TB, env_list: [Env]) {
     }
 }
 
-//go:linkname setup_env_cleanup syscall.setupEnvCleanup
+//x:linkname setup_env_cleanup syscall.setupEnvCleanup
 function setup_env_cleanup(tb: testing::TB) {
     tb.helper()
     let mutable original_env = ({string: string})::new()
@@ -64,7 +64,7 @@ function setup_env_cleanup(tb: testing::TB) {
     })
 }
 
-//go:linkname test_clearenv syscall.TestClearenv
+//x:linkname test_clearenv syscall.TestClearenv
 export function test_clearenv(mutable t: &testing::T) {
     setup_env_cleanup(t)
     t.run("DummyVars-4096", function(mutable t: &testing::T) {
@@ -142,7 +142,7 @@ export function test_clearenv(mutable t: &testing::T) {
     })
 }
 
-//go:linkname benchmark_clearenv syscall.BenchmarkClearenv
+//x:linkname benchmark_clearenv syscall.BenchmarkClearenv
 export function benchmark_clearenv(mutable b: &testing::B) {
     setup_env_cleanup(b)
     b.reset_timer()

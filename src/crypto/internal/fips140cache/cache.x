@@ -10,7 +10,7 @@
 // as an ed25519.PrivateKey), or that can't be safely modified because it may be
 // concurrently copied (such as an ecdsa.PrivateKey).
 
-// Translated from go1.27.5 src/crypto/internal/fips140cache/cache.go
+// X 0.0.1 — src/crypto/internal/fips140cache/cache.x
 module fips140cache
 
 import runtime

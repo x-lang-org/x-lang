@@ -4,7 +4,7 @@
 // Use an external test to avoid os/exec -> net/http -> crypto/x509 -> os/exec
 // circular dependency on non-cgo darwin.
 
-// Translated from go1.27.5 src/os/exec/exec_test.go
+// X 0.0.1 — src/os/exec/exec_test.x
 module exec_test
 
 import bufio

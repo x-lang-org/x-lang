@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/tighten.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/tighten.x
 module ssa
 
 import cmd.compile.internal.base
@@ -142,7 +142,7 @@ function tighten(mutable f: &Func) {
     }
 }
 
-//go:linkname phi_tighten cmd/compile/internal/ssa.phiTighten
+//x:linkname phi_tighten cmd/compile/internal/ssa.phiTighten
 // phi_tighten moves constants closer to phi users.
 // This pass avoids having lots of constants live for lots of the program.
 // See issue 16407.
@@ -165,7 +165,7 @@ function phi_tighten(f: &Func) {
     }
 }
 
-//go:linkname mem_state cmd/compile/internal/ssa.memState
+//x:linkname mem_state cmd/compile/internal/ssa.memState
 // mem_state computes the memory state at the beginning and end of each block of
 // the function. The memory state is represented by a value of mem type.
 // The returned result is stored in startMem and endMem, and endMem is nil for

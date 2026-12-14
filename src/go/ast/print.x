@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains printing support for ASTs.
 
-// Translated from go1.27.5 src/go/ast/print.go
+// X 0.0.1 — src/go/ast/print.x
 module ast
 
 import fmt

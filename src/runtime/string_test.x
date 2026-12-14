@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/string_test.go
+// X 0.0.1 — src/runtime/string_test.x
 module runtime_test
 
 import runtime
@@ -16,7 +16,7 @@ import unsafe as _
 // which defeats using AllocsPerRun to test other optimizations.
 const SIZE_NO_STACK = 100
 
-//go:linkname benchmark_compare_string_equal runtime.BenchmarkCompareStringEqual
+//x:linkname benchmark_compare_string_equal runtime.BenchmarkCompareStringEqual
 export function benchmark_compare_string_equal(mutable b: &testing::B) {
     let bytes = "Hello Gophers!" as [byte]
     let s1 = bytes as string
@@ -32,7 +32,7 @@ export function benchmark_compare_string_equal(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_compare_string_identical runtime.BenchmarkCompareStringIdentical
+//x:linkname benchmark_compare_string_identical runtime.BenchmarkCompareStringIdentical
 export function benchmark_compare_string_identical(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = s1
@@ -47,7 +47,7 @@ export function benchmark_compare_string_identical(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_compare_string_same_length runtime.BenchmarkCompareStringSameLength
+//x:linkname benchmark_compare_string_same_length runtime.BenchmarkCompareStringSameLength
 export function benchmark_compare_string_same_length(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = "Hello, Gophers"
@@ -62,7 +62,7 @@ export function benchmark_compare_string_same_length(mutable b: &testing::B) {
     }
 }
 
-//go:linkname benchmark_compare_string_different_length runtime.BenchmarkCompareStringDifferentLength
+//x:linkname benchmark_compare_string_different_length runtime.BenchmarkCompareStringDifferentLength
 export function benchmark_compare_string_different_length(mutable b: &testing::B) {
     let s1 = "Hello Gophers!"
     let s2 = "Hello, Gophers!"
@@ -77,7 +77,7 @@ export function benchmark_compare_string_different_length(mutable b: &testing::B
     }
 }
 
-//go:linkname benchmark_compare_string_big_unaligned runtime.BenchmarkCompareStringBigUnaligned
+//x:linkname benchmark_compare_string_big_unaligned runtime.BenchmarkCompareStringBigUnaligned
 export function benchmark_compare_string_big_unaligned(mutable b: &testing::B) {
     let mutable bytes = ([byte])::with_capacity(1 << 20)
     while bytes.length() < 1 << 20 {
@@ -97,7 +97,7 @@ export function benchmark_compare_string_big_unaligned(mutable b: &testing::B) {
     b.set_bytes(s1.length() as int64)
 }
 
-//go:linkname benchmark_compare_string_big runtime.BenchmarkCompareStringBig
+//x:linkname benchmark_compare_string_big runtime.BenchmarkCompareStringBig
 export function benchmark_compare_string_big(mutable b: &testing::B) {
     let mutable bytes = ([byte])::with_capacity(1 << 20)
     while bytes.length() < 1 << 20 {
@@ -117,7 +117,7 @@ export function benchmark_compare_string_big(mutable b: &testing::B) {
     b.set_bytes(s1.length() as int64)
 }
 
-//go:linkname benchmark_concat_string_and_bytes runtime.BenchmarkConcatStringAndBytes
+//x:linkname benchmark_concat_string_and_bytes runtime.BenchmarkConcatStringAndBytes
 export function benchmark_concat_string_and_bytes(b: &testing::B) {
     let s1 = "Gophers!" as [byte]
     {
@@ -129,10 +129,10 @@ export function benchmark_concat_string_and_bytes(b: &testing::B) {
     }
 }
 
-//go:linkname escape_string runtime.escapeString
+//x:linkname escape_string runtime.escapeString
 let mutable escape_string: string
 
-//go:linkname benchmark_slice_byte_to_string runtime.BenchmarkSliceByteToString
+//x:linkname benchmark_slice_byte_to_string runtime.BenchmarkSliceByteToString
 export function benchmark_slice_byte_to_string(mutable b: &testing::B) {
     let mutable buf: [byte] = ['!']
     {
@@ -155,10 +155,10 @@ export function benchmark_slice_byte_to_string(mutable b: &testing::B) {
 
 let stringdata: [struct { name: string, data: string }] = [struct { name: string, data: string } { name: "ASCII", data: "01234567890" }, struct { name: string, data: string } { name: "Japanese", data: "日本語日本語日本語" }, struct { name: string, data: string } { name: "MixedLength", data: "$Ѐࠀက퀀𐀀\U00040000\U0010FFFF" }]
 
-//go:linkname sink_int runtime.sinkInt
+//x:linkname sink_int runtime.sinkInt
 let mutable sink_int: integer
 
-//go:linkname benchmark_rune_count runtime.BenchmarkRuneCount
+//x:linkname benchmark_rune_count runtime.BenchmarkRuneCount
 export function benchmark_rune_count(mutable b: &testing::B) {
     b.run("lenruneslice", function(mutable b: &testing::B) {
         for sd in stringdata {
@@ -205,7 +205,7 @@ export function benchmark_rune_count(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_rune_iterate runtime.BenchmarkRuneIterate
+//x:linkname benchmark_rune_iterate runtime.BenchmarkRuneIterate
 export function benchmark_rune_iterate(mutable b: &testing::B) {
     b.run("range", function(mutable b: &testing::B) {
         for sd in stringdata {
@@ -251,7 +251,7 @@ export function benchmark_rune_iterate(mutable b: &testing::B) {
     })
 }
 
-//go:linkname benchmark_array_equal runtime.BenchmarkArrayEqual
+//x:linkname benchmark_array_equal runtime.BenchmarkArrayEqual
 export function benchmark_array_equal(mutable b: &testing::B) {
     let a1 = ([byte; 16]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }
     let a2 = ([byte; 16]) { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }
@@ -267,7 +267,7 @@ export function benchmark_array_equal(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_string_w runtime.TestStringW
+//x:linkname test_string_w runtime.TestStringW
 export function test_string_w(mutable t: &testing::T) {
     let strings = ["hello", "a\u5566\u7788b"]
     for s in strings {
@@ -286,7 +286,7 @@ export function test_string_w(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_large_string_concat runtime.TestLargeStringConcat
+//x:linkname test_large_string_concat runtime.TestLargeStringConcat
 export function test_large_string_concat(mutable t: &testing::T) {
     let output = run_test_prog(t, "testprog", "stringconcat")
     let want = "panic: " + strings::repeat("0", 1 << 10) + strings::repeat("1", 1 << 10) + strings::repeat("2", 1 << 10) + strings::repeat("3", 1 << 10)
@@ -295,7 +295,7 @@ export function test_large_string_concat(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_concat_temp_string runtime.TestConcatTempString
+//x:linkname test_concat_temp_string runtime.TestConcatTempString
 export function test_concat_temp_string(mutable t: &testing::T) {
     let s = "bytes"
     let b = s as [byte]
@@ -309,7 +309,7 @@ export function test_concat_temp_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_compare_temp_string runtime.TestCompareTempString
+//x:linkname test_compare_temp_string runtime.TestCompareTempString
 export function test_compare_temp_string(mutable t: &testing::T) {
     let s = strings::repeat("x", SIZE_NO_STACK)
     let b = s as [byte]
@@ -341,7 +341,7 @@ export function test_compare_temp_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_string_index_haystack runtime.TestStringIndexHaystack
+//x:linkname test_string_index_haystack runtime.TestStringIndexHaystack
 export function test_string_index_haystack(mutable t: &testing::T) {
     let haystack = "hello" as [byte]
     let needle = "ll"
@@ -355,7 +355,7 @@ export function test_string_index_haystack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_string_index_needle runtime.TestStringIndexNeedle
+//x:linkname test_string_index_needle runtime.TestStringIndexNeedle
 export function test_string_index_needle(mutable t: &testing::T) {
     let haystack = "hello"
     let needle = "ll" as [byte]
@@ -369,7 +369,7 @@ export function test_string_index_needle(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_string_on_stack runtime.TestStringOnStack
+//x:linkname test_string_on_stack runtime.TestStringOnStack
 export function test_string_on_stack(mutable t: &testing::T) {
     let mutable s = ""
     {
@@ -387,7 +387,7 @@ export function test_string_on_stack(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_string runtime.TestIntString
+//x:linkname test_int_string runtime.TestIntString
 export function test_int_string(mutable t: &testing::T) {
     let mutable s = ""
     {
@@ -420,7 +420,7 @@ export function test_int_string(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_int_string_allocs runtime.TestIntStringAllocs
+//x:linkname test_int_string_allocs runtime.TestIntStringAllocs
 export function test_int_string_allocs(mutable t: &testing::T) {
     let unknown = '0'
     let n = testing::allocs_per_run(1000, function() {
@@ -435,7 +435,7 @@ export function test_int_string_allocs(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_range_string_cast runtime.TestRangeStringCast
+//x:linkname test_range_string_cast runtime.TestRangeStringCast
 export function test_range_string_cast(mutable t: &testing::T) {
     let s = strings::repeat("x", SIZE_NO_STACK)
     let n = testing::allocs_per_run(1000, function() {
@@ -450,7 +450,7 @@ export function test_range_string_cast(mutable t: &testing::T) {
     }
 }
 
-//go:linkname is_zeroed runtime.isZeroed
+//x:linkname is_zeroed runtime.isZeroed
 function is_zeroed(b: [byte]) -> boolean {
     for x in b {
         if x != 0 {
@@ -460,7 +460,7 @@ function is_zeroed(b: [byte]) -> boolean {
     return true
 }
 
-//go:linkname is_zeroed_r runtime.isZeroedR
+//x:linkname is_zeroed_r runtime.isZeroedR
 function is_zeroed_r(r: [character]) -> boolean {
     for x in r {
         if x != 0 {
@@ -470,7 +470,7 @@ function is_zeroed_r(r: [character]) -> boolean {
     return true
 }
 
-//go:linkname test_string2_slice runtime.TestString2Slice
+//x:linkname test_string2_slice runtime.TestString2Slice
 export function test_string2_slice(mutable t: &testing::T) {
     let s = "foož"
     let b = s as [byte]
@@ -483,7 +483,7 @@ export function test_string2_slice(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_parse_byte_count runtime.TestParseByteCount
+//x:linkname test_parse_byte_count runtime.TestParseByteCount
 export function test_parse_byte_count(mutable t: &testing::T) {
     for test in [
         struct { in: string, out: int64, ok: boolean } { in: "1", out: 1, ok: true },

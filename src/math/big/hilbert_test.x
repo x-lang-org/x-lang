@@ -5,7 +5,7 @@
 // Computes a Hilbert matrix, its inverse, multiplies them
 // and verifies that the product is the identity matrix.
 
-// Translated from go1.27.5 src/math/big/hilbert_test.go
+// X 0.0.1 — src/math/big/hilbert_test.x
 module big
 
 import fmt
@@ -32,7 +32,7 @@ function (mutable a: &Matrix).set(i: integer, j: integer, x: &Rat) {
     a.a[i * a.m + j] = x
 }
 
-//go:linkname new_matrix math/big.newMatrix
+//x:linkname new_matrix math/big.newMatrix
 function new_matrix(n: integer, m: integer) -> &Matrix {
     if not (0 <= n and 0 <= m) {
         panic("illegal matrix")
@@ -44,7 +44,7 @@ function new_matrix(n: integer, m: integer) -> &Matrix {
     return a
 }
 
-//go:linkname new_unit math/big.newUnit
+//x:linkname new_unit math/big.newUnit
 function new_unit(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -67,7 +67,7 @@ function new_unit(n: integer) -> &Matrix {
     return a
 }
 
-//go:linkname new_hilbert math/big.newHilbert
+//x:linkname new_hilbert math/big.newHilbert
 function new_hilbert(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -86,7 +86,7 @@ function new_hilbert(n: integer) -> &Matrix {
     return a
 }
 
-//go:linkname new_inverse_hilbert math/big.newInverseHilbert
+//x:linkname new_inverse_hilbert math/big.newInverseHilbert
 function new_inverse_hilbert(n: integer) -> &Matrix {
     let mutable a = new_matrix(n, n)
     {
@@ -186,7 +186,7 @@ export function (mutable a: &Matrix).string() -> string {
     return s
 }
 
-//go:linkname do_hilbert math/big.doHilbert
+//x:linkname do_hilbert math/big.doHilbert
 function do_hilbert(mutable t: &testing::T, n: integer) {
     let mutable a = new_hilbert(n)
     let b = new_inverse_hilbert(n)
@@ -203,12 +203,12 @@ function do_hilbert(mutable t: &testing::T, n: integer) {
     }
 }
 
-//go:linkname test_hilbert math/big.TestHilbert
+//x:linkname test_hilbert math/big.TestHilbert
 export function test_hilbert(t: &testing::T) {
     do_hilbert(t, 10)
 }
 
-//go:linkname benchmark_hilbert math/big.BenchmarkHilbert
+//x:linkname benchmark_hilbert math/big.BenchmarkHilbert
 export function benchmark_hilbert(b: &testing::B) {
     {
         let mutable i = 0

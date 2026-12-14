@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/stat_windows.go
+// X 0.0.1 — src/os/stat_windows.x
 module os
 
 import errors
@@ -20,7 +20,7 @@ export function (file: &File).stat() -> (FileInfo, Error) {
     return stat_handle(file.file.name, file.file.pfd.sysfd)
 }
 
-//go:linkname stat_inner os.stat
+//x:linkname stat_inner os.stat
 // stat_inner implements both Stat and Lstat of a file.
 function stat_inner(funcname: string, name: string, follow_surrogates: boolean) -> (FileInfo, Error) {
     if name.length() == 0 {
@@ -86,7 +86,7 @@ function stat_inner(funcname: string, name: string, follow_surrogates: boolean) 
     return (fi, err)
 }
 
-//go:linkname stat_handle os.statHandle
+//x:linkname stat_handle os.statHandle
 function stat_handle(name: string, h: syscall::Handle) -> (FileInfo, Error) {
     let (ft, mutable err) = syscall::get_file_type(h)
     if err != nil {
@@ -106,13 +106,13 @@ function stat_handle(name: string, h: syscall::Handle) -> (FileInfo, Error) {
     return (fs, nil)
 }
 
-//go:linkname stat_nolog os.statNolog
+//x:linkname stat_nolog os.statNolog
 // stat_nolog implements Stat for Windows.
 function stat_nolog(name: string) -> (FileInfo, Error) {
     return stat_inner("Stat", name, true)
 }
 
-//go:linkname lstat_nolog os.lstatNolog
+//x:linkname lstat_nolog os.lstatNolog
 // lstat_nolog implements Lstat for Windows.
 function lstat_nolog(name: string) -> (FileInfo, Error) {
     let mutable follow_surrogates = false

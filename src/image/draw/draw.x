@@ -6,7 +6,7 @@
 // See "The Go image/draw package" for an introduction to this package:
 // https://golang.org/doc/articles/image_draw.html
 
-// Translated from go1.27.5 src/image/draw/draw.go
+// X 0.0.1 — src/image/draw/draw.x
 module draw
 
 import image

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/test/fixedbugs_test.go
+// X 0.0.1 — src/cmd/compile/internal/test/fixedbugs_test.x
 module test
 
 import bytes
@@ -19,7 +19,7 @@ export struct T {
     p: &byte,
 }
 
-//go:noinline
+//x:noinline
 function make_t() -> T {
     return T {}
 }

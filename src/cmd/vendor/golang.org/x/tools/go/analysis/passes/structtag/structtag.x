@@ -4,7 +4,7 @@
 // Package structtag defines an Analyzer that checks struct field tags
 // are well formed.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/structtag/structtag.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/structtag/structtag.x
 module structtag
 
 import errors

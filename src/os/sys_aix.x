@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/sys_aix.go
+// X 0.0.1 — src/os/sys_aix.x
 module os
 
 import syscall
 import unsafe as _
 
-//go:linkname hostname_inner os.hostname
+//x:linkname hostname_inner os.hostname
 function hostname_inner() -> (string, Error) {
     let mutable u = syscall::Utsname {}
     {

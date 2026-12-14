@@ -2,16 +2,16 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/time/zoneinfo_wasip1.go
+// X 0.0.1 — src/time/zoneinfo_wasip1.x
 module time
 
 import unsafe as _
 
-//go:linkname platform_zone_sources time.platformZoneSources
+//x:linkname platform_zone_sources time.platformZoneSources
 // in wasip1 zoneinfo is managed by the runtime.
 let platform_zone_sources: [string] = []
 
-//go:linkname init_local time.initLocal
+//x:linkname init_local time.initLocal
 function init_local() {
     local_loc.name = "Local"
 }

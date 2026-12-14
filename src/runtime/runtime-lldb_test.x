@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/runtime-lldb_test.go
+// X 0.0.1 — src/runtime/runtime-lldb_test.x
 module runtime_test
 
 import internal.testenv
@@ -14,10 +14,10 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname lldb_path runtime.lldbPath
+//x:linkname lldb_path runtime.lldbPath
 let mutable lldb_path: string
 
-//go:linkname check_lldb_python runtime.checkLldbPython
+//x:linkname check_lldb_python runtime.checkLldbPython
 function check_lldb_python(mutable t: &testing::T) {
     let mutable cmd = exec::command("lldb", "-P")
     let (mutable out, mutable err) = cmd.combined_output()
@@ -57,7 +57,7 @@ const LLDB_SCRIPT_SOURCE = "\nimport sys\nsys.path.append(sys.argv[1])\nimport l
 
 const EXPECTED_LLDB_OUTPUT = "Created target\nCreated breakpoint\nProcess launched\nHit breakpoint\nStopped at main.go:10\nStopped in main.main\nintvar = 42\n"
 
-//go:linkname test_lldb_python runtime.TestLldbPython
+//x:linkname test_lldb_python runtime.TestLldbPython
 export function test_lldb_python(mutable t: &testing::T) {
     testenv::must_have_go_build(t)
     testenv::skip_flaky(t, 31188)

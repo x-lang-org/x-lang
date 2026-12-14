@@ -1,10 +1,10 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.jsonv2
+//x:build goexperiment.jsonv2
 // Package jsontest contains functionality to assist in testing JSON.
 
-// Translated from go1.27.5 src/encoding/json/internal/jsontest/testdata.go
+// X 0.0.1 — src/encoding/json/internal/jsontest/testdata.x
 module jsontest
 
 import bytes
@@ -27,7 +27,7 @@ import time
 // install std on a GOROOT excluding testdata directories. Since this is an
 // importable package rather than a test, to avoid breaking that case we must
 // not actually name the directory testdata.
-//go:embed _embed/*.json.zst
+//x:embed _embed/*.json.zst
 let mutable testdata_fs: embed::FS
 
 export struct Entry {

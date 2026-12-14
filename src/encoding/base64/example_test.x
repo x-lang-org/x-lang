@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Keep in sync with ../base32/example_test.go.
 
-// Translated from go1.27.5 src/encoding/base64/example_test.go
+// X 0.0.1 — src/encoding/base64/example_test.x
 module base64_test
 
 import encoding.base64

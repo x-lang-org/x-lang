@@ -14,7 +14,7 @@
 // Package symbolz symbolizes a profile using the output from the symbolz
 // service.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/symbolz/symbolz.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/symbolz/symbolz.x
 module symbolz
 
 import bytes

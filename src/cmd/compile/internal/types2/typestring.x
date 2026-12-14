@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements printing of types.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/typestring.go
+// X 0.0.1 — src/cmd/compile/internal/types2/typestring.x
 module types2
 
 import bytes

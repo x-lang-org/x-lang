@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file implements type-checking of identifiers and type expressions.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/typexpr.go
+// X 0.0.1 — src/cmd/compile/internal/types2/typexpr.x
 module types2
 
 import cmd.compile.internal.syntax

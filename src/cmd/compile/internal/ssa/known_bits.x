@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/known_bits.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/known_bits.x
 module ssa
 
 import slices
@@ -152,7 +152,7 @@ function (mutable kb: &KnownBitsState).fold(mutable v: &Value) -> (int64, int64)
     }
 }
 
-//go:linkname known_bits cmd/compile/internal/ssa.knownBits
+//x:linkname known_bits cmd/compile/internal/ssa.knownBits
 // known_bits does constant folding across bitfields
 function known_bits(mutable f: &Func) {
     let mutable kb = &KnownBitsState { entries: f.cache.alloc_known_bits_entries_slice(f.num_values()), seen_values: f.cache.alloc_bitset(f.num_values()), reachable_blocks: f.cache.alloc_bitset(f.num_blocks()) }
@@ -314,7 +314,7 @@ function (mutable kb: &KnownBitsState).compute_known_bits_for_shift(mutable v: &
     return (value & known, known)
 }
 
-//go:linkname all_possible_values cmd/compile/internal/ssa.allPossibleValues
+//x:linkname all_possible_values cmd/compile/internal/ssa.allPossibleValues
 // all_possible_values iterates over all values that could exist.
 // It scales exponentially with the number of unknown bits,
 // the exact number of iterations will be uint128(1)<<bits.OnesCount64(^known)

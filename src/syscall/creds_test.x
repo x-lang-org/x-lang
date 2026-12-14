@@ -1,9 +1,9 @@
 // Copyright 2012 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux
+//x:build linux
 
-// Translated from go1.27.5 src/syscall/creds_test.go
+// X 0.0.1 — src/syscall/creds_test.x
 module syscall_test
 
 import bytes
@@ -13,7 +13,7 @@ import syscall
 import testing
 import unsafe as _
 
-//go:linkname test_scm_credentials syscall.TestSCMCredentials
+//x:linkname test_scm_credentials syscall.TestSCMCredentials
 // test_scm_credentials tests the sending and receiving of credentials
 // (PID, UID, GID) in an ancillary message between two UNIX
 // sockets. The SO_PASSCRED socket option is enabled on the sending

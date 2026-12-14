@@ -6,7 +6,7 @@
 // heuristic because of the T{f: x} ambiguity, in which f may or may
 // not be a lexical reference depending on whether T is a struct type.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/astutil/free/free.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/astutil/free/free.x
 module free
 
 import go.ast

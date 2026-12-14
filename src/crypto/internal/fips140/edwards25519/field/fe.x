@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package field implements fast arithmetic modulo 2^255-19.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/field/fe.go
+// X 0.0.1 — src/crypto/internal/fips140/edwards25519/field/fe.x
 module field
 
 import crypto.internal.fips140.check as _
@@ -29,7 +29,7 @@ export struct Element {
 
 const MASK_LOW51_BITS: uint64 = (1 << 51) - 1
 
-//go:linkname fe_zero crypto/internal/fips140/edwards25519/field.feZero
+//x:linkname fe_zero crypto/internal/fips140/edwards25519/field.feZero
 let fe_zero = &Element { l0: 0, l1: 0, l2: 0, l3: 0, l4: 0 }
 
 // Element.zero sets v = 0, and returns v.
@@ -38,7 +38,7 @@ export function (mutable v: &Element).zero() -> &Element {
     return v
 }
 
-//go:linkname fe_one crypto/internal/fips140/edwards25519/field.feOne
+//x:linkname fe_one crypto/internal/fips140/edwards25519/field.feOne
 let fe_one = &Element { l0: 1, l1: 0, l2: 0, l3: 0, l4: 0 }
 
 // Element.one sets v = 1, and returns v.
@@ -183,7 +183,7 @@ export function (mutable v: &Element).equal(mutable u: &Element) -> integer {
     return subtle::constant_time_compare(sa, sv)
 }
 
-//go:linkname mask64_bits crypto/internal/fips140/edwards25519/field.mask64Bits
+//x:linkname mask64_bits crypto/internal/fips140/edwards25519/field.mask64Bits
 // mask64_bits returns 0xffffffff if cond is 1, and 0 otherwise.
 function mask64_bits(cond: integer) -> uint64 {
     return ~((cond as uint64) - 1)
@@ -303,7 +303,7 @@ export function (mutable v: &Element).pow22523(x: &Element) -> &Element {
     return v.multiply(&t0, x)
 }
 
-//go:linkname sqrt_m1 crypto/internal/fips140/edwards25519/field.sqrtM1
+//x:linkname sqrt_m1 crypto/internal/fips140/edwards25519/field.sqrtM1
 // sqrt_m1 is 2^((p-1)/4), which squared is equal to -1 by Euler's Criterion.
 let sqrt_m1 = &Element { l0: 1718705420411056, l1: 234908883556509, l2: 2233514472574048, l3: 2117202627021982, l4: 765476049583133 }
 

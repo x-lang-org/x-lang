@@ -1,10 +1,10 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || wasm
+//x:build unix || wasm
 // Package fdtest provides test helpers for working with file descriptors across exec.
 
-// Translated from go1.27.5 src/os/exec/internal/fdtest/exists_unix.go
+// X 0.0.1 — src/os/exec/internal/fdtest/exists_unix.x
 module fdtest
 
 import syscall

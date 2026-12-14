@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/signal_freebsd_arm64.go
+// X 0.0.1 — src/runtime/signal_freebsd_arm64.x
 module runtime
 
 import unsafe
@@ -12,8 +12,8 @@ struct Sigctxt {
     ctxt: unsafe::Pointer,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (c: &Sigctxt).regs() -> &Mcontext {
     return &(c.ctxt as &Ucontext).uc_mcontext
 }
@@ -146,8 +146,8 @@ function (mutable c: &Sigctxt).sp() -> uint64 {
     return c.regs().mc_gpregs.gp_sp
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function (mutable c: &Sigctxt).pc() -> uint64 {
     return c.regs().mc_gpregs.gp_elr
 }

@@ -7,5 +7,5 @@
 // It is not ready for production usage.
 // Its API is subject to change without notice.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/net/internal/http3/doc.go
+// X 0.0.1 — src/vendor/golang.org/x/net/internal/http3/doc.x
 module http3

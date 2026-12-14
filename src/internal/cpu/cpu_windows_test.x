@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/cpu/cpu_windows_test.go
+// X 0.0.1 — src/internal/cpu/cpu_windows_test.x
 module cpu_test
 
 import internal.cpu
@@ -11,7 +11,7 @@ import runtime
 import testing
 import unsafe as _
 
-//go:linkname test_arm64_windows_features internal/cpu.TestARM64WindowsFeatures
+//x:linkname test_arm64_windows_features internal/cpu.TestARM64WindowsFeatures
 export function test_arm64_windows_features(mutable t: &testing::T) {
     if runtime::GOARCH != "amd64" {
         return

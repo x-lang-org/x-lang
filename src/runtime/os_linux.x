@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_linux.go
+// X 0.0.1 — src/runtime/os_linux.x
 module runtime
 
 import internal.abi
@@ -35,7 +35,7 @@ const FUTEX_WAKE_PRIVATE = 1 | FUTEX_PRIVATE_FLAG
 // if(*addr == val) sleep
 // Might be woken up spuriously; that's allowed.
 // Don't sleep longer than ns; ns < 0 means forever.
-//go:nosplit
+//x:nosplit
 function futexsleep(addr: &uint32, val: uint32, ns: int64) {
     if ns < 0 {
         futex(addr as unsafe::Pointer, FUTEX_WAIT_PRIVATE, val, nil, nil, 0)
@@ -47,7 +47,7 @@ function futexsleep(addr: &uint32, val: uint32, ns: int64) {
 }
 
 // If any procs are sleeping on addr, wake up at most cnt.
-//go:nosplit
+//x:nosplit
 function futexwakeup(addr: &uint32, cnt: uint32) {
     let ret = futex(addr as unsafe::Pointer, FUTEX_WAKE_PRIVATE, cnt, nil, nil, 0)
     if ret >= 0 {
@@ -59,7 +59,7 @@ function futexwakeup(addr: &uint32, cnt: uint32) {
     *(0x1006 as uintptr as unsafe::Pointer as &int32) = 0x1006
 }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     // This buffer is huge (8 kB) but we are on the system stack
     // and there should be plenty of space (64 kB).
@@ -125,11 +125,11 @@ const CLONE_NEWIPC = 0x8000000
 
 const CLONE_FLAGS = CLONE_VM | CLONE_FS | CLONE_FILES | CLONE_SIGHAND | CLONE_SYSVSEM | CLONE_THREAD
 
-//go:noescape
+//x:noescape
 extern function clone(flags: int32, stk: unsafe::Pointer, mp: unsafe::Pointer, gp: unsafe::Pointer, fn: unsafe::Pointer) -> int32
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrier
+//x:nowritebarrier
 function newosproc(mutable mp: &M) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
@@ -155,7 +155,7 @@ function newosproc(mutable mp: &M) {
 }
 
 // Version of newosproc that doesn't require a valid G.
-//go:nosplit
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     let stack = sys_alloc(stacksize, &memstats.stacks_sys, "OS thread stack")
     if stack == nil {
@@ -183,7 +183,7 @@ const AT_RANDOM = 25
 
 const AT_HWCAP2 = 26
 
-//go:linkname proc_auxv runtime.procAuxv
+//x:linkname proc_auxv runtime.procAuxv
 let mutable proc_auxv = "/proc/self/auxv\x00" as [byte]
 
 let mutable addrspace_vec: [byte; 1]
@@ -244,7 +244,7 @@ function sysargs(argc: int32, argv: &&byte) {
     auxv = auxvreadbuf[..<pairs * 2].clip()
 }
 
-//go:linkname secure_mode runtime.secureMode
+//x:linkname secure_mode runtime.secureMode
 // secure_mode holds the value of AT_SECURE passed in the auxiliary vector.
 let mutable secure_mode: boolean
 
@@ -271,10 +271,10 @@ function sysauxv(auxv: [uintptr]) -> integer {
     return i / 2
 }
 
-//go:linkname sys_thp_size_path runtime.sysTHPSizePath
+//x:linkname sys_thp_size_path runtime.sysTHPSizePath
 let mutable sys_thp_size_path = "/sys/kernel/mm/transparent_hugepage/hpage_pmd_size\x00" as [byte]
 
-//go:linkname get_huge_page_size runtime.getHugePageSize
+//x:linkname get_huge_page_size runtime.getHugePageSize
 function get_huge_page_size() -> uintptr {
     let mutable numbuf: [byte; 20] = ([byte; 20])::zero()
     let fd = open(&sys_thp_size_path[0], 0, 0)
@@ -307,7 +307,7 @@ function osinit() {
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
-//go:linkname read_random runtime.readRandom
+//x:linkname read_random runtime.readRandom
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
     let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
@@ -322,8 +322,8 @@ function goenvs() {
 // Called to do synchronous initialization of Go code built with
 // -buildmode=c-archive or -buildmode=c-shared.
 // None of the Go runtime is initialized.
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function libpreinit() {
     initsig(true)
 }
@@ -345,7 +345,7 @@ function minit() {
 }
 
 // Called from dropm to undo the effect of an minit.
-//go:nosplit
+//x:nosplit
 function unminit() {
     unminit_signals()
     getg().m.procid = 0
@@ -354,35 +354,35 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function mdestroy(mp: &M) {
 }
 
-//go:linkname sigreturn_sigaction runtime.sigreturn__sigaction
+//x:linkname sigreturn_sigaction runtime.sigreturn__sigaction
 extern function sigreturn_sigaction()
 
 extern function sigtramp()
 
-//go:linkname cgo_sigtramp runtime.cgoSigtramp
+//x:linkname cgo_sigtramp runtime.cgoSigtramp
 extern function cgo_sigtramp()
 
-//go:noescape
+//x:noescape
 extern function sigaltstack(new: &Stackt, old: &Stackt)
 
-//go:noescape
+//x:noescape
 extern function setitimer(mode: int32, new: &Itimerval, old: &Itimerval)
 
-//go:noescape
+//x:noescape
 extern function timer_create(clockid: int32, sevp: &Sigevent, timerid: &int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function timer_delete(timerid: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function rtsigprocmask(how: int32, new: &Sigset, old: &Sigset, size: int32)
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigprocmask(how: int32, new: &Sigset, old: &Sigset) {
     rtsigprocmask(how, new, old, unsafe::sizeof(*new) as int32)
 }
@@ -391,19 +391,19 @@ extern function raise(sig: uint32)
 
 extern function raiseproc(sig: uint32)
 
-//go:noescape
+//x:noescape
 extern function sched_getaffinity(pid: uintptr, len: uintptr, buf: &byte) -> int32
 
 extern function osyield()
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     osyield()
 }
 
 extern function pipe2(flags: int32) -> (int32, int32, int32)
 
-//go:nosplit
+//x:nosplit
 function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let (r, _, err) = linux::syscall6(linux::SYS_FCNTL, fd as uintptr, cmd as uintptr, arg as uintptr, 0, 0, 0)
     return (r as int32, err as int32)
@@ -413,8 +413,8 @@ const SI_MAX_SIZE = 128
 
 const SIGEV_MAX_SIZE = 64
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Sigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTORER | SA_RESTART
@@ -433,8 +433,8 @@ function setsig(i: uint32, mutable fn: uintptr) {
     sigaction(i, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsigstack(i: uint32) {
     let mutable sa = Sigactiont {}
     sigaction(i, nil, &sa)
@@ -445,28 +445,28 @@ function setsigstack(i: uint32) {
     sigaction(i, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function getsig(i: uint32) -> uintptr {
     let mutable sa = Sigactiont {}
     sigaction(i, nil, &sa)
     return sa.sa_handler
 }
 
-//go:linkname set_signalstack_sp runtime.setSignalstackSP
+//x:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
-//go:nosplit
+//x:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
     *((&s.ss_sp) as unsafe::Pointer as &uintptr) = sp
 }
 
-//go:nosplit
+//x:nosplit
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
-//go:linkname sys_sigaction runtime.sysSigaction
+//x:linkname sys_sigaction runtime.sysSigaction
 // sys_sigaction calls the rt_sigaction system call.
-//go:nosplit
+//x:nosplit
 function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
     if rt_sigaction(sig as uintptr, new, old, unsafe::sizeof(Sigactiont {}.sa_mask)) != 0 {
         if sig != 32 and sig != 33 and sig != 64 {
@@ -478,17 +478,17 @@ function sys_sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont) {
 }
 
 // rt_sigaction is implemented in assembly.
-//go:noescape
+//x:noescape
 extern function rt_sigaction(sig: uintptr, new: &Sigactiont, old: &Sigactiont, size: uintptr) -> int32
 
-//go:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
+//x:linkname fix_sigaction_for_cgo runtime.fixSigactionForCgo
 // fix_sigaction_for_cgo is called when we are using cgo to call the
 // C sigaction function. On 386 the C function does not expect the
 // SA_RESTORER flag to be set, and in some cases will fail if it is set:
 // it will pass the SA_RESTORER flag to the kernel without passing
 // the sa_restorer field. Since the C function will handle SA_RESTORER
 // for us, we need not pass it. See issue #75253.
-//go:nosplit
+//x:nosplit
 function fix_sigaction_for_cgo(mutable new: &Sigactiont) {
     if GOARCH == "386" and new != nil {
         new.sa_flags &= ~(SA_RESTORER as uint64)
@@ -500,19 +500,19 @@ extern function getpid() -> integer
 
 extern function tgkill(tgid: integer, tid: integer, sig: integer)
 
-//go:linkname signal_m runtime.signalM
+//x:linkname signal_m runtime.signalM
 // signal_m sends a signal to mp.
 function signal_m(mp: &M, sig: integer) {
     tgkill(getpid(), mp.procid as integer, sig)
 }
 
-//go:linkname valid_sigprof runtime.validSIGPROF
+//x:linkname valid_sigprof runtime.validSIGPROF
 // valid_sigprof compares this signal delivery's code against the signal sources
 // that the profiler uses, returning whether the delivery should be processed.
 // To be processed, a signal delivery from a known profiling mechanism should
 // correspond to the best profiling mechanism available to this thread. Signals
 // from other sources are always considered valid.
-//go:nosplit
+//x:nosplit
 function valid_sigprof(mutable mp: &M, mutable c: &Sigctxt) -> boolean {
     let code = c.sigcode() as int32
     let setitimer = code == SI_KERNEL
@@ -529,12 +529,12 @@ function valid_sigprof(mutable mp: &M, mutable c: &Sigctxt) -> boolean {
     return setitimer
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     let mutable mp = getg().m
     mp.profilehz = hz
@@ -586,7 +586,7 @@ struct PerThreadSyscallArgs {
     r2: uintptr,
 }
 
-//go:linkname per_thread_syscall runtime.perThreadSyscall
+//x:linkname per_thread_syscall runtime.perThreadSyscall
 // per_thread_syscall is the system call to execute for the ongoing
 // doAllThreadsSyscall.
 // perThreadSyscall may only be written while mp.needPerThreadSyscall == 0 on
@@ -597,8 +597,8 @@ let mutable per_thread_syscall: PerThreadSyscallArgs
 // all Ms.
 // The system call is expected to succeed and return the same value on every
 // thread. If any threads do not match, the runtime throws.
-//go:linkname syscall_runtime_do_all_threads_syscall syscall.runtime_doAllThreadsSyscall
-//go:uintptrescapes
+//x:linkname syscall_runtime_do_all_threads_syscall syscall.runtime_doAllThreadsSyscall
+//x:uintptrescapes
 function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, a6: uintptr) -> (uintptr, uintptr, uintptr) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
@@ -663,11 +663,11 @@ function syscall_runtime_do_all_threads_syscall(trap: uintptr, a1: uintptr, a2: 
     return (r1, r2, errno)
 }
 
-//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
+//x:linkname run_per_thread_syscall runtime.runPerThreadSyscall
 // run_per_thread_syscall runs perThreadSyscall for this M if required.
 // This function throws if the system call returns with anything other than the
 // expected values.
-//go:nosplit
+//x:nosplit
 function run_per_thread_syscall() {
     let mutable gp = getg()
     if gp.m.m_os.need_per_thread_syscall.load() == 0 {
@@ -694,20 +694,20 @@ const SYS_SECCOMP = 1
 
 // Sigctxt.sig_from_user reports whether the signal was sent because of a call
 // to kill or tgkill.
-//go:nosplit
+//x:nosplit
 function (mutable c: &Sigctxt).sig_from_user() -> boolean {
     let code = c.sigcode() as int32
     return code == SI_USER or code == SI_TKILL
 }
 
 // Sigctxt.sig_from_seccomp reports whether the signal was sent from seccomp.
-//go:nosplit
+//x:nosplit
 function (mutable c: &Sigctxt).sig_from_seccomp() -> boolean {
     let code = c.sigcode() as int32
     return code == SYS_SECCOMP
 }
 
-//go:nosplit
+//x:nosplit
 function mprotect(addr: unsafe::Pointer, n: uintptr, prot: int32) -> (int32, int32) {
     let (r, _, err) = linux::syscall6(linux::SYS_MPROTECT, addr as uintptr, n, prot as uintptr, 0, 0, 0)
     return (r as int32, err as int32)
@@ -718,7 +718,7 @@ struct KernelVersion {
     minor: integer,
 }
 
-//go:linkname get_kernel_version runtime.getKernelVersion
+//x:linkname get_kernel_version runtime.getKernelVersion
 // get_kernel_version returns major and minor kernel version numbers
 // parsed from the uname release field. ok reports whether parsing
 // succeeded; on failure callers must pick a default rather than
@@ -743,7 +743,7 @@ function get_kernel_version() -> (KernelVersion, boolean) {
     return (KernelVersion { major: major, minor: minor }, true)
 }
 
-//go:linkname parse_release runtime.parseRelease
+//x:linkname parse_release runtime.parseRelease
 // parse_release parses a dot-separated version number from the prefix
 // of rel. It returns ok=true only if at least the major and minor
 // components were successfully parsed; the patch component is

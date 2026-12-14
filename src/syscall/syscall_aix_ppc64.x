@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/syscall/syscall_aix_ppc64.go
+// X 0.0.1 — src/syscall/syscall_aix_ppc64.x
 module syscall
 
 export function (mutable iov: &Iovec).set_len(length: integer) {

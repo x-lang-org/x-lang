@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/trace/flightrecorder.go
+// X 0.0.1 — src/runtime/trace/flightrecorder.x
 module trace
 
 import fmt
@@ -35,7 +35,7 @@ export struct FlightRecorder {
     want_dur: time::Duration,
 }
 
-//go:linkname new_flight_recorder runtime/trace.NewFlightRecorder
+//x:linkname new_flight_recorder runtime/trace.NewFlightRecorder
 // new_flight_recorder creates a new flight recorder from the provided configuration.
 export function new_flight_recorder(cfg: FlightRecorderConfig) -> &FlightRecorder {
     let mutable fr = &FlightRecorder {}
@@ -135,8 +135,8 @@ export struct FlightRecorderConfig {
     export max_bytes: uint64,
 }
 
-//go:linkname runtime_trace_clock_units_per_second runtime/trace.runtime_traceClockUnitsPerSecond
+//x:linkname runtime_trace_clock_units_per_second runtime/trace.runtime_traceClockUnitsPerSecond
 extern function runtime_trace_clock_units_per_second() -> uint64
 
-//go:linkname runtime_trace_advance runtime.traceAdvance
+//x:linkname runtime_trace_advance runtime.traceAdvance
 extern function runtime_trace_advance(stop_trace: boolean)

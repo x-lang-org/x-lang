@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/abi/switch.go
+// X 0.0.1 — src/internal/abi/switch.x
 module abi
 
 import internal.goarch
@@ -25,7 +25,7 @@ export struct InterfaceSwitchCacheEntry {
     export itab: uintptr,
 }
 
-//go:linkname use_interface_switch_cache internal/abi.UseInterfaceSwitchCache
+//x:linkname use_interface_switch_cache internal/abi.UseInterfaceSwitchCache
 export function use_interface_switch_cache(arch: goarch::ArchFamilyType) -> boolean {
     when arch is {
         goarch::AMD64 | goarch::ARM64 | goarch::LOONG64 | goarch::MIPS | goarch::MIPS64 | goarch::PPC64 | goarch::RISCV64 | goarch::S390_X => {

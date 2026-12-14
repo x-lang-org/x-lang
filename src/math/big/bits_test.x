@@ -5,7 +5,7 @@
 // via an independent (albeit slower) representations for floating-point
 // numbers.
 
-// Translated from go1.27.5 src/math/big/bits_test.go
+// X 0.0.1 — src/math/big/bits_test.x
 module big
 
 import fmt
@@ -36,7 +36,7 @@ function (x: Bits).mul(y: Bits) -> Bits {
     return p
 }
 
-//go:linkname test_mul_bits math/big.TestMulBits
+//x:linkname test_mul_bits math/big.TestMulBits
 export function test_mul_bits(mutable t: &testing::T) {
     for test in [
         struct { x: Bits, y: Bits, want: Bits } { x: nil, y: nil, want: nil },
@@ -77,7 +77,7 @@ function (x: Bits).norm() -> Bits {
     return z
 }
 
-//go:linkname test_norm_bits math/big.TestNormBits
+//x:linkname test_norm_bits math/big.TestNormBits
 export function test_norm_bits(mutable t: &testing::T) {
     for test in [
         struct { x: Bits, want: Bits } { x: nil, want: nil },
@@ -179,7 +179,7 @@ export function (bits: Bits).float() -> &FloatValue {
     return z
 }
 
-//go:linkname test_from_bits math/big.TestFromBits
+//x:linkname test_from_bits math/big.TestFromBits
 export function test_from_bits(mutable t: &testing::T) {
     for test in [
         struct { bits: Bits, want: string } { bits: nil, want: "0" },

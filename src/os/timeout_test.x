@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !js && !plan9 && !wasip1
+//x:build !js && !plan9 && !wasip1
 
-// Translated from go1.27.5 src/os/timeout_test.go
+// X 0.0.1 — src/os/timeout_test.x
 module os_test
 
 import fmt
@@ -16,7 +16,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_nonpollable_deadline os.TestNonpollableDeadline
+//x:linkname test_nonpollable_deadline os.TestNonpollableDeadline
 export function test_nonpollable_deadline(mutable t: &testing::T) {
     if runtime::GOOS != "linux" and runtime::GOOS != "windows" {
         t.skipf("skipping on %s", runtime::GOOS)
@@ -54,17 +54,17 @@ struct PipeDeadlineTest {
     create: (&testing::T) -> (&os::File, &os::File),
 }
 
-//go:linkname pipe_deadlines_test_cases os.pipeDeadlinesTestCases
+//x:linkname pipe_deadlines_test_cases os.pipeDeadlinesTestCases
 let mutable pipe_deadlines_test_cases: [PipeDeadlineTest]
 
-//go:linkname no_deadline os.noDeadline
+//x:linkname no_deadline os.noDeadline
 // no_deadline is a zero time.Time value, which cancels a deadline.
 let mutable no_deadline: time::Time
 
-//go:linkname read_timeout_tests os.readTimeoutTests
+//x:linkname read_timeout_tests os.readTimeoutTests
 let read_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 50 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
-//go:linkname test_read_timeout os.TestReadTimeout
+//x:linkname test_read_timeout os.TestReadTimeout
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout(mutable t: &testing::T) {
     t.parallel()
@@ -111,7 +111,7 @@ export function test_read_timeout(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_read_timeout_must_not_return os.TestReadTimeoutMustNotReturn
+//x:linkname test_read_timeout_must_not_return os.TestReadTimeoutMustNotReturn
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
@@ -163,10 +163,10 @@ export function test_read_timeout_must_not_return(mutable t: &testing::T) {
     }
 }
 
-//go:linkname write_timeout_tests os.writeTimeoutTests
+//x:linkname write_timeout_tests os.writeTimeoutTests
 let write_timeout_tests: [struct { timeout: time::Duration, xerrs: [Error; 2] }] = [struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: -5 * time::SECOND, xerrs: ([Error; 2]) { os::err_deadline_exceeded, os::err_deadline_exceeded } }, struct { timeout: time::Duration, xerrs: [Error; 2] } { timeout: 10 * time::MILLISECOND, xerrs: ([Error; 2]) { nil, os::err_deadline_exceeded } }]
 
-//go:linkname test_write_timeout os.TestWriteTimeout
+//x:linkname test_write_timeout os.TestWriteTimeout
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout(mutable t: &testing::T) {
     t.parallel()
@@ -208,7 +208,7 @@ export function test_write_timeout(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_timeout_must_not_return os.TestWriteTimeoutMustNotReturn
+//x:linkname test_write_timeout_must_not_return os.TestWriteTimeoutMustNotReturn
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout_must_not_return(mutable t: &testing::T) {
     t.parallel()
@@ -281,7 +281,7 @@ const MIN_DYNAMIC_TIMEOUT = 1 * time::MILLISECOND
 // would increase the timeout beyond this value, the test fails.
 const MAX_DYNAMIC_TIMEOUT = 4 * time::SECOND
 
-//go:linkname timeout_upper_bound os.timeoutUpperBound
+//x:linkname timeout_upper_bound os.timeoutUpperBound
 // timeout_upper_bound returns the maximum time that we expect a timeout of
 // duration d to take to return the caller.
 function timeout_upper_bound(d: time::Duration) -> time::Duration {
@@ -293,7 +293,7 @@ function timeout_upper_bound(d: time::Duration) -> time::Duration {
     return d * 11 / 10
 }
 
-//go:linkname next_timeout os.nextTimeout
+//x:linkname next_timeout os.nextTimeout
 // next_timeout returns the next timeout to try after an operation took the given
 // actual duration with a timeout shorter than that duration.
 function next_timeout(actual: time::Duration) -> (time::Duration, boolean) {
@@ -305,7 +305,7 @@ function next_timeout(actual: time::Duration) -> (time::Duration, boolean) {
     return (min(next, MAX_DYNAMIC_TIMEOUT), true)
 }
 
-//go:linkname test_read_timeout_fluctuation os.TestReadTimeoutFluctuation
+//x:linkname test_read_timeout_fluctuation os.TestReadTimeoutFluctuation
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_timeout_fluctuation(mutable t: &testing::T) {
     t.parallel()
@@ -359,7 +359,7 @@ export function test_read_timeout_fluctuation(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_write_timeout_fluctuation os.TestWriteTimeoutFluctuation
+//x:linkname test_write_timeout_fluctuation os.TestWriteTimeoutFluctuation
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_write_timeout_fluctuation(mutable t: &testing::T) {
     t.parallel()
@@ -429,7 +429,7 @@ export function test_write_timeout_fluctuation(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_various_deadlines os.TestVariousDeadlines
+//x:linkname test_various_deadlines os.TestVariousDeadlines
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines(mutable t: &testing::T) {
     t.parallel()
@@ -441,7 +441,7 @@ export function test_various_deadlines(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_various_deadlines1_proc os.TestVariousDeadlines1Proc
+//x:linkname test_various_deadlines1_proc os.TestVariousDeadlines1Proc
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines1_proc(mutable t: &testing::T) {
     if testing::short() {
@@ -456,7 +456,7 @@ export function test_various_deadlines1_proc(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_various_deadlines4_proc os.TestVariousDeadlines4Proc
+//x:linkname test_various_deadlines4_proc os.TestVariousDeadlines4Proc
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_various_deadlines4_proc(mutable t: &testing::T) {
     if testing::short() {
@@ -480,7 +480,7 @@ export function (b: NeverEnding).read(mutable p: [byte]) -> (integer, Error) {
     return (p.length(), nil)
 }
 
-//go:linkname test_various_deadlines_inner os.testVariousDeadlines
+//x:linkname test_various_deadlines_inner os.testVariousDeadlines
 function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing::T) -> (&os::File, &os::File)) {
     struct Result {
         n: int64,
@@ -561,7 +561,7 @@ function test_various_deadlines_inner(mutable t: &testing::T, create: (&testing:
     }
 }
 
-//go:linkname test_read_write_deadline_race os.TestReadWriteDeadlineRace
+//x:linkname test_read_write_deadline_race os.TestReadWriteDeadlineRace
 // There is a very similar copy of this in net/timeout_test.go.
 export function test_read_write_deadline_race(mutable t: &testing::T) {
     t.parallel()
@@ -634,7 +634,7 @@ export function test_read_write_deadline_race(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_racy_read os.TestRacyRead
+//x:linkname test_racy_read os.TestRacyRead
 // test_racy_read tests that it is safe to mutate the input Read buffer
 // immediately after cancellation has occurred.
 export function test_racy_read(mutable t: &testing::T) {
@@ -679,7 +679,7 @@ export function test_racy_read(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_racy_write os.TestRacyWrite
+//x:linkname test_racy_write os.TestRacyWrite
 // test_racy_write tests that it is safe to mutate the input Write buffer
 // immediately after cancellation has occurred.
 export function test_racy_write(mutable t: &testing::T) {

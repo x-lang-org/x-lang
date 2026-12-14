@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/cgo/handle_test.go
+// X 0.0.1 — src/runtime/cgo/handle_test.x
 module cgo
 
 import reflect
 import testing
 import unsafe as _
 
-//go:linkname test_handle runtime/cgo.TestHandle
+//x:linkname test_handle runtime/cgo.TestHandle
 export function test_handle(mutable t: &testing::T) {
     let mutable v = 42
     let tests: [struct { v1: any, v2: any }] = [struct { v1: any, v2: any } { v1: v, v2: v }, struct { v1: any, v2: any } { v1: &v, v2: &v }, struct { v1: any, v2: any } { v1: nil, v2: nil }]
@@ -40,7 +40,7 @@ export function test_handle(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_invalid_handle runtime/cgo.TestInvalidHandle
+//x:linkname test_invalid_handle runtime/cgo.TestInvalidHandle
 export function test_invalid_handle(mutable t: &testing::T) {
     t.run("zero", function(mutable t: &testing::T) {
         let h = 0 as Handle
@@ -71,7 +71,7 @@ export function test_invalid_handle(mutable t: &testing::T) {
     })
 }
 
-//go:linkname benchmark_handle runtime/cgo.BenchmarkHandle
+//x:linkname benchmark_handle runtime/cgo.BenchmarkHandle
 export function benchmark_handle(mutable b: &testing::B) {
     b.run("non-concurrent", function(b: &testing::B) {
         {

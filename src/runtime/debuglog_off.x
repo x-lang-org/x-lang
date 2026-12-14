@@ -1,9 +1,9 @@
 // Copyright 2019 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !debuglog
+//x:build !debuglog
 
-// Translated from go1.27.5 src/runtime/debuglog_off.go
+// X 0.0.1 — src/runtime/debuglog_off.x
 module runtime
 
 import unsafe as _
@@ -18,12 +18,12 @@ function dlog1() -> DloggerFake {
 
 struct DlogPerM {}
 
-//go:linkname get_cached_dlogger runtime.getCachedDlogger
+//x:linkname get_cached_dlogger runtime.getCachedDlogger
 function get_cached_dlogger() -> &DloggerImpl {
     return nil
 }
 
-//go:linkname put_cached_dlogger runtime.putCachedDlogger
+//x:linkname put_cached_dlogger runtime.putCachedDlogger
 function put_cached_dlogger(l: &DloggerImpl) -> boolean {
     return false
 }

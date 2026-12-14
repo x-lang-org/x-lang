@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && (arm64 || wasm)
+//x:build goexperiment.simd && (arm64 || wasm)
 
-// Translated from go1.27.5 src/simd/archsimd/clmul_emulated.go
+// X 0.0.1 — src/simd/archsimd/clmul_emulated.x
 module archsimd
 
 function new64x2(lo: uint64, hi: uint64) -> Uint64x2 {

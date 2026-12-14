@@ -1,9 +1,9 @@
 // Copyright 2020 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !goexperiment.regabiargs && !amd64 && !arm64 && !loong64 && !ppc64 && !ppc64le && !riscv64 && !s390x
+//x:build !goexperiment.regabiargs && !amd64 && !arm64 && !loong64 && !ppc64 && !ppc64le && !riscv64 && !s390x
 
-// Translated from go1.27.5 src/internal/abi/abi_generic.go
+// X 0.0.1 — src/internal/abi/abi_generic.x
 module abi
 
 // INT_ARG_REGS is the number of registers dedicated

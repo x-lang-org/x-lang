@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/syscall/windows/string_windows_test.go
+// X 0.0.1 — src/internal/syscall/windows/string_windows_test.x
 module windows_test
 
 import internal.syscall.windows
@@ -12,7 +12,7 @@ import syscall
 import testing
 import unsafe
 
-//go:linkname test_roundtrip_nt_unicode_string internal/syscall/windows.TestRoundtripNTUnicodeString
+//x:linkname test_roundtrip_nt_unicode_string internal/syscall/windows.TestRoundtripNTUnicodeString
 export function test_roundtrip_nt_unicode_string(mutable t: &testing::T) {
     let max_string = strings::repeat("*", math::MAX_UINT16 / 2 - 1)
     for test in [

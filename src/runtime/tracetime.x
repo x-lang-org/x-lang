@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace time and clock.
 
-// Translated from go1.27.5 src/runtime/tracetime.go
+// X 0.0.1 — src/runtime/tracetime.x
 module runtime
 
 import internal.goarch
@@ -44,8 +44,8 @@ type TraceTime = uint64
 // nosplit because it's called from exitsyscall and various trace writing functions,
 // which are nosplit.
 // traceClockNow is called by runtime/trace and golang.org/x/exp/trace using linkname.
-//go:linkname trace_clock_now runtime.traceClockNow
-//go:nosplit
+//x:linkname trace_clock_now runtime.traceClockNow
+//x:nosplit
 function trace_clock_now() -> TraceTime {
     if OS_HAS_LOW_RES_CLOCK {
         return (cputicks() / TRACE_TIME_DIV) as TraceTime
@@ -55,7 +55,7 @@ function trace_clock_now() -> TraceTime {
 
 // trace_clock_units_per_second estimates the number of trace clock units per
 // second that elapse.
-//go:linkname trace_clock_units_per_second runtime/trace.runtime_traceClockUnitsPerSecond
+//x:linkname trace_clock_units_per_second runtime/trace.runtime_traceClockUnitsPerSecond
 function trace_clock_units_per_second() -> uint64 {
     if OS_HAS_LOW_RES_CLOCK {
         return (ticks_per_second() / TRACE_TIME_DIV) as uint64
@@ -63,7 +63,7 @@ function trace_clock_units_per_second() -> uint64 {
     return (1.0 / (TRACE_TIME_DIV as float) * 1e9) as uint64
 }
 
-//go:linkname trace_sync_batch runtime.traceSyncBatch
+//x:linkname trace_sync_batch runtime.traceSyncBatch
 function trace_sync_batch(gen: uintptr, frequency: uint64) {
     let mutable w = unsafe_trace_writer(gen, nil)
     (w, _) = w.ensure(3 + 5 * TRACE_BYTES_PER_NUMBER)

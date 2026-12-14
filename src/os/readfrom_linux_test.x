@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/readfrom_linux_test.go
+// X 0.0.1 — src/os/readfrom_linux_test.x
 module os_test
 
 import bytes
@@ -21,7 +21,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_splice_file os.TestSpliceFile
+//x:linkname test_splice_file os.TestSpliceFile
 export function test_splice_file(mutable t: &testing::T) {
     let sizes = [1, 42, 1025, syscall::getpagesize() + 1, 32769]
     t.run("Basic-TCP", function(mutable t: &testing::T) {
@@ -90,7 +90,7 @@ export function test_splice_file(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_splice_file_inner os.testSpliceFile
+//x:linkname test_splice_file_inner os.testSpliceFile
 function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int64, limit: int64) {
     let (mutable dst, src, mutable data, hook, cleanup) = new_splice_file_test(t, proto, size)
     defer cleanup()
@@ -157,7 +157,7 @@ function test_splice_file_inner(mutable t: &testing::T, proto: string, size: int
     }
 }
 
-//go:linkname test_splice_to_tty os.testSpliceToTTY
+//x:linkname test_splice_to_tty os.testSpliceToTTY
 // Issue #59041.
 function test_splice_to_tty(mutable t: &testing::T, proto: string, size: int64) {
     let mutable wg = sync::WaitGroup {}
@@ -220,24 +220,24 @@ function test_splice_to_tty(mutable t: &testing::T, proto: string, size: int64) 
     }
 }
 
-//go:linkname copy_file_tests os.copyFileTests
+//x:linkname copy_file_tests os.copyFileTests
 let copy_file_tests: [CopyFileTestFunc] = [new_copy_file_range_test]
 
-//go:linkname copy_file_hooks os.copyFileHooks
+//x:linkname copy_file_hooks os.copyFileHooks
 let copy_file_hooks: [CopyFileTestHook] = [hook_copy_file_range]
 
-//go:linkname test_copy_files os.testCopyFiles
+//x:linkname test_copy_files os.testCopyFiles
 function test_copy_files(t: &testing::T, size: int64, limit: int64) {
     test_copy_file_range(t, size, limit)
 }
 
-//go:linkname test_copy_file_range os.testCopyFileRange
+//x:linkname test_copy_file_range os.testCopyFileRange
 function test_copy_file_range(t: &testing::T, size: int64, limit: int64) {
     let (dst, src, data, hook, name) = new_copy_file_range_test(t, size)
     test_copy_file_inner(t, dst, src, data, hook, limit, name)
 }
 
-//go:linkname new_copy_file_range_test os.newCopyFileRangeTest
+//x:linkname new_copy_file_range_test os.newCopyFileRangeTest
 // new_copy_file_range_test initializes a new test for copy_file_range.
 // It hooks package os' call to poll.CopyFileRange and returns the hook,
 // so it can be inspected.
@@ -254,7 +254,7 @@ function new_copy_file_range_test(mutable t: &testing::T, size: int64) -> (&File
     return (dst, src, data, hook, name)
 }
 
-//go:linkname new_splice_file_test os.newSpliceFileTest
+//x:linkname new_splice_file_test os.newSpliceFileTest
 // new_splice_file_test initializes a new test for splice.
 // It creates source sockets and destination file, and populates the source sockets
 // with random data of the specified size. It also hooks package os' call
@@ -286,7 +286,7 @@ function new_splice_file_test(mutable t: &testing::T, proto: string, size: int64
     })
 }
 
-//go:linkname hook_copy_file_range os.hookCopyFileRange
+//x:linkname hook_copy_file_range os.hookCopyFileRange
 function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string) {
     let mutable hook: &CopyFileHook = nil
     let mutable name: string = ""
@@ -306,7 +306,7 @@ function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string)
     return (hook, name)
 }
 
-//go:linkname hook_splice_file os.hookSpliceFile
+//x:linkname hook_splice_file os.hookSpliceFile
 function hook_splice_file(mutable t: &testing::T) -> &SpliceFileHook {
     let mutable h = &SpliceFileHook {}
     h.install()
@@ -341,7 +341,7 @@ function (h: &SpliceFileHook).uninstall() {
     *poll_splice_file = h.original
 }
 
-//go:linkname test_proc_copy os.TestProcCopy
+//x:linkname test_proc_copy os.TestProcCopy
 // On some kernels copy_file_range fails on files in /proc.
 export function test_proc_copy(mutable t: &testing::T) {
     t.parallel()
@@ -384,7 +384,7 @@ export function test_proc_copy(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_get_poll_fd_and_network os.TestGetPollFDAndNetwork
+//x:linkname test_get_poll_fd_and_network os.TestGetPollFDAndNetwork
 export function test_get_poll_fd_and_network(mutable t: &testing::T) {
     t.run("tcp4", function(t: &testing::T) {
         test_get_poll_fd_and_network_inner(t, "tcp4")
@@ -394,7 +394,7 @@ export function test_get_poll_fd_and_network(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_get_poll_fd_and_network_inner os.testGetPollFDAndNetwork
+//x:linkname test_get_poll_fd_and_network_inner os.testGetPollFDAndNetwork
 function test_get_poll_fd_and_network_inner(mutable t: &testing::T, proto: string) {
     let (_, server) = create_socket_pair(t, proto)
     let (sc, ok) = try_as<syscall::Conn>(server)

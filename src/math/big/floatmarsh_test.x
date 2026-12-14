@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/floatmarsh_test.go
+// X 0.0.1 — src/math/big/floatmarsh_test.x
 module big
 
 import bytes
@@ -13,7 +13,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname float_vals math/big.floatVals
+//x:linkname float_vals math/big.floatVals
 let float_vals = [
     "0", "1", "0.1", "2.71828", "1234567890", "3.14e1234", "3.14e-1234",
     "0.738957395793475734757349579759957975985497e100",
@@ -21,7 +21,7 @@ let float_vals = [
     "inf", "Inf"
 ]
 
-//go:linkname test_float_gob_encoding math/big.TestFloatGobEncoding
+//x:linkname test_float_gob_encoding math/big.TestFloatGobEncoding
 export function test_float_gob_encoding(mutable t: &testing::T) {
     let mutable medium = bytes::Buffer {}
     let mutable enc = gob::new_encoder(&medium)
@@ -75,7 +75,7 @@ export function test_float_gob_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_corrupt_gob math/big.TestFloatCorruptGob
+//x:linkname test_float_corrupt_gob math/big.TestFloatCorruptGob
 export function test_float_corrupt_gob(mutable t: &testing::T) {
     let mutable buf = bytes::Buffer {}
     let tx = new_float(4 / 3).set_prec(1000).set_mode(TO_POSITIVE_INF)
@@ -108,7 +108,7 @@ export function test_float_corrupt_gob(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_json_encoding math/big.TestFloatJSONEncoding
+//x:linkname test_float_json_encoding math/big.TestFloatJSONEncoding
 export function test_float_json_encoding(mutable t: &testing::T) {
     for test in float_vals {
         for sign in ["", "+", "-"] {
@@ -146,7 +146,7 @@ export function test_float_json_encoding(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_gob_decode_short_buffer math/big.TestFloatGobDecodeShortBuffer
+//x:linkname test_float_gob_decode_short_buffer math/big.TestFloatGobDecodeShortBuffer
 export function test_float_gob_decode_short_buffer(mutable t: &testing::T) {
     for tc in [[0x1, 0x0, 0x0, 0x0], [0x1, 0xfa, 0x0, 0x0, 0x0, 0x0]] {
         let err = new_float(0).gob_decode(tc)
@@ -156,7 +156,7 @@ export function test_float_gob_decode_short_buffer(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_gob_decode_invalid math/big.TestFloatGobDecodeInvalid
+//x:linkname test_float_gob_decode_invalid math/big.TestFloatGobDecodeInvalid
 export function test_float_gob_decode_invalid(mutable t: &testing::T) {
     for tc in [struct { buf: [byte], msg: string } { buf: [
         0x1, 0x2a, 0x20, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x0, 0x20, 0x20, 0x20, 0x20, 0x0,
@@ -169,7 +169,7 @@ export function test_float_gob_decode_invalid(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_append_text math/big.TestFloatAppendText
+//x:linkname test_float_append_text math/big.TestFloatAppendText
 export function test_float_append_text(mutable t: &testing::T) {
     for test in float_vals {
         for sign in ["", "+", "-"] {
@@ -208,7 +208,7 @@ export function test_float_append_text(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_float_append_text_nil math/big.TestFloatAppendTextNil
+//x:linkname test_float_append_text_nil math/big.TestFloatAppendTextNil
 export function test_float_append_text_nil(mutable t: &testing::T) {
     let mutable x: &FloatValue = nil
     let buf = ([byte])::with_length_and_capacity(4, 16)

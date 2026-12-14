@@ -15,7 +15,7 @@
 // symbol, file and line number information. It relies on the
 // addr2liner and demangle packages to do the actual work.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/symbolizer/symbolizer.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/symbolizer/symbolizer.x
 module symbolizer
 
 import fmt

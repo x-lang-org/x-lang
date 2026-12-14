@@ -1,22 +1,22 @@
 // Copyright 2024 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (amd64 || arm64 || arm64be || ppc64 || ppc64le || loong64 || s390x)
+//x:build linux && (amd64 || arm64 || arm64be || ppc64 || ppc64le || loong64 || s390x)
 
-// Translated from go1.27.5 src/runtime/vgetrandom_linux.go
+// X 0.0.1 — src/runtime/vgetrandom_linux.x
 module runtime
 
 import internal.cpu
 import internal.goexperiment
 import unsafe
 
-//go:noescape
+//x:noescape
 extern function vgetrandom1(buf: &byte, length: uintptr, flags: uint32, state: uintptr, state_size: uintptr) -> integer
 
-//go:linkname vgetrandom_alloc runtime.vgetrandomAlloc
+//x:linkname vgetrandom_alloc runtime.vgetrandomAlloc
 let mutable vgetrandom_alloc: struct { states: [uintptr], states_lock: Mutex, state_size: uintptr, mmap_prot: int32, mmap_flags: int32 }
 
-//go:linkname vgetrandom_init runtime.vgetrandomInit
+//x:linkname vgetrandom_init runtime.vgetrandomInit
 function vgetrandom_init() {
     if vdso_getrandom_sym == 0 {
         return
@@ -31,7 +31,7 @@ function vgetrandom_init() {
     lock_init(&vgetrandom_alloc.states_lock, LOCK_RANK_VGETRANDOM)
 }
 
-//go:linkname vgetrandom_get_state runtime.vgetrandomGetState
+//x:linkname vgetrandom_get_state runtime.vgetrandomGetState
 function vgetrandom_get_state() -> uintptr {
     lock(&vgetrandom_alloc.states_lock)
     if vgetrandom_alloc.states.length() == 0 {
@@ -67,7 +67,7 @@ function vgetrandom_get_state() -> uintptr {
     return state
 }
 
-//go:linkname vgetrandom_destroy runtime.vgetrandomDestroy
+//x:linkname vgetrandom_destroy runtime.vgetrandomDestroy
 // Free vgetrandom state from the M (if any) prior to destroying the M.
 // This may allocate, so it must have a P.
 function vgetrandom_destroy(mp: &M) {
@@ -80,7 +80,7 @@ function vgetrandom_destroy(mp: &M) {
 }
 
 // This is exported for use in internal/syscall/unix as well as x/sys/unix.
-//go:linkname vgetrandom runtime.vgetrandom
+//x:linkname vgetrandom runtime.vgetrandom
 function vgetrandom(p: [byte], flags: uint32) -> (integer, boolean) {
     if vgetrandom_alloc.state_size == 0 {
         return (-1, false)

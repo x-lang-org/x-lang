@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file contains support functions for exportdata.
 
-// Translated from go1.27.5 src/internal/exportdata/support.go
+// X 0.0.1 — src/internal/exportdata/support.x
 module exportdata
 
 import bufio

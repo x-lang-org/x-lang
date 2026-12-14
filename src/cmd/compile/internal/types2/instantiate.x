@@ -4,7 +4,7 @@
 // This file implements instantiation of generic types
 // through substitution of type parameters by type arguments.
 
-// Translated from go1.27.5 src/cmd/compile/internal/types2/instantiate.go
+// X 0.0.1 — src/cmd/compile/internal/types2/instantiate.x
 module types2
 
 import cmd.compile.internal.syntax

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package hex implements hexadecimal encoding and decoding.
 
-// Translated from go1.27.5 src/encoding/hex/hex.go
+// X 0.0.1 — src/encoding/hex/hex.x
 module hex
 
 import errors

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP Response reading and parsing.
 
-// Translated from go1.27.5 src/net/http/response.go
+// X 0.0.1 — src/net/http/response.x
 module http
 
 import bufio

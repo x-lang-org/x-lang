@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/go/build/read.go
+// X 0.0.1 — src/go/build/read.x
 module build
 
 import bufio
@@ -33,7 +33,7 @@ struct ImportReader {
 
 let bom: [byte] = [0xef, 0xbb, 0xbf]
 
-//go:linkname new_import_reader go/build.newImportReader
+//x:linkname new_import_reader go/build.newImportReader
 function new_import_reader(name: string, r: io::Reader) -> &ImportReader {
     let mutable b = bufio::new_reader(r)
     {
@@ -45,15 +45,15 @@ function new_import_reader(name: string, r: io::Reader) -> &ImportReader {
     return &ImportReader { b: b, pos: token::Position { filename: name, line: 1, column: 1 } }
 }
 
-//go:linkname is_ident go/build.isIdent
+//x:linkname is_ident go/build.isIdent
 function is_ident(c: byte) -> boolean {
     return ('A' <= c and c <= 'Z') or ('a' <= c and c <= 'z') or ('0' <= c and c <= '9') or c == '_' or c >= utf8::RUNE_SELF
 }
 
-//go:linkname err_syntax go/build.errSyntax
+//x:linkname err_syntax go/build.errSyntax
 let err_syntax = errors::new("syntax error")
 
-//go:linkname err_nul go/build.errNUL
+//x:linkname err_nul go/build.errNUL
 let err_nul = errors::new("unexpected NUL in input")
 
 // ImportReader.syntax_error records a syntax error, but only if an I/O error has not already been recorded.
@@ -247,7 +247,7 @@ function (mutable r: &ImportReader).read_import() {
 // - github.com/bazelbuild/bazel-gazelle
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname read_comments go/build.readComments
+//x:linkname read_comments go/build.readComments
 function read_comments(f: io::Reader) -> ([byte], Error) {
     let mutable r = new_import_reader("", f)
     r.peek_byte(true)
@@ -257,7 +257,7 @@ function read_comments(f: io::Reader) -> ([byte], Error) {
     return (r.buf, r.err)
 }
 
-//go:linkname read_go_info go/build.readGoInfo
+//x:linkname read_go_info go/build.readGoInfo
 // read_go_info expects a Go file as input and reads the file up to and including the import section.
 // It records what it learned in *info.
 // If info.fset is non-nil, readGoInfo parses the file and sets info.parsed, info.parseErr,
@@ -340,6 +340,8 @@ function read_go_info(f: io::Reader, mutable info: &FileInfo) -> Error {
         for c in group.list {
             if strings::has_prefix(c.text, "//go:") {
                 info.directives = info.directives.appending(Directive { text: c.text, pos: info.fset.position(c.slash) })
+            } else if strings::has_prefix(c.text, "//x:") {
+                info.directives = info.directives.appending(Directive { text: "//go:" + c.text[4..], pos: info.fset.position(c.slash) })
             }
         }
     }
@@ -354,8 +356,12 @@ function read_go_info(f: io::Reader, mutable info: &FileInfo) -> Error {
             if tok == token::EOF {
                 break
             }
-            if tok == token::COMMENT and strings::has_prefix(lit, "//go:embed") {
-                let (embs, err) = parse_go_embed(fset, pos, lit)
+            if tok == token::COMMENT and (strings::has_prefix(lit, "//go:embed") or strings::has_prefix(lit, "//x:embed")) {
+                let mutable norm_lit = lit
+                if strings::has_prefix(norm_lit, "//x:embed") {
+                    norm_lit = "//go:embed" + norm_lit["//x:embed".length()..]
+                }
+                let (embs, err) = parse_go_embed(fset, pos, norm_lit)
                 if err == nil {
                     info.embeds = info.embeds.extend(embs)
                 }
@@ -365,7 +371,7 @@ function read_go_info(f: io::Reader, mutable info: &FileInfo) -> Error {
     return nil
 }
 
-//go:linkname is_valid_import go/build.isValidImport
+//x:linkname is_valid_import go/build.isValidImport
 // is_valid_import checks if the import is a valid import using the more strict
 // checks allowed by the implementation restriction in https://go.dev/ref/spec#Import_declarations.
 // It was ported from the function of the same name that was removed from the
@@ -380,7 +386,7 @@ function is_valid_import(s: string) -> boolean {
     return s != ""
 }
 
-//go:linkname parse_go_embed go/build.parseGoEmbed
+//x:linkname parse_go_embed go/build.parseGoEmbed
 // parse_go_embed parses a "//go:embed" to extract the glob patterns.
 // It accepts unquoted space-separated patterns as well as double-quoted and back-quoted Go strings.
 // This must match the behavior of cmd/compile/internal/noder.go.
@@ -400,7 +406,7 @@ function parse_go_embed(mutable fset: &token::FileSet, pos: token::Pos, comment:
     return (list, nil)
 }
 
-//go:linkname normalize_x_module_path go/build.normalizeXModulePath
+//x:linkname normalize_x_module_path go/build.normalizeXModulePath
 // normalize_x_module_path converts a dotted X module/import path (e.g., "std.unsafe"
 // or "std.golang.org.x.net.dns.dnsmessage") into a Go import path and package name,
 // matching cmd/compile/internal/syntax/x_parser.go.
@@ -449,7 +455,7 @@ function normalize_x_module_path(raw: string) -> (string, string) {
     return (import_path, last)
 }
 
-//go:linkname read_x_info go/build.readXInfo
+//x:linkname read_x_info go/build.readXInfo
 // read_x_info reads an X source file's module/import header and directive comments,
 // constructing a synthetic Go header in info.header and populating info.parsed,
 // info.imports, info.directives, and info.embeds.
@@ -527,7 +533,7 @@ function read_x_info(f: io::Reader, mutable info: &FileInfo) -> Error {
             continue
         }
         if trimmed == "" or strings::has_prefix(trimmed, "//") {
-            if strings::has_prefix(trimmed, "//go:embed") or strings::has_prefix(trimmed, "// go:embed") {
+            if strings::has_prefix(trimmed, "//go:embed") or strings::has_prefix(trimmed, "// go:embed") or strings::has_prefix(trimmed, "//x:embed") or strings::has_prefix(trimmed, "// x:embed") {
                 has_embed = true
             }
             continue
@@ -573,7 +579,7 @@ function read_x_info(f: io::Reader, mutable info: &FileInfo) -> Error {
             }
             continue
         }
-        if strings::contains(trimmed, "//go:embed") or strings::contains(trimmed, "// go:embed") {
+        if strings::contains(trimmed, "//go:embed") or strings::contains(trimmed, "// go:embed") or strings::contains(trimmed, "//x:embed") or strings::contains(trimmed, "// x:embed") {
             has_embed = true
         }
         break
@@ -623,16 +629,22 @@ function read_x_info(f: io::Reader, mutable info: &FileInfo) -> Error {
         for c in group.list {
             if strings::has_prefix(c.text, "//go:") {
                 info.directives = info.directives.appending(Directive { text: c.text, pos: info.fset.position(c.slash) })
+            } else if strings::has_prefix(c.text, "//x:") {
+                info.directives = info.directives.appending(Directive { text: "//go:" + c.text[4..], pos: info.fset.position(c.slash) })
             }
         }
     }
-    if has_embed or bytes::contains(data, "//go:embed" as [byte]) or bytes::contains(data, "// go:embed" as [byte]) {
+    if has_embed or bytes::contains(data, "//go:embed" as [byte]) or bytes::contains(data, "// go:embed" as [byte]) or bytes::contains(data, "//x:embed" as [byte]) or bytes::contains(data, "// x:embed" as [byte]) {
         let mutable fset = token::new_file_set()
         let mutable file = fset.add_file(info.name, -1, data.length())
         for (i, raw_line) in lines {
             let mutable trimmed = strings::trim_space(strings::trim_suffix(raw_line, "\r"))
             if strings::has_prefix(trimmed, "// go:embed") {
                 trimmed = "//go:embed" + strings::trim_prefix(trimmed, "// go:embed")
+            } else if strings::has_prefix(trimmed, "//x:embed") {
+                trimmed = "//go:embed" + strings::trim_prefix(trimmed, "//x:embed")
+            } else if strings::has_prefix(trimmed, "// x:embed") {
+                trimmed = "//go:embed" + strings::trim_prefix(trimmed, "// x:embed")
             }
             if strings::has_prefix(trimmed, "//go:embed") {
                 let mutable offset = 0

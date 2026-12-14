@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/defs_linux_s390x.go
+// X 0.0.1 — src/runtime/defs_linux_s390x.x
 module runtime
 
 import unsafe
@@ -152,7 +152,7 @@ struct Timespec {
     tv_nsec: int64,
 }
 
-//go:nosplit
+//x:nosplit
 function (mutable ts: &Timespec).set_nsec(ns: int64) {
     ts.tv_sec = ns / 1e9
     ts.tv_nsec = ns % 1e9

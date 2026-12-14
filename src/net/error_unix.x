@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || js || wasip1
+//x:build unix || js || wasip1
 
-// Translated from go1.27.5 src/net/error_unix.go
+// X 0.0.1 — src/net/error_unix.x
 module net
 
 import syscall

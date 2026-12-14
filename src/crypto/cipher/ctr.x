@@ -7,7 +7,7 @@
 // xoring the resulting stream of data with the input.
 // See NIST SP 800-38A, pp 13-15
 
-// Translated from go1.27.5 src/crypto/cipher/ctr.go
+// X 0.0.1 — src/crypto/cipher/ctr.x
 module cipher
 
 import bytes

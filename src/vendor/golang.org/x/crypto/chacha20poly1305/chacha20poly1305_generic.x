@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_generic.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/chacha20poly1305/chacha20poly1305_generic.x
 module chacha20poly1305
 
 import encoding.binary
@@ -11,7 +11,7 @@ import "golang.org/x/crypto/internal/alias"
 import "golang.org/x/crypto/internal/poly1305"
 import unsafe as _
 
-//go:linkname write_with_padding golang.org/x/crypto/chacha20poly1305.writeWithPadding
+//x:linkname write_with_padding golang.org/x/crypto/chacha20poly1305.writeWithPadding
 function write_with_padding(mutable p: &poly1305::MAC, b: [byte]) {
     p.write(b)
     {
@@ -24,7 +24,7 @@ function write_with_padding(mutable p: &poly1305::MAC, b: [byte]) {
     }
 }
 
-//go:linkname write_uint64 golang.org/x/crypto/chacha20poly1305.writeUint64
+//x:linkname write_uint64 golang.org/x/crypto/chacha20poly1305.writeUint64
 function write_uint64(mutable p: &poly1305::MAC, n: integer) {
     let buf: [byte; 8] = ([byte; 8])::zero()
     binary::little_endian.put_uint64(buf[..], n as uint64)

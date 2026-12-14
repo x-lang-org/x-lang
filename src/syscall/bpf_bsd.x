@@ -1,27 +1,27 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || netbsd || openbsd
+//x:build darwin || dragonfly || freebsd || netbsd || openbsd
 // Berkeley packet filter for BSD variants
 
-// Translated from go1.27.5 src/syscall/bpf_bsd.go
+// X 0.0.1 — src/syscall/bpf_bsd.x
 module syscall
 
 import unsafe
 
-//go:linkname bpf_stmt syscall.BpfStmt
+//x:linkname bpf_stmt syscall.BpfStmt
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_stmt(code: integer, k: integer) -> &BpfInsn {
     return &BpfInsn { code: code as uint16, k: k as uint32 }
 }
 
-//go:linkname bpf_jump syscall.BpfJump
+//x:linkname bpf_jump syscall.BpfJump
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_jump(code: integer, k: integer, jt: integer, jf: integer) -> &BpfInsn {
     return &BpfInsn { code: code as uint16, jt: jt as uint8, jf: jf as uint8, k: k as uint32 }
 }
 
-//go:linkname bpf_buflen syscall.BpfBuflen
+//x:linkname bpf_buflen syscall.BpfBuflen
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_buflen(fd: integer) -> (integer, Error) {
     let mutable l: integer = 0
@@ -32,7 +32,7 @@ export function bpf_buflen(fd: integer) -> (integer, Error) {
     return (l, nil)
 }
 
-//go:linkname set_bpf_buflen syscall.SetBpfBuflen
+//x:linkname set_bpf_buflen syscall.SetBpfBuflen
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_buflen(fd: integer, mutable l: integer) -> (integer, Error) {
     let err = ioctl_ptr(fd, BIOCSBLEN, (&l) as unsafe::Pointer)
@@ -42,7 +42,7 @@ export function set_bpf_buflen(fd: integer, mutable l: integer) -> (integer, Err
     return (l, nil)
 }
 
-//go:linkname bpf_datalink syscall.BpfDatalink
+//x:linkname bpf_datalink syscall.BpfDatalink
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_datalink(fd: integer) -> (integer, Error) {
     let mutable t: integer = 0
@@ -53,7 +53,7 @@ export function bpf_datalink(fd: integer) -> (integer, Error) {
     return (t, nil)
 }
 
-//go:linkname set_bpf_datalink syscall.SetBpfDatalink
+//x:linkname set_bpf_datalink syscall.SetBpfDatalink
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_datalink(fd: integer, mutable t: integer) -> (integer, Error) {
     let err = ioctl_ptr(fd, BIOCSDLT, (&t) as unsafe::Pointer)
@@ -63,7 +63,7 @@ export function set_bpf_datalink(fd: integer, mutable t: integer) -> (integer, E
     return (t, nil)
 }
 
-//go:linkname set_bpf_promisc syscall.SetBpfPromisc
+//x:linkname set_bpf_promisc syscall.SetBpfPromisc
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_promisc(fd: integer, mutable m: integer) -> Error {
     let err = ioctl_ptr(fd, BIOCPROMISC, (&m) as unsafe::Pointer)
@@ -73,7 +73,7 @@ export function set_bpf_promisc(fd: integer, mutable m: integer) -> Error {
     return nil
 }
 
-//go:linkname flush_bpf syscall.FlushBpf
+//x:linkname flush_bpf syscall.FlushBpf
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function flush_bpf(fd: integer) -> Error {
     let err = ioctl_ptr(fd, BIOCFLUSH, nil)
@@ -88,7 +88,7 @@ struct Ivalue {
     value: int16,
 }
 
-//go:linkname bpf_interface syscall.BpfInterface
+//x:linkname bpf_interface syscall.BpfInterface
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_interface(fd: integer, name: string) -> (string, Error) {
     let mutable iv = Ivalue {}
@@ -99,7 +99,7 @@ export function bpf_interface(fd: integer, name: string) -> (string, Error) {
     return (name, nil)
 }
 
-//go:linkname set_bpf_interface syscall.SetBpfInterface
+//x:linkname set_bpf_interface syscall.SetBpfInterface
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_interface(fd: integer, name: string) -> Error {
     let mutable iv = Ivalue {}
@@ -111,7 +111,7 @@ export function set_bpf_interface(fd: integer, name: string) -> Error {
     return nil
 }
 
-//go:linkname bpf_timeout syscall.BpfTimeout
+//x:linkname bpf_timeout syscall.BpfTimeout
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_timeout(fd: integer) -> (&Timeval, Error) {
     let mutable tv = Timeval {}
@@ -122,7 +122,7 @@ export function bpf_timeout(fd: integer) -> (&Timeval, Error) {
     return (&tv, nil)
 }
 
-//go:linkname set_bpf_timeout syscall.SetBpfTimeout
+//x:linkname set_bpf_timeout syscall.SetBpfTimeout
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_timeout(fd: integer, tv: &Timeval) -> Error {
     let err = ioctl_ptr(fd, BIOCSRTIMEOUT, tv as unsafe::Pointer)
@@ -132,7 +132,7 @@ export function set_bpf_timeout(fd: integer, tv: &Timeval) -> Error {
     return nil
 }
 
-//go:linkname bpf_stats syscall.BpfStats
+//x:linkname bpf_stats syscall.BpfStats
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_stats(fd: integer) -> (&BpfStat, Error) {
     let mutable s = BpfStat {}
@@ -143,7 +143,7 @@ export function bpf_stats(fd: integer) -> (&BpfStat, Error) {
     return (&s, nil)
 }
 
-//go:linkname set_bpf_immediate syscall.SetBpfImmediate
+//x:linkname set_bpf_immediate syscall.SetBpfImmediate
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_immediate(fd: integer, mutable m: integer) -> Error {
     let err = ioctl_ptr(fd, BIOCIMMEDIATE, (&m) as unsafe::Pointer)
@@ -153,7 +153,7 @@ export function set_bpf_immediate(fd: integer, mutable m: integer) -> Error {
     return nil
 }
 
-//go:linkname set_bpf syscall.SetBpf
+//x:linkname set_bpf syscall.SetBpf
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf(fd: integer, mutable i: [BpfInsn]) -> Error {
     let mutable p = BpfProgram {}
@@ -166,7 +166,7 @@ export function set_bpf(fd: integer, mutable i: [BpfInsn]) -> Error {
     return nil
 }
 
-//go:linkname check_bpf_version syscall.CheckBpfVersion
+//x:linkname check_bpf_version syscall.CheckBpfVersion
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function check_bpf_version(fd: integer) -> Error {
     let mutable v = BpfVersion {}
@@ -180,7 +180,7 @@ export function check_bpf_version(fd: integer) -> Error {
     return nil
 }
 
-//go:linkname bpf_headercmpl syscall.BpfHeadercmpl
+//x:linkname bpf_headercmpl syscall.BpfHeadercmpl
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function bpf_headercmpl(fd: integer) -> (integer, Error) {
     let mutable f: integer = 0
@@ -191,7 +191,7 @@ export function bpf_headercmpl(fd: integer) -> (integer, Error) {
     return (f, nil)
 }
 
-//go:linkname set_bpf_headercmpl syscall.SetBpfHeadercmpl
+//x:linkname set_bpf_headercmpl syscall.SetBpfHeadercmpl
 // Deprecated: Use golang.org/x/net/bpf instead.
 export function set_bpf_headercmpl(fd: integer, mutable f: integer) -> Error {
     let err = ioctl_ptr(fd, BIOCSHDRCMPLT, (&f) as unsafe::Pointer)

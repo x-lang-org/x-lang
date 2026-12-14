@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_netbsd_arm.go
+// X 0.0.1 — src/runtime/os_netbsd_arm.x
 module runtime
 
 import internal.abi
@@ -24,7 +24,7 @@ function checkgoarm() {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function cputicks() -> int64 {
     return nanotime()
 }

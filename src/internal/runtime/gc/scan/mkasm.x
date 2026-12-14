@@ -1,9 +1,9 @@
 // Copyright 2025 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/internal/runtime/gc/scan/mkasm.go
+// X 0.0.1 — src/internal/runtime/gc/scan/mkasm.x
 module main
 
 import bytes
@@ -41,7 +41,7 @@ function generate(file_name: string, gen_func: (&gen::File) -> unit) {
     }
 }
 
-//go:linkname gen_expanders internal/runtime/gc/scan.genExpanders
+//x:linkname gen_expanders internal/runtime/gc/scan.genExpanders
 function gen_expanders(mutable file: &gen::File) {
     let mutable gc_expanders_avx512 = ([&gen::Func])::with_length(gc::size_class_to_size.length())
     for (sc, ob) in gc::size_class_to_size {
@@ -74,7 +74,7 @@ struct Mat8x8 {
     mat: [uint8; 8],
 }
 
-//go:linkname mat_group_to_vec internal/runtime/gc/scan.matGroupToVec
+//x:linkname mat_group_to_vec internal/runtime/gc/scan.matGroupToVec
 function mat_group_to_vec(mats: &[Mat8x8; 8]) -> [uint64; 8] {
     let mutable out: [uint64; 8] = ([uint64; 8])::zero()
     for (i, mat) in mats {
@@ -85,7 +85,7 @@ function mat_group_to_vec(mats: &[Mat8x8; 8]) -> [uint64; 8] {
     return out
 }
 
-//go:linkname expand_identity internal/runtime/gc/scan.expandIdentity
+//x:linkname expand_identity internal/runtime/gc/scan.expandIdentity
 // expand_identity implements 1x expansion (that is, no expansion).
 function expand_identity(ptr_obj_bits: gen::Ptr<gen::Uint8x64>) {
     let obj_bits_lo = gen::deref(ptr_obj_bits)
@@ -93,7 +93,7 @@ function expand_identity(ptr_obj_bits: gen::Ptr<gen::Uint8x64>) {
     gen::ret_val(obj_bits_lo, obj_bits_hi)
 }
 
-//go:linkname gf_expander internal/runtime/gc/scan.gfExpander
+//x:linkname gf_expander internal/runtime/gc/scan.gfExpander
 // gf_expander produces a function that expands each bit in an input bitmap into
 // f consecutive bits in an output bitmap.
 // The input is
@@ -256,7 +256,7 @@ function gf_expander(f: integer, ptr_obj_bits: gen::Ptr<gen::Uint8x64>) -> boole
     return true
 }
 
-//go:linkname gen_shuffle internal/runtime/gc/scan.genShuffle
+//x:linkname gen_shuffle internal/runtime/gc/scan.genShuffle
 function gen_shuffle(name: string, perm: &[integer; 64], args: [gen::Uint8x64]...) -> (gen::Uint8x64, boolean) {
     let mutable vperm: [byte; 64] = ([byte; 64])::zero()
     let mutable inputs: [integer] = nil

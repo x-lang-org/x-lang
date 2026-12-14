@@ -19,7 +19,7 @@
 // [ZIP specification]: https://support.pkware.com/pkzip/appnote
 // 
 
-// Translated from go1.27.5 src/archive/zip/struct.go
+// X 0.0.1 — src/archive/zip/struct.x
 module zip
 
 import io.fs

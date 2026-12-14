@@ -4,7 +4,7 @@
 // See import_test.go. This is the half that lives in the runtime package.
 // TODO: Generate this
 
-// Translated from go1.27.5 src/runtime/importx_test.go
+// X 0.0.1 — src/runtime/importx_test.x
 module runtime
 
 import unsafe as _
@@ -30,8 +30,8 @@ export interface TestingT {
     function temp_dir() -> string
 }
 
-//go:linkname fmt_sprintf runtime.FmtSprintf
+//x:linkname fmt_sprintf runtime.FmtSprintf
 export let mutable fmt_sprintf: (string, [any]) -> string
 
-//go:linkname testenv_optimization_off runtime.TestenvOptimizationOff
+//x:linkname testenv_optimization_off runtime.TestenvOptimizationOff
 export let mutable testenv_optimization_off: () -> boolean

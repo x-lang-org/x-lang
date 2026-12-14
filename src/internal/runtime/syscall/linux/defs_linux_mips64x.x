@@ -1,9 +1,9 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build linux && (mips64 || mips64le)
+//x:build linux && (mips64 || mips64le)
 
-// Translated from go1.27.5 src/internal/runtime/syscall/linux/defs_linux_mips64x.go
+// X 0.0.1 — src/internal/runtime/syscall/linux/defs_linux_mips64x.x
 module linux
 
 export const SYS_CLOSE = 5003

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/crypto/internal/fips140/aes/aes.go
+// X 0.0.1 — src/crypto/internal/fips140/aes/aes.x
 module aes
 
 import crypto.internal.fips140
@@ -54,7 +54,7 @@ export function (k: KeySizeError).error() -> string {
     return "crypto/aes: invalid key size " + strconv::itoa(k as integer)
 }
 
-//go:linkname new crypto/internal/fips140/aes.New
+//x:linkname new crypto/internal/fips140/aes.New
 // new creates and returns a new [cipher.Block] implementation.
 // The key argument should be the AES key, either 16, 24, or 32 bytes to select
 // AES-128, AES-192, or AES-256.
@@ -62,10 +62,10 @@ export function new(key: [byte]) -> (&Block, Error) {
     return new_outlined(&Block {}, key)
 }
 
-//go:linkname new_outlined crypto/internal/fips140/aes.newOutlined
+//x:linkname new_outlined crypto/internal/fips140/aes.newOutlined
 // new_outlined is marked go:noinline to avoid it inlining into New, and making New
 // too complex to inline itself.
-//go:noinline
+//x:noinline
 function new_outlined(b: &Block, key: [byte]) -> (&Block, Error) {
     when key.length() is {
         AES128_KEY_SIZE | AES192_KEY_SIZE | AES256_KEY_SIZE => {
@@ -77,7 +77,7 @@ function new_outlined(b: &Block, key: [byte]) -> (&Block, Error) {
     return (new_block(b, key), nil)
 }
 
-//go:linkname new_block_expanded crypto/internal/fips140/aes.newBlockExpanded
+//x:linkname new_block_expanded crypto/internal/fips140/aes.newBlockExpanded
 function new_block_expanded(mutable c: &BlockExpanded, key: [byte]) {
     when key.length() is {
         AES128_KEY_SIZE => {
@@ -125,7 +125,7 @@ export function (c: &Block).decrypt(dst: [byte], src: [byte]) {
     decrypt_block(c, dst, src)
 }
 
-//go:linkname encrypt_block_internal crypto/internal/fips140/aes.EncryptBlockInternal
+//x:linkname encrypt_block_internal crypto/internal/fips140/aes.EncryptBlockInternal
 // encrypt_block_internal applies the AES encryption function to one block.
 // It is an internal function meant only for the gcm package.
 export function encrypt_block_internal(c: &Block, dst: [byte], src: [byte]) {

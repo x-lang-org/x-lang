@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace event writing API for trace2runtime.go.
 
-// Translated from go1.27.5 src/runtime/traceevent.go
+// X 0.0.1 — src/runtime/traceevent.x
 module runtime
 
 import internal.abi

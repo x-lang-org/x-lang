@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && !(amd64 || wasm || arm64)
+//x:build goexperiment.simd && !(amd64 || wasm || arm64)
 
-// Translated from go1.27.5 src/simd/simd_emulated.go
+// X 0.0.1 — src/simd/simd_emulated.x
 module simd
 
 import internal.strconv
@@ -11,19 +11,19 @@ import math
 import math.bits
 import unsafe as _
 
-//go:linkname vector_bit_size simd.VectorBitSize
+//x:linkname vector_bit_size simd.VectorBitSize
 // VectorSize returns the bit length of the emulated vector (fixed to 128).
 export function vector_bit_size() -> integer {
     return 128
 }
 
-//go:linkname emulated simd.Emulated
+//x:linkname emulated simd.Emulated
 // emulated returns whether simd is emulated.
 export function emulated() -> boolean {
     return true
 }
 
-//go:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
+//x:linkname has_hardware_carryless_multiply simd.HasHardwareCarrylessMultiply
 // has_hardware_carryless_multiply returns whether this platform
 // has a hardware-implemented version of carryless multiply.
 // With default GODEBUG=simd settings, if this is false,
@@ -79,7 +79,7 @@ function slice_to_string<T: Number>(x: [T]) -> string {
     return s
 }
 
-//go:linkname load_int8s simd.LoadInt8s
+//x:linkname load_int8s simd.LoadInt8s
 // load_int8s loads a slice of int8 into an Int8s vector.
 export function load_int8s(s: [int8]) -> Int8s {
     let mutable a: uint64 = 0
@@ -99,7 +99,7 @@ export function load_int8s(s: [int8]) -> Int8s {
     return Int8s { a: a, b: b }
 }
 
-//go:linkname load_int8s_part simd.LoadInt8sPart
+//x:linkname load_int8s_part simd.LoadInt8sPart
 // load_int8s_part loads a partial slice of int8 into an Int8s vector.
 export function load_int8s_part(s: [int8]) -> (Int8s, integer) {
     let mutable a: uint64 = 0
@@ -474,7 +474,7 @@ export function (x: Int8s).to_bits() -> Uint8s {
     return Uint8s { a: x.a, b: x.b }
 }
 
-//go:linkname load_int16s simd.LoadInt16s
+//x:linkname load_int16s simd.LoadInt16s
 // load_int16s loads a slice of int16 into an Int16s vector.
 export function load_int16s(s: [int16]) -> Int16s {
     let mutable a: uint64 = 0
@@ -494,7 +494,7 @@ export function load_int16s(s: [int16]) -> Int16s {
     return Int16s { a: a, b: b }
 }
 
-//go:linkname load_int16s_part simd.LoadInt16sPart
+//x:linkname load_int16s_part simd.LoadInt16sPart
 // load_int16s_part loads a partial slice of int16 into an Int16s vector.
 export function load_int16s_part(s: [int16]) -> (Int16s, integer) {
     let mutable a: uint64 = 0
@@ -927,7 +927,7 @@ export function (x: Int16s).to_bits() -> Uint16s {
     return Uint16s { a: x.a, b: x.b }
 }
 
-//go:linkname load_int32s simd.LoadInt32s
+//x:linkname load_int32s simd.LoadInt32s
 // load_int32s loads a slice of int32 into an Int32s vector.
 export function load_int32s(s: [int32]) -> Int32s {
     let mutable a: uint64 = 0
@@ -947,7 +947,7 @@ export function load_int32s(s: [int32]) -> Int32s {
     return Int32s { a: a, b: b }
 }
 
-//go:linkname load_int32s_part simd.LoadInt32sPart
+//x:linkname load_int32s_part simd.LoadInt32sPart
 // load_int32s_part loads a partial slice of int32 into an Int32s vector.
 export function load_int32s_part(s: [int32]) -> (Int32s, integer) {
     let mutable a: uint64 = 0
@@ -1353,7 +1353,7 @@ export function (x: Int32s).to_bits() -> Uint32s {
     return Uint32s { a: x.a, b: x.b }
 }
 
-//go:linkname load_int64s simd.LoadInt64s
+//x:linkname load_int64s simd.LoadInt64s
 // load_int64s loads a slice of int64 into an Int64s vector.
 export function load_int64s(s: [int64]) -> Int64s {
     let mutable a: uint64 = 0
@@ -1363,7 +1363,7 @@ export function load_int64s(s: [int64]) -> Int64s {
     return Int64s { a: a, b: b }
 }
 
-//go:linkname load_int64s_part simd.LoadInt64sPart
+//x:linkname load_int64s_part simd.LoadInt64sPart
 // load_int64s_part loads a partial slice of int64 into an Int64s vector.
 export function load_int64s_part(s: [int64]) -> (Int64s, integer) {
     let mutable a: uint64 = 0
@@ -1579,7 +1579,7 @@ export function (x: Int64s).to_bits() -> Uint64s {
     return Uint64s { a: x.a, b: x.b }
 }
 
-//go:linkname load_uint8s simd.LoadUint8s
+//x:linkname load_uint8s simd.LoadUint8s
 // load_uint8s loads a slice of uint8 into an Uint8s vector.
 export function load_uint8s(s: [uint8]) -> Uint8s {
     let mutable a: uint64 = 0
@@ -1599,7 +1599,7 @@ export function load_uint8s(s: [uint8]) -> Uint8s {
     return Uint8s { a: a, b: b }
 }
 
-//go:linkname load_uint8s_part simd.LoadUint8sPart
+//x:linkname load_uint8s_part simd.LoadUint8sPart
 // load_uint8s_part loads a partial slice of uint8 into an Uint8s vector.
 export function load_uint8s_part(s: [uint8]) -> (Uint8s, integer) {
     let mutable a: uint64 = 0
@@ -1893,7 +1893,7 @@ export function (x: Uint8s).reshape_to_uint64s() -> Uint64s {
     return Uint64s { a: x.a, b: x.b }
 }
 
-//go:linkname load_uint16s simd.LoadUint16s
+//x:linkname load_uint16s simd.LoadUint16s
 // load_uint16s loads a slice of uint16 into an Uint16s vector.
 export function load_uint16s(s: [uint16]) -> Uint16s {
     let mutable a: uint64 = 0
@@ -1913,7 +1913,7 @@ export function load_uint16s(s: [uint16]) -> Uint16s {
     return Uint16s { a: a, b: b }
 }
 
-//go:linkname load_uint16s_part simd.LoadUint16sPart
+//x:linkname load_uint16s_part simd.LoadUint16sPart
 // load_uint16s_part loads a partial slice of uint16 into an Uint16s vector.
 export function load_uint16s_part(s: [uint16]) -> (Uint16s, integer) {
     let mutable a: uint64 = 0
@@ -2325,7 +2325,7 @@ export function (x: Uint16s).reshape_to_uint8s() -> Uint8s {
     return Uint8s { a: x.a, b: x.b }
 }
 
-//go:linkname load_uint32s simd.LoadUint32s
+//x:linkname load_uint32s simd.LoadUint32s
 // load_uint32s loads a slice of uint32 into an Uint32s vector.
 export function load_uint32s(s: [uint32]) -> Uint32s {
     let mutable a: uint64 = 0
@@ -2345,7 +2345,7 @@ export function load_uint32s(s: [uint32]) -> Uint32s {
     return Uint32s { a: a, b: b }
 }
 
-//go:linkname load_uint32s_part simd.LoadUint32sPart
+//x:linkname load_uint32s_part simd.LoadUint32sPart
 // load_uint32s_part loads a partial slice of uint32 into an Uint32s vector.
 export function load_uint32s_part(s: [uint32]) -> (Uint32s, integer) {
     let mutable a: uint64 = 0
@@ -2712,7 +2712,7 @@ export function (x: Uint32s).reshape_to_uint8s() -> Uint8s {
     return Uint8s { a: x.a, b: x.b }
 }
 
-//go:linkname load_uint64s simd.LoadUint64s
+//x:linkname load_uint64s simd.LoadUint64s
 // load_uint64s loads a slice of uint64 into an Uint64s vector.
 export function load_uint64s(s: [uint64]) -> Uint64s {
     let mutable a: uint64 = 0
@@ -2722,7 +2722,7 @@ export function load_uint64s(s: [uint64]) -> Uint64s {
     return Uint64s { a: a, b: b }
 }
 
-//go:linkname load_uint64s_part simd.LoadUint64sPart
+//x:linkname load_uint64s_part simd.LoadUint64sPart
 // load_uint64s_part loads a partial slice of uint64 into an Uint64s vector.
 export function load_uint64s_part(s: [uint64]) -> (Uint64s, integer) {
     let n = s.length()
@@ -2959,7 +2959,7 @@ export function (x: Uint64s).reshape_to_uint8s() -> Uint8s {
     return Uint8s { a: x.a, b: x.b }
 }
 
-//go:linkname load_float32s simd.LoadFloat32s
+//x:linkname load_float32s simd.LoadFloat32s
 // load_float32s loads a slice of float32 into an Float32s vector.
 export function load_float32s(s: [float32]) -> Float32s {
     let mutable a: uint64 = 0
@@ -2979,7 +2979,7 @@ export function load_float32s(s: [float32]) -> Float32s {
     return Float32s { a: a, b: b }
 }
 
-//go:linkname load_float32s_part simd.LoadFloat32sPart
+//x:linkname load_float32s_part simd.LoadFloat32sPart
 // load_float32s_part loads a partial slice of float32 into an Float32s vector.
 export function load_float32s_part(s: [float32]) -> (Float32s, integer) {
     let mutable a: uint64 = 0
@@ -3312,7 +3312,7 @@ export function (x: Float32s).to_bits() -> Uint32s {
     return Uint32s { a: x.a, b: x.b }
 }
 
-//go:linkname load_float64s simd.LoadFloat64s
+//x:linkname load_float64s simd.LoadFloat64s
 // load_float64s loads a slice of float64 into an Float64s vector.
 export function load_float64s(s: [float]) -> Float64s {
     let mutable a: uint64 = 0
@@ -3322,7 +3322,7 @@ export function load_float64s(s: [float]) -> Float64s {
     return Float64s { a: a, b: b }
 }
 
-//go:linkname load_float64s_part simd.LoadFloat64sPart
+//x:linkname load_float64s_part simd.LoadFloat64sPart
 // load_float64s_part loads a partial slice of float64 into an Float64s vector.
 export function load_float64s_part(s: [float]) -> (Float64s, integer) {
     let n = s.length()
@@ -3718,7 +3718,7 @@ export function (x: Mask64s).to_int64s() -> Int64s {
     return Int64s { a: x.a, b: x.b }
 }
 
-//go:linkname new_t simd.newT
+//x:linkname new_t simd.newT
 function new_t(lo: uint64, hi: uint64) -> Uint64s {
     return Uint64s { a: lo, b: hi }
 }
@@ -3793,21 +3793,21 @@ const BY8 = 0x0101010101010101
 
 const BY16 = 0x0001000100010001
 
-//go:linkname broadcast_int8s simd.BroadcastInt8s
+//x:linkname broadcast_int8s simd.BroadcastInt8s
 // BroadcastInt8 fills the elements of a slice with its argument value.
 export function broadcast_int8s(x: int8) -> Int8s {
     let v = (255 & (x as uint64)) * BY8
     return Int8s { a: v, b: v }
 }
 
-//go:linkname broadcast_int16s simd.BroadcastInt16s
+//x:linkname broadcast_int16s simd.BroadcastInt16s
 // BroadcastInt16 fills the elements of a slice with its argument value.
 export function broadcast_int16s(x: int16) -> Int16s {
     let v = (65535 & (x as uint64)) * BY16
     return Int16s { a: v, b: v }
 }
 
-//go:linkname broadcast_int32s simd.BroadcastInt32s
+//x:linkname broadcast_int32s simd.BroadcastInt32s
 // BroadcastInt32 fills the elements of a slice with its argument value.
 export function broadcast_int32s(x: int32) -> Int32s {
     let mutable v = (x as uint64) & 0xffffffff
@@ -3815,28 +3815,28 @@ export function broadcast_int32s(x: int32) -> Int32s {
     return Int32s { a: v, b: v }
 }
 
-//go:linkname broadcast_int64s simd.BroadcastInt64s
+//x:linkname broadcast_int64s simd.BroadcastInt64s
 // BroadcastInt64 fills the elements of a slice with its argument value.
 export function broadcast_int64s(x: int64) -> Int64s {
     let v = x as uint64
     return Int64s { a: v, b: v }
 }
 
-//go:linkname broadcast_uint8s simd.BroadcastUint8s
+//x:linkname broadcast_uint8s simd.BroadcastUint8s
 // BroadcastUint8 fills the elements of a slice with its argument value.
 export function broadcast_uint8s(x: uint8) -> Uint8s {
     let v = (x as uint64) * BY8
     return Uint8s { a: v, b: v }
 }
 
-//go:linkname broadcast_uint16s simd.BroadcastUint16s
+//x:linkname broadcast_uint16s simd.BroadcastUint16s
 // BroadcastUint16 fills the elements of a slice with its argument value.
 export function broadcast_uint16s(x: uint16) -> Uint16s {
     let v = (x as uint64) * BY16
     return Uint16s { a: v, b: v }
 }
 
-//go:linkname broadcast_uint32s simd.BroadcastUint32s
+//x:linkname broadcast_uint32s simd.BroadcastUint32s
 // BroadcastUint32 fills the elements of a slice with its argument value.
 export function broadcast_uint32s(x: uint32) -> Uint32s {
     let mutable v = x as uint64
@@ -3844,13 +3844,13 @@ export function broadcast_uint32s(x: uint32) -> Uint32s {
     return Uint32s { a: v, b: v }
 }
 
-//go:linkname broadcast_uint64s simd.BroadcastUint64s
+//x:linkname broadcast_uint64s simd.BroadcastUint64s
 // BroadcastUint64 fills the elements of a slice with its argument value.
 export function broadcast_uint64s(x: uint64) -> Uint64s {
     return Uint64s { a: x, b: x }
 }
 
-//go:linkname broadcast_float32s simd.BroadcastFloat32s
+//x:linkname broadcast_float32s simd.BroadcastFloat32s
 // BroadcastFloat32 fills the elements of a slice with its argument value.
 export function broadcast_float32s(x: float32) -> Float32s {
     let mutable v = math::float32bits(x) as uint64
@@ -3858,7 +3858,7 @@ export function broadcast_float32s(x: float32) -> Float32s {
     return Float32s { a: v, b: v }
 }
 
-//go:linkname broadcast_float64s simd.BroadcastFloat64s
+//x:linkname broadcast_float64s simd.BroadcastFloat64s
 // BroadcastFloat64 fills the elements of a slice with its argument value.
 export function broadcast_float64s(x: float) -> Float64s {
     let v = math::float64bits(x)

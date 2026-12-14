@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 // Note: run 'go generate' (which will run 'go test -generate') to update the "Supported metrics" list.
-//go:generate go test -run=Docs -generate
+//x:generate go test -run=Docs -generate
 // 
 // Package metrics provides a stable interface to access implementation-defined
 // metrics exported by the Go runtime. This package is similar to existing functions
@@ -592,5 +592,5 @@
 // for more detailed contention data.
 // 
 
-// Translated from go1.27.5 src/runtime/metrics/doc.go
+// X 0.0.1 — src/runtime/metrics/doc.x
 module metrics

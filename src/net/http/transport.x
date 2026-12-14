@@ -6,7 +6,7 @@
 // This is the low-level Transport implementation of RoundTripper.
 // The high-level interface is in client.go.
 
-// Translated from go1.27.5 src/net/http/transport.go
+// X 0.0.1 — src/net/http/transport.x
 module http
 
 import bufio
@@ -37,7 +37,7 @@ import "golang.org/x/net/http/httpguts"
 import "golang.org/x/net/http/httpproxy"
 import mime.multipart
 
-//go:linkname default_transport net/http.DefaultTransport
+//x:linkname default_transport net/http.DefaultTransport
 // default_transport is the default implementation of `Transport` and is
 // used by `default_client`. It establishes network connections as needed
 // and caches them for reuse by subsequent calls. It uses HTTP proxies
@@ -279,7 +279,7 @@ function (mutable t: &Transport).protocols_inner() -> Protocols {
     return p
 }
 
-//go:linkname proxy_from_environment net/http.ProxyFromEnvironment
+//x:linkname proxy_from_environment net/http.ProxyFromEnvironment
 // proxy_from_environment returns the URL of the proxy to use for a
 // given request, as indicated by the environment variables
 // HTTP_PROXY, HTTPS_PROXY and NO_PROXY (or the lowercase versions
@@ -297,7 +297,7 @@ export function proxy_from_environment(req: &Request) -> (&url::URL, Error) {
     return env_proxy_func()(req.url)
 }
 
-//go:linkname proxy_url net/http.ProxyURL
+//x:linkname proxy_url net/http.ProxyURL
 // proxy_url returns a proxy function (for use in a `Transport`)
 // that always returns the same URL.
 export function proxy_url(fixed_url: &url::URL) -> (&Request) -> (&url::URL, Error) {
@@ -489,7 +489,7 @@ function (mutable t: &Transport).alternate_round_tripper(req: &Request) -> Round
     return alt_proto[req.url.scheme]
 }
 
-//go:linkname validate_headers net/http.validateHeaders
+//x:linkname validate_headers net/http.validateHeaders
 function validate_headers(hdrs: Header) -> string {
     for (k, vv) in hdrs {
         if not httpguts::valid_header_field_name(k) {
@@ -644,13 +644,13 @@ function (mutable t: &Transport).round_trip_inner(mutable req: &Request) -> (&Re
     }
 }
 
-//go:linkname http2is_no_cached_conn_error net/http.http2isNoCachedConnError
+//x:linkname http2is_no_cached_conn_error net/http.http2isNoCachedConnError
 function http2is_no_cached_conn_error(err: Error) -> boolean {
     let (_, ok) = try_as<interface { function is_http2_no_cached_conn_error() }>(err)
     return ok
 }
 
-//go:linkname await_legacy_cancel net/http.awaitLegacyCancel
+//x:linkname await_legacy_cancel net/http.awaitLegacyCancel
 function await_legacy_cancel(ctx: context::Context, cancel: context::CancelCauseFunc, req: &Request) {
     wait race {
         req.cancel.receive() => {
@@ -661,7 +661,7 @@ function await_legacy_cancel(ctx: context::Context, cancel: context::CancelCause
     }
 }
 
-//go:linkname err_cannot_rewind net/http.errCannotRewind
+//x:linkname err_cannot_rewind net/http.errCannotRewind
 let err_cannot_rewind = errors::new("net/http: cannot rewind body after connection loss")
 
 struct ReadTrackingBody {
@@ -682,7 +682,7 @@ export function (mutable r: &ReadTrackingBody).close() -> Error {
     return r.read_closer.close()
 }
 
-//go:linkname setup_rewind_body net/http.setupRewindBody
+//x:linkname setup_rewind_body net/http.setupRewindBody
 // setup_rewind_body returns a new request with a custom body wrapper
 // that can report whether the body needs rewinding.
 // This lets rewindBody avoid an error result when the request
@@ -696,7 +696,7 @@ function setup_rewind_body(req: &Request) -> &Request {
     return &new_req
 }
 
-//go:linkname rewind_body net/http.rewindBody
+//x:linkname rewind_body net/http.rewindBody
 // rewind_body returns a new request with the body rewound.
 // It returns req unmodified if the body does not need rewinding.
 // rewindBody takes care of closing req.Body when appropriate
@@ -756,7 +756,7 @@ function (mutable pc: &PersistConn).should_retry_request(mutable req: &Request, 
     return false
 }
 
-//go:linkname err_skip_alt_protocol net/http.ErrSkipAltProtocol
+//x:linkname err_skip_alt_protocol net/http.ErrSkipAltProtocol
 // err_skip_alt_protocol is a sentinel error value defined by Transport.RegisterProtocol.
 export let err_skip_alt_protocol = internal::err_skip_alt_protocol
 
@@ -893,13 +893,13 @@ export function (mutable t: &Transport).cancel_request(req: &Request) {
     }
 }
 
-//go:linkname env_proxy_once net/http.envProxyOnce
+//x:linkname env_proxy_once net/http.envProxyOnce
 let mutable env_proxy_once: sync::Once
 
-//go:linkname env_proxy_func_value net/http.envProxyFuncValue
+//x:linkname env_proxy_func_value net/http.envProxyFuncValue
 let mutable env_proxy_func_value: (&url::URL) -> (&url::URL, Error)
 
-//go:linkname env_proxy_func net/http.envProxyFunc
+//x:linkname env_proxy_func net/http.envProxyFunc
 // env_proxy_func returns a function that reads the
 // environment variable to determine the proxy address.
 function env_proxy_func() -> (&url::URL) -> (&url::URL, Error) {
@@ -909,7 +909,7 @@ function env_proxy_func() -> (&url::URL) -> (&url::URL, Error) {
     return env_proxy_func_value
 }
 
-//go:linkname reset_proxy_config net/http.resetProxyConfig
+//x:linkname reset_proxy_config net/http.resetProxyConfig
 // reset_proxy_config is used by tests.
 function reset_proxy_config() {
     env_proxy_once = sync::Once {}
@@ -945,31 +945,31 @@ function (cm: &ConnectMethod).proxy_auth() -> string {
     return ""
 }
 
-//go:linkname err_keep_alives_disabled net/http.errKeepAlivesDisabled
+//x:linkname err_keep_alives_disabled net/http.errKeepAlivesDisabled
 let err_keep_alives_disabled = errors::new("http: putIdleConn: keep alives disabled")
 
-//go:linkname err_conn_broken net/http.errConnBroken
+//x:linkname err_conn_broken net/http.errConnBroken
 let err_conn_broken = errors::new("http: putIdleConn: connection is in bad state")
 
-//go:linkname err_close_idle net/http.errCloseIdle
+//x:linkname err_close_idle net/http.errCloseIdle
 let err_close_idle = errors::new("http: putIdleConn: CloseIdleConnections was called")
 
-//go:linkname err_too_many_idle net/http.errTooManyIdle
+//x:linkname err_too_many_idle net/http.errTooManyIdle
 let err_too_many_idle = errors::new("http: putIdleConn: too many idle connections")
 
-//go:linkname err_too_many_idle_host net/http.errTooManyIdleHost
+//x:linkname err_too_many_idle_host net/http.errTooManyIdleHost
 let err_too_many_idle_host = errors::new("http: putIdleConn: too many idle connections for host")
 
-//go:linkname err_close_idle_conns net/http.errCloseIdleConns
+//x:linkname err_close_idle_conns net/http.errCloseIdleConns
 let err_close_idle_conns = errors::new("http: CloseIdleConnections called")
 
-//go:linkname err_read_loop_exiting net/http.errReadLoopExiting
+//x:linkname err_read_loop_exiting net/http.errReadLoopExiting
 let err_read_loop_exiting = errors::new("http: persistConn.readLoop exiting")
 
-//go:linkname err_idle_conn_timeout net/http.errIdleConnTimeout
+//x:linkname err_idle_conn_timeout net/http.errIdleConnTimeout
 let err_idle_conn_timeout = errors::new("http: idle connection timeout")
 
-//go:linkname err_server_closed_idle net/http.errServerClosedIdle
+//x:linkname err_server_closed_idle net/http.errServerClosedIdle
 // err_server_closed_idle is not seen by users for idempotent requests, but may be
 // seen by a user if the server shuts down an idle connection and sends its FIN
 // in flight with already-written POST body bytes from the client.
@@ -1217,7 +1217,7 @@ function (mutable t: &Transport).remove_idle_conn_locked(mutable pconn: &Persist
     return removed
 }
 
-//go:linkname zero_dialer net/http.zeroDialer
+//x:linkname zero_dialer net/http.zeroDialer
 let mutable zero_dialer: net::Dialer
 
 function (t: &Transport).dial_inner(ctx: context::Context, network: string, addr: string) -> (net::Conn, Error) {
@@ -1643,7 +1643,7 @@ interface ErringRoundTripper {
     function round_trip_err() -> Error
 }
 
-//go:linkname test_hook_proxy_connect_timeout net/http.testHookProxyConnectTimeout
+//x:linkname test_hook_proxy_connect_timeout net/http.testHookProxyConnectTimeout
 let test_hook_proxy_connect_timeout = context::with_timeout
 
 function (mutable t: &Transport).dial_conn(ctx: context::Context, mutable cm: ConnectMethod, is_client_conn: boolean, internal_state_hook: () -> unit) -> (&PersistConn, Error) {
@@ -2192,7 +2192,7 @@ function (mutable pc: &PersistConn).map_round_trip_error(mutable req: &Transport
     return err
 }
 
-//go:linkname err_caller_owns_conn net/http.errCallerOwnsConn
+//x:linkname err_caller_owns_conn net/http.errCallerOwnsConn
 // err_caller_owns_conn is an internal sentinel error used when we hand
 // off a writable response.Body to the caller. We use this to prevent
 // closing a net.Conn that is now owned by the caller.
@@ -2208,7 +2208,7 @@ const MAX_POST_CLOSE_READ_BYTES = 256 << 10
 // has been closed.
 const MAX_POST_CLOSE_READ_TIME = 50 * time::MILLISECOND
 
-//go:linkname maybe_drain_body net/http.maybeDrainBody
+//x:linkname maybe_drain_body net/http.maybeDrainBody
 function maybe_drain_body(r: io::Reader) -> boolean {
     let drained_ch = Channel<boolean>::new(1)
     concurrently { function() {
@@ -2237,7 +2237,7 @@ function maybe_drain_body(r: io::Reader) -> boolean {
     }
 }
 
-//go:linkname err_closed_early net/http.errClosedEarly
+//x:linkname err_closed_early net/http.errClosedEarly
 // err_closed_early is an internal-only error used to indicate that a response body
 // was closed early prior to EOF.
 let err_closed_early = errors::new("net/http: response body closed early")
@@ -2426,7 +2426,7 @@ function (mutable pc: &PersistConn).read_loop_peek_fail_locked(peek_err: Error) 
     }
 }
 
-//go:linkname is408_message net/http.is408Message
+//x:linkname is408_message net/http.is408Message
 // is408_message reports whether buf has the prefix of an
 // HTTP 408 Request Timeout response.
 // See golang.org/issue/32310.
@@ -2522,7 +2522,7 @@ function (pc: &PersistConn).wait_for_continue(continue_ch: Channel<struct {}>) -
     }
 }
 
-//go:linkname new_read_write_closer_body net/http.newReadWriteCloserBody
+//x:linkname new_read_write_closer_body net/http.newReadWriteCloserBody
 function new_read_write_closer_body(mutable br: &bufio::Reader, rwc: io::ReadWriteCloser) -> io::ReadWriteCloser {
     let mutable body = &ReadWriteCloserBody { read_write_closer: rwc }
     if br.buffered() != 0 {
@@ -2628,7 +2628,7 @@ function (mutable pc: &PersistConn).write_loop() {
     }
 }
 
-//go:linkname max_write_wait_before_conn_reuse net/http.maxWriteWaitBeforeConnReuse
+//x:linkname max_write_wait_before_conn_reuse net/http.maxWriteWaitBeforeConnReuse
 // max_write_wait_before_conn_reuse is how long the a Transport RoundTrip
 // will wait to see the Request's Body.Write result after getting a
 // response from the server. See comments in (*persistConn).wroteRequest.
@@ -2707,18 +2707,18 @@ export function (e: &TimeoutError).is(err: Error) -> boolean {
     return err == context::deadline_exceeded
 }
 
-//go:linkname err_timeout net/http.errTimeout
+//x:linkname err_timeout net/http.errTimeout
 let err_timeout: Error = &TimeoutError { err: "net/http: timeout awaiting response headers" }
 
-//go:linkname err_request_canceled net/http.errRequestCanceled
+//x:linkname err_request_canceled net/http.errRequestCanceled
 // err_request_canceled is set to be identical to the one from h2 to facilitate
 // testing.
 let err_request_canceled = internal::err_request_canceled
 
-//go:linkname err_request_canceled_conn net/http.errRequestCanceledConn
+//x:linkname err_request_canceled_conn net/http.errRequestCanceledConn
 let err_request_canceled_conn = errors::new("net/http: request canceled while waiting for connection")
 
-//go:linkname err_request_done net/http.errRequestDone
+//x:linkname err_request_done net/http.errRequestDone
 // err_request_done is used to cancel the round trip Context after a request is successfully done.
 // It should not be seen by the user.
 let err_request_done = errors::new("net/http: request completed")
@@ -2726,25 +2726,25 @@ let err_request_done = errors::new("net/http: request completed")
 function nop() {
 }
 
-//go:linkname test_hook_enter_round_trip net/http.testHookEnterRoundTrip
+//x:linkname test_hook_enter_round_trip net/http.testHookEnterRoundTrip
 let test_hook_enter_round_trip = nop
 
-//go:linkname test_hook_wait_res_loop net/http.testHookWaitResLoop
+//x:linkname test_hook_wait_res_loop net/http.testHookWaitResLoop
 let test_hook_wait_res_loop = nop
 
-//go:linkname test_hook_round_trip_retried net/http.testHookRoundTripRetried
+//x:linkname test_hook_round_trip_retried net/http.testHookRoundTripRetried
 let test_hook_round_trip_retried = nop
 
-//go:linkname test_hook_pre_pending_dial net/http.testHookPrePendingDial
+//x:linkname test_hook_pre_pending_dial net/http.testHookPrePendingDial
 let test_hook_pre_pending_dial = nop
 
-//go:linkname test_hook_post_pending_dial net/http.testHookPostPendingDial
+//x:linkname test_hook_post_pending_dial net/http.testHookPostPendingDial
 let test_hook_post_pending_dial = nop
 
-//go:linkname test_hook_mu net/http.testHookMu
+//x:linkname test_hook_mu net/http.testHookMu
 let test_hook_mu: sync::Locker = FakeLocker {}
 
-//go:linkname test_hook_read_loop_before_next_read net/http.testHookReadLoopBeforeNextRead
+//x:linkname test_hook_read_loop_before_next_read net/http.testHookReadLoopBeforeNextRead
 let test_hook_read_loop_before_next_read = nop
 
 function (pc: &PersistConn).wait_for_availability(ctx: context::Context) -> Error {
@@ -2934,7 +2934,7 @@ function (mutable pc: &PersistConn).close_locked(err: Error) {
     pc.mutate_header_func = nil
 }
 
-//go:linkname scheme_port net/http.schemePort
+//x:linkname scheme_port net/http.schemePort
 function scheme_port(scheme: string) -> string {
     when scheme is {
         "http" => {
@@ -2952,7 +2952,7 @@ function scheme_port(scheme: string) -> string {
     }
 }
 
-//go:linkname idna_ascii_from_url net/http.idnaASCIIFromURL
+//x:linkname idna_ascii_from_url net/http.idnaASCIIFromURL
 function idna_ascii_from_url(mutable url: &url::URL) -> string {
     let mutable addr = url.hostname()
     {
@@ -2964,7 +2964,7 @@ function idna_ascii_from_url(mutable url: &url::URL) -> string {
     return addr
 }
 
-//go:linkname canonical_addr net/http.canonicalAddr
+//x:linkname canonical_addr net/http.canonicalAddr
 // canonical_addr returns url.Host but always with a ":port" suffix.
 function canonical_addr(mutable url: &url::URL) -> string {
     let mutable port = url.port()
@@ -2992,10 +2992,10 @@ struct BodyEOFSignal {
     early_close_fn: () -> Error,
 }
 
-//go:linkname err_read_on_closed_res_body net/http.errReadOnClosedResBody
+//x:linkname err_read_on_closed_res_body net/http.errReadOnClosedResBody
 let err_read_on_closed_res_body = errors::new("http: read on closed response body")
 
-//go:linkname err_concurrent_read_on_res_body net/http.errConcurrentReadOnResBody
+//x:linkname err_concurrent_read_on_res_body net/http.errConcurrentReadOnResBody
 let err_concurrent_read_on_res_body = errors::new("http: concurrent read on response body")
 
 export function (mutable es: &BodyEOFSignal).read(p: [byte]) -> (integer, Error) {
@@ -3076,12 +3076,12 @@ export function (EofReader).read_byte() -> (byte, Error) {
     return (0, io::eof)
 }
 
-//go:linkname gzip_pool net/http.gzipPool
+//x:linkname gzip_pool net/http.gzipPool
 let mutable gzip_pool = sync::Pool { new: function() -> any {
     return &gzip::Reader {}
 } }
 
-//go:linkname gzip_pool_get net/http.gzipPoolGet
+//x:linkname gzip_pool_get net/http.gzipPoolGet
 // gzip_pool_get gets a gzip.Reader from the pool and resets it to read from r.
 function gzip_pool_get(r: io::Reader) -> (&gzip::Reader, Error) {
     let mutable zr = assert_as<&gzip::Reader>(gzip_pool.get())
@@ -3095,7 +3095,7 @@ function gzip_pool_get(r: io::Reader) -> (&gzip::Reader, Error) {
     return (zr, nil)
 }
 
-//go:linkname gzip_pool_put net/http.gzipPoolPut
+//x:linkname gzip_pool_put net/http.gzipPoolPut
 // gzip_pool_put puts a gzip.Reader back into the pool.
 function gzip_pool_put(mutable zr: &gzip::Reader) {
     let r: flate::Reader = EofReader {}
@@ -3205,7 +3205,7 @@ export function (FakeLocker).unlock() {
 // - github.com/searKing/golang
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname clone_tls_config net/http.cloneTLSConfig
+//x:linkname clone_tls_config net/http.cloneTLSConfig
 function clone_tls_config(mutable cfg: &tls::Config) -> &tls::Config {
     if cfg == nil {
         return &tls::Config {}

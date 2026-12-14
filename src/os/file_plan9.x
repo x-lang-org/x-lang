@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/file_plan9.go
+// X 0.0.1 — src/os/file_plan9.x
 module os
 
 import internal.bytealg
@@ -17,7 +17,7 @@ import syscall
 import time
 import unsafe as _
 
-//go:linkname fix_long_path os.fixLongPath
+//x:linkname fix_long_path os.fixLongPath
 // fix_long_path is a noop on non-Windows platforms.
 function fix_long_path(path: string) -> string {
     return path
@@ -43,7 +43,7 @@ function (f: &File).fd_inner() -> uintptr {
     return f.file.sysfd as uintptr
 }
 
-//go:linkname new_file_from_new_file os.newFileFromNewFile
+//x:linkname new_file_from_new_file os.newFileFromNewFile
 // new_file_from_new_file is called by `new_file`.
 function new_file_from_new_file(fd: uintptr, name: string) -> &File {
     let fdi = fd as integer
@@ -70,7 +70,7 @@ function epipecheck(file: &File, e: Error) {
 // On Unix-like systems, it is "/dev/null"; on Windows, "NUL".
 export const DEV_NULL = "/dev/null"
 
-//go:linkname syscall_mode os.syscallMode
+//x:linkname syscall_mode os.syscallMode
 // syscall_mode returns the syscall-specific mode bits from Go's portable mode bits.
 function syscall_mode(i: FileMode) -> uint32 {
     let mutable o: uint32 = 0
@@ -87,7 +87,7 @@ function syscall_mode(i: FileMode) -> uint32 {
     return o
 }
 
-//go:linkname open_file_nolog os.openFileNolog
+//x:linkname open_file_nolog os.openFileNolog
 // open_file_nolog is the Plan 9 implementation of OpenFile.
 function open_file_nolog(name: string, mutable flag: integer, perm: FileMode) -> (&File, Error) {
     let mutable fd: integer = 0
@@ -135,7 +135,7 @@ function open_file_nolog(name: string, mutable flag: integer, perm: FileMode) ->
     return (new_file(fd as uintptr, name), nil)
 }
 
-//go:linkname open_dir_nolog os.openDirNolog
+//x:linkname open_dir_nolog os.openDirNolog
 function open_dir_nolog(name: string) -> (&File, Error) {
     let (mutable f, mutable e) = open_file_nolog(name, O_RDONLY, 0)
     if e != nil {
@@ -387,7 +387,7 @@ function (mutable f: &File).seek_inner(offset: int64, whence: integer) -> (int64
     return syscall::seek(f.file.sysfd, offset, whence)
 }
 
-//go:linkname truncate os.Truncate
+//x:linkname truncate os.Truncate
 // truncate changes the size of the named file.
 // If the file is a symbolic link, it changes the size of the link's target.
 // If there is an error, it will be of type `&PathError`.
@@ -409,7 +409,7 @@ export function truncate(name: string, size: int64) -> Error {
     return nil
 }
 
-//go:linkname remove os.Remove
+//x:linkname remove os.Remove
 // remove removes the named file or directory.
 // If there is an error, it will be of type `&PathError`.
 export function remove(name: string) -> Error {
@@ -422,7 +422,7 @@ export function remove(name: string) -> Error {
     return nil
 }
 
-//go:linkname rename_inner os.rename
+//x:linkname rename_inner os.rename
 function rename_inner(oldname: string, mutable newname: string) -> Error {
     let dirname = oldname[..<bytealg::last_index_byte_string(oldname, '/') + 1]
     if stringslite::has_prefix(newname, dirname) {
@@ -455,7 +455,7 @@ function rename_inner(oldname: string, mutable newname: string) -> Error {
     return nil
 }
 
-//go:linkname chmod_inner os.chmod
+//x:linkname chmod_inner os.chmod
 // See docs in file.go:Chmod.
 function chmod_inner(name: string, mode: FileMode) -> Error {
     let mutable d = syscall::Dir {}
@@ -479,7 +479,7 @@ function chmod_inner(name: string, mode: FileMode) -> Error {
     return nil
 }
 
-//go:linkname chtimes os.Chtimes
+//x:linkname chtimes os.Chtimes
 // chtimes changes the access and modification times of the named
 // file, similar to the Unix utime() or utimes() functions.
 // A zero time.Time value will leave the corresponding file time unchanged.
@@ -511,7 +511,7 @@ export function chtimes(name: string, atime: time::Time, mtime: time::Time) -> E
     return nil
 }
 
-//go:linkname pipe os.Pipe
+//x:linkname pipe os.Pipe
 // pipe returns a connected pair of Files; reads from r return bytes
 // written to w. It returns the files and an error, if any.
 export function pipe() -> (&File, &File, Error) {
@@ -525,14 +525,14 @@ export function pipe() -> (&File, &File, Error) {
     return (new_file(p[0] as uintptr, "|0"), new_file(p[1] as uintptr, "|1"), nil)
 }
 
-//go:linkname link os.Link
+//x:linkname link os.Link
 // link creates newname as a hard link to the oldname file.
 // If there is an error, it will be of type *LinkError.
 export function link(oldname: string, newname: string) -> Error {
     return &LinkError { op: "link", old: oldname, new: newname, err: syscall::eplan9 }
 }
 
-//go:linkname symlink os.Symlink
+//x:linkname symlink os.Symlink
 // symlink creates newname as a symbolic link to oldname.
 // On Windows, a symlink to a non-existent oldname creates a file symlink;
 // if oldname is later created as a directory the symlink will not work.
@@ -541,12 +541,12 @@ export function symlink(oldname: string, newname: string) -> Error {
     return &LinkError { op: "symlink", old: oldname, new: newname, err: syscall::eplan9 }
 }
 
-//go:linkname readlink_inner os.readlink
+//x:linkname readlink_inner os.readlink
 function readlink_inner(name: string) -> (string, Error) {
     return ("", &PathError { op: "readlink", path: name, err: syscall::eplan9 })
 }
 
-//go:linkname chown os.Chown
+//x:linkname chown os.Chown
 // chown changes the numeric uid and gid of the named file.
 // If the file is a symbolic link, it changes the uid and gid of the link's target.
 // A uid or gid of -1 means to not change that value.
@@ -557,7 +557,7 @@ export function chown(name: string, uid: integer, gid: integer) -> Error {
     return &PathError { op: "chown", path: name, err: syscall::eplan9 }
 }
 
-//go:linkname lchown os.Lchown
+//x:linkname lchown os.Lchown
 // lchown changes the numeric uid and gid of the named file.
 // If the file is a symbolic link, it changes the uid and gid of the link itself.
 // If there is an error, it will be of type `&PathError`.
@@ -574,7 +574,7 @@ export function (f: &File).chown(uid: integer, gid: integer) -> Error {
     return &PathError { op: "chown", path: f.file.name, err: syscall::eplan9 }
 }
 
-//go:linkname temp_dir_inner os.tempDir
+//x:linkname temp_dir_inner os.tempDir
 function temp_dir_inner() -> string {
     let mutable dir = getenv("TMPDIR")
     if dir == "" {
@@ -675,12 +675,12 @@ export function (c: &RawConn).write(f: (uintptr) -> boolean) -> Error {
     return syscall::eplan9
 }
 
-//go:linkname new_raw_conn os.newRawConn
+//x:linkname new_raw_conn os.newRawConn
 function new_raw_conn(file: &File) -> (&RawConn, Error) {
     return (nil, syscall::eplan9)
 }
 
-//go:linkname ignoring_eintr os.ignoringEINTR
+//x:linkname ignoring_eintr os.ignoringEINTR
 function ignoring_eintr(fn: () -> Error) -> Error {
     return fn()
 }

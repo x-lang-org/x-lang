@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_io_plan9.go
+// X 0.0.1 — src/internal/poll/fd_io_plan9.x
 module poll
 
 import internal.strconv
@@ -28,7 +28,7 @@ struct Result {
     err: Error,
 }
 
-//go:linkname new_async_io internal/poll.newAsyncIO
+//x:linkname new_async_io internal/poll.newAsyncIO
 // new_async_io returns a new asyncIO that performs an I/O
 // operation by calling fn, which must do one and only one
 // interruptible system call.
@@ -72,10 +72,10 @@ export function (aio: &AsyncIO).wait() -> (integer, Error) {
     return (res.n, res.err)
 }
 
-//go:linkname runtime_ignore_hangup internal/poll.runtime_ignoreHangup
+//x:linkname runtime_ignore_hangup internal/poll.runtime_ignoreHangup
 // The following functions, provided by the runtime, are used to
 // ignore and unignore the "hangup" signal received by the process.
 extern function runtime_ignore_hangup()
 
-//go:linkname runtime_unignore_hangup internal/poll.runtime_unignoreHangup
+//x:linkname runtime_unignore_hangup internal/poll.runtime_unignoreHangup
 extern function runtime_unignore_hangup()

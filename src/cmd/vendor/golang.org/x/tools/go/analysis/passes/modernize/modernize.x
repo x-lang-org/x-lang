@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/modernize.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/modernize/modernize.x
 module modernize
 
 import embed as _
@@ -25,7 +25,7 @@ import "golang.org/x/tools/internal/packagepath"
 import "golang.org/x/tools/internal/stdlib"
 import "golang.org/x/tools/internal/typesinternal"
 
-//go:embed doc.go
+//x:embed doc.go
 let mutable doc: string
 
 // suite lists all modernize analyzers.

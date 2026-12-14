@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/cse.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/cse.x
 module ssa
 
 import cmd.compile.internal.types
@@ -298,7 +298,7 @@ function cse(mutable f: &Func) {
     }
 }
 
-//go:linkname store_ordering cmd/compile/internal/ssa.storeOrdering
+//x:linkname store_ordering cmd/compile/internal/ssa.storeOrdering
 // store_ordering computes the order for stores by iterate over the store
 // chain, assigns a score to each store. The scores only make sense for
 // stores within the same block, and the first store by store order has
@@ -342,7 +342,7 @@ function store_ordering(v: &Value, mutable cache: [int32]) -> int32 {
 // final equivalence classes.
 type Eqclass = [&Value]
 
-//go:linkname partition_values cmd/compile/internal/ssa.partitionValues
+//x:linkname partition_values cmd/compile/internal/ssa.partitionValues
 // partition_values partitions the values into equivalence classes
 // based on having all the following features match:
 // - opcode
@@ -390,7 +390,7 @@ function partition_values(mutable a: [&Value], aux_i_ds: Auxmap) -> [Eqclass] {
     return partition
 }
 
-//go:linkname lt2_cmp cmd/compile/internal/ssa.lt2Cmp
+//x:linkname lt2_cmp cmd/compile/internal/ssa.lt2Cmp
 function lt2_cmp(is_lt: boolean) -> types::Cmp {
     if is_lt {
         return types::CM_PLT
@@ -400,7 +400,7 @@ function lt2_cmp(is_lt: boolean) -> types::Cmp {
 
 type Auxmap = {Aux: int32}
 
-//go:linkname cmp_val cmd/compile/internal/ssa.cmpVal
+//x:linkname cmp_val cmd/compile/internal/ssa.cmpVal
 function cmp_val(mutable v: &Value, w: &Value, aux_i_ds: Auxmap) -> types::Cmp {
     if v.op != w.op {
         return lt2_cmp(v.op < w.op)
@@ -437,7 +437,7 @@ function cmp_val(mutable v: &Value, w: &Value, aux_i_ds: Auxmap) -> types::Cmp {
     return types::CM_PEQ
 }
 
-//go:linkname is_mem_user cmd/compile/internal/ssa.isMemUser
+//x:linkname is_mem_user cmd/compile/internal/ssa.isMemUser
 // Query if the given instruction only uses "memory" argument and we may try to skip some memory "defs" if they do not alias with its address.
 // Return index of pointer argument, index of "memory" argument, the access width and true on such instructions, otherwise return (-1, -1, 0, false).
 function is_mem_user(mutable v: &Value) -> (integer, integer, int64, boolean) {
@@ -454,7 +454,7 @@ function is_mem_user(mutable v: &Value) -> (integer, integer, int64, boolean) {
     }
 }
 
-//go:linkname is_mem_def cmd/compile/internal/ssa.isMemDef
+//x:linkname is_mem_def cmd/compile/internal/ssa.isMemDef
 // Query if the given "memory"-defining instruction's memory destination can be analyzed for aliasing with a memory "user" instructions.
 // Return index of pointer argument, index of "memory" argument, the access width and true on such instructions, otherwise return (-1, -1, 0, false).
 // If the access width is 0, the pointer index may be -1 (no pointer operand is needed).
@@ -482,7 +482,7 @@ const MEM_TABLE_SKIP_BITS = 8
 // The maximum ID value we are able to store in the memTable, otherwise fall back to v.ID
 const MAX_ID = ((1 << (31 - MEM_TABLE_SKIP_BITS)) as ID) - 1
 
-//go:linkname get_effective_memory_arg cmd/compile/internal/ssa.getEffectiveMemoryArg
+//x:linkname get_effective_memory_arg cmd/compile/internal/ssa.getEffectiveMemoryArg
 // Return the first possibly-aliased store along the memory chain starting at v's memory argument and the number of not-aliased stores skipped.
 function get_effective_memory_arg(mutable mem_table: [int32], mutable v: &Value) -> (ID, uint32) {
     {
@@ -513,7 +513,7 @@ function get_effective_memory_arg(mutable mem_table: [int32], mutable v: &Value)
     return (0, 0)
 }
 
-//go:linkname skip_disjoint_mem_defs cmd/compile/internal/ssa.skipDisjointMemDefs
+//x:linkname skip_disjoint_mem_defs cmd/compile/internal/ssa.skipDisjointMemDefs
 // Find a memory def that's not trivially disjoint with the user instruction, count the number
 // of "skips" along the path. Return the corresponding memory def's value and the number of skips.
 function skip_disjoint_mem_defs(user: &Value, idx_user_ptr: integer, idx_user_mem: integer, use_width: int64) -> (&Value, uint32) {

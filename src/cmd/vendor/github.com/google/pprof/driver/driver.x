@@ -13,7 +13,7 @@
 // limitations under the License.
 // Package driver provides an external entry point to the pprof driver.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/driver/driver.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/driver/driver.x
 module driver
 
 import io

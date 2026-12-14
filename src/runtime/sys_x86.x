@@ -1,9 +1,9 @@
 // Copyright 2013 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build amd64 || 386
+//x:build amd64 || 386
 
-// Translated from go1.27.5 src/runtime/sys_x86.go
+// X 0.0.1 — src/runtime/sys_x86.x
 module runtime
 
 import internal.goarch

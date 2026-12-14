@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package entropy implements a CPU jitter-based SP 800-90B entropy source.
 
-// Translated from go1.27.5 src/crypto/internal/entropy/v1.0.0/entropy.go
+// X 0.0.1 — src/crypto/internal/entropy/v1.0.0/entropy.x
 module entropy
 
 import crypto.internal.fips140deps.time

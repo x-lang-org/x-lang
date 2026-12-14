@@ -2,13 +2,13 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mgclimit.go
+// X 0.0.1 — src/runtime/mgclimit.x
 module runtime
 
 import internal.runtime.atomic
 import unsafe as _
 
-//go:linkname gc_cpu_limiter runtime.gcCPULimiter
+//x:linkname gc_cpu_limiter runtime.gcCPULimiter
 // gc_cpu_limiter is a mechanism to limit GC CPU utilization in situations
 // where it might become excessive and inhibit application progress (e.g.
 // a death spiral).
@@ -258,7 +258,7 @@ const LIMITER_EVENT_STAMP_NONE = 0 as LimiterEventStamp
 // LimiterEventStamp is a nanotime timestamp packed with a limiterEventType.
 type LimiterEventStamp = uint64
 
-//go:linkname make_limiter_event_stamp runtime.makeLimiterEventStamp
+//x:linkname make_limiter_event_stamp runtime.makeLimiterEventStamp
 // make_limiter_event_stamp creates a new stamp from the event type and the current timestamp.
 function make_limiter_event_stamp(typ: LimiterEventType, now: int64) -> LimiterEventStamp {
     return (((typ as uint64) << (64 - LIMITER_EVENT_BITS)) | ((now as uint64) & ~(LIMITER_EVENT_TYPE_MASK as uint64))) as LimiterEventStamp

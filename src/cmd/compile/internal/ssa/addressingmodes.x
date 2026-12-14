@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/addressingmodes.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/addressingmodes.x
 module ssa
 
 import unsafe as _
 
-//go:linkname addressing_modes cmd/compile/internal/ssa.addressingModes
+//x:linkname addressing_modes cmd/compile/internal/ssa.addressingModes
 // addressing_modes combines address calculations into memory operations
 // that can perform complicated addressing modes.
 function addressing_modes(mutable f: &Func) {
@@ -97,7 +97,7 @@ function addressing_modes(mutable f: &Func) {
     }
 }
 
-//go:linkname combine_first cmd/compile/internal/ssa.combineFirst
+//x:linkname combine_first cmd/compile/internal/ssa.combineFirst
 // combine_first contains ops which appear in combine as the
 // first part of the key.
 let mutable combine_first = ({Op: boolean})::new()
@@ -108,7 +108,7 @@ function init() {
     }
 }
 
-//go:linkname need_split cmd/compile/internal/ssa.needSplit
+//x:linkname need_split cmd/compile/internal/ssa.needSplit
 // need_split contains instructions that should be postprocessed by splitLoad
 // into a more-efficient two-instruction form.
 let need_split = {

@@ -5,7 +5,7 @@
 // The tests in package compress/gzip serve as the
 // end-to-end test of the decompressor.
 
-// Translated from go1.27.5 src/compress/flate/flate_test.go
+// X 0.0.1 — src/compress/flate/flate_test.x
 module flate
 
 import bytes

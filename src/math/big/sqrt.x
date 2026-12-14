@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/sqrt.go
+// X 0.0.1 — src/math/big/sqrt.x
 module big
 
 import math
 import sync
 import unsafe as _
 
-//go:linkname three_once math/big.threeOnce
+//x:linkname three_once math/big.threeOnce
 let mutable three_once: struct { export once: sync::Once, v: &FloatValue }
 
 function three() -> &FloatValue {
@@ -89,7 +89,7 @@ function (mutable z: &FloatValue).sqrt_inverse(mutable x: &FloatValue) {
     z.mul(x, sqi)
 }
 
-//go:linkname new_float_inner math/big.newFloat
+//x:linkname new_float_inner math/big.newFloat
 // new_float_inner returns a new *Float with space for twice the given
 // precision.
 function new_float_inner(prec2: uint32) -> &FloatValue {

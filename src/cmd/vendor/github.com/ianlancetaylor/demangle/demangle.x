@@ -10,7 +10,7 @@
 //
 // Most programs will want to call Filter or ToString.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/ianlancetaylor/demangle/demangle.go
+// X 0.0.1 — src/cmd/vendor/github.com/ianlancetaylor/demangle/demangle.x
 module demangle
 
 import errors

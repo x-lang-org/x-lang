@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Trace type table.
 
-// Translated from go1.27.5 src/runtime/tracetype.go
+// X 0.0.1 — src/runtime/tracetype.x
 module runtime
 
 import internal.abi
@@ -43,7 +43,7 @@ function (mutable t: &TraceTypeTable).dump(gen: uintptr) {
     t.tab.reset()
 }
 
-//go:linkname dump_types_rec runtime.dumpTypesRec
+//x:linkname dump_types_rec runtime.dumpTypesRec
 function dump_types_rec(mutable node: &TraceMapNode, mutable w: TraceWriter) -> TraceWriter {
     let mutable typ = (*((&node.data[0]) as unsafe::Pointer as &unsafe::Pointer)) as &abi::Type
     let typ_name = to_r_type(typ).string()

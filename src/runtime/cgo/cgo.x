@@ -7,7 +7,7 @@
 // for details on using cgo.
 // 
 
-// Translated from go1.27.5 src/runtime/cgo/cgo.go
+// X 0.0.1 — src/runtime/cgo/cgo.x
 module cgo
 
 import "C" as c

@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // HTTP Request reading and parsing.
 
-// Translated from go1.27.5 src/net/http/request.go
+// X 0.0.1 — src/net/http/request.x
 module http
 
 import bufio
@@ -32,7 +32,7 @@ import "golang.org/x/net/idna"
 
 const DEFAULT_MAX_MEMORY = 32 << 20
 
-//go:linkname err_missing_file net/http.ErrMissingFile
+//x:linkname err_missing_file net/http.ErrMissingFile
 // err_missing_file is returned by FormFile when the provided file field name
 // is either not present in the request or not a file field.
 export let err_missing_file = errors::new("http: no such file")
@@ -53,7 +53,7 @@ export function (pe: &ProtocolError).is(err: Error) -> boolean {
     return pe == err_not_supported and err == errors::err_unsupported
 }
 
-//go:linkname err_not_supported net/http.ErrNotSupported
+//x:linkname err_not_supported net/http.ErrNotSupported
 // err_not_supported indicates that a feature is not supported.
 // It is returned by ResponseController methods to indicate that
 // the handler does not support the method, and by the Push method
@@ -61,46 +61,46 @@ export function (pe: &ProtocolError).is(err: Error) -> boolean {
 // is not available.
 export let err_not_supported = &ProtocolError { error_string: "feature not supported" }
 
-//go:linkname err_unexpected_trailer net/http.ErrUnexpectedTrailer
+//x:linkname err_unexpected_trailer net/http.ErrUnexpectedTrailer
 // Deprecated: ErrUnexpectedTrailer is no longer returned by
 // anything in the net/http package. Callers should not
 // compare errors against this variable.
 export let err_unexpected_trailer = &ProtocolError { error_string: "trailer header without chunked transfer encoding" }
 
-//go:linkname err_missing_boundary net/http.ErrMissingBoundary
+//x:linkname err_missing_boundary net/http.ErrMissingBoundary
 // err_missing_boundary is returned by Request.MultipartReader when the
 // request's Content-Type does not include a "boundary" parameter.
 export let err_missing_boundary = &ProtocolError { error_string: "no multipart boundary param in Content-Type" }
 
-//go:linkname err_not_multipart net/http.ErrNotMultipart
+//x:linkname err_not_multipart net/http.ErrNotMultipart
 // err_not_multipart is returned by Request.MultipartReader when the
 // request's Content-Type is not multipart/form-data.
 export let err_not_multipart = &ProtocolError { error_string: "request Content-Type isn't multipart/form-data" }
 
-//go:linkname err_header_too_long net/http.ErrHeaderTooLong
+//x:linkname err_header_too_long net/http.ErrHeaderTooLong
 // Deprecated: ErrHeaderTooLong is no longer returned by
 // anything in the net/http package. Callers should not
 // compare errors against this variable.
 export let err_header_too_long = &ProtocolError { error_string: "header too long" }
 
-//go:linkname err_short_body net/http.ErrShortBody
+//x:linkname err_short_body net/http.ErrShortBody
 // Deprecated: ErrShortBody is no longer returned by
 // anything in the net/http package. Callers should not
 // compare errors against this variable.
 export let err_short_body = &ProtocolError { error_string: "entity body too short" }
 
-//go:linkname err_missing_content_length net/http.ErrMissingContentLength
+//x:linkname err_missing_content_length net/http.ErrMissingContentLength
 // Deprecated: ErrMissingContentLength is no longer returned by
 // anything in the net/http package. Callers should not
 // compare errors against this variable.
 export let err_missing_content_length = &ProtocolError { error_string: "missing ContentLength in HEAD response" }
 
-//go:linkname bad_string_error net/http.badStringError
+//x:linkname bad_string_error net/http.badStringError
 function bad_string_error(what: string, val: string) -> Error {
     return fmt::errorf("%s %q", what, val)
 }
 
-//go:linkname req_write_exclude_header net/http.reqWriteExcludeHeader
+//x:linkname req_write_exclude_header net/http.reqWriteExcludeHeader
 // Headers that Request.Write handles itself and should be skipped.
 let req_write_exclude_header = {
     "Host": true,
@@ -240,7 +240,7 @@ export function (r: &Request).cookies_named(name: string) -> [&Cookie] {
     return read_cookies(r.header, name)
 }
 
-//go:linkname err_no_cookie net/http.ErrNoCookie
+//x:linkname err_no_cookie net/http.ErrNoCookie
 // err_no_cookie is returned by Request's Cookie method when a cookie is not found.
 export let err_no_cookie = errors::new("http: named cookie not present")
 
@@ -287,7 +287,7 @@ export function (r: &Request).referer() -> string {
     return r.header.get("Referer")
 }
 
-//go:linkname multipart_by_reader net/http.multipartByReader
+//x:linkname multipart_by_reader net/http.multipartByReader
 // multipart_by_reader is a sentinel value.
 // Its presence in Request.MultipartForm indicates that parsing of the request
 // body has been handed off to a MultipartReader instead of ParseMultipartForm.
@@ -339,7 +339,7 @@ function (r: &Request).is_h2_upgrade() -> boolean {
     return r.method == "PRI" and r.header.length() == 0 and r.url.path == "*" and r.proto == "HTTP/2.0"
 }
 
-//go:linkname value_or_default net/http.valueOrDefault
+//x:linkname value_or_default net/http.valueOrDefault
 // Return value if nonempty, def otherwise.
 function value_or_default(value: string, def: string) -> string {
     if value != "" {
@@ -384,7 +384,7 @@ export function (mutable r: &Request).write_proxy(w: io::Writer) -> Error {
     return r.write_inner(w, true, nil, nil)
 }
 
-//go:linkname err_missing_host net/http.errMissingHost
+//x:linkname err_missing_host net/http.errMissingHost
 // err_missing_host is returned by Write when there is no Host or URL present in
 // the Request.
 let err_missing_host = errors::new("http: Request.Write on Request with no Host or URL set")
@@ -558,7 +558,7 @@ export function (self_recv: RequestBodyReadError).error() -> string {
     return self_recv.error_field.error()
 }
 
-//go:linkname idna_ascii net/http.idnaASCII
+//x:linkname idna_ascii net/http.idnaASCII
 function idna_ascii(v: string) -> (string, Error) {
     if ascii::is(v) {
         return (v, nil)
@@ -566,7 +566,7 @@ function idna_ascii(v: string) -> (string, Error) {
     return idna::lookup.to_ascii(v)
 }
 
-//go:linkname remove_zone net/http.removeZone
+//x:linkname remove_zone net/http.removeZone
 // remove_zone removes IPv6 zone identifier from host.
 // E.g., "[fe80::1%en0]:8080" to "[fe80::1]:8080"
 function remove_zone(host: string) -> string {
@@ -584,7 +584,7 @@ function remove_zone(host: string) -> string {
     return host[..<j] + host[i..]
 }
 
-//go:linkname parse_http_version net/http.ParseHTTPVersion
+//x:linkname parse_http_version net/http.ParseHTTPVersion
 // parse_http_version parses an HTTP version string according to RFC 7230, section 2.6.
 // "HTTP/1.0" returns (1, 0, true). Note that strings without
 // a minor version, such as "HTTP/2", are not valid.
@@ -618,18 +618,18 @@ export function parse_http_version(vers: string) -> (integer, integer, boolean) 
     return (maj as integer, min as integer, true)
 }
 
-//go:linkname valid_method net/http.validMethod
+//x:linkname valid_method net/http.validMethod
 function valid_method(method: string) -> boolean {
     return is_token(method)
 }
 
-//go:linkname new_request net/http.NewRequest
+//x:linkname new_request net/http.NewRequest
 // new_request wraps `new_request_with_context` using `context::background`.
 export function new_request(method: string, url: string, body: io::Reader) -> (&Request, Error) {
     return new_request_with_context(context::background(), method, url, body)
 }
 
-//go:linkname new_request_with_context net/http.NewRequestWithContext
+//x:linkname new_request_with_context net/http.NewRequestWithContext
 // new_request_with_context returns a new `Request` given a method, URL, and
 // optional body.
 // If the provided body is also an `io::Closer`, the returned
@@ -738,7 +738,7 @@ export function (r: &Request).basic_auth() -> (string, string, boolean) {
 // - github.com/sagernet/sing
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname parse_basic_auth net/http.parseBasicAuth
+//x:linkname parse_basic_auth net/http.parseBasicAuth
 function parse_basic_auth(auth: string) -> (string, string, boolean) {
     let mutable username: string = ""
     let mutable password: string = ""
@@ -772,7 +772,7 @@ export function (r: &Request).set_basic_auth(username: string, password: string)
     r.header.set("Authorization", "Basic " + basic_auth(username, password))
 }
 
-//go:linkname parse_request_line net/http.parseRequestLine
+//x:linkname parse_request_line net/http.parseRequestLine
 // parse_request_line parses "GET /foo HTTP/1.1" into its three parts.
 function parse_request_line(line: string) -> (string, string, string, boolean) {
     let mutable method: string = ""
@@ -789,10 +789,10 @@ function parse_request_line(line: string) -> (string, string, string, boolean) {
     return (method, request_uri, proto, true)
 }
 
-//go:linkname textproto_reader_pool net/http.textprotoReaderPool
+//x:linkname textproto_reader_pool net/http.textprotoReaderPool
 let mutable textproto_reader_pool: sync::Pool
 
-//go:linkname new_textproto_reader net/http.newTextprotoReader
+//x:linkname new_textproto_reader net/http.newTextprotoReader
 function new_textproto_reader(br: &bufio::Reader) -> &textproto::Reader {
     {
         let v = textproto_reader_pool.get()
@@ -805,13 +805,13 @@ function new_textproto_reader(br: &bufio::Reader) -> &textproto::Reader {
     return textproto::new_reader(br)
 }
 
-//go:linkname put_textproto_reader net/http.putTextprotoReader
+//x:linkname put_textproto_reader net/http.putTextprotoReader
 function put_textproto_reader(mutable r: &textproto::Reader) {
     r.r = nil
     textproto_reader_pool.put(r)
 }
 
-//go:linkname read_request net/http.ReadRequest
+//x:linkname read_request net/http.ReadRequest
 // read_request reads and parses an incoming request from b.
 // ReadRequest is a low-level function and should only be used for
 // specialized applications; most code should use the `Server` to read
@@ -827,7 +827,7 @@ export function read_request(b: &bufio::Reader) -> (&Request, Error) {
 }
 
 // read_mime_header is defined in package [net/textproto].
-//go:linkname read_mime_header net/textproto.readMIMEHeader
+//x:linkname read_mime_header net/textproto.readMIMEHeader
 extern function read_mime_header(r: &textproto::Reader, max_memory: int64, max_headers: int64) -> (textproto::MIMEHeader, Error)
 
 // read_request_inner should be an internal detail,
@@ -838,12 +838,12 @@ extern function read_mime_header(r: &textproto::Reader, max_memory: int64, max_h
 // - github.com/v2fly/v2ray-core/v5
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname read_request_inner net/http.readRequest
+//x:linkname read_request_inner net/http.readRequest
 function read_request_inner(b: &bufio::Reader) -> (&Request, Error) {
     return read_request_limit(b, math::MAX_INT64)
 }
 
-//go:linkname read_request_limit net/http.readRequestLimit
+//x:linkname read_request_limit net/http.readRequestLimit
 function read_request_limit(b: &bufio::Reader, max_headers: int64) -> (&Request, Error) {
     let mutable req: &Request = nil
     let mutable err: Error = nil
@@ -919,7 +919,7 @@ function read_request_limit(b: &bufio::Reader, max_headers: int64) -> (&Request,
     return (req, nil)
 }
 
-//go:linkname max_bytes_reader net/http.MaxBytesReader
+//x:linkname max_bytes_reader net/http.MaxBytesReader
 // max_bytes_reader is similar to `io::limit_reader` but is intended for
 // limiting the size of incoming request bodies. In contrast to
 // io.LimitReader, MaxBytesReader's result is a ReadCloser, returns a
@@ -997,14 +997,14 @@ export function (l: &MaxBytesReader).close() -> Error {
     return l.r.close()
 }
 
-//go:linkname copy_values net/http.copyValues
+//x:linkname copy_values net/http.copyValues
 function copy_values(mutable dst: url::Values, src: url::Values) {
     for (k, vs) in src {
         dst[k] = dst[k].extend(vs)
     }
 }
 
-//go:linkname parse_post_form net/http.parsePostForm
+//x:linkname parse_post_form net/http.parsePostForm
 function parse_post_form(r: &Request) -> (url::Values, Error) {
     let mutable vs: url::Values = nil
     let mutable err: Error = nil
@@ -1308,7 +1308,7 @@ function (r: &Request).outgoing_length() -> int64 {
     return -1
 }
 
-//go:linkname request_method_usually_lacks_body net/http.requestMethodUsuallyLacksBody
+//x:linkname request_method_usually_lacks_body net/http.requestMethodUsuallyLacksBody
 // request_method_usually_lacks_body reports whether the given request
 // method is one that typically does not involve a request body.
 // This is used by the Transport (via

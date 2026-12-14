@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/runtime_fast32.go
+// X 0.0.1 — src/internal/runtime/maps/runtime_fast32.x
 module maps
 
 import internal.abi
@@ -11,13 +11,13 @@ import internal.race
 import internal.runtime.sys
 import unsafe
 
-//go:linkname runtime_mapaccess1_fast32 runtime.mapaccess1_fast32
+//x:linkname runtime_mapaccess1_fast32 runtime.mapaccess1_fast32
 function runtime_mapaccess1_fast32(typ: &abi::MapType, m: &Map, key: uint32) -> unsafe::Pointer {
     let (p, _) = runtime_mapaccess2_fast32(typ, m, key)
     return p
 }
 
-//go:linkname runtime_mapaccess2_fast32 runtime.mapaccess2_fast32
+//x:linkname runtime_mapaccess2_fast32 runtime.mapaccess2_fast32
 function runtime_mapaccess2_fast32(typ: &abi::MapType, mutable m: &Map, key: uint32) -> (unsafe::Pointer, boolean) {
     if race::ENABLED and m != nil {
         let callerpc = sys::get_caller_pc()
@@ -136,7 +136,7 @@ function (mutable t: &Table).unchecked_put_slot_for_assign_fast32(typ: &abi::Map
     }
 }
 
-//go:linkname runtime_mapassign_fast32 runtime.mapassign_fast32
+//x:linkname runtime_mapassign_fast32 runtime.mapassign_fast32
 function runtime_mapassign_fast32(typ: &abi::MapType, mutable m: &Map, key: uint32) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)
@@ -242,7 +242,7 @@ function runtime_mapassign_fast32(typ: &abi::MapType, mutable m: &Map, key: uint
 
 // Key is a 32-bit pointer (only called on 32-bit GOARCH). This source is identical to fast64ptr.
 // TODO(prattmic): With some compiler refactoring we could avoid duplication of this function.
-//go:linkname runtime_mapassign_fast32ptr runtime.mapassign_fast32ptr
+//x:linkname runtime_mapassign_fast32ptr runtime.mapassign_fast32ptr
 function runtime_mapassign_fast32ptr(typ: &abi::MapType, mutable m: &Map, key: unsafe::Pointer) -> unsafe::Pointer {
     if m == nil {
         panic(err_nil_assign)
@@ -346,7 +346,7 @@ function runtime_mapassign_fast32ptr(typ: &abi::MapType, mutable m: &Map, key: u
     return slot_elem
 }
 
-//go:linkname runtime_mapdelete_fast32 runtime.mapdelete_fast32
+//x:linkname runtime_mapdelete_fast32 runtime.mapdelete_fast32
 function runtime_mapdelete_fast32(typ: &abi::MapType, mutable m: &Map, mutable key: uint32) {
     if race::ENABLED {
         let callerpc = sys::get_caller_pc()

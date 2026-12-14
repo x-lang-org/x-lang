@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package gcimporter implements Import for gc-generated object files.
 
-// Translated from go1.27.5 src/go/internal/gcimporter/gcimporter.go
+// X 0.0.1 — src/go/internal/gcimporter/gcimporter.x
 module gcimporter
 
 import bufio

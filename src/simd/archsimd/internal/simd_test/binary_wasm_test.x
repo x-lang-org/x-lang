@@ -1,9 +1,9 @@
 // Copyright 2026 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build goexperiment.simd && wasm
+//x:build goexperiment.simd && wasm
 
-// Translated from go1.27.5 src/simd/archsimd/internal/simd_test/binary_wasm_test.go
+// X 0.0.1 — src/simd/archsimd/internal/simd_test/binary_wasm_test.x
 module simd_test
 
 import simd.archsimd

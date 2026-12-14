@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/hash/crc32/crc32_test.go
+// X 0.0.1 — src/hash/crc32/crc32_test.x
 module crc32
 
 import encoding
@@ -15,7 +15,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_castagnoli_race hash/crc32.TestCastagnoliRace
+//x:linkname test_castagnoli_race hash/crc32.TestCastagnoliRace
 // First test, so that it can be the one to initialize castagnoliTable.
 export function test_castagnoli_race(t: &testing::T) {
     let ieee = new_ieee()
@@ -23,7 +23,7 @@ export function test_castagnoli_race(t: &testing::T) {
     ieee.write("hello" as [byte])
 }
 
-//go:linkname test_hash_interface hash/crc32.TestHashInterface
+//x:linkname test_hash_interface hash/crc32.TestHashInterface
 export function test_hash_interface(t: &testing::T) {
     testhash::test_hash(t, function() -> hash::Hash {
         return new_ieee()
@@ -238,7 +238,7 @@ let golden: [Test] = [Test {
     half_state_castagnoli: "crc\x01wB\x84\x81\x95B\xa9(",
 }]
 
-//go:linkname test_golden_ieee hash/crc32.testGoldenIEEE
+//x:linkname test_golden_ieee hash/crc32.testGoldenIEEE
 // test_golden_ieee verifies that the given function returns
 // correct IEEE checksums.
 function test_golden_ieee(mutable t: &testing::T, crc_func: ([byte]) -> uint32) {
@@ -252,7 +252,7 @@ function test_golden_ieee(mutable t: &testing::T, crc_func: ([byte]) -> uint32) 
     }
 }
 
-//go:linkname test_golden_castagnoli hash/crc32.testGoldenCastagnoli
+//x:linkname test_golden_castagnoli hash/crc32.testGoldenCastagnoli
 // test_golden_castagnoli verifies that the given function returns
 // correct IEEE checksums.
 function test_golden_castagnoli(mutable t: &testing::T, crc_func: ([byte]) -> uint32) {
@@ -266,7 +266,7 @@ function test_golden_castagnoli(mutable t: &testing::T, crc_func: ([byte]) -> ui
     }
 }
 
-//go:linkname test_cross_check hash/crc32.testCrossCheck
+//x:linkname test_cross_check hash/crc32.testCrossCheck
 // test_cross_check generates random buffers of various lengths and verifies that
 // the two "update" functions return the same result.
 function test_cross_check(mutable t: &testing::T, crc_func1: (uint32, [byte]) -> uint32, crc_func2: (uint32, [byte]) -> uint32) {
@@ -287,7 +287,7 @@ function test_cross_check(mutable t: &testing::T, crc_func1: (uint32, [byte]) ->
     }
 }
 
-//go:linkname test_simple hash/crc32.TestSimple
+//x:linkname test_simple hash/crc32.TestSimple
 // test_simple tests the simple generic algorithm.
 export function test_simple(t: &testing::T) {
     let mutable tab = simple_make_table(IEEE)
@@ -300,7 +300,7 @@ export function test_simple(t: &testing::T) {
     })
 }
 
-//go:linkname test_golden_marshal hash/crc32.TestGoldenMarshal
+//x:linkname test_golden_marshal hash/crc32.TestGoldenMarshal
 export function test_golden_marshal(mutable t: &testing::T) {
     t.run("IEEE", function(mutable t: &testing::T) {
         for g in golden {
@@ -383,7 +383,7 @@ export function test_golden_marshal(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_marshal_table_mismatch hash/crc32.TestMarshalTableMismatch
+//x:linkname test_marshal_table_mismatch hash/crc32.TestMarshalTableMismatch
 export function test_marshal_table_mismatch(mutable t: &testing::T) {
     let h1 = new(ieee_table)
     let h2 = new(make_table(CASTAGNOLI))
@@ -399,7 +399,7 @@ export function test_marshal_table_mismatch(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_slicing hash/crc32.TestSlicing
+//x:linkname test_slicing hash/crc32.TestSlicing
 // test_slicing tests the slicing-by-8 algorithm.
 export function test_slicing(t: &testing::T) {
     let mutable tab = slicing_make_table(IEEE)
@@ -423,7 +423,7 @@ export function test_slicing(t: &testing::T) {
     }
 }
 
-//go:linkname test_arch_ieee hash/crc32.TestArchIEEE
+//x:linkname test_arch_ieee hash/crc32.TestArchIEEE
 export function test_arch_ieee(mutable t: &testing::T) {
     if not arch_available_ieee() {
         t.skip("Arch-specific IEEE not available.")
@@ -435,7 +435,7 @@ export function test_arch_ieee(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_arch_castagnoli hash/crc32.TestArchCastagnoli
+//x:linkname test_arch_castagnoli hash/crc32.TestArchCastagnoli
 export function test_arch_castagnoli(mutable t: &testing::T) {
     if not arch_available_castagnoli() {
         t.skip("Arch-specific Castagnoli not available.")
@@ -447,7 +447,7 @@ export function test_arch_castagnoli(mutable t: &testing::T) {
     })
 }
 
-//go:linkname test_golden hash/crc32.TestGolden
+//x:linkname test_golden hash/crc32.TestGolden
 export function test_golden(mutable t: &testing::T) {
     test_golden_ieee(t, checksum_ieee)
     {
@@ -493,14 +493,14 @@ export function test_golden(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_crc32 hash/crc32.BenchmarkCRC32
+//x:linkname benchmark_crc32 hash/crc32.BenchmarkCRC32
 export function benchmark_crc32(mutable b: &testing::B) {
     b.run("poly=IEEE", benchmark_all(new_ieee()))
     b.run("poly=Castagnoli", benchmark_all(new(make_table(CASTAGNOLI))))
     b.run("poly=Koopman", benchmark_all(new(make_table(KOOPMAN))))
 }
 
-//go:linkname benchmark_all hash/crc32.benchmarkAll
+//x:linkname benchmark_all hash/crc32.benchmarkAll
 function benchmark_all(h: hash::Hash32) -> (&testing::B) -> unit {
     return function(mutable b: &testing::B) {
         for size in [15, 40, 512, 1 << 10, 4 << 10, 32 << 10] {

@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (js && wasm) || plan9
+//x:build (js && wasm) || plan9
 
-// Translated from go1.27.5 src/os/removeall_noat.go
+// X 0.0.1 — src/os/removeall_noat.x
 module os
 
 import io
@@ -11,7 +11,7 @@ import runtime
 import syscall
 import unsafe as _
 
-//go:linkname remove_all_inner os.removeAll
+//x:linkname remove_all_inner os.removeAll
 function remove_all_inner(mutable path: string) -> Error {
     if path == "" {
         return nil

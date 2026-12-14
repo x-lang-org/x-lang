@@ -15,7 +15,7 @@
 // parameterized with a flag implementation, fetch and symbolize
 // mechanisms.
 
-// Translated from go1.27.5 src/cmd/vendor/github.com/google/pprof/internal/driver/driver.go
+// X 0.0.1 — src/cmd/vendor/github.com/google/pprof/internal/driver/driver.x
 module driver
 
 import bytes

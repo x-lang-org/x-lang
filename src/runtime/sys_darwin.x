@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/sys_darwin.go
+// X 0.0.1 — src/runtime/sys_darwin.x
 module runtime
 
 import internal.abi
@@ -19,9 +19,9 @@ struct LibcCallInfo {
 }
 
 // syscall_syscalln is a wrapper around the libc call with variable arguments.
-//go:linkname syscall_syscalln syscall.syscalln
-//go:nosplit
-//go:uintptrkeepalive
+//x:linkname syscall_syscalln syscall.syscalln
+//x:nosplit
+//x:uintptrkeepalive
 function syscall_syscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr, uintptr) {
     let mutable r1: uintptr = 0
     let mutable r2: uintptr = 0
@@ -36,9 +36,9 @@ function syscall_syscalln(fn: uintptr, args: [uintptr]...) -> (uintptr, uintptr,
 // The scheduler is not notified about the system call.
 // The syscall is executed on the current task thread rather than on a
 // dedicated syscall thread.
-//go:linkname syscall_rawsyscalln syscall.rawsyscalln
-//go:nosplit
-//go:uintptrkeepalive
+//x:linkname syscall_rawsyscalln syscall.rawsyscalln
+//x:nosplit
+//x:uintptrkeepalive
 function syscall_rawsyscalln(fn: uintptr, mutable args: [uintptr]...) -> (uintptr, uintptr, uintptr) {
     let mutable c = &LibcCallInfo { fn: fn, n: args.length() as uintptr }
     if c.n != 0 {
@@ -48,11 +48,11 @@ function syscall_rawsyscalln(fn: uintptr, mutable args: [uintptr]...) -> (uintpt
     return (c.r1, c.r2, errno as uintptr)
 }
 
-//go:linkname syscall_n_trampoline runtime.syscallN_trampoline
+//x:linkname syscall_n_trampoline runtime.syscallN_trampoline
 extern function syscall_n_trampoline()
 
-//go:linkname crypto_x509_syscall crypto/x509/internal/macos.syscall
-//go:nosplit
+//x:linkname crypto_x509_syscall crypto/x509/internal/macos.syscall
+//x:nosplit
 function crypto_x509_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, f1: float) -> uintptr {
     let r1: uintptr = 0
     let mutable args = struct { fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, f1: float, r1: uintptr } {
@@ -73,8 +73,8 @@ function crypto_x509_syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr,
 
 extern function syscall_x509()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_attr_init(mutable attr: &Pthreadattr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_attr_init_trampoline) as unsafe::Pointer, (&attr) as unsafe::Pointer)
     keep_alive(attr)
@@ -83,8 +83,8 @@ function pthread_attr_init(mutable attr: &Pthreadattr) -> int32 {
 
 extern function pthread_attr_init_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_attr_getstacksize(mutable attr: &Pthreadattr, size: &uintptr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_attr_getstacksize_trampoline) as unsafe::Pointer, (&attr) as unsafe::Pointer)
     keep_alive(attr)
@@ -94,8 +94,8 @@ function pthread_attr_getstacksize(mutable attr: &Pthreadattr, size: &uintptr) -
 
 extern function pthread_attr_getstacksize_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_attr_setdetachstate(mutable attr: &Pthreadattr, state: integer) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_attr_setdetachstate_trampoline) as unsafe::Pointer, (&attr) as unsafe::Pointer)
     keep_alive(attr)
@@ -104,8 +104,8 @@ function pthread_attr_setdetachstate(mutable attr: &Pthreadattr, state: integer)
 
 extern function pthread_attr_setdetachstate_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_create(mutable attr: &Pthreadattr, start: uintptr, arg: unsafe::Pointer) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_create_trampoline) as unsafe::Pointer, (&attr) as unsafe::Pointer)
     keep_alive(attr)
@@ -115,16 +115,16 @@ function pthread_create(mutable attr: &Pthreadattr, start: uintptr, arg: unsafe:
 
 extern function pthread_create_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function raise(mutable sig: uint32) {
     libc_call(abi::func_pcabi0(raise_trampoline) as unsafe::Pointer, (&sig) as unsafe::Pointer)
 }
 
 extern function raise_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_self() -> Pthread {
     let mutable t: Pthread = 0
     libc_call(abi::func_pcabi0(pthread_self_trampoline) as unsafe::Pointer, (&t) as unsafe::Pointer)
@@ -133,8 +133,8 @@ function pthread_self() -> Pthread {
 
 extern function pthread_self_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_kill(mutable t: Pthread, sig: uint32) {
     libc_call(abi::func_pcabi0(pthread_kill_trampoline) as unsafe::Pointer, (&t) as unsafe::Pointer)
     return
@@ -169,7 +169,7 @@ extern function pthread_kill_trampoline()
 // notify_is_valid_token(0) and xpc_date_create_from_current(), which makes the
 // fork+exec hangs stop happening. If Apple fixes the libc bug in
 // some future version of macOS, then we can remove this awful code.
-//go:nosplit
+//x:nosplit
 function osinit_hack() {
     if GOOS == "darwin" {
         libc_call(abi::func_pcabi0(osinit_hack_trampoline) as unsafe::Pointer, nil)
@@ -182,7 +182,7 @@ extern function osinit_hack_trampoline()
 // mmap is used to do low-level memory allocation via mmap. Don't allow stack
 // splits, since this function (used by sysAlloc) is called in a lot of low-level
 // parts of the runtime and callers often assume it won't acquire any locks.
-//go:nosplit
+//x:nosplit
 function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
     let mutable args = struct { addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32, ret1: unsafe::Pointer, ret2: integer } {
         addr: addr,
@@ -200,8 +200,8 @@ function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: 
 
 extern function mmap_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function munmap(mutable addr: unsafe::Pointer, n: uintptr) {
     libc_call(abi::func_pcabi0(munmap_trampoline) as unsafe::Pointer, (&addr) as unsafe::Pointer)
     keep_alive(addr)
@@ -209,8 +209,8 @@ function munmap(mutable addr: unsafe::Pointer, n: uintptr) {
 
 extern function munmap_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function madvise(mutable addr: unsafe::Pointer, n: uintptr, flags: int32) {
     libc_call(abi::func_pcabi0(madvise_trampoline) as unsafe::Pointer, (&addr) as unsafe::Pointer)
     keep_alive(addr)
@@ -218,8 +218,8 @@ function madvise(mutable addr: unsafe::Pointer, n: uintptr, flags: int32) {
 
 extern function madvise_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function mlock(mutable addr: unsafe::Pointer, n: uintptr) {
     libc_call(abi::func_pcabi0(mlock_trampoline) as unsafe::Pointer, (&addr) as unsafe::Pointer)
     keep_alive(addr)
@@ -227,8 +227,8 @@ function mlock(mutable addr: unsafe::Pointer, n: uintptr) {
 
 extern function mlock_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function read(mutable fd: int32, p: unsafe::Pointer, n: int32) -> int32 {
     let ret = libc_call(abi::func_pcabi0(read_trampoline) as unsafe::Pointer, (&fd) as unsafe::Pointer)
     keep_alive(p)
@@ -246,8 +246,8 @@ function pipe() -> (int32, int32, int32) {
 
 extern function pipe_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function closefd(mutable fd: int32) -> int32 {
     return libc_call(abi::func_pcabi0(close_trampoline) as unsafe::Pointer, (&fd) as unsafe::Pointer)
 }
@@ -255,31 +255,31 @@ function closefd(mutable fd: int32) -> int32 {
 extern function close_trampoline()
 
 // This is exported via linkname to assembly in runtime/cgo.
-//go:nosplit
-//go:cgo_unsafe_args
-//go:linkname exit runtime.exit
+//x:nosplit
+//x:cgo_unsafe_args
+//x:linkname exit runtime.exit
 function exit(mutable code: int32) {
     libc_call(abi::func_pcabi0(exit_trampoline) as unsafe::Pointer, (&code) as unsafe::Pointer)
 }
 
 extern function exit_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function usleep(mutable usec: uint32) {
     libc_call(abi::func_pcabi0(usleep_trampoline) as unsafe::Pointer, (&usec) as unsafe::Pointer)
 }
 
 extern function usleep_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function usleep_no_g(mutable usec: uint32) {
     asmcgocall_no_g(abi::func_pcabi0(usleep_trampoline) as unsafe::Pointer, (&usec) as unsafe::Pointer)
 }
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function write1(mutable fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
     let ret = libc_call(abi::func_pcabi0(write_trampoline) as unsafe::Pointer, (&fd) as unsafe::Pointer)
     keep_alive(p)
@@ -288,8 +288,8 @@ function write1(mutable fd: uintptr, p: unsafe::Pointer, n: int32) -> int32 {
 
 extern function write_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function open(mutable name: &byte, mode: int32, perm: int32) -> int32 {
     let mutable ret: int32 = 0
     ret = libc_call(abi::func_pcabi0(open_trampoline) as unsafe::Pointer, (&name) as unsafe::Pointer)
@@ -299,8 +299,8 @@ function open(mutable name: &byte, mode: int32, perm: int32) -> int32 {
 
 extern function open_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function nanotime1() -> int64 {
     let mutable r = struct { t: int64, numer: uint32, denom: uint32 } {}
     libc_call(abi::func_pcabi0(nanotime_trampoline) as unsafe::Pointer, (&r) as unsafe::Pointer)
@@ -322,9 +322,9 @@ extern function nanotime_trampoline()
 // - gitee.com/quant1x/gox
 // Do not remove or change the type signature.
 // See go.dev/issue/67401.
-//go:linkname walltime runtime.walltime
-//go:nosplit
-//go:cgo_unsafe_args
+//x:linkname walltime runtime.walltime
+//x:nosplit
+//x:cgo_unsafe_args
 function walltime() -> (int64, int32) {
     let mutable t = Timespec {}
     libc_call(abi::func_pcabi0(walltime_trampoline) as unsafe::Pointer, (&t) as unsafe::Pointer)
@@ -333,8 +333,8 @@ function walltime() -> (int64, int32) {
 
 extern function walltime_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sigaction(mutable sig: uint32, new: &Usigactiont, old: &Usigactiont) {
     libc_call(abi::func_pcabi0(sigaction_trampoline) as unsafe::Pointer, (&sig) as unsafe::Pointer)
     keep_alive(new)
@@ -343,8 +343,8 @@ function sigaction(mutable sig: uint32, new: &Usigactiont, old: &Usigactiont) {
 
 extern function sigaction_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sigprocmask(mutable how: uint32, new: &Sigset, old: &Sigset) {
     libc_call(abi::func_pcabi0(sigprocmask_trampoline) as unsafe::Pointer, (&how) as unsafe::Pointer)
     keep_alive(new)
@@ -353,8 +353,8 @@ function sigprocmask(mutable how: uint32, new: &Sigset, old: &Sigset) {
 
 extern function sigprocmask_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sigaltstack(mutable new: &Stackt, old: &Stackt) {
     if new != nil and new.ss_flags & SS_DISABLE != 0 and new.ss_size == 0 {
         new.ss_size = 32768
@@ -366,16 +366,16 @@ function sigaltstack(mutable new: &Stackt, old: &Stackt) {
 
 extern function sigaltstack_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function raiseproc(mutable sig: uint32) {
     libc_call(abi::func_pcabi0(raiseproc_trampoline) as unsafe::Pointer, (&sig) as unsafe::Pointer)
 }
 
 extern function raiseproc_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function setitimer(mutable mode: int32, new: &Itimerval, old: &Itimerval) {
     libc_call(abi::func_pcabi0(setitimer_trampoline) as unsafe::Pointer, (&mode) as unsafe::Pointer)
     keep_alive(new)
@@ -384,8 +384,8 @@ function setitimer(mutable mode: int32, new: &Itimerval, old: &Itimerval) {
 
 extern function setitimer_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sysctl(mutable mib: &uint32, miblen: uint32, oldp: &byte, oldlenp: &uintptr, newp: &byte, newlen: uintptr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(sysctl_trampoline) as unsafe::Pointer, (&mib) as unsafe::Pointer)
     keep_alive(mib)
@@ -397,8 +397,8 @@ function sysctl(mutable mib: &uint32, miblen: uint32, oldp: &byte, oldlenp: &uin
 
 extern function sysctl_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function sysctlbyname(mutable name: &byte, oldp: &byte, oldlenp: &uintptr, newp: &byte, newlen: uintptr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(sysctlbyname_trampoline) as unsafe::Pointer, (&name) as unsafe::Pointer)
     keep_alive(name)
@@ -410,8 +410,8 @@ function sysctlbyname(mutable name: &byte, oldp: &byte, oldlenp: &uintptr, newp:
 
 extern function sysctlbyname_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
     let mutable args = struct { fd: int32, cmd: int32, arg: int32, ret: int32, errno: int32 } { fd: fd, cmd: cmd, arg: arg, ret: 0, errno: 0 }
     libc_call(abi::func_pcabi0(fcntl_trampoline) as unsafe::Pointer, (&args) as unsafe::Pointer)
@@ -420,8 +420,8 @@ function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
 
 extern function fcntl_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function kqueue() -> int32 {
     let v = libc_call(abi::func_pcabi0(kqueue_trampoline) as unsafe::Pointer, nil)
     return v
@@ -429,8 +429,8 @@ function kqueue() -> int32 {
 
 extern function kqueue_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function kevent(mutable kq: int32, ch: &Keventt, nch: int32, ev: &Keventt, nev: int32, ts: &Timespec) -> int32 {
     let ret = libc_call(abi::func_pcabi0(kevent_trampoline) as unsafe::Pointer, (&kq) as unsafe::Pointer)
     keep_alive(ch)
@@ -441,8 +441,8 @@ function kevent(mutable kq: int32, ch: &Keventt, nch: int32, ev: &Keventt, nev: 
 
 extern function kevent_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_mutex_init(mutable m: &Pthreadmutex, attr: &Pthreadmutexattr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_mutex_init_trampoline) as unsafe::Pointer, (&m) as unsafe::Pointer)
     keep_alive(m)
@@ -452,8 +452,8 @@ function pthread_mutex_init(mutable m: &Pthreadmutex, attr: &Pthreadmutexattr) -
 
 extern function pthread_mutex_init_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_mutex_lock(mutable m: &Pthreadmutex) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_mutex_lock_trampoline) as unsafe::Pointer, (&m) as unsafe::Pointer)
     keep_alive(m)
@@ -462,8 +462,8 @@ function pthread_mutex_lock(mutable m: &Pthreadmutex) -> int32 {
 
 extern function pthread_mutex_lock_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_mutex_unlock(mutable m: &Pthreadmutex) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_mutex_unlock_trampoline) as unsafe::Pointer, (&m) as unsafe::Pointer)
     keep_alive(m)
@@ -472,8 +472,8 @@ function pthread_mutex_unlock(mutable m: &Pthreadmutex) -> int32 {
 
 extern function pthread_mutex_unlock_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_cond_init(mutable c: &Pthreadcond, attr: &Pthreadcondattr) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_cond_init_trampoline) as unsafe::Pointer, (&c) as unsafe::Pointer)
     keep_alive(c)
@@ -483,8 +483,8 @@ function pthread_cond_init(mutable c: &Pthreadcond, attr: &Pthreadcondattr) -> i
 
 extern function pthread_cond_init_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_cond_wait(mutable c: &Pthreadcond, m: &Pthreadmutex) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_cond_wait_trampoline) as unsafe::Pointer, (&c) as unsafe::Pointer)
     keep_alive(c)
@@ -494,8 +494,8 @@ function pthread_cond_wait(mutable c: &Pthreadcond, m: &Pthreadmutex) -> int32 {
 
 extern function pthread_cond_wait_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_cond_timedwait_relative_np(mutable c: &Pthreadcond, m: &Pthreadmutex, t: &Timespec) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_cond_timedwait_relative_np_trampoline) as unsafe::Pointer, (&c) as unsafe::Pointer)
     keep_alive(c)
@@ -506,8 +506,8 @@ function pthread_cond_timedwait_relative_np(mutable c: &Pthreadcond, m: &Pthread
 
 extern function pthread_cond_timedwait_relative_np_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function pthread_cond_signal(mutable c: &Pthreadcond) -> int32 {
     let ret = libc_call(abi::func_pcabi0(pthread_cond_signal_trampoline) as unsafe::Pointer, (&c) as unsafe::Pointer)
     keep_alive(c)
@@ -516,8 +516,8 @@ function pthread_cond_signal(mutable c: &Pthreadcond) -> int32 {
 
 extern function pthread_cond_signal_trampoline()
 
-//go:nosplit
-//go:cgo_unsafe_args
+//x:nosplit
+//x:cgo_unsafe_args
 function arc4random_buf(mutable p: unsafe::Pointer, n: int32) {
     libc_call(abi::func_pcabi0(arc4random_buf_trampoline) as unsafe::Pointer, (&p) as unsafe::Pointer)
     keep_alive(p)
@@ -525,14 +525,14 @@ function arc4random_buf(mutable p: unsafe::Pointer, n: int32) {
 
 extern function arc4random_buf_trampoline()
 
-//go:linkname exit_thread runtime.exitThread
+//x:linkname exit_thread runtime.exitThread
 // Not used on Darwin, but must be defined.
 function exit_thread(wait: &atomic::Uint32) {
     throw("exitThread")
 }
 
-//go:linkname set_nonblock runtime.setNonblock
-//go:nosplit
+//x:linkname set_nonblock runtime.setNonblock
+//x:nosplit
 function set_nonblock(fd: int32) {
     let (flags, _) = fcntl(fd, F_GETFL, 0)
     if flags != -1 {
@@ -549,7 +549,7 @@ extern function issetugid_trampoline()
 // mach_vm_region is used to obtain virtual memory mappings for use by the
 // profiling system and is only exported to runtime/pprof. It is restricted
 // to obtaining mappings for the current process.
-//go:linkname mach_vm_region runtime/pprof.mach_vm_region
+//x:linkname mach_vm_region runtime/pprof.mach_vm_region
 function mach_vm_region(address: &uint64, region_size: &uint64, info: unsafe::Pointer) -> int32 {
     let mutable count: MachMsgTypeNumber = VM_REGION_BASIC_INFO_COUNT_64
     let mutable object_name: MachPort = 0
@@ -566,7 +566,7 @@ function mach_vm_region(address: &uint64, region_size: &uint64, info: unsafe::Po
 
 extern function mach_vm_region_trampoline()
 
-//go:linkname proc_regionfilename runtime/pprof.proc_regionfilename
+//x:linkname proc_regionfilename runtime/pprof.proc_regionfilename
 function proc_regionfilename(pid: integer, address: uint64, buf: &byte, buflen: int64) -> int32 {
     let mutable args = struct { pid: integer, address: uint64, buf: &byte, buf_size: int64 } {
         pid: pid,
@@ -579,50 +579,50 @@ function proc_regionfilename(pid: integer, address: uint64, buf: &byte, buflen: 
 
 extern function proc_regionfilename_trampoline()
 
-//go:cgo_import_dynamic libc_pthread_attr_init pthread_attr_init "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_attr_getstacksize pthread_attr_getstacksize "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_create pthread_create "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_self pthread_self "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_kill pthread_kill "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_exit _exit "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_raise raise "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_open open "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_close close "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_read read "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_write write "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pipe pipe "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_mmap mmap "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_munmap munmap "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_madvise madvise "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_mlock mlock "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_error __error "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_usleep usleep "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_proc_regionfilename proc_regionfilename "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_mach_task_self_ mach_task_self_ "/usr/lib/libSystem.B.dylib""
-//go:cgo_import_dynamic libc_mach_vm_region mach_vm_region "/usr/lib/libSystem.B.dylib""
-//go:cgo_import_dynamic libc_mach_timebase_info mach_timebase_info "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_mach_absolute_time mach_absolute_time "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_clock_gettime clock_gettime "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sigaction sigaction "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_sigmask pthread_sigmask "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sigaltstack sigaltstack "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_getpid getpid "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_kill kill "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_setitimer setitimer "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_fcntl fcntl "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_kqueue kqueue "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_kevent kevent "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_mutex_init pthread_mutex_init "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_mutex_lock pthread_mutex_lock "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_mutex_unlock pthread_mutex_unlock "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_cond_init pthread_cond_init "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_cond_wait pthread_cond_wait "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_cond_timedwait_relative_np pthread_cond_timedwait_relative_np "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_pthread_cond_signal pthread_cond_signal "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_arc4random_buf arc4random_buf "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_notify_is_valid_token notify_is_valid_token "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_xpc_date_create_from_current xpc_date_create_from_current "/usr/lib/libSystem.B.dylib"
-//go:cgo_import_dynamic libc_issetugid issetugid "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_attr_init pthread_attr_init "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_attr_getstacksize pthread_attr_getstacksize "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_attr_setdetachstate pthread_attr_setdetachstate "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_create pthread_create "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_self pthread_self "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_kill pthread_kill "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_exit _exit "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_raise raise "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_open open "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_close close "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_read read "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_write write "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pipe pipe "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_mmap mmap "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_munmap munmap "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_madvise madvise "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_mlock mlock "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_error __error "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_usleep usleep "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_proc_regionfilename proc_regionfilename "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_mach_task_self_ mach_task_self_ "/usr/lib/libSystem.B.dylib""
+//x:cgo_import_dynamic libc_mach_vm_region mach_vm_region "/usr/lib/libSystem.B.dylib""
+//x:cgo_import_dynamic libc_mach_timebase_info mach_timebase_info "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_mach_absolute_time mach_absolute_time "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_clock_gettime clock_gettime "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sigaction sigaction "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_sigmask pthread_sigmask "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sigaltstack sigaltstack "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_getpid getpid "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_kill kill "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_setitimer setitimer "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sysctl sysctl "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_sysctlbyname sysctlbyname "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_fcntl fcntl "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_kqueue kqueue "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_kevent kevent "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_mutex_init pthread_mutex_init "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_mutex_lock pthread_mutex_lock "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_mutex_unlock pthread_mutex_unlock "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_cond_init pthread_cond_init "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_cond_wait pthread_cond_wait "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_cond_timedwait_relative_np pthread_cond_timedwait_relative_np "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_pthread_cond_signal pthread_cond_signal "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_arc4random_buf arc4random_buf "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_notify_is_valid_token notify_is_valid_token "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_xpc_date_create_from_current xpc_date_create_from_current "/usr/lib/libSystem.B.dylib"
+//x:cgo_import_dynamic libc_issetugid issetugid "/usr/lib/libSystem.B.dylib"

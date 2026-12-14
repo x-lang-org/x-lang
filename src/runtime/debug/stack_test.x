@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/debug/stack_test.go
+// X 0.0.1 — src/runtime/debug/stack_test.x
 module debug_test
 
 import bytes
@@ -19,7 +19,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_main runtime/debug.TestMain
+//x:linkname test_main runtime/debug.TestMain
 export function test_main(mutable m: &testing::M) {
     when os::getenv("GO_RUNTIME_DEBUG_TEST_ENTRYPOINT") is {
         "dumpgoroot" => {
@@ -54,7 +54,7 @@ function (mutable t: T).method() -> [byte] {
     return t.ptrmethod()
 }
 
-//go:linkname test_stack runtime/debug.TestStack
+//x:linkname test_stack runtime/debug.TestStack
 // The traceback should look something like this, modulo line numbers and hex constants.
 // Don't worry much about the base levels, but check the ones in our own package.
 // task 10 [running]:
@@ -119,7 +119,7 @@ export function test_stack(mutable t: &testing::T) {
     frame("testing/testing.go", "")
 }
 
-//go:linkname test_set_crash_output runtime/debug.TestSetCrashOutput
+//x:linkname test_set_crash_output runtime/debug.TestSetCrashOutput
 export function test_set_crash_output(mutable t: &testing::T) {
     let crash_output = filepath::join(t.temp_dir(), "crash.out")
     let mutable cmd = exec::command(testenv::executable(t))

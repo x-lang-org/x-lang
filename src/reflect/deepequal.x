@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Deep equality test via reflection
 
-// Translated from go1.27.5 src/reflect/deepequal.go
+// X 0.0.1 — src/reflect/deepequal.x
 module reflect
 
 import internal.bytealg
@@ -19,7 +19,7 @@ struct Visit {
     typ: Type,
 }
 
-//go:linkname deep_value_equal reflect.deepValueEqual
+//x:linkname deep_value_equal reflect.deepValueEqual
 // Tests for deep equality using reflected types. The map argument tracks
 // comparisons that have already been seen, which allows short circuiting on
 // recursive types.
@@ -181,7 +181,7 @@ function deep_value_equal(v1: Value, v2: Value, mutable visited: {Visit: boolean
     }
 }
 
-//go:linkname deep_equal reflect.DeepEqual
+//x:linkname deep_equal reflect.DeepEqual
 // deep_equal reports whether x and y are “deeply equal,” defined as follows.
 // Two values of identical type are deeply equal if one of the following cases applies.
 // Values of distinct types are never deeply equal.

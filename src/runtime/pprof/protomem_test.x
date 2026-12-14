@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/pprof/protomem_test.go
+// X 0.0.1 — src/runtime/pprof/protomem_test.x
 module pprof
 
 import bytes
@@ -17,7 +17,7 @@ import strings
 import testing
 import unsafe as _
 
-//go:linkname test_convert_mem_profile runtime/pprof.TestConvertMemProfile
+//x:linkname test_convert_mem_profile runtime/pprof.TestConvertMemProfile
 export function test_convert_mem_profile(mutable t: &testing::T) {
     let (addr1, addr2, map1, map2) = test_p_cs(t)
     let a1 = (addr1 as uintptr) + 1
@@ -54,7 +54,7 @@ function generic_alloc_func<T>(n: integer) -> [T] {
     return ([T])::with_length(n)
 }
 
-//go:linkname profile_to_strings runtime/pprof.profileToStrings
+//x:linkname profile_to_strings runtime/pprof.profileToStrings
 function profile_to_strings(p: &profile::Profile) -> [string] {
     let mutable res: [string] = nil
     for s in p.sample {
@@ -63,7 +63,7 @@ function profile_to_strings(p: &profile::Profile) -> [string] {
     return res
 }
 
-//go:linkname sample_to_string runtime/pprof.sampleToString
+//x:linkname sample_to_string runtime/pprof.sampleToString
 function sample_to_string(s: &profile::Sample) -> string {
     let mutable funcs: [string] = nil
     {
@@ -77,7 +77,7 @@ function sample_to_string(s: &profile::Sample) -> string {
     return fmt::sprintf("%s %v", strings::join(funcs, ";"), s.value)
 }
 
-//go:linkname location_to_strings runtime/pprof.locationToStrings
+//x:linkname location_to_strings runtime/pprof.locationToStrings
 function location_to_strings(loc: &profile::Location, mutable funcs: [string]) -> [string] {
     for j in 0..<loc.line.length() {
         let line = loc.line[loc.line.length() - 1 - j]
@@ -86,7 +86,7 @@ function location_to_strings(loc: &profile::Location, mutable funcs: [string]) -
     return funcs
 }
 
-//go:linkname test_generics_hash_key_in_pprof_builder runtime/pprof.TestGenericsHashKeyInPprofBuilder
+//x:linkname test_generics_hash_key_in_pprof_builder runtime/pprof.TestGenericsHashKeyInPprofBuilder
 // This is a regression test for https://go.dev/issue/64528.
 export function test_generics_hash_key_in_pprof_builder(mutable t: &testing::T) {
     if asan::ENABLED {
@@ -132,7 +132,7 @@ struct OpCall {}
 
 let mutable sink: [byte]
 
-//go:linkname store_alloc runtime/pprof.storeAlloc
+//x:linkname store_alloc runtime/pprof.storeAlloc
 function store_alloc() {
     sink = ([byte])::with_length(16)
 }
@@ -145,7 +145,7 @@ function non_recursive_generic_alloc_function<CurrentOp, OtherOp>(alloc: boolean
     }
 }
 
-//go:linkname test_generics_inline_locations runtime/pprof.TestGenericsInlineLocations
+//x:linkname test_generics_inline_locations runtime/pprof.TestGenericsInlineLocations
 export function test_generics_inline_locations(mutable t: &testing::T) {
     if asan::ENABLED {
         t.skip("extra allocations with -asan throw off the test; see #70079")
@@ -193,7 +193,7 @@ export function test_generics_inline_locations(mutable t: &testing::T) {
     }
 }
 
-//go:linkname grow_map runtime/pprof.growMap
+//x:linkname grow_map runtime/pprof.growMap
 function grow_map() {
     let mutable m = ({integer: integer})::new()
     for i in 0..<512 {
@@ -201,7 +201,7 @@ function grow_map() {
     }
 }
 
-//go:linkname test_heap_runtime_frames runtime/pprof.TestHeapRuntimeFrames
+//x:linkname test_heap_runtime_frames runtime/pprof.TestHeapRuntimeFrames
 // Runtime frames are hidden in heap profiles.
 // This is a regression test for https://go.dev/issue/71174.
 export function test_heap_runtime_frames(mutable t: &testing::T) {

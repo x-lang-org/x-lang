@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/sys/intrinsics_test.go
+// X 0.0.1 — src/internal/runtime/sys/intrinsics_test.x
 module sys_test
 
 import internal.runtime.sys
 import testing
 import unsafe as _
 
-//go:linkname test_trailing_zeros64 internal/runtime/sys.TestTrailingZeros64
+//x:linkname test_trailing_zeros64 internal/runtime/sys.TestTrailingZeros64
 export function test_trailing_zeros64(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -26,7 +26,7 @@ export function test_trailing_zeros64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_trailing_zeros32 internal/runtime/sys.TestTrailingZeros32
+//x:linkname test_trailing_zeros32 internal/runtime/sys.TestTrailingZeros32
 export function test_trailing_zeros32(mutable t: &testing::T) {
     {
         let mutable i = 0
@@ -43,7 +43,7 @@ export function test_trailing_zeros32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_bswap64 internal/runtime/sys.TestBswap64
+//x:linkname test_bswap64 internal/runtime/sys.TestBswap64
 export function test_bswap64(mutable t: &testing::T) {
     let x = 0x1122334455667788 as uint64
     let y = sys::bswap64(x)
@@ -52,7 +52,7 @@ export function test_bswap64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_bswap32 internal/runtime/sys.TestBswap32
+//x:linkname test_bswap32 internal/runtime/sys.TestBswap32
 export function test_bswap32(mutable t: &testing::T) {
     let x = 0x11223344 as uint32
     let y = sys::bswap32(x)

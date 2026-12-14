@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/math/big/prime_test.go
+// X 0.0.1 — src/math/big/prime_test.x
 module big
 
 import fmt
@@ -41,7 +41,7 @@ let composites = [
     "117987841", "587861", "6368689", "8725753", "80579735209", "105919633"
 ]
 
-//go:linkname cut_space math/big.cutSpace
+//x:linkname cut_space math/big.cutSpace
 function cut_space(r: character) -> character {
     if unicode::is_space(r) {
         return -1
@@ -49,7 +49,7 @@ function cut_space(r: character) -> character {
     return r
 }
 
-//go:linkname test_probably_prime math/big.TestProbablyPrime
+//x:linkname test_probably_prime math/big.TestProbablyPrime
 export function test_probably_prime(mutable t: &testing::T) {
     let mutable nreps = 20
     if testing::short() {
@@ -83,7 +83,7 @@ export function test_probably_prime(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_probably_prime math/big.BenchmarkProbablyPrime
+//x:linkname benchmark_probably_prime math/big.BenchmarkProbablyPrime
 export function benchmark_probably_prime(mutable b: &testing::B) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -119,7 +119,7 @@ export function benchmark_probably_prime(mutable b: &testing::B) {
     })
 }
 
-//go:linkname test_miller_rabin_pseudoprimes math/big.TestMillerRabinPseudoprimes
+//x:linkname test_miller_rabin_pseudoprimes math/big.TestMillerRabinPseudoprimes
 export function test_miller_rabin_pseudoprimes(t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -131,7 +131,7 @@ export function test_miller_rabin_pseudoprimes(t: &testing::T) {
     ])
 }
 
-//go:linkname test_lucas_pseudoprimes math/big.TestLucasPseudoprimes
+//x:linkname test_lucas_pseudoprimes math/big.TestLucasPseudoprimes
 export function test_lucas_pseudoprimes(t: &testing::T) {
     let mutable stk = get_stack()
     defer stk.free()
@@ -140,7 +140,7 @@ export function test_lucas_pseudoprimes(t: &testing::T) {
     }, [989, 3239, 5777, 10877, 27971, 29681, 30739, 31631, 39059, 72389, 73919, 75077])
 }
 
-//go:linkname test_pseudoprimes math/big.testPseudoprimes
+//x:linkname test_pseudoprimes math/big.testPseudoprimes
 function test_pseudoprimes(mutable t: &testing::T, name: string, cond: (Nat) -> boolean, mutable want: [integer]) {
     let mutable n: Nat = [1]
     {

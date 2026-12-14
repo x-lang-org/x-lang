@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/os_dragonfly.go
+// X 0.0.1 — src/runtime/os_dragonfly.x
 module runtime
 
 import internal.abi
@@ -25,22 +25,22 @@ struct MOS {
     waitsema: uint32,
 }
 
-//go:noescape
+//x:noescape
 extern function lwp_create(param: &Lwpparams) -> int32
 
-//go:noescape
+//x:noescape
 extern function sigaltstack(new: &Stackt, old: &Stackt)
 
-//go:noescape
+//x:noescape
 extern function sigaction(sig: uint32, new: &Sigactiont, old: &Sigactiont)
 
-//go:noescape
+//x:noescape
 extern function sigprocmask(how: int32, new: &Sigset, old: &Sigset)
 
-//go:noescape
+//x:noescape
 extern function setitimer(mode: int32, new: &Itimerval, old: &Itimerval)
 
-//go:noescape
+//x:noescape
 extern function sysctl(mib: &uint32, miblen: uint32, out: &byte, size: &uintptr, dst: &byte, ndst: uintptr) -> int32
 
 extern function raiseproc(sig: uint32)
@@ -49,22 +49,22 @@ extern function lwp_gettid() -> int32
 
 extern function lwp_kill(pid: int32, tid: int32, sig: integer)
 
-//go:noescape
+//x:noescape
 extern function sys_umtx_sleep(addr: &uint32, val: int32, timeout: int32) -> int32
 
-//go:noescape
+//x:noescape
 extern function sys_umtx_wakeup(addr: &uint32, val: int32) -> int32
 
 extern function osyield()
 
-//go:nosplit
+//x:nosplit
 function osyield_no_g() {
     osyield()
 }
 
 extern function kqueue() -> int32
 
-//go:noescape
+//x:noescape
 extern function kevent(kq: int32, ch: &Keventt, nch: int32, ev: &Keventt, nev: int32, ts: &Timespec) -> int32
 
 extern function pipe2(flags: int32) -> (int32, int32, int32)
@@ -81,7 +81,7 @@ const HW_PAGESIZE = 7
 
 let mutable sigset_all = Sigset { bits: ([uint32; 4]) { ~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32) } }
 
-//go:linkname get_cpu_count runtime.getCPUCount
+//x:linkname get_cpu_count runtime.getCPUCount
 function get_cpu_count() -> int32 {
     let mutable mib = ([uint32; 2]) { CTL_HW, HW_NCPU }
     let mutable out = 0 as uint32
@@ -93,7 +93,7 @@ function get_cpu_count() -> int32 {
     return 1
 }
 
-//go:linkname get_page_size runtime.getPageSize
+//x:linkname get_page_size runtime.getPageSize
 function get_page_size() -> uintptr {
     let mutable mib = ([uint32; 2]) { CTL_HW, HW_PAGESIZE }
     let mutable out = 0 as uint32
@@ -105,7 +105,7 @@ function get_page_size() -> uintptr {
     return 0
 }
 
-//go:nosplit
+//x:nosplit
 function futexsleep(addr: &uint32, val: uint32, ns: int64) {
     systemstack(function() {
         futexsleep1(addr, val, ns)
@@ -128,7 +128,7 @@ function futexsleep1(addr: &uint32, val: uint32, ns: int64) {
     *(0x1005 as uintptr as unsafe::Pointer as &int32) = 0x1005
 }
 
-//go:nosplit
+//x:nosplit
 function futexwakeup(addr: &uint32, cnt: uint32) {
     let ret = sys_umtx_wakeup(addr, cnt as int32)
     if ret >= 0 {
@@ -143,7 +143,7 @@ function futexwakeup(addr: &uint32, cnt: uint32) {
 extern function lwp_start(_: uintptr)
 
 // May run with m.p==nil, so write barriers are not allowed.
-//go:nowritebarrier
+//x:nowritebarrier
 function newosproc(mutable mp: &M) {
     let stk = mp.g0.stack.hi as unsafe::Pointer
     if false {
@@ -174,8 +174,8 @@ function osinit() {
 
 let mutable urandom_dev = "/dev/urandom\x00" as [byte]
 
-//go:linkname read_random runtime.readRandom
-//go:nosplit
+//x:linkname read_random runtime.readRandom
+//x:nosplit
 function read_random(mutable r: [byte]) -> integer {
     let fd = open(&urandom_dev[0], 0, 0)
     let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
@@ -202,7 +202,7 @@ function minit() {
 }
 
 // Called from dropm to undo the effect of an minit.
-//go:nosplit
+//x:nosplit
 function unminit() {
     unminit_signals()
     getg().m.procid = 0
@@ -211,7 +211,7 @@ function unminit() {
 // Called from mexit, but not from dropm, to undo the effect of thread-owned
 // resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
 // This always runs without a P, so //go:nowritebarrierrec is required.
-//go:nowritebarrierrec
+//x:nowritebarrierrec
 function mdestroy(mp: &M) {
 }
 
@@ -223,8 +223,8 @@ struct Sigactiont {
     sa_mask: Sigset,
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsig(i: uint32, mutable fn: uintptr) {
     let mutable sa = Sigactiont {}
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART
@@ -236,29 +236,29 @@ function setsig(i: uint32, mutable fn: uintptr) {
     sigaction(i, &sa, nil)
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function setsigstack(i: uint32) {
     throw("setsigstack")
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function getsig(i: uint32) -> uintptr {
     let mutable sa = Sigactiont {}
     sigaction(i, nil, &sa)
     return sa.sa_sigaction
 }
 
-//go:linkname set_signalstack_sp runtime.setSignalstackSP
+//x:linkname set_signalstack_sp runtime.setSignalstackSP
 // set_signalstack_sp sets the ss_sp field of a stackt.
-//go:nosplit
+//x:nosplit
 function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
     s.ss_sp = sp
 }
 
-//go:nosplit
-//go:nowritebarrierrec
+//x:nosplit
+//x:nowritebarrierrec
 function sigaddset(mutable mask: &Sigset, i: integer) {
     mask.bits[(i - 1) / 32] |= 1 << (((i as uint32) - 1) & 31)
 }
@@ -267,22 +267,22 @@ function sigdelset(mutable mask: &Sigset, i: integer) {
     mask.bits[(i - 1) / 32] &= ~(1 << (((i as uint32) - 1) & 31))
 }
 
-//go:nosplit
+//x:nosplit
 function (c: &Sigctxt).fixsigcode(sig: uint32) {
 }
 
-//go:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
+//x:linkname set_process_cpu_profiler runtime.setProcessCPUProfiler
 function set_process_cpu_profiler(hz: int32) {
     set_process_cpu_profiler_timer(hz)
 }
 
-//go:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
+//x:linkname set_thread_cpu_profiler runtime.setThreadCPUProfiler
 function set_thread_cpu_profiler(hz: int32) {
     set_thread_cpu_profiler_hz(hz)
 }
 
-//go:linkname valid_sigprof runtime.validSIGPROF
-//go:nosplit
+//x:linkname valid_sigprof runtime.validSIGPROF
+//x:nosplit
 function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
     return true
 }
@@ -323,12 +323,12 @@ function sysauxv(auxv: [uintptr]) -> integer {
 // raise sends a signal to the calling thread.
 // It must be nosplit because it is used by the signal handler before
 // it definitely has a Go stack.
-//go:nosplit
+//x:nosplit
 function raise(sig: uint32) {
     lwp_kill(-1, lwp_gettid(), sig as integer)
 }
 
-//go:linkname signal_m runtime.signalM
+//x:linkname signal_m runtime.signalM
 function signal_m(mp: &M, sig: integer) {
     lwp_kill(-1, mp.procid as int32, sig)
 }
@@ -337,19 +337,19 @@ function signal_m(mp: &M, sig: integer) {
 // number.
 const SIG_PER_THREAD_SYSCALL = 1 << 31
 
-//go:linkname run_per_thread_syscall runtime.runPerThreadSyscall
-//go:nosplit
+//x:linkname run_per_thread_syscall runtime.runPerThreadSyscall
+//x:nosplit
 function run_per_thread_syscall() {
     throw("runPerThreadSyscall only valid on linux")
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function libpreinit() {
 }
 
-//go:nowritebarrierrec
-//go:nosplit
+//x:nowritebarrierrec
+//x:nosplit
 function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
     throw("bad newosproc0")
 }

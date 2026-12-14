@@ -1,9 +1,9 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build !plan9
+//x:build !plan9
 
-// Translated from go1.27.5 src/os/rawconn.go
+// X 0.0.1 — src/os/rawconn.x
 module os
 
 import runtime
@@ -50,7 +50,7 @@ export function (mutable c: &RawConn).write(f: (uintptr) -> boolean) -> Error {
     return err
 }
 
-//go:linkname new_raw_conn os.newRawConn
+//x:linkname new_raw_conn os.newRawConn
 function new_raw_conn(file: &File) -> (&RawConn, Error) {
     return (&RawConn { file: file }, nil)
 }

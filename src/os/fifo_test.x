@@ -1,9 +1,9 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build darwin || dragonfly || freebsd || (linux && !android) || netbsd || openbsd
+//x:build darwin || dragonfly || freebsd || (linux && !android) || netbsd || openbsd
 
-// Translated from go1.27.5 src/os/fifo_test.go
+// X 0.0.1 — src/os/fifo_test.x
 module os_test
 
 import errors
@@ -20,7 +20,7 @@ import testing
 import time
 import unsafe as _
 
-//go:linkname test_fifo_eof os.TestFifoEOF
+//x:linkname test_fifo_eof os.TestFifoEOF
 export function test_fifo_eof(mutable t: &testing::T) {
     t.parallel()
     let dir = t.temp_dir()
@@ -56,7 +56,7 @@ export function test_fifo_eof(mutable t: &testing::T) {
     test_pipe_eof_inner(t, r, w)
 }
 
-//go:linkname test_non_pollable os.TestNonPollable
+//x:linkname test_non_pollable os.TestNonPollable
 // Issue #59545.
 export function test_non_pollable(mutable t: &testing::T) {
     if testing::short() {
@@ -171,7 +171,7 @@ export function test_non_pollable(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_open_file_non_blocking os.TestOpenFileNonBlocking
+//x:linkname test_open_file_non_blocking os.TestOpenFileNonBlocking
 // Issue 60211.
 export function test_open_file_non_blocking(mutable t: &testing::T) {
     let exe = testenv::executable(t)
@@ -190,7 +190,7 @@ export function test_open_file_non_blocking(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_new_file_non_blocking os.TestNewFileNonBlocking
+//x:linkname test_new_file_non_blocking os.TestNewFileNonBlocking
 export function test_new_file_non_blocking(mutable t: &testing::T) {
     let p: [integer; 2] = ([integer; 2])::zero()
     {
@@ -227,7 +227,7 @@ export function test_new_file_non_blocking(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_fifo_non_blocking_eof os.TestFIFONonBlockingEOF
+//x:linkname test_fifo_non_blocking_eof os.TestFIFONonBlockingEOF
 export function test_fifo_non_blocking_eof(mutable t: &testing::T) {
     let fifo_name = filepath::join(t.temp_dir(), "issue-66239-fifo")
     {

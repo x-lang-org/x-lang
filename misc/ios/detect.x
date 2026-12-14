@@ -1,7 +1,7 @@
 // Copyright 2015 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // detect attempts to autodetect the correct
 // values of the environment variables
 // used by go_ios_exec.
@@ -9,7 +9,7 @@
 // be obtained by following the instructions at
 // https://github.com/libimobiledevice/libimobiledevice.
 
-// Translated from go1.27.5 misc/ios/detect.go
+// X 0.0.1 — misc/ios/detect.x
 module main
 
 import bytes

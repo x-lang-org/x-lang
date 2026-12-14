@@ -5,12 +5,12 @@
 // Since testing imports os and os imports internal/poll,
 // the internal/poll tests can not be in package poll.
 
-// Translated from go1.27.5 src/internal/poll/export_test.go
+// X 0.0.1 — src/internal/poll/export_test.x
 module poll
 
 import unsafe as _
 
-//go:linkname consume internal/poll.Consume
+//x:linkname consume internal/poll.Consume
 export let consume = consume_inner
 
 export struct XFDMutex {

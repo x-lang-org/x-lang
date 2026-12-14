@@ -1,9 +1,9 @@
 // Copyright 2017 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build unix || (js && wasm) || wasip1
+//x:build unix || (js && wasm) || wasip1
 
-// Translated from go1.27.5 src/internal/poll/fd_unix.go
+// X 0.0.1 — src/internal/poll/fd_unix.x
 module poll
 
 import internal.strconv
@@ -728,11 +728,11 @@ export function (mutable fd: &FD).fstat(s: &syscall::Stat_t) -> Error {
     })
 }
 
-//go:linkname dup_cloexec_unsupported internal/poll.dupCloexecUnsupported
+//x:linkname dup_cloexec_unsupported internal/poll.dupCloexecUnsupported
 // dup_cloexec_unsupported indicates whether F_DUPFD_CLOEXEC is supported by the kernel.
 let mutable dup_cloexec_unsupported: atomic::Bool
 
-//go:linkname dup_close_on_exec internal/poll.DupCloseOnExec
+//x:linkname dup_close_on_exec internal/poll.DupCloseOnExec
 // dup_close_on_exec dups fd and marks it close-on-exec.
 export function dup_close_on_exec(fd: integer) -> (integer, string, Error) {
     if syscall::F_DUPFD_CLOEXEC != 0 and not dup_cloexec_unsupported.load() {
@@ -837,7 +837,7 @@ export function (mutable fd: &FD).raw_write(f: (uintptr) -> boolean) -> Error {
     }
 }
 
-//go:linkname ignoring_eintrio internal/poll.ignoringEINTRIO
+//x:linkname ignoring_eintrio internal/poll.ignoringEINTRIO
 // ignoring_eintrio is like ignoringEINTR, but just for IO calls.
 function ignoring_eintrio(fn: (integer, [byte]) -> (integer, Error), fd: integer, p: [byte]) -> (integer, Error) {
     loop {

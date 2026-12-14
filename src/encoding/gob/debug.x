@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Delete the next line to include in the gob package.
 //
-//go:build ignore
+//x:build ignore
 
-// Translated from go1.27.5 src/encoding/gob/debug.go
+// X 0.0.1 — src/encoding/gob/debug.x
 module gob
 
 import bytes

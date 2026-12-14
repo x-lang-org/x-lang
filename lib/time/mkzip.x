@@ -1,7 +1,7 @@
 // Copyright 2022 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build ignore
+//x:build ignore
 // Mkzip writes a zoneinfo.zip with the content of the current directory
 // and its subdirectories, with no compression, suitable for package time.
 //
@@ -14,7 +14,7 @@
 // external zip tool is used or the ordering of file names in a directory
 // or the current time.
 
-// Translated from go1.27.5 lib/time/mkzip.go
+// X 0.0.1 — lib/time/mkzip.x
 module main
 
 import archive.zip

@@ -37,7 +37,7 @@
 //
 // [Go Security Policy]: https://go.dev/security/policy
 
-// Translated from go1.27.5 src/image/image.go
+// X 0.0.1 — src/image/image.x
 module image
 
 import image.color

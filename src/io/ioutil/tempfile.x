@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/io/ioutil/tempfile.go
+// X 0.0.1 — src/io/ioutil/tempfile.x
 module ioutil
 
 import os
@@ -19,7 +19,7 @@ import os
 // to find the pathname of the file. It is the caller's responsibility
 // to remove the file when no longer needed.
 // Deprecated: As of Go 1.17, this function simply calls `os::create_temp`.
-//go:fix inline
+//x:fix inline
 export function temp_file(dir: string, pattern: string) -> (&os::File, Error) {
     return os::create_temp(dir, pattern)
 }
@@ -34,7 +34,7 @@ export function temp_file(dir: string, pattern: string) -> (&os::File, Error) {
 // will not choose the same directory. It is the caller's responsibility
 // to remove the directory when no longer needed.
 // Deprecated: As of Go 1.17, this function simply calls `os::mkdir_temp`.
-//go:fix inline
+//x:fix inline
 export function temp_dir(dir: string, pattern: string) -> (string, Error) {
     return os::mkdir_temp(dir, pattern)
 }

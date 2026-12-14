@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/rewriteCond_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/rewriteCond_test.x
 module ssa
 
 import math
@@ -42,7 +42,7 @@ let uv32: uint32 = 19
 
 let uz: uint8 = 1
 
-//go:linkname cr_tests cmd/compile/internal/ssa.crTests
+//x:linkname cr_tests cmd/compile/internal/ssa.crTests
 let cr_tests: [struct { name: string, tf: (&testing::T) -> unit }] = [
     struct { name: string, tf: (&testing::T) -> unit } { name: "AddConst64", tf: test_add_const64 },
     struct { name: string, tf: (&testing::T) -> unit } { name: "AddConst32", tf: test_add_const32 },
@@ -57,10 +57,10 @@ let cr_tests: [struct { name: string, tf: (&testing::T) -> unit }] = [
     struct { name: string, tf: (&testing::T) -> unit } { name: "SubShift32", tf: test_sub_shift32 }
 ]
 
-//go:linkname cr_benches cmd/compile/internal/ssa.crBenches
+//x:linkname cr_benches cmd/compile/internal/ssa.crBenches
 let cr_benches: [struct { name: string, bf: (&testing::B) -> unit }] = [struct { name: string, bf: (&testing::B) -> unit } { name: "SoloJump", bf: bench_solo_jump }, struct { name: string, bf: (&testing::B) -> unit } { name: "CombJump", bf: bench_comb_jump }]
 
-//go:linkname test_cond_rewrite cmd/compile/internal/ssa.TestCondRewrite
+//x:linkname test_cond_rewrite cmd/compile/internal/ssa.TestCondRewrite
 // Test int32/int64's add/sub/madd/msub operations with boundary values to
 // ensure the optimization to 'comparing to zero' expressions of if-statements
 // yield expected results.
@@ -75,7 +75,7 @@ export function test_cond_rewrite(mutable t: &testing::T) {
     }
 }
 
-//go:linkname benchmark_cond_rewrite cmd/compile/internal/ssa.BenchmarkCondRewrite
+//x:linkname benchmark_cond_rewrite cmd/compile/internal/ssa.BenchmarkCondRewrite
 // Profile the aforementioned optimization from two angles:
 // SoloJump: generated branching code has one 'jump', for '<' and '>='
 // CombJump: generated branching code has two consecutive 'jump', for '<=' and '>'
@@ -88,7 +88,7 @@ export function benchmark_cond_rewrite(mutable b: &testing::B) {
     }
 }
 
-//go:linkname test_add_const64 cmd/compile/internal/ssa.testAddConst64
+//x:linkname test_add_const64 cmd/compile/internal/ssa.testAddConst64
 // var +/- const
 function test_add_const64(mutable t: &testing::T) {
     if x64 + 11 < 0 {
@@ -121,7 +121,7 @@ function test_add_const64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_const32 cmd/compile/internal/ssa.testAddConst32
+//x:linkname test_add_const32 cmd/compile/internal/ssa.testAddConst32
 // 32-bit var +/- const
 function test_add_const32(mutable t: &testing::T) {
     if x32 + 11 < 0 {
@@ -154,7 +154,7 @@ function test_add_const32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_var64 cmd/compile/internal/ssa.testAddVar64
+//x:linkname test_add_var64 cmd/compile/internal/ssa.testAddVar64
 // var + var
 function test_add_var64(mutable t: &testing::T) {
     if x64 + v64 < 0 {
@@ -187,7 +187,7 @@ function test_add_var64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_var64_cset cmd/compile/internal/ssa.testAddVar64Cset
+//x:linkname test_add_var64_cset cmd/compile/internal/ssa.testAddVar64Cset
 // var + var, cset
 function test_add_var64_cset(mutable t: &testing::T) {
     let mutable a: integer = 0
@@ -220,7 +220,7 @@ function test_add_var64_cset(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_var32 cmd/compile/internal/ssa.testAddVar32
+//x:linkname test_add_var32 cmd/compile/internal/ssa.testAddVar32
 // 32-bit var+var
 function test_add_var32(mutable t: &testing::T) {
     if x32 + v32 < 0 {
@@ -253,7 +253,7 @@ function test_add_var32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_m_add_var64 cmd/compile/internal/ssa.testMAddVar64
+//x:linkname test_m_add_var64 cmd/compile/internal/ssa.testMAddVar64
 // multiply-add
 function test_m_add_var64(mutable t: &testing::T) {
     if x64 + v64 * one64 < 0 {
@@ -286,7 +286,7 @@ function test_m_add_var64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_m_add_var32 cmd/compile/internal/ssa.testMAddVar32
+//x:linkname test_m_add_var32 cmd/compile/internal/ssa.testMAddVar32
 // 32-bit multiply-add
 function test_m_add_var32(mutable t: &testing::T) {
     if x32 + v32 * one32 < 0 {
@@ -319,7 +319,7 @@ function test_m_add_var32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_m_sub_var64 cmd/compile/internal/ssa.testMSubVar64
+//x:linkname test_m_sub_var64 cmd/compile/internal/ssa.testMSubVar64
 // multiply-sub
 function test_m_sub_var64(mutable t: &testing::T) {
     if x64 - v64_n * one64 < 0 {
@@ -359,7 +359,7 @@ function test_m_sub_var64(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_m_sub_var32 cmd/compile/internal/ssa.testMSubVar32
+//x:linkname test_m_sub_var32 cmd/compile/internal/ssa.testMSubVar32
 // 32-bit multiply-sub
 function test_m_sub_var32(mutable t: &testing::T) {
     if x32 - v32_n * one32 < 0 {
@@ -399,7 +399,7 @@ function test_m_sub_var32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_add_shift32 cmd/compile/internal/ssa.testAddShift32
+//x:linkname test_add_shift32 cmd/compile/internal/ssa.testAddShift32
 // 32-bit ADDshift, pick up 1~2 scenarios randomly for each condition
 function test_add_shift32(mutable t: &testing::T) {
     if x32 + (v32 << 1) < 0 {
@@ -425,7 +425,7 @@ function test_add_shift32(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_sub_shift32 cmd/compile/internal/ssa.testSubShift32
+//x:linkname test_sub_shift32 cmd/compile/internal/ssa.testSubShift32
 // 32-bit SUBshift, pick up 1~2 scenarios randomly for each condition
 function test_sub_shift32(mutable t: &testing::T) {
     if y32 - (v32 << 1) > 0 {
@@ -455,7 +455,7 @@ let mutable rnd = rand::new(rand::new_source(0))
 
 let mutable sink: int64
 
-//go:linkname bench_solo_jump cmd/compile/internal/ssa.benchSoloJump
+//x:linkname bench_solo_jump cmd/compile/internal/ssa.benchSoloJump
 function bench_solo_jump(b: &testing::B) {
     let r1 = x64
     let r2 = x64b
@@ -511,7 +511,7 @@ function bench_solo_jump(b: &testing::B) {
     sink = d
 }
 
-//go:linkname bench_comb_jump cmd/compile/internal/ssa.benchCombJump
+//x:linkname bench_comb_jump cmd/compile/internal/ssa.benchCombJump
 function bench_comb_jump(b: &testing::B) {
     let r1 = x64
     let r2 = x64b

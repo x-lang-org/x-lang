@@ -1,19 +1,19 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build aix && ppc64
+//x:build aix && ppc64
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/sys/unix/syscall_aix_ppc64.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/sys/unix/syscall_aix_ppc64.x
 module unix
 
 import unsafe as _
 
-//go:linkname set_timespec golang.org/x/sys/unix.setTimespec
+//x:linkname set_timespec golang.org/x/sys/unix.setTimespec
 function set_timespec(sec: int64, nsec: int64) -> Timespec {
     return Timespec { sec: sec, nsec: nsec }
 }
 
-//go:linkname set_timeval golang.org/x/sys/unix.setTimeval
+//x:linkname set_timeval golang.org/x/sys/unix.setTimeval
 function set_timeval(sec: int64, usec: int64) -> Timeval {
     return Timeval { sec: sec as int64, usec: usec as int32 }
 }
@@ -34,7 +34,7 @@ export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
     cmsg.len = length as uint32
 }
 
-//go:linkname fix_stat_tim_fields golang.org/x/sys/unix.fixStatTimFields
+//x:linkname fix_stat_tim_fields golang.org/x/sys/unix.fixStatTimFields
 // In order to only have Timespec structure, type of Stat_t's fields
 // Atim, Mtim and Ctim is changed from StTimespec to Timespec during
 // ztypes generation.
@@ -46,7 +46,7 @@ function fix_stat_tim_fields(mutable stat: &Stat_t) {
     stat.ctim.nsec >>= 32
 }
 
-//go:linkname fstat golang.org/x/sys/unix.Fstat
+//x:linkname fstat golang.org/x/sys/unix.Fstat
 export function fstat(fd: integer, stat: &Stat_t) -> Error {
     let err = fstat_inner(fd, stat)
     if err != nil {
@@ -56,7 +56,7 @@ export function fstat(fd: integer, stat: &Stat_t) -> Error {
     return nil
 }
 
-//go:linkname fstatat golang.org/x/sys/unix.Fstatat
+//x:linkname fstatat golang.org/x/sys/unix.Fstatat
 export function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: integer) -> Error {
     let err = fstatat_inner(dirfd, path, stat, flags)
     if err != nil {
@@ -66,7 +66,7 @@ export function fstatat(dirfd: integer, path: string, stat: &Stat_t, flags: inte
     return nil
 }
 
-//go:linkname lstat golang.org/x/sys/unix.Lstat
+//x:linkname lstat golang.org/x/sys/unix.Lstat
 export function lstat(path: string, stat: &Stat_t) -> Error {
     let err = lstat_inner(path, stat)
     if err != nil {
@@ -76,7 +76,7 @@ export function lstat(path: string, stat: &Stat_t) -> Error {
     return nil
 }
 
-//go:linkname stat golang.org/x/sys/unix.Stat
+//x:linkname stat golang.org/x/sys/unix.Stat
 export function stat(path: string, statptr: &Stat_t) -> Error {
     let err = stat_inner(path, statptr)
     if err != nil {

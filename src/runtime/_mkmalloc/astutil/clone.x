@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // This file is a copy of golang.org/x/tools/internal/astutil/clone.go
 
-// Translated from go1.27.5 src/runtime/_mkmalloc/astutil/clone.go
+// X 0.0.1 — src/runtime/_mkmalloc/astutil/clone.x
 module astutil
 
 import go.ast
@@ -16,7 +16,7 @@ export function clone_node<T: ast::Node>(n: T) -> T {
     return assert_as<T>(clone_node_inner(n))
 }
 
-//go:linkname clone_node_inner runtime/_mkmalloc/astutil.cloneNode
+//x:linkname clone_node_inner runtime/_mkmalloc/astutil.cloneNode
 function clone_node_inner(n: ast::Node) -> ast::Node {
     let mutable clone: (reflect::Value) -> reflect::Value = nil
     let set = function(dst: reflect::Value, mutable src: reflect::Value) {

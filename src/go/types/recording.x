@@ -6,7 +6,7 @@
 // This file implements recording of type information
 // in the types2.Info maps.
 
-// Translated from go1.27.5 src/go/types/recording.go
+// X 0.0.1 — src/go/types/recording.x
 module types
 
 import go.ast

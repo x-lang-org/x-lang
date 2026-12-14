@@ -3,7 +3,7 @@
 // license that can be found in the LICENSE file.
 // Package crypto collects common cryptographic constants.
 
-// Translated from go1.27.5 src/crypto/crypto.go
+// X 0.0.1 — src/crypto/crypto.x
 module crypto
 
 import hash

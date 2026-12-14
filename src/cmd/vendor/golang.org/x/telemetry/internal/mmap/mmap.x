@@ -6,7 +6,7 @@
 // The mmap package provides an abstraction for memory mapping files
 // on different platforms.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/telemetry/internal/mmap/mmap.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/telemetry/internal/mmap/mmap.x
 module mmap
 
 import os

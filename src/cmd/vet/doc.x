@@ -80,5 +80,5 @@
 // emit analysis diagnostics (and errors) in JSON format
 // 
 
-// Translated from go1.27.5 src/cmd/vet/doc.go
+// X 0.0.1 — src/cmd/vet/doc.x
 module main

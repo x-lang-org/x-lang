@@ -19,5 +19,5 @@
 // (Note that filippo.io/edwards25519 and github.com/gtank/ristretto255 are not
 // maintained by the Go team and are not covered by the Go 1 Compatibility Promise.)
 
-// Translated from go1.27.5 src/crypto/internal/fips140/edwards25519/doc.go
+// X 0.0.1 — src/crypto/internal/fips140/edwards25519/doc.x
 module edwards25519

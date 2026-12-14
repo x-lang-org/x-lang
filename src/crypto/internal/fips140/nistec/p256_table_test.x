@@ -1,9 +1,9 @@
 // Copyright 2021 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (!amd64 && !arm64 && !ppc64le && !s390x) || purego
+//x:build (!amd64 && !arm64 && !ppc64le && !s390x) || purego
 
-// Translated from go1.27.5 src/crypto/internal/fips140/nistec/p256_table_test.go
+// X 0.0.1 — src/crypto/internal/fips140/nistec/p256_table_test.x
 module nistec
 
 import bytes
@@ -12,7 +12,7 @@ import fmt
 import testing
 import unsafe as _
 
-//go:linkname test_p256_precomputed_table crypto/internal/fips140/nistec.TestP256PrecomputedTable
+//x:linkname test_p256_precomputed_table crypto/internal/fips140/nistec.TestP256PrecomputedTable
 export function test_p256_precomputed_table(mutable t: &testing::T) {
     let base = new_p256_point().set_generator()
     {
@@ -33,7 +33,7 @@ export function test_p256_precomputed_table(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_p256_affine_table crypto/internal/fips140/nistec.testP256AffineTable
+//x:linkname test_p256_affine_table crypto/internal/fips140/nistec.testP256AffineTable
 function test_p256_affine_table(mutable t: &testing::T, base: &P256Point, table: &P256AffineTable) {
     let mutable p = new_p256_point()
     let mutable z_inv = &fiat::P256Element {}

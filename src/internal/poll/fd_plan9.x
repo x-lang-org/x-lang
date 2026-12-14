@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/poll/fd_plan9.go
+// X 0.0.1 — src/internal/poll/fd_plan9.x
 module poll
 
 import errors
@@ -115,7 +115,7 @@ export function (fd: &FD).set_write_deadline(t: time::Time) -> Error {
     return set_deadline_impl(fd, t, 'w')
 }
 
-//go:linkname set_deadline_impl internal/poll.setDeadlineImpl
+//x:linkname set_deadline_impl internal/poll.setDeadlineImpl
 function set_deadline_impl(mutable fd: &FD, t: time::Time, mode: integer) -> Error {
     let d = t.sub(time::now())
     if mode == 'r' or mode == 'r' + 'w' {
@@ -195,17 +195,17 @@ export function (mutable fd: &FD).read_unlock() {
     fd.read_unlock_inner()
 }
 
-//go:linkname is_hangup internal/poll.isHangup
+//x:linkname is_hangup internal/poll.isHangup
 function is_hangup(err: Error) -> boolean {
     return err != nil and stringslite::has_suffix(err.error(), "Hangup")
 }
 
-//go:linkname is_interrupted internal/poll.isInterrupted
+//x:linkname is_interrupted internal/poll.isInterrupted
 function is_interrupted(err: Error) -> boolean {
     return err != nil and stringslite::has_suffix(err.error(), "interrupted")
 }
 
-//go:linkname is_poll_descriptor internal/poll.IsPollDescriptor
+//x:linkname is_poll_descriptor internal/poll.IsPollDescriptor
 // is_poll_descriptor reports whether fd is the descriptor being used by the poller.
 // This is only used for testing.
 export function is_poll_descriptor(fd: uintptr) -> boolean {
@@ -228,7 +228,7 @@ export function (fd: &FD).raw_write(f: (uintptr) -> boolean) -> Error {
     return errors::new("not implemented")
 }
 
-//go:linkname dup_close_on_exec internal/poll.DupCloseOnExec
+//x:linkname dup_close_on_exec internal/poll.DupCloseOnExec
 export function dup_close_on_exec(fd: integer) -> (integer, string, Error) {
     let (nfd, err) = syscall::dup(fd as integer, -1)
     if err != nil {

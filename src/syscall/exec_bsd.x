@@ -1,9 +1,9 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build dragonfly || netbsd
+//x:build dragonfly || netbsd
 
-// Translated from go1.27.5 src/syscall/exec_bsd.go
+// X 0.0.1 — src/syscall/exec_bsd.x
 module syscall
 
 import runtime
@@ -22,17 +22,17 @@ export struct SysProcAttr {
     export pgid: integer,
 }
 
-//go:linkname runtime_before_fork syscall.runtime_BeforeFork
+//x:linkname runtime_before_fork syscall.runtime_BeforeFork
 // Implemented in runtime package.
 extern function runtime_before_fork()
 
-//go:linkname runtime_after_fork syscall.runtime_AfterFork
+//x:linkname runtime_after_fork syscall.runtime_AfterFork
 extern function runtime_after_fork()
 
-//go:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
+//x:linkname runtime_after_fork_in_child syscall.runtime_AfterForkInChild
 extern function runtime_after_fork_in_child()
 
-//go:linkname fork_and_exec_in_child syscall.forkAndExecInChild
+//x:linkname fork_and_exec_in_child syscall.forkAndExecInChild
 // Fork, dup fd onto 0..fd.length(), and exec(argv0, argvv, envv) in child.
 // If a dup or exec fails, write the errno error to pipe.
 // (Pipe is close-on-exec so if exec succeeds, it will be closed.)
@@ -42,7 +42,7 @@ extern function runtime_after_fork_in_child()
 // For the same reason compiler does not race instrument it.
 // The calls to RawSyscall are okay because they are assembly
 // functions that do not grow the stack.
-//go:norace
+//x:norace
 function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable envv: [&byte], chroot: &byte, dir: &byte, attr: &ProcAttr, sys: &SysProcAttr, mutable pipe: integer) -> (integer, Errno) {
     let mutable r1: uintptr = 0
     let mutable err1: Errno = 0
@@ -239,7 +239,7 @@ function fork_and_exec_in_child(argv0: &byte, mutable argv: [&byte], mutable env
     }
 }
 
-//go:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
+//x:linkname fork_and_exec_failure_cleanup syscall.forkAndExecFailureCleanup
 // fork_and_exec_failure_cleanup cleans up after an exec failure.
 function fork_and_exec_failure_cleanup(attr: &ProcAttr, sys: &SysProcAttr) {
 }

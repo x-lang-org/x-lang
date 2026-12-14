@@ -1,16 +1,16 @@
 // Copyright 2011 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build dragonfly || freebsd || linux
+//x:build dragonfly || freebsd || linux
 
-// Translated from go1.27.5 src/runtime/lock_futex.go
+// X 0.0.1 — src/runtime/lock_futex.x
 module runtime
 
 import internal.runtime.atomic
 import unsafe
 
 // We use the uintptr mutex.key and note.key as a uint32.
-//go:nosplit
+//x:nosplit
 function key32(p: &uintptr) -> &uint32 {
     return p as unsafe::Pointer as &uint32
 }
@@ -50,8 +50,8 @@ function notesleep(mutable n: &Note) {
 
 // May run with m.p==nil if called from notetsleep, so write barriers
 // are not allowed.
-//go:nosplit
-//go:nowritebarrier
+//x:nosplit
+//x:nowritebarrier
 function notetsleep_internal(mutable n: &Note, mutable ns: int64) -> boolean {
     let mutable gp = getg()
     if ns < 0 {
@@ -115,20 +115,20 @@ function notetsleepg(n: &Note, ns: int64) -> boolean {
     return ok
 }
 
-//go:linkname before_idle runtime.beforeIdle
+//x:linkname before_idle runtime.beforeIdle
 function before_idle(_: int64, _: int64) -> (&G, boolean) {
     return (nil, false)
 }
 
-//go:linkname check_timeouts runtime.checkTimeouts
+//x:linkname check_timeouts runtime.checkTimeouts
 function check_timeouts() {
 }
 
-//go:nosplit
+//x:nosplit
 function semacreate(mp: &M) {
 }
 
-//go:nosplit
+//x:nosplit
 function semasleep(ns: int64) -> int32 {
     let mutable mp = getg().m
     {
@@ -150,7 +150,7 @@ function semasleep(ns: int64) -> int32 {
     }
 }
 
-//go:nosplit
+//x:nosplit
 function semawakeup(mutable mp: &M) {
     let v = atomic::xadd(&mp.m_os.waitsema, 1)
     if v == 0 {

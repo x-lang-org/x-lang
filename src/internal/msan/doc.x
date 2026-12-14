@@ -6,5 +6,5 @@
 // This package exports the private msan routines in runtime unconditionally
 // but without the "msan" build tag they are no-ops.
 
-// Translated from go1.27.5 src/internal/msan/doc.go
+// X 0.0.1 — src/internal/msan/doc.x
 module msan

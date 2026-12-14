@@ -30,9 +30,9 @@
 // for locality, small objects. Specifically, those that are smaller than
 // a few cache lines in size and whose metadata is stored the same way (at the
 // end of the span).
-//go:build goexperiment.greenteagc
+//x:build goexperiment.greenteagc
 
-// Translated from go1.27.5 src/runtime/mgcmark_greenteagc.go
+// X 0.0.1 — src/runtime/mgcmark_greenteagc.x
 module runtime
 
 import internal.goarch
@@ -133,7 +133,7 @@ function (mutable imb: &SpanInlineMarkBits).release() -> SpanScanOwnership {
     return atomic::xchg8((&imb.owned) as unsafe::Pointer as &uint8, SPAN_SCAN_UNOWNED as uint8) as SpanScanOwnership
 }
 
-//go:linkname span_inline_mark_bits_from_base runtime.spanInlineMarkBitsFromBase
+//x:linkname span_inline_mark_bits_from_base runtime.spanInlineMarkBitsFromBase
 // span_inline_mark_bits_from_base returns the spanInlineMarkBits for a span whose start address is base.
 // The span must be gcUsesSpanInlineMarkBits(span.elemsize).
 function span_inline_mark_bits_from_base(base: uintptr) -> &SpanInlineMarkBits {
@@ -208,16 +208,16 @@ function (mutable s: &Mspan).scanned_bits_for_index(obj_index: uintptr) -> MarkB
     return MarkBits { bytep: &s.inline_mark_bits().scans[obj_index / 8], mask: (1 as uint8) << (obj_index % 8), index: obj_index }
 }
 
-//go:linkname gc_uses_span_inline_mark_bits runtime.gcUsesSpanInlineMarkBits
+//x:linkname gc_uses_span_inline_mark_bits runtime.gcUsesSpanInlineMarkBits
 // gc_uses_span_inline_mark_bits returns true if a span holding objects of a certain size
 // has inline mark bits. size must be the span's elemsize.
 // nosplit because this is called from gcmarknewobject, which is nosplit.
-//go:nosplit
+//x:nosplit
 function gc_uses_span_inline_mark_bits(size: uintptr) -> boolean {
     return heap_bits_in_span(size) and size >= 16
 }
 
-//go:linkname try_defer_to_span_scan runtime.tryDeferToSpanScan
+//x:linkname try_defer_to_span_scan runtime.tryDeferToSpanScan
 // try_defer_to_span_scan tries to queue p on the span it points to, if it
 // points to a small object span (gcUsesSpanQueue size).
 function try_defer_to_span_scan(p: uintptr, mutable gcw: &GcWork) -> boolean {
@@ -558,7 +558,7 @@ struct SpanSPMC {
     ring: &Objptr,
 }
 
-//go:linkname new_span_spmc runtime.newSpanSPMC
+//x:linkname new_span_spmc runtime.newSpanSPMC
 // new_span_spmc allocates and initializes a new spmc with the provided capacity.
 // newSpanSPMC may override the capacity with a larger one if the provided one would
 // waste memory.
@@ -606,7 +606,7 @@ function (r: &SpanSPMC).slot(i: uint32) -> &Objptr {
     return unsafe::add(r.ring as unsafe::Pointer, idx * unsafe::sizeof(0 as Objptr)) as &Objptr
 }
 
-//go:linkname free_dead_span_spm_cs runtime.freeDeadSpanSPMCs
+//x:linkname free_dead_span_spm_cs runtime.freeDeadSpanSPMCs
 // free_dead_span_spm_cs frees dead spanSPMCs back to the OS.
 function free_dead_span_spm_cs() {
     lock(&work.span_spm_cs.lock)
@@ -659,7 +659,7 @@ function (mutable w: &GcWork).try_steal_span() -> Objptr {
 // Objptr consists of a span base and the index of the object in the span.
 type Objptr = uintptr
 
-//go:linkname make_obj_ptr runtime.makeObjPtr
+//x:linkname make_obj_ptr runtime.makeObjPtr
 // make_obj_ptr creates an objptr from a span base address and an object index.
 function make_obj_ptr(span_base: uintptr, obj_index: uint16) -> Objptr {
     if DOUBLE_CHECK_GREEN_TEA and span_base & ((1 << gc_pkg::PAGE_SHIFT) - 1) != 0 {
@@ -676,7 +676,7 @@ function (p: Objptr).obj_index() -> uint16 {
     return (p as uint16) & ((1 << gc_pkg::PAGE_SHIFT) - 1)
 }
 
-//go:linkname scan_span runtime.scanSpan
+//x:linkname scan_span runtime.scanSpan
 // scan_span scans objects indicated marks&^scans and then scans those objects,
 // queuing the resulting pointers into gcw.
 function scan_span(p: Objptr, mutable gcw: &GcWork) {
@@ -741,7 +741,7 @@ function scan_span(p: Objptr, mutable gcw: &GcWork) {
     }
 }
 
-//go:linkname span_set_scans runtime.spanSetScans
+//x:linkname span_set_scans runtime.spanSetScans
 // span_set_scans sets any unset mark bits that have their mark bits set in the inline mark bits.
 // toScan is populated with bits indicating whether a particular mark bit was set.
 // Returns the number of objects marked, which could be zero.
@@ -782,7 +782,7 @@ function span_set_scans(span_base: uintptr, nelems: uint16, mutable imb: &SpanIn
     return objs_marked
 }
 
-//go:linkname scan_object_small runtime.scanObjectSmall
+//x:linkname scan_object_small runtime.scanObjectSmall
 function scan_object_small(span_base: uintptr, b: uintptr, obj_size: uintptr, mutable gcw: &GcWork) {
     let (hbits_base, _) = span_heap_bits_range(span_base, gc_pkg::PAGE_SIZE, obj_size)
     let hbits = hbits_base as unsafe::Pointer as &byte
@@ -814,7 +814,7 @@ function scan_object_small(span_base: uintptr, b: uintptr, obj_size: uintptr, mu
     }
 }
 
-//go:linkname scan_objects_small runtime.scanObjectsSmall
+//x:linkname scan_objects_small runtime.scanObjectsSmall
 function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mutable gcw: &GcWork, scans: &gc_pkg::ObjMask) {
     let mutable nptrs = 0
     for (i, bits) in scans {
@@ -857,7 +857,7 @@ function scan_objects_small(base: uintptr, obj_size: uintptr, elems: uint16, mut
     }
 }
 
-//go:linkname extract_heap_bits_small runtime.extractHeapBitsSmall
+//x:linkname extract_heap_bits_small runtime.extractHeapBitsSmall
 function extract_heap_bits_small(hbits: &byte, span_base: uintptr, addr: uintptr, elemsize: uintptr) -> uintptr {
     let i = (addr - span_base) / goarch::PTR_SIZE / PTR_BITS
     let j = (addr - span_base) / goarch::PTR_SIZE % PTR_BITS
@@ -876,7 +876,7 @@ function extract_heap_bits_small(hbits: &byte, span_base: uintptr, addr: uintptr
     return read
 }
 
-//go:linkname span_ptr_mask_unsafe runtime.spanPtrMaskUnsafe
+//x:linkname span_ptr_mask_unsafe runtime.spanPtrMaskUnsafe
 // span_ptr_mask_unsafe returns the pointer mask for a span with inline mark bits.
 // The caller must ensure spanBase is the base of a span that:
 // - 1 page in size,
@@ -895,7 +895,7 @@ struct SizeClassScanStats {
     sparse_objs_scanned: uint64,
 }
 
-//go:linkname dump_scan_stats runtime.dumpScanStats
+//x:linkname dump_scan_stats runtime.dumpScanStats
 function dump_scan_stats() {
     let mutable spans_dense_scanned: uint64 = 0
     let mutable span_objs_dense_scanned: uint64 = 0
@@ -940,7 +940,7 @@ function (w: &GcWork).flush_scan_stats(mutable dst: &[SizeClassScanStats; gc_pkg
     w.stats[..].clear()
 }
 
-//go:linkname gc_mark_work_available runtime.gcMarkWorkAvailable
+//x:linkname gc_mark_work_available runtime.gcMarkWorkAvailable
 // gc_mark_work_available reports whether there's any non-local work available to do.
 // This is a heavyweight check and must only be used for correctness, not
 // as a hint.
@@ -957,14 +957,14 @@ function gc_mark_work_available() -> boolean {
     return false
 }
 
-//go:linkname scan_object runtime.scanObject
+//x:linkname scan_object runtime.scanObject
 // scan_object scans the object starting at b, adding pointers to gcw.
 // b must point to the beginning of a heap object or an oblet.
 // scanObject consults the GC bitmap for the pointer mask and the
 // spans for the size of the object.
 // Used only for !gcUsesSpanInlineMarkBits spans, but supports all
 // object sizes and is safe to be called on all heap objects.
-//go:nowritebarrier
+//x:nowritebarrier
 function scan_object(b: uintptr, mutable gcw: &GcWork) {
     sys::prefetch(b)
     let mutable s = span_of_unchecked(b)

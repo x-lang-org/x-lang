@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/runtime/maps/table.go
+// X 0.0.1 — src/internal/runtime/maps/table.x
 module maps
 
 import internal.abi
@@ -32,7 +32,7 @@ struct Table {
     groups: GroupsReference,
 }
 
-//go:linkname new_table internal/runtime/maps.newTable
+//x:linkname new_table internal/runtime/maps.newTable
 function new_table(typ: &abi::MapType, mutable capacity: uint64, index: integer, local_depth: uint8) -> &Table {
     if capacity < abi::MAP_GROUP_SLOTS {
         capacity = abi::MAP_GROUP_SLOTS
@@ -800,7 +800,7 @@ function (mutable t: &Table).rehash(typ: &abi::MapType, m: &Map) {
     t.split(typ, m)
 }
 
-//go:linkname local_depth_mask internal/runtime/maps.localDepthMask
+//x:linkname local_depth_mask internal/runtime/maps.localDepthMask
 // Bitmask for the last selection bit at this depth.
 function local_depth_mask(local_depth: uint8) -> uintptr {
     if not USE64_BIT_HASH {
@@ -909,7 +909,7 @@ struct ProbeSeq {
     index: uint64,
 }
 
-//go:linkname make_probe_seq internal/runtime/maps.makeProbeSeq
+//x:linkname make_probe_seq internal/runtime/maps.makeProbeSeq
 function make_probe_seq(hash: uintptr, mask: uint64) -> ProbeSeq {
     return ProbeSeq { mask: mask, offset: (hash as uint64) & mask, index: 0 }
 }

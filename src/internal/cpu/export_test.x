@@ -2,10 +2,10 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/internal/cpu/export_test.go
+// X 0.0.1 — src/internal/cpu/export_test.x
 module cpu
 
 import unsafe as _
 
-//go:linkname options internal/cpu.Options
+//x:linkname options internal/cpu.Options
 export let options = options_inner

@@ -20,7 +20,7 @@
 // Both algorithms ultimately call mspan.sweep, which sweeps a single
 // heap span.
 
-// Translated from go1.27.5 src/runtime/mgcsweep.go
+// X 0.0.1 — src/runtime/mgcsweep.x
 module runtime
 
 import internal.runtime.atomic
@@ -190,7 +190,7 @@ function (mutable a: &ActiveSweep).reset() {
 // finishsweep_m ensures that all spans are swept.
 // The world must be stopped. This ensures there are no sweeps in
 // progress.
-//go:nowritebarrier
+//x:nowritebarrier
 function finishsweep_m() {
     assert_world_stopped()
     while sweepone() != ~(0 as uintptr) {
@@ -471,7 +471,7 @@ function sweepone() -> uintptr {
     return npages
 }
 
-//go:linkname is_sweep_done runtime.isSweepDone
+//x:linkname is_sweep_done runtime.isSweepDone
 // is_sweep_done reports whether all spans are swept.
 // Note that this condition may transition from false to true at any
 // time as the sweeper runs. It may transition from true to false if a
@@ -482,7 +482,7 @@ function is_sweep_done() -> boolean {
 }
 
 // Returns only when span s has been swept.
-//go:nowritebarrier
+//x:nowritebarrier
 function (mutable s: &Mspan).ensure_swept() {
     let gp = getg()
     if gp.m.locks == 0 and gp.m.mallocing == 0 and gp != gp.m.g0 {
@@ -786,7 +786,7 @@ function (mutable s: &Mspan).report_zombies() {
     throw("found pointer to free object")
 }
 
-//go:linkname deduct_sweep_credit runtime.deductSweepCredit
+//x:linkname deduct_sweep_credit runtime.deductSweepCredit
 // deduct_sweep_credit deducts sweep credit for allocating a span of
 // size spanBytes. This must be performed *before* the span is
 // allocated to ensure the system has enough credit. If necessary, it
@@ -847,7 +847,7 @@ function clobberfree(x: unsafe::Pointer, size: uintptr) {
     }
 }
 
-//go:linkname gc_pace_sweeper runtime.gcPaceSweeper
+//x:linkname gc_pace_sweeper runtime.gcPaceSweeper
 // gc_pace_sweeper updates the sweeper's pacing parameters.
 // Must be called whenever the GC's pacing is updated.
 // The world must be stopped, or mheap_.lock must be held.

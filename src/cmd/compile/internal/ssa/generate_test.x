@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/cmd/compile/internal/ssa/generate_test.go
+// X 0.0.1 — src/cmd/compile/internal/ssa/generate_test.x
 module ssa
 
 import bytes
@@ -15,7 +15,7 @@ import unsafe as _
 
 const EXPECTED_HEADER = "// Code generated from _gen/"
 
-//go:linkname test_generated_files_up_to_date cmd/compile/internal/ssa.TestGeneratedFilesUpToDate
+//x:linkname test_generated_files_up_to_date cmd/compile/internal/ssa.TestGeneratedFilesUpToDate
 // test_generated_files_up_to_date regenerates all the rewrite and rewrite-related
 // files defined in _gen into a temporary directory,
 // checks that they match what appears in the source tree,

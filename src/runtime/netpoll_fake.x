@@ -3,9 +3,9 @@
 // license that can be found in the LICENSE file.
 // Fake network poller for js/wasm.
 // Should never be used, because js/wasm network connections do not honor "SetNonblock".
-//go:build js && wasm
+//x:build js && wasm
 
-// Translated from go1.27.5 src/runtime/netpoll_fake.go
+// X 0.0.1 — src/runtime/netpoll_fake.x
 module runtime
 
 import unsafe as _
@@ -13,7 +13,7 @@ import unsafe as _
 function netpollinit() {
 }
 
-//go:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
+//x:linkname netpoll_is_poll_descriptor runtime.netpollIsPollDescriptor
 function netpoll_is_poll_descriptor(fd: uintptr) -> boolean {
     return false
 }
@@ -29,7 +29,7 @@ function netpollclose(fd: uintptr) -> int32 {
 function netpollarm(pd: &PollDesc, mode: integer) {
 }
 
-//go:linkname netpoll_break runtime.netpollBreak
+//x:linkname netpoll_break runtime.netpollBreak
 function netpoll_break() {
 }
 

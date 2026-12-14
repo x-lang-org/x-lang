@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/gomaxprocs_windows_test.go
+// X 0.0.1 — src/runtime/gomaxprocs_windows_test.x
 module runtime_test
 
 import strings
 import testing
 import unsafe as _
 
-//go:linkname test_gomaxprocs_update runtime.TestGOMAXPROCSUpdate
+//x:linkname test_gomaxprocs_update runtime.TestGOMAXPROCSUpdate
 export function test_gomaxprocs_update(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test: long sleeps")
@@ -23,7 +23,7 @@ export function test_gomaxprocs_update(mutable t: &testing::T) {
     }
 }
 
-//go:linkname test_cgroup_gomaxprocs_dont_update runtime.TestCgroupGOMAXPROCSDontUpdate
+//x:linkname test_cgroup_gomaxprocs_dont_update runtime.TestCgroupGOMAXPROCSDontUpdate
 export function test_cgroup_gomaxprocs_dont_update(mutable t: &testing::T) {
     if testing::short() {
         t.skip("skipping test: long sleeps")

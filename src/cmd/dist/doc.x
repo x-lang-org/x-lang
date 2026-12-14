@@ -18,5 +18,5 @@
 //	test [-h]      run Go test(s)
 //	version        print Go version
 
-// Translated from go1.27.5 src/cmd/dist/doc.go
+// X 0.0.1 — src/cmd/dist/doc.x
 module main

@@ -4,7 +4,7 @@
 // Package stdversion reports uses of standard library symbols that are
 // "too new" for the Go version in force in the referring file.
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdversion/stdversion.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/go/analysis/passes/stdversion/stdversion.x
 module stdversion
 
 import go.ast

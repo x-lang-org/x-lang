@@ -7,7 +7,7 @@
 // This package parses both the original “// +build” syntax and the “//go:build” syntax that was added in Go 1.17.
 // See https://golang.org/design/draft-gobuild for details about the “//go:build” syntax.
 
-// Translated from go1.27.5 src/go/build/constraint/expr.go
+// X 0.0.1 — src/go/build/constraint/expr.x
 module constraint
 
 import errors
@@ -187,11 +187,20 @@ function split_go_build(mutable line: string) -> (string, boolean) {
     if strings::contains(line, "\n") {
         return ("", false)
     }
-    if not strings::has_prefix(line, "//go:build") {
-        return ("", false)
+    let mutable prefix: string = ""
+    when {
+        strings::has_prefix(line, "//go:build") => {
+            prefix = "//go:build"
+        }
+        strings::has_prefix(line, "//x:build") => {
+            prefix = "//x:build"
+        }
+        _ => {
+            return ("", false)
+        }
     }
     line = strings::trim_space(line)
-    line = line["//go:build".length()..]
+    line = line[prefix.length()..]
     let trim = strings::trim_space(line)
     if line.length() == trim.length() and line != "" {
         return ("", false)

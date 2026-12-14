@@ -4,7 +4,7 @@
 // Package compare contains code for generating comparison
 // routines for structs, strings and interfaces.
 
-// Translated from go1.27.5 src/cmd/compile/internal/compare/compare.go
+// X 0.0.1 — src/cmd/compile/internal/compare/compare.x
 module compare
 
 import cmd.compile.internal.base

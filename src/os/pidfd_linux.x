@@ -12,7 +12,7 @@
 // QEMU user mode 7.2 added pidfd_open, but CLONE_PIDFD was not added until
 // 8.0.
 
-// Translated from go1.27.5 src/os/pidfd_linux.go
+// X 0.0.1 — src/os/pidfd_linux.x
 module os
 
 import internal.syscall.unix
@@ -21,7 +21,7 @@ import sync
 import syscall
 import unsafe as _
 
-//go:linkname ensure_pidfd os.ensurePidfd
+//x:linkname ensure_pidfd os.ensurePidfd
 // ensure_pidfd initializes the PidFD field in sysAttr if it is not already set.
 // It returns the original or modified SysProcAttr struct and a flag indicating
 // whether the PidFD should be duplicated before using.
@@ -41,7 +41,7 @@ function ensure_pidfd(sys_attr: &syscall::SysProcAttr) -> (&syscall::SysProcAttr
     return (sys_attr, true)
 }
 
-//go:linkname get_pidfd os.getPidfd
+//x:linkname get_pidfd os.getPidfd
 // get_pidfd returns the value of sysAttr.PidFD (or its duplicate if needDup is
 // set) and a flag indicating whether the value can be used.
 function get_pidfd(sys_attr: &syscall::SysProcAttr, need_dup: boolean) -> (uintptr, boolean) {
@@ -59,7 +59,7 @@ function get_pidfd(sys_attr: &syscall::SysProcAttr, need_dup: boolean) -> (uintp
     return (h as uintptr, true)
 }
 
-//go:linkname pidfd_find os.pidfdFind
+//x:linkname pidfd_find os.pidfdFind
 // pidfd_find returns the process handle for pid.
 function pidfd_find(pid: integer) -> (uintptr, Error) {
     if not pidfd_works() {
@@ -112,17 +112,17 @@ function (mutable p: &Process).pidfd_send_signal(s: syscall::Signal) -> Error {
     return convert_esrch(unix::pid_fd_send_signal(handle, s))
 }
 
-//go:linkname pidfd_works os.pidfdWorks
+//x:linkname pidfd_works os.pidfdWorks
 // pidfd_works returns whether we can use pidfd on this system.
 function pidfd_works() -> boolean {
     return check_pidfd_once() == nil
 }
 
-//go:linkname check_pidfd_once os.checkPidfdOnce
+//x:linkname check_pidfd_once os.checkPidfdOnce
 // check_pidfd_once is used to only check whether pidfd works once.
 let check_pidfd_once = sync::once_value(check_pidfd)
 
-//go:linkname check_pidfd os.checkPidfd
+//x:linkname check_pidfd os.checkPidfd
 // check_pidfd checks whether all required pidfd-related syscalls work. This
 // consists of pidfd_open and pidfd_send_signal syscalls, waitid syscall with
 // idtype of P_PIDFD, and clone(CLONE_PIDFD).
@@ -162,12 +162,12 @@ function check_pidfd() -> Error {
 }
 
 // Provided by syscall.
-//go:linkname check_clone_pidfd os.checkClonePidfd
+//x:linkname check_clone_pidfd os.checkClonePidfd
 extern function check_clone_pidfd() -> Error
 
 // Provided by runtime.
-//go:linkname ignore_sigsys os.ignoreSIGSYS
+//x:linkname ignore_sigsys os.ignoreSIGSYS
 extern function ignore_sigsys()
 
-//go:linkname restore_sigsys os.restoreSIGSYS
+//x:linkname restore_sigsys os.restoreSIGSYS
 extern function restore_sigsys()

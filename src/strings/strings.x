@@ -5,7 +5,7 @@
 //
 // For information about UTF-8 strings in Go, see https://blog.golang.org/strings.
 
-// Translated from go1.27.5 src/strings/strings.go
+// X 0.0.1 — src/strings/strings.x
 module strings
 
 import internal.bytealg

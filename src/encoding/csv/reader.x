@@ -50,7 +50,7 @@
 //	{`Multi-line
 //	field`, `comma is ,`}
 
-// Translated from go1.27.5 src/encoding/csv/reader.go
+// X 0.0.1 — src/encoding/csv/reader.x
 module csv
 
 import bufio

@@ -2,17 +2,17 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/vdso_freebsd_arm.go
+// X 0.0.1 — src/runtime/vdso_freebsd_arm.x
 module runtime
 
 import unsafe as _
 
 const VDSO_TH_ALGO_ARM_GENTIM = 1
 
-//go:linkname get_cntxct runtime.getCntxct
+//x:linkname get_cntxct runtime.getCntxct
 extern function get_cntxct(physical: boolean) -> uint32
 
-//go:nosplit
+//x:nosplit
 function (th: &VdsoTimehands).get_timecounter() -> (uint32, boolean) {
     when th.algo is {
         VDSO_TH_ALGO_ARM_GENTIM => {

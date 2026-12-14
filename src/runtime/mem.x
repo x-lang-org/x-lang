@@ -2,12 +2,12 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/mem.go
+// X 0.0.1 — src/runtime/mem.x
 module runtime
 
 import unsafe
 
-//go:linkname sys_alloc runtime.sysAlloc
+//x:linkname sys_alloc runtime.sysAlloc
 // sys_alloc transitions an OS-chosen region of memory from None to Ready.
 // More specifically, it obtains a large chunk of zeroed memory from the
 // operating system, typically on the order of a hundred kilobytes
@@ -15,7 +15,7 @@ import unsafe
 // sysStat must be non-nil.
 // Don't split the stack as this function may be invoked without a valid G,
 // which prevents us from allocating more stack.
-//go:nosplit
+//x:nosplit
 function sys_alloc(n: uintptr, mutable sys_stat: &SysMemStat, vma_name: string) -> unsafe::Pointer {
     sys_stat.add(n as int64)
     gc_controller.mapped_ready.add(n as int64)
@@ -26,7 +26,7 @@ function sys_alloc(n: uintptr, mutable sys_stat: &SysMemStat, vma_name: string) 
     return p
 }
 
-//go:linkname sys_unused runtime.sysUnused
+//x:linkname sys_unused runtime.sysUnused
 // sys_unused transitions a memory region from Ready to Prepared. It notifies the
 // operating system that the physical pages backing this memory region are no
 // longer needed and can be reused for other purposes. The contents of a
@@ -37,14 +37,14 @@ function sys_unused(v: unsafe::Pointer, n: uintptr) {
     sys_unused_os(v, n)
 }
 
-//go:linkname need_zero_after_sys_unused runtime.needZeroAfterSysUnused
+//x:linkname need_zero_after_sys_unused runtime.needZeroAfterSysUnused
 // need_zero_after_sys_unused reports whether memory returned by sysUnused must be
 // zeroed for use.
 function need_zero_after_sys_unused() -> boolean {
     return need_zero_after_sys_unused_os()
 }
 
-//go:linkname sys_used runtime.sysUsed
+//x:linkname sys_used runtime.sysUsed
 // sys_used transitions a memory region from Prepared to Ready. It notifies the
 // operating system that the memory region is needed and ensures that the region
 // may be safely accessed. This is typically a no-op on systems that don't have
@@ -59,7 +59,7 @@ function sys_used(v: unsafe::Pointer, n: uintptr, prepared: uintptr) {
     sys_used_os(v, n)
 }
 
-//go:linkname sys_huge_page runtime.sysHugePage
+//x:linkname sys_huge_page runtime.sysHugePage
 // sys_huge_page does not transition memory regions, but instead provides a
 // hint to the OS that it would be more efficient to back this memory region
 // with pages of a larger size transparently.
@@ -67,7 +67,7 @@ function sys_huge_page(v: unsafe::Pointer, n: uintptr) {
     sys_huge_page_os(v, n)
 }
 
-//go:linkname sys_no_huge_page runtime.sysNoHugePage
+//x:linkname sys_no_huge_page runtime.sysNoHugePage
 // sys_no_huge_page does not transition memory regions, but instead provides a
 // hint to the OS that it would be less efficient to back this memory region
 // with pages of a larger size transparently.
@@ -75,14 +75,14 @@ function sys_no_huge_page(v: unsafe::Pointer, n: uintptr) {
     sys_no_huge_page_os(v, n)
 }
 
-//go:linkname sys_huge_page_collapse runtime.sysHugePageCollapse
+//x:linkname sys_huge_page_collapse runtime.sysHugePageCollapse
 // sys_huge_page_collapse attempts to immediately back the provided memory region
 // with huge pages. It is best-effort and may fail silently.
 function sys_huge_page_collapse(v: unsafe::Pointer, n: uintptr) {
     sys_huge_page_collapse_os(v, n)
 }
 
-//go:linkname sys_free runtime.sysFree
+//x:linkname sys_free runtime.sysFree
 // sys_free transitions a memory region from Ready to None. Therefore, it
 // returns memory unconditionally.
 // sysStat must be non-nil.
@@ -91,7 +91,7 @@ function sys_huge_page_collapse(v: unsafe::Pointer, n: uintptr) {
 // sysFree cannot be used to free a subset of a memory region.
 // Don't split the stack as this function may be invoked without a valid G,
 // which prevents us from allocating more stack.
-//go:nosplit
+//x:nosplit
 function sys_free(v: unsafe::Pointer, n: uintptr, mutable sys_stat: &SysMemStat) {
     if ASANENABLED {
         lsanunregisterrootregion(v, n)
@@ -101,7 +101,7 @@ function sys_free(v: unsafe::Pointer, n: uintptr, mutable sys_stat: &SysMemStat)
     sys_free_os(v, n)
 }
 
-//go:linkname sys_fault runtime.sysFault
+//x:linkname sys_fault runtime.sysFault
 // sys_fault transitions a memory region from Ready to Reserved. It
 // marks a region such that it will always fault if accessed. Used only for
 // debugging the runtime.
@@ -115,7 +115,7 @@ function sys_fault(v: unsafe::Pointer, n: uintptr) {
     sys_fault_os(v, n)
 }
 
-//go:linkname sys_reserve runtime.sysReserve
+//x:linkname sys_reserve runtime.sysReserve
 // sys_reserve transitions a memory region from None to Reserved. It reserves
 // address space in such a way that it would cause a fatal fault upon access
 // (either via permissions or not committing the memory). Such a reservation is
@@ -133,7 +133,7 @@ function sys_reserve(v: unsafe::Pointer, n: uintptr, vma_name: string) -> unsafe
     return p
 }
 
-//go:linkname sys_reserve_aligned runtime.sysReserveAligned
+//x:linkname sys_reserve_aligned runtime.sysReserveAligned
 // sys_reserve_aligned transitions a memory region from None to Reserved.
 // Semantics are equivlent to sysReserve, but the returned pointer is aligned
 // to align bytes. It may reserve either n or n+align bytes, so it returns the
@@ -188,14 +188,14 @@ function sys_reserve_aligned(v: unsafe::Pointer, size: uintptr, align: uintptr, 
     }
 }
 
-//go:linkname sys_unreserve runtime.sysUnreserve
+//x:linkname sys_unreserve runtime.sysUnreserve
 // sys_unreserve transitions a memory region from Reserved to None.
 // The size and start address must exactly match the size and returned address
 // from sysReserve/sysReserveAligned. That is, sysUnreserve cannot be used to
 // unreserve a subset of a memory region.
 // Don't split the stack as this function may be invoked without a valid G,
 // which prevents us from allocating more stack.
-//go:nosplit
+//x:nosplit
 function sys_unreserve(v: unsafe::Pointer, n: uintptr) {
     if ASANENABLED {
         lsanunregisterrootregion(v, n)
@@ -203,7 +203,7 @@ function sys_unreserve(v: unsafe::Pointer, n: uintptr) {
     sys_free_os(v, n)
 }
 
-//go:linkname sys_map runtime.sysMap
+//x:linkname sys_map runtime.sysMap
 // sys_map transitions a memory region from Reserved to Prepared. It ensures the
 // memory region can be efficiently transitioned to Ready.
 // sysStat must be non-nil.

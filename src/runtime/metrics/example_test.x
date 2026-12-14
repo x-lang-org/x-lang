@@ -2,14 +2,14 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/runtime/metrics/example_test.go
+// X 0.0.1 — src/runtime/metrics/example_test.x
 module metrics_test
 
 import fmt
 import runtime.metrics
 import unsafe as _
 
-//go:linkname example_read_reading_one_metric runtime/metrics.ExampleRead_readingOneMetric
+//x:linkname example_read_reading_one_metric runtime/metrics.ExampleRead_readingOneMetric
 export function example_read_reading_one_metric() {
     // Name of the metric we want to read.
     const MY_METRIC = "/memory/classes/heap/free:bytes"
@@ -23,7 +23,7 @@ export function example_read_reading_one_metric() {
     fmt::printf("free but not released memory: %d\n", free_bytes)
 }
 
-//go:linkname example_read_reading_all_metrics runtime/metrics.ExampleRead_readingAllMetrics
+//x:linkname example_read_reading_all_metrics runtime/metrics.ExampleRead_readingAllMetrics
 export function example_read_reading_all_metrics() {
     let descs = metrics::all()
     let mutable samples = ([metrics::Sample])::with_length(descs.length())
@@ -54,7 +54,7 @@ export function example_read_reading_all_metrics() {
     }
 }
 
-//go:linkname median_bucket runtime/metrics.medianBucket
+//x:linkname median_bucket runtime/metrics.medianBucket
 function median_bucket(h: &metrics::Float64Histogram) -> float {
     let mutable total = 0 as uint64
     for count in h.counts {

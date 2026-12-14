@@ -16,7 +16,7 @@
 // This package will be automatically imported if you build with
 // -tags timetzdata.
 
-// Translated from go1.27.5 src/time/tzdata/tzdata.go
+// X 0.0.1 — src/time/tzdata/tzdata.x
 module tzdata
 
 import errors
@@ -24,7 +24,7 @@ import syscall
 import unsafe as _
 
 // register_load_from_embedded_tz_data is defined in package time.
-//go:linkname register_load_from_embedded_tz_data time.registerLoadFromEmbeddedTZData
+//x:linkname register_load_from_embedded_tz_data time.registerLoadFromEmbeddedTZData
 extern function register_load_from_embedded_tz_data(_: (string) -> (string, Error))
 
 function init() {
@@ -47,7 +47,7 @@ function get2s(s: string) -> integer {
     return (s[0] as integer) | ((s[1] as integer) << 8)
 }
 
-//go:linkname load_from_embedded_tz_data time/tzdata.loadFromEmbeddedTZData
+//x:linkname load_from_embedded_tz_data time/tzdata.loadFromEmbeddedTZData
 // load_from_embedded_tz_data returns the contents of the file with the given
 // name in an uncompressed zip file, where the contents of the file can
 // be found in embeddedTzdata.

@@ -285,5 +285,5 @@
 // its formatted output.
 // 
 
-// Translated from go1.27.5 src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/doc.go
+// X 0.0.1 — src/cmd/vendor/golang.org/x/tools/internal/refactor/inline/doc.x
 module inline

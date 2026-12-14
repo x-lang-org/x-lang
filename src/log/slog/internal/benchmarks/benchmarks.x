@@ -21,7 +21,7 @@
 //
 //   - We also test the built-in handlers, for comparison.
 
-// Translated from go1.27.5 src/log/slog/internal/benchmarks/benchmarks.go
+// X 0.0.1 — src/log/slog/internal/benchmarks/benchmarks.x
 module benchmarks
 
 import errors

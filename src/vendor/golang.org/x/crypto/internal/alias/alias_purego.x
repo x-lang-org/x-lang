@@ -1,10 +1,10 @@
 // Copyright 2018 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build purego
+//x:build purego
 // Package alias implements memory aliasing tests.
 
-// Translated from go1.27.5 src/vendor/golang.org/x/crypto/internal/alias/alias_purego.go
+// X 0.0.1 — src/vendor/golang.org/x/crypto/internal/alias/alias_purego.x
 module alias
 
 import reflect

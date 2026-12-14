@@ -4,7 +4,7 @@
 // This file provides a simple framework to add benchmarks
 // based on generated input (source) files.
 
-// Translated from go1.27.5 src/go/format/benchmark_test.go
+// X 0.0.1 — src/go/format/benchmark_test.x
 module format_test
 
 import bytes

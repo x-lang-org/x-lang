@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
 
-// Translated from go1.27.5 src/os/readfrom_freebsd_test.go
+// X 0.0.1 — src/os/readfrom_freebsd_test.x
 module os_test
 
 import internal.poll
@@ -10,24 +10,24 @@ import os as .
 import testing
 import unsafe as _
 
-//go:linkname copy_file_tests os.copyFileTests
+//x:linkname copy_file_tests os.copyFileTests
 let copy_file_tests: [CopyFileTestFunc] = [new_copy_file_range_test]
 
-//go:linkname copy_file_hooks os.copyFileHooks
+//x:linkname copy_file_hooks os.copyFileHooks
 let copy_file_hooks: [CopyFileTestHook] = [hook_copy_file_range]
 
-//go:linkname test_copy_files os.testCopyFiles
+//x:linkname test_copy_files os.testCopyFiles
 function test_copy_files(t: &testing::T, size: int64, limit: int64) {
     test_copy_file_range(t, size, limit)
 }
 
-//go:linkname test_copy_file_range os.testCopyFileRange
+//x:linkname test_copy_file_range os.testCopyFileRange
 function test_copy_file_range(t: &testing::T, size: int64, limit: int64) {
     let (dst, src, data, hook, name) = new_copy_file_range_test(t, size)
     test_copy_file_inner(t, dst, src, data, hook, limit, name)
 }
 
-//go:linkname new_copy_file_range_test os.newCopyFileRangeTest
+//x:linkname new_copy_file_range_test os.newCopyFileRangeTest
 // new_copy_file_range_test initializes a new test for copy_file_range.
 // It hooks package os' call to poll.CopyFileRange and returns the hook,
 // so it can be inspected.
@@ -44,7 +44,7 @@ function new_copy_file_range_test(mutable t: &testing::T, size: int64) -> (&File
     return (dst, src, data, hook, name)
 }
 
-//go:linkname hook_copy_file_range os.hookCopyFileRange
+//x:linkname hook_copy_file_range os.hookCopyFileRange
 function hook_copy_file_range(mutable t: &testing::T) -> (&CopyFileHook, string) {
     let mutable hook: &CopyFileHook = nil
     let mutable name: string = ""

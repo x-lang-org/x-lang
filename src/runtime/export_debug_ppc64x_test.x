@@ -1,9 +1,9 @@
 // Copyright 2023 The Go Authors. All rights reserved.
 // Use of this source code is governed by a BSD-style
 // license that can be found in the LICENSE file.
-//go:build (ppc64le || ppc64) && linux
+//x:build (ppc64le || ppc64) && linux
 
-// Translated from go1.27.5 src/runtime/export_debug_ppc64x_test.go
+// X 0.0.1 — src/runtime/export_debug_ppc64x_test.x
 module runtime
 
 import internal.abi
@@ -15,17 +15,17 @@ struct SigContext {
     saved_regs: Sigcontext,
 }
 
-//go:linkname sigctxt_set_context_register runtime.sigctxtSetContextRegister
+//x:linkname sigctxt_set_context_register runtime.sigctxtSetContextRegister
 function sigctxt_set_context_register(mutable ctxt: &Sigctxt, x: uint64) {
     ctxt.regs().gpr[11] = x
 }
 
-//go:linkname sigctxt_at_trap_instruction runtime.sigctxtAtTrapInstruction
+//x:linkname sigctxt_at_trap_instruction runtime.sigctxtAtTrapInstruction
 function sigctxt_at_trap_instruction(mutable ctxt: &Sigctxt) -> boolean {
     return *(ctxt.sigpc() as unsafe::Pointer as &uint32) == 0x7fe00008
 }
 
-//go:linkname sigctxt_status runtime.sigctxtStatus
+//x:linkname sigctxt_status runtime.sigctxtStatus
 function sigctxt_status(mutable ctxt: &Sigctxt) -> uint64 {
     return ctxt.r20()
 }
@@ -89,7 +89,7 @@ function (h: &DebugCallHandler).restore_sig_context(mutable ctxt: &Sigctxt) {
     ctxt.set_sp(sp)
 }
 
-//go:linkname store_reg_args runtime.storeRegArgs
+//x:linkname store_reg_args runtime.storeRegArgs
 // store_reg_args sets up argument registers in the signal
 // context state from an abi.RegArgs.
 // Both src and dst must be non-nil.
@@ -114,7 +114,7 @@ function store_reg_args(mutable dst: &Sigcontext, src: &abi::RegArgs) {
     }
 }
 
-//go:linkname load_reg_args runtime.loadRegArgs
+//x:linkname load_reg_args runtime.loadRegArgs
 function load_reg_args(mutable dst: &abi::RegArgs, src: &Sigcontext) {
     for i in 0..<([integer; 12])::zero().length() {
         if i > 7 {
