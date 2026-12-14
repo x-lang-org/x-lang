@@ -1,0 +1,55 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build js && wasm
+
+// Translated from go1.27.5 src/os/stat_js.go
+module os
+
+import internal.filepathlite
+import syscall
+import time
+
+function fill_file_stat_from_sys(mutable fs: &FileStat, name: string) {
+    fs.name_field = filepathlite::base(name)
+    fs.size_field = fs.sys_field.size
+    fs.mod_time_field = time::unix(fs.sys_field.mtime, fs.sys_field.mtime_nsec)
+    fs.mode_field = (fs.sys_field.mode & 0o777) as FileMode
+    when fs.sys_field.mode & syscall::S_IFMT is {
+        syscall::S_IFBLK => {
+            fs.mode_field |= MODE_DEVICE
+        }
+        syscall::S_IFCHR => {
+            fs.mode_field |= MODE_DEVICE | MODE_CHAR_DEVICE
+        }
+        syscall::S_IFDIR => {
+            fs.mode_field |= MODE_DIR
+        }
+        syscall::S_IFIFO => {
+            fs.mode_field |= MODE_NAMED_PIPE
+        }
+        syscall::S_IFLNK => {
+            fs.mode_field |= MODE_SYMLINK
+        }
+        syscall::S_IFREG => {
+        }
+        syscall::S_IFSOCK => {
+            fs.mode_field |= MODE_SOCKET
+        }
+    }
+    if fs.sys_field.mode & syscall::S_ISGID != 0 {
+        fs.mode_field |= MODE_SETGID
+    }
+    if fs.sys_field.mode & syscall::S_ISUID != 0 {
+        fs.mode_field |= MODE_SETUID
+    }
+    if fs.sys_field.mode & syscall::S_ISVTX != 0 {
+        fs.mode_field |= MODE_STICKY
+    }
+}
+
+// For testing.
+function atime(fi: FileInfo) -> time::Time {
+    let st = assert_as<&syscall::Stat_t>(fi.sys())
+    return time::unix(st.atime, st.atime_nsec)
+}

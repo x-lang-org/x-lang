@@ -1,0 +1,561 @@
+// Copyright 2011 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build goexperiment.jsonv2
+// Large data benchmark.
+// The JSON data is a summary of agl's changes in the
+// go, webkit, and chromium open source projects.
+// We benchmark converting between the JSON form
+// and in-memory data structures.
+
+// Translated from go1.27.5 src/encoding/json/v2_bench_test.go
+module json
+
+import bytes
+import crypto.sha256
+import fmt
+import io
+import strings
+import testing
+import encoding.json.internal.jsontest
+
+struct CodeResponse {
+    export tree: &CodeNode,
+    export username: string,
+}
+
+struct CodeNode {
+    export name: string,
+    export kids: [&CodeNode],
+    export cl_weight: float,
+    export touches: integer,
+    export min_t: int64,
+    export max_t: int64,
+    export mean_t: int64,
+}
+
+let mutable code_json: [byte] = nil
+
+let mutable code_struct = CodeResponse {}
+
+function code_init() {
+    let mutable data: [byte] = nil
+    for entry in jsontest::data {
+        if entry.name == "GolangSource" {
+            data = entry.data()
+        }
+    }
+    code_json = data
+    {
+        let err = unmarshal(code_json, &code_struct)
+        if err != nil {
+            panic("unmarshal code.json: " + err.error())
+        }
+    }
+    let mutable err: Error = nil
+    {
+        (data, err) = marshal(&code_struct)
+        if err != nil {
+            panic("marshal code.json: " + err.error())
+        }
+    }
+    if not bytes::equal(data, code_json) {
+        println("different lengths", data.length(), code_json.length())
+        {
+            let mutable i = 0
+            while i < data.length() and i < code_json.length() {
+                if data[i] != code_json[i] {
+                    println("re-marshal: changed at byte", i)
+                    println("orig: ", code_json[i - 10..<i + 10] as string)
+                    println("new: ", data[i - 10..<i + 10] as string)
+                    break
+                }
+                i += 1
+            }
+        }
+        panic("re-marshal code.json: different result")
+    }
+}
+
+export function benchmark_code_encoder(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable enc = new_encoder(io::discard)
+        while pb.next() {
+            {
+                let err = enc.encode(&code_struct)
+                if err != nil {
+                    b.common.fatalf("Encode error: %v", err)
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_code_encoder_error(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    // Trigger an error in Marshal with cyclic data.
+    struct Dummy {
+        export name: string,
+        export next: &Dummy,
+    }
+    let mutable dummy = Dummy { name: "Dummy" }
+    dummy.next = &dummy
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable enc = new_encoder(io::discard)
+        while pb.next() {
+            {
+                let err = enc.encode(&code_struct)
+                if err != nil {
+                    b.common.fatalf("Encode error: %v", err)
+                }
+            }
+            {
+                let (_, err) = marshal(dummy)
+                if err == nil {
+                    b.common.fatal("Marshal error: got nil, want non-nil")
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_code_marshal(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            {
+                let (_, err) = marshal(&code_struct)
+                if err != nil {
+                    b.common.fatalf("Marshal error: %v", err)
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_code_marshal_error(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    // Trigger an error in Marshal with cyclic data.
+    struct Dummy {
+        export name: string,
+        export next: &Dummy,
+    }
+    let mutable dummy = Dummy { name: "Dummy" }
+    dummy.next = &dummy
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            {
+                let (_, err) = marshal(&code_struct)
+                if err != nil {
+                    b.common.fatalf("Marshal error: %v", err)
+                }
+            }
+            {
+                let (_, err) = marshal(dummy)
+                if err == nil {
+                    b.common.fatal("Marshal error: got nil, want non-nil")
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+function bench_marshal_bytes(n: integer) -> (&testing::B) -> unit {
+    let sample = "hello world" as [byte]
+    let v = &struct { export bytes: [byte] } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
+    return function(mutable b: &testing::B) {
+        {
+            let mutable i = 0
+            while i < b.n {
+                {
+                    let (_, err) = marshal(v)
+                    if err != nil {
+                        b.common.fatalf("Marshal error: %v", err)
+                    }
+                }
+                i += 1
+            }
+        }
+    }
+}
+
+function bench_marshal_bytes_error(n: integer) -> (&testing::B) -> unit {
+    let sample = "hello world" as [byte]
+    let v = &struct { export bytes: [byte] } { bytes: bytes::repeat(sample, n / sample.length() + 1)[..<n] }
+    // Trigger an error in Marshal with cyclic data.
+    struct Dummy {
+        export name: string,
+        export next: &Dummy,
+    }
+    let mutable dummy = Dummy { name: "Dummy" }
+    dummy.next = &dummy
+    return function(mutable b: &testing::B) {
+        {
+            let mutable i = 0
+            while i < b.n {
+                {
+                    let (_, err) = marshal(v)
+                    if err != nil {
+                        b.common.fatalf("Marshal error: %v", err)
+                    }
+                }
+                {
+                    let (_, err) = marshal(dummy)
+                    if err == nil {
+                        b.common.fatal("Marshal error: got nil, want non-nil")
+                    }
+                }
+                i += 1
+            }
+        }
+    }
+}
+
+export function benchmark_marshal_bytes(mutable b: &testing::B) {
+    b.report_allocs()
+    b.run("32", bench_marshal_bytes(32))
+    b.run("256", bench_marshal_bytes(256))
+    b.run("4096", bench_marshal_bytes(4096))
+}
+
+export function benchmark_marshal_bytes_error(mutable b: &testing::B) {
+    b.report_allocs()
+    b.run("32", bench_marshal_bytes_error(32))
+    b.run("256", bench_marshal_bytes_error(256))
+    b.run("4096", bench_marshal_bytes_error(4096))
+}
+
+export function benchmark_marshal_map(mutable b: &testing::B) {
+    b.report_allocs()
+    let m = { "key3": 3, "key2": 2, "key1": 1 }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            {
+                let (_, err) = marshal(m)
+                if err != nil {
+                    b.common.fatal("Marshal:", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_code_decoder(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable buf = bytes::Buffer {}
+        let mutable dec = new_decoder(&buf)
+        let mutable r = CodeResponse {}
+        while pb.next() {
+            buf.write(code_json)
+            buf.write_byte('\n')
+            buf.write_byte('\n')
+            buf.write_byte('\n')
+            {
+                let err = dec.decode(&r)
+                if err != nil {
+                    b.common.fatalf("Decode error: %v", err)
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_unicode_decoder(mutable b: &testing::B) {
+    b.report_allocs()
+    let j = "\"\\uD83D\\uDE01\"" as [byte]
+    b.set_bytes(j.length() as int64)
+    let mutable r = bytes::new_reader(j)
+    let mutable dec = new_decoder(r)
+    let mutable out: string = ""
+    b.reset_timer()
+    {
+        let mutable i = 0
+        while i < b.n {
+            {
+                let err = dec.decode(&out)
+                if err != nil {
+                    b.common.fatalf("Decode error: %v", err)
+                }
+            }
+            r.seek(0, 0)
+            i += 1
+        }
+    }
+}
+
+export function benchmark_decoder_stream(mutable b: &testing::B) {
+    b.report_allocs()
+    b.stop_timer()
+    let mutable buf = bytes::Buffer {}
+    let mutable dec = new_decoder(&buf)
+    buf.write_string("\"" + strings::repeat("x", 1000000) + "\"" + "\n\n\n")
+    let mutable x: any = nil
+    {
+        let err = dec.decode(&x)
+        if err != nil {
+            b.common.fatalf("Decode error: %v", err)
+        }
+    }
+    let ones = strings::repeat(" 1\n", 300000) + "\n\n\n"
+    b.start_timer()
+    {
+        let mutable i = 0
+        while i < b.n {
+            if i % 300000 == 0 {
+                buf.write_string(ones)
+            }
+            x = nil
+            {
+                let err = dec.decode(&x)
+                when {
+                    err != nil => {
+                        b.common.fatalf("Decode error: %v", err)
+                    }
+                    x != 1.0 => {
+                        b.common.fatalf("Decode: got %v want 1.0", i)
+                    }
+                }
+            }
+            i += 1
+        }
+    }
+}
+
+export function benchmark_code_unmarshal(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            let mutable r = CodeResponse {}
+            {
+                let err = unmarshal(code_json, &r)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_code_unmarshal_reuse(mutable b: &testing::B) {
+    b.report_allocs()
+    if code_json == nil {
+        b.stop_timer()
+        code_init()
+        b.start_timer()
+    }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable r = CodeResponse {}
+        while pb.next() {
+            {
+                let err = unmarshal(code_json, &r)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+    b.set_bytes(code_json.length() as int64)
+}
+
+export function benchmark_unmarshal_string(mutable b: &testing::B) {
+    b.report_allocs()
+    let data = "\"hello, world\"" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable s: string = ""
+        while pb.next() {
+            {
+                let err = unmarshal(data, &s)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_unmarshal_float64(mutable b: &testing::B) {
+    b.report_allocs()
+    let data = "3.14" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable f: float = 0.0
+        while pb.next() {
+            {
+                let err = unmarshal(data, &f)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_unmarshal_int64(mutable b: &testing::B) {
+    b.report_allocs()
+    let data = "3" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable x: int64 = 0
+        while pb.next() {
+            {
+                let err = unmarshal(data, &x)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_unmarshal_map(mutable b: &testing::B) {
+    b.report_allocs()
+    let data = "{\"key1\":\"value1\",\"key2\":\"value2\",\"key3\":\"value3\"}" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable x = ({string: string})::with_capacity(3)
+        while pb.next() {
+            {
+                let err = unmarshal(data, &x)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_issue10335(mutable b: &testing::B) {
+    b.report_allocs()
+    let j = "{\"a\":{ }}" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable s = struct {}
+        while pb.next() {
+            {
+                let err = unmarshal(j, &s)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_issue34127(mutable b: &testing::B) {
+    b.report_allocs()
+    let mutable j = struct { export bar: string } { bar: "foobar" }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            {
+                let (_, err) = marshal(&j)
+                if err != nil {
+                    b.common.fatalf("Marshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_unmapped(mutable b: &testing::B) {
+    b.report_allocs()
+    let j = "{\"s\": \"hello\", \"y\": 2, \"o\": {\"x\": 0}, \"a\": [1, 99, {\"x\": 1}]}" as [byte]
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable s = struct {}
+        while pb.next() {
+            {
+                let err = unmarshal(j, &s)
+                if err != nil {
+                    b.common.fatalf("Unmarshal error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_encode_marshaler(mutable b: &testing::B) {
+    b.report_allocs()
+    let mutable m = struct { export a: integer, export b: RawMessage } {}
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        let mutable enc = new_encoder(io::discard)
+        while pb.next() {
+            {
+                let err = enc.encode(&m)
+                if err != nil {
+                    b.common.fatalf("Encode error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_encoder_encode(mutable b: &testing::B) {
+    b.report_allocs()
+    struct T {
+        export x: string,
+        export y: string,
+    }
+    let v = &T { x: "foo", y: "bar" }
+    b.run_parallel(function(mutable pb: &testing::PB) {
+        while pb.next() {
+            {
+                let err = new_encoder(io::discard).encode(v)
+                if err != nil {
+                    b.common.fatalf("Encode error: %v", err)
+                }
+            }
+        }
+    })
+}
+
+export function benchmark_new_encoder_encode(mutable b: &testing::B) {
+    let mutable m = ({string: string})::new()
+    for i in 0..<100_000 {
+        let k = fmt::sprintf("key%d", i)
+        let v = fmt::sprintf("%x", sha256::sum256(k as [byte]))
+        m[k] = v
+    }
+    b.reset_timer()
+    b.report_allocs()
+    while b.loop() {
+        {
+            let err = new_encoder(io::discard).encode(m)
+            if err != nil {
+                b.common.fatalf("Encode error: %v", err)
+            }
+        }
+    }
+}

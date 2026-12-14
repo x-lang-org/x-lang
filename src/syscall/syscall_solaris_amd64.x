@@ -1,0 +1,22 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/syscall/syscall_solaris_amd64.go
+module syscall
+
+function set_timespec(sec: int64, nsec: int64) -> Timespec {
+    return Timespec { sec: sec, nsec: nsec }
+}
+
+function set_timeval(sec: int64, usec: int64) -> Timeval {
+    return Timeval { sec: sec, usec: usec }
+}
+
+export function (mutable iov: &Iovec).set_len(length: integer) {
+    iov.len = length as uint64
+}
+
+export function (mutable cmsg: &Cmsghdr).set_len(length: integer) {
+    cmsg.len = length as uint32
+}

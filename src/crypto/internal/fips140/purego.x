@@ -1,0 +1,9 @@
+// Copyright 2025 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build purego
+
+// Translated from go1.27.5 src/crypto/internal/fips140/purego.go
+module fips140
+
+const PUREGO_ENABLED = true

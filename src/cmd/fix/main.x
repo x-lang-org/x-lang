@@ -1,0 +1,33 @@
+// Copyright 2025 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// 
+// Fix is a tool executed by "go fix" to update Go programs that use old
+// features of the language and library and rewrite them to use newer
+// ones. After you update to a new Go release, fix helps make the
+// necessary changes to your programs.
+// 
+// See the documentation for "go fix" for how to run this command.
+// You can provide an alternative tool using "go fix -fixtool=..."
+// 
+// Run "go tool fix help" to see the list of analyzers supported by this
+// program.
+// 
+// See [golang.org/x/tools/go/analysis] for information on how to write
+// an analyzer that can suggest fixes.
+// 
+
+// Translated from go1.27.5 src/cmd/fix/main.go
+module main
+
+import cmd.internal.objabi
+import cmd.internal.telemetry.counter
+import "golang.org/x/tools/go/analysis/suite/fix"
+import "golang.org/x/tools/go/analysis/unitchecker"
+
+function main() {
+    counter::open()
+    objabi::add_version_flag()
+    counter::inc("fix/invocations")
+    unitchecker::main(fix::suite...)
+}

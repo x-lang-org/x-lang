@@ -1,0 +1,593 @@
+// Copyright 2011 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/runtime/os3_solaris.go
+module runtime
+
+import internal.abi
+import internal.goarch
+import internal.runtime.atomic
+import unsafe
+
+let mutable libc_errno: LibcFunc = 0
+
+let mutable libc_clock_gettime: LibcFunc = 0
+
+let mutable libc_exit: LibcFunc = 0
+
+let mutable libc_getcontext: LibcFunc = 0
+
+let mutable libc_kill: LibcFunc = 0
+
+let mutable libc_madvise: LibcFunc = 0
+
+let mutable libc_malloc: LibcFunc = 0
+
+let mutable libc_mmap: LibcFunc = 0
+
+let mutable libc_munmap: LibcFunc = 0
+
+let mutable libc_open: LibcFunc = 0
+
+let mutable libc_pthread_attr_destroy: LibcFunc = 0
+
+let mutable libc_pthread_attr_getstack: LibcFunc = 0
+
+let mutable libc_pthread_attr_init: LibcFunc = 0
+
+let mutable libc_pthread_attr_setdetachstate: LibcFunc = 0
+
+let mutable libc_pthread_attr_setstack: LibcFunc = 0
+
+let mutable libc_pthread_create: LibcFunc = 0
+
+let mutable libc_pthread_self: LibcFunc = 0
+
+let mutable libc_pthread_kill: LibcFunc = 0
+
+let mutable libc_raise: LibcFunc = 0
+
+let mutable libc_read: LibcFunc = 0
+
+let mutable libc_sched_yield: LibcFunc = 0
+
+let mutable libc_select: LibcFunc = 0
+
+let mutable libc_sem_init: LibcFunc = 0
+
+let mutable libc_sem_post: LibcFunc = 0
+
+let mutable libc_sem_reltimedwait_np: LibcFunc = 0
+
+let mutable libc_sem_wait: LibcFunc = 0
+
+let mutable libc_setitimer: LibcFunc = 0
+
+let mutable libc_sigaction: LibcFunc = 0
+
+let mutable libc_sigaltstack: LibcFunc = 0
+
+let mutable libc_sigprocmask: LibcFunc = 0
+
+let mutable libc_sysconf: LibcFunc = 0
+
+let mutable libc_usleep: LibcFunc = 0
+
+let mutable libc_write: LibcFunc = 0
+
+let mutable libc_pipe2: LibcFunc = 0
+
+let mutable sigset_all = Sigset { sigbits: [~(0 as uint32), ~(0 as uint32), ~(0 as uint32), ~(0 as uint32)] }
+
+function get_page_size() -> uintptr {
+    let n = sysconf(SC_PAGESIZE) as int32
+    if n <= 0 {
+        return 0
+    }
+    return n as uintptr
+}
+
+function osinit() {
+    asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
+    num_cpu_startup = get_cpu_count()
+    if phys_page_size == 0 {
+        phys_page_size = get_page_size()
+    }
+}
+
+extern function tstart_sysvicall(newm: &M) -> uint32
+
+// May run with m.p==nil, so write barriers are not allowed.
+//go:nowritebarrier
+function newosproc(mutable mp: &M) {
+    let mutable attr = Pthreadattr {}
+    let mutable oset = Sigset {}
+    let mutable tid: Pthread = 0
+    let mutable ret: int32 = 0
+    let mutable size: uint64 = 0
+    if pthread_attr_init(&attr) != 0 {
+        throw("pthread_attr_init")
+    }
+    if pthread_attr_setstack(&attr, 0, 0x200000) != 0 {
+        throw("pthread_attr_setstack")
+    }
+    if pthread_attr_getstack(&attr, (&mp.g0.stack.hi) as unsafe::Pointer, &size) != 0 {
+        throw("pthread_attr_getstack")
+    }
+    mp.g0.stack.lo = mp.g0.stack.hi - (size as uintptr)
+    if pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED) != 0 {
+        throw("pthread_attr_setdetachstate")
+    }
+    sigprocmask(SIG_SETMASK, &sigset_all, &oset)
+    ret = retry_on_eagain(function() -> int32 {
+        return pthread_create(&tid, &attr, abi::func_pcabi0(tstart_sysvicall), mp as unsafe::Pointer)
+    })
+    sigprocmask(SIG_SETMASK, &oset, nil)
+    if ret != 0 {
+        print("runtime: failed to create new OS thread (have ", mcount(), " already; errno=", ret, ")\n")
+        if ret == EAGAIN {
+            println("runtime: may need to increase max user processes (ulimit -u)")
+        }
+        throw("newosproc")
+    }
+}
+
+function exit_thread(wait: &atomic::Uint32) {
+    throw("exitThread")
+}
+
+let mutable urandom_dev = "/dev/urandom\x00" as [byte]
+
+//go:nosplit
+function read_random(mutable r: [byte]) -> integer {
+    let fd = open(&urandom_dev[0], 0, 0)
+    let n = read(fd, (&r[0]) as unsafe::Pointer, r.length() as int32)
+    closefd(fd)
+    return n as integer
+}
+
+function goenvs() {
+    goenvs_unix()
+}
+
+// Called to initialize a new m (including the bootstrap m).
+// Called on the parent thread (main thread in case of bootstrap), can allocate memory.
+function mpreinit(mutable mp: &M) {
+    mp.gsignal = malg(32 * 1024)
+    mp.gsignal.m = mp
+}
+
+extern function miniterrno()
+
+// Called to initialize a new m (including the bootstrap m).
+// Called on the new thread, cannot allocate memory.
+function minit() {
+    asmcgocall(abi::func_pcabi0(miniterrno) as unsafe::Pointer, (&libc_errno) as unsafe::Pointer)
+    minit_signals()
+    getg().m.procid = pthread_self() as uint64
+}
+
+// Called from dropm to undo the effect of an minit.
+function unminit() {
+    unminit_signals()
+    getg().m.procid = 0
+}
+
+// Called from mexit, but not from dropm, to undo the effect of thread-owned
+// resources in minit, semacreate, or elsewhere. Do not take locks after calling this.
+// This always runs without a P, so //go:nowritebarrierrec is required.
+//go:nowritebarrierrec
+function mdestroy(mp: &M) {
+}
+
+extern function sigtramp()
+
+//go:nosplit
+//go:nowritebarrierrec
+function setsig(i: uint32, mutable fn: uintptr) {
+    let mutable sa = Sigactiont {}
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART
+    sa.sa_mask = sigset_all
+    if fn == abi::func_pcabi_internal(sighandler) {
+        fn = abi::func_pcabi0(sigtramp)
+    }
+    *((&sa.funcptr) as unsafe::Pointer as &uintptr) = fn
+    sigaction(i, &sa, nil)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function setsigstack(i: uint32) {
+    let mutable sa = Sigactiont {}
+    sigaction(i, nil, &sa)
+    if sa.sa_flags & SA_ONSTACK != 0 {
+        return
+    }
+    sa.sa_flags |= SA_ONSTACK
+    sigaction(i, &sa, nil)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function getsig(i: uint32) -> uintptr {
+    let mutable sa = Sigactiont {}
+    sigaction(i, nil, &sa)
+    return *((&sa.funcptr) as unsafe::Pointer as &uintptr)
+}
+
+// set_signalstack_sp sets the ss_sp field of a stackt.
+//go:nosplit
+function set_signalstack_sp(mutable s: &Stackt, sp: uintptr) {
+    *((&s.ss_sp) as unsafe::Pointer as &uintptr) = sp
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function sigaddset(mutable mask: &Sigset, i: integer) {
+    mask.sigbits[(i - 1) / 32] |= 1 << (((i as uint32) - 1) & 31)
+}
+
+function sigdelset(mutable mask: &Sigset, i: integer) {
+    mask.sigbits[(i - 1) / 32] &= ~(1 << (((i as uint32) - 1) & 31))
+}
+
+//go:nosplit
+function (c: &Sigctxt).fixsigcode(sig: uint32) {
+}
+
+function set_process_cpu_profiler(hz: int32) {
+    set_process_cpu_profiler_timer(hz)
+}
+
+function set_thread_cpu_profiler(hz: int32) {
+    set_thread_cpu_profiler_hz(hz)
+}
+
+//go:nosplit
+function valid_sigprof(mp: &M, c: &Sigctxt) -> boolean {
+    return true
+}
+
+//go:nosplit
+function semacreate(mutable mp: &M) {
+    if mp.m_os.waitsema != 0 {
+        return
+    }
+    let mutable sem: &Semt = nil
+    mp.m_os.libcall.fn = (&libc_malloc) as unsafe::Pointer as uintptr
+    mp.m_os.libcall.n = 1
+    mp.m_os.scratch = Mscratch {}
+    mp.m_os.scratch.v[0] = unsafe::sizeof(*sem)
+    mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
+    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+    sem = mp.m_os.libcall.r1 as unsafe::Pointer as &Semt
+    if sem_init(sem, 0, 0) != 0 {
+        throw("sem_init")
+    }
+    mp.m_os.waitsema = sem as unsafe::Pointer as uintptr
+}
+
+//go:nosplit
+function semasleep(ns: int64) -> int32 {
+    let mutable mp = getg().m
+    if ns >= 0 {
+        mp.m_os.ts.tv_sec = ns / 1000000000
+        mp.m_os.ts.tv_nsec = ns % 1000000000
+        mp.m_os.libcall.fn = (&libc_sem_reltimedwait_np) as unsafe::Pointer as uintptr
+        mp.m_os.libcall.n = 2
+        mp.m_os.scratch = Mscratch {}
+        mp.m_os.scratch.v[0] = mp.m_os.waitsema
+        mp.m_os.scratch.v[1] = (&mp.m_os.ts) as unsafe::Pointer as uintptr
+        mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
+        asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+        if *mp.m_os.perrno != 0 {
+            if *mp.m_os.perrno == ETIMEDOUT or *mp.m_os.perrno == EAGAIN or *mp.m_os.perrno == EINTR {
+                return -1
+            }
+            throw("sem_reltimedwait_np")
+        }
+        return 0
+    }
+    loop {
+        mp.m_os.libcall.fn = (&libc_sem_wait) as unsafe::Pointer as uintptr
+        mp.m_os.libcall.n = 1
+        mp.m_os.scratch = Mscratch {}
+        mp.m_os.scratch.v[0] = mp.m_os.waitsema
+        mp.m_os.libcall.args = (&mp.m_os.scratch) as unsafe::Pointer as uintptr
+        asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&mp.m_os.libcall) as unsafe::Pointer)
+        if mp.m_os.libcall.r1 == 0 {
+            break
+        }
+        if *mp.m_os.perrno == EINTR {
+            continue
+        }
+        throw("sem_wait")
+    }
+    return 0
+}
+
+//go:nosplit
+function semawakeup(mp: &M) {
+    if sem_post(mp.m_os.waitsema as unsafe::Pointer as &Semt) != 0 {
+        throw("sem_post")
+    }
+}
+
+//go:nosplit
+function closefd(fd: int32) -> int32 {
+    return sysvicall1(&libc_close, fd as uintptr) as int32
+}
+
+//go:nosplit
+function exit(r: int32) {
+    sysvicall1(&libc_exit, r as uintptr)
+}
+
+//go:nosplit
+function getcontext(context: &Ucontext) {
+    sysvicall1(&libc_getcontext, context as unsafe::Pointer as uintptr)
+}
+
+//go:nosplit
+function madvise(addr: unsafe::Pointer, n: uintptr, flags: int32) {
+    sysvicall3(&libc_madvise, addr as uintptr, n as uintptr, flags as uintptr)
+}
+
+//go:nosplit
+function mmap(addr: unsafe::Pointer, n: uintptr, prot: int32, flags: int32, fd: int32, off: uint32) -> (unsafe::Pointer, integer) {
+    let (p, err) = do_mmap(addr as uintptr, n, prot as uintptr, flags as uintptr, fd as uintptr, off as uintptr)
+    if p == ~(0 as uintptr) {
+        return (nil, err as integer)
+    }
+    return (p as unsafe::Pointer, 0)
+}
+
+//go:nosplit
+//go:cgo_unsafe_args
+function do_mmap(mutable addr: uintptr, n: uintptr, prot: uintptr, flags: uintptr, fd: uintptr, off: uintptr) -> (uintptr, uintptr) {
+    let mutable libcall = Libcall {}
+    libcall.fn = (&libc_mmap) as unsafe::Pointer as uintptr
+    libcall.n = 6
+    libcall.args = noescape((&addr) as unsafe::Pointer) as uintptr
+    asmcgocall((&asmsysvicall6x) as unsafe::Pointer, (&libcall) as unsafe::Pointer)
+    return (libcall.r1, libcall.err)
+}
+
+//go:nosplit
+function munmap(addr: unsafe::Pointer, n: uintptr) {
+    sysvicall2(&libc_munmap, addr as uintptr, n as uintptr)
+}
+
+const CLOCK_REALTIME = 3
+
+const CLOCK_MONOTONIC = 4
+
+//go:nosplit
+function nanotime1() -> int64 {
+    let mutable ts = Mts {}
+    sysvicall2(&libc_clock_gettime, CLOCK_MONOTONIC, (&ts) as unsafe::Pointer as uintptr)
+    return ts.tv_sec * 1e9 + ts.tv_nsec
+}
+
+//go:nosplit
+function open(path: &byte, mode: int32, perm: int32) -> int32 {
+    return sysvicall3(&libc_open, path as unsafe::Pointer as uintptr, mode as uintptr, perm as uintptr) as int32
+}
+
+function pthread_attr_destroy(attr: &Pthreadattr) -> int32 {
+    return sysvicall1(&libc_pthread_attr_destroy, attr as unsafe::Pointer as uintptr) as int32
+}
+
+function pthread_attr_getstack(attr: &Pthreadattr, addr: unsafe::Pointer, size: &uint64) -> int32 {
+    return sysvicall3(&libc_pthread_attr_getstack, attr as unsafe::Pointer as uintptr, addr as uintptr, size as unsafe::Pointer as uintptr) as int32
+}
+
+function pthread_attr_init(attr: &Pthreadattr) -> int32 {
+    return sysvicall1(&libc_pthread_attr_init, attr as unsafe::Pointer as uintptr) as int32
+}
+
+function pthread_attr_setdetachstate(attr: &Pthreadattr, state: int32) -> int32 {
+    return sysvicall2(&libc_pthread_attr_setdetachstate, attr as unsafe::Pointer as uintptr, state as uintptr) as int32
+}
+
+function pthread_attr_setstack(attr: &Pthreadattr, addr: uintptr, size: uint64) -> int32 {
+    return sysvicall3(&libc_pthread_attr_setstack, attr as unsafe::Pointer as uintptr, addr as uintptr, size as uintptr) as int32
+}
+
+function pthread_create(thread: &Pthread, attr: &Pthreadattr, fn: uintptr, arg: unsafe::Pointer) -> int32 {
+    return sysvicall4(&libc_pthread_create, thread as unsafe::Pointer as uintptr, attr as unsafe::Pointer as uintptr, fn as uintptr, arg as uintptr) as int32
+}
+
+function pthread_self() -> Pthread {
+    return sysvicall0(&libc_pthread_self) as Pthread
+}
+
+function signal_m(mp: &M, sig: integer) {
+    sysvicall2(&libc_pthread_kill, mp.procid as Pthread as uintptr, sig as uintptr)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function raise(sig: uint32) {
+    sysvicall1(&libc_raise, sig as uintptr)
+}
+
+function raiseproc(sig: uint32) {
+    let pid = sysvicall0(&libc_getpid)
+    sysvicall2(&libc_kill, pid, sig as uintptr)
+}
+
+//go:nosplit
+function read(fd: int32, buf: unsafe::Pointer, nbyte: int32) -> int32 {
+    let (r1, err) = sysvicall3_err(&libc_read, fd as uintptr, buf as uintptr, nbyte as uintptr)
+    {
+        let c = r1 as int32
+        if c >= 0 {
+            return c
+        }
+    }
+    return -(err as int32)
+}
+
+//go:nosplit
+function sem_init(sem: &Semt, pshared: int32, value: uint32) -> int32 {
+    return sysvicall3(&libc_sem_init, sem as unsafe::Pointer as uintptr, pshared as uintptr, value as uintptr) as int32
+}
+
+//go:nosplit
+function sem_post(sem: &Semt) -> int32 {
+    return sysvicall1(&libc_sem_post, sem as unsafe::Pointer as uintptr) as int32
+}
+
+//go:nosplit
+function sem_reltimedwait_np(sem: &Semt, timeout: &Timespec) -> int32 {
+    return sysvicall2(&libc_sem_reltimedwait_np, sem as unsafe::Pointer as uintptr, timeout as unsafe::Pointer as uintptr) as int32
+}
+
+//go:nosplit
+function sem_wait(sem: &Semt) -> int32 {
+    return sysvicall1(&libc_sem_wait, sem as unsafe::Pointer as uintptr) as int32
+}
+
+function setitimer(which: int32, value: &Itimerval, ovalue: &Itimerval) {
+    sysvicall3(&libc_setitimer, which as uintptr, value as unsafe::Pointer as uintptr, ovalue as unsafe::Pointer as uintptr)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function sigaction(sig: uint32, act: &Sigactiont, oact: &Sigactiont) {
+    sysvicall3(&libc_sigaction, sig as uintptr, act as unsafe::Pointer as uintptr, oact as unsafe::Pointer as uintptr)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function sigaltstack(ss: &Stackt, oss: &Stackt) {
+    sysvicall2(&libc_sigaltstack, ss as unsafe::Pointer as uintptr, oss as unsafe::Pointer as uintptr)
+}
+
+//go:nosplit
+//go:nowritebarrierrec
+function sigprocmask(how: int32, set: &Sigset, oset: &Sigset) {
+    sysvicall3(&libc_sigprocmask, how as uintptr, set as unsafe::Pointer as uintptr, oset as unsafe::Pointer as uintptr)
+}
+
+function sysconf(name: int32) -> int64 {
+    return sysvicall1(&libc_sysconf, name as uintptr) as int64
+}
+
+extern function usleep1(usec: uint32)
+
+//go:nosplit
+function usleep_no_g(µs: uint32) {
+    usleep1(µs)
+}
+
+//go:nosplit
+function usleep(µs: uint32) {
+    usleep1(µs)
+}
+
+function walltime() -> (int64, int32) {
+    let mutable ts = Mts {}
+    sysvicall2(&libc_clock_gettime, CLOCK_REALTIME, (&ts) as unsafe::Pointer as uintptr)
+    return (ts.tv_sec, ts.tv_nsec as int32)
+}
+
+//go:nosplit
+function write1(fd: uintptr, buf: unsafe::Pointer, nbyte: int32) -> int32 {
+    let (r1, err) = sysvicall3_err(&libc_write, fd, buf as uintptr, nbyte as uintptr)
+    {
+        let c = r1 as int32
+        if c >= 0 {
+            return c
+        }
+    }
+    return -(err as int32)
+}
+
+//go:nosplit
+function pipe2(flags: int32) -> (int32, int32, int32) {
+    let mutable p: [int32; 2] = ([int32; 2])::zero()
+    let (_, e) = sysvicall2_err(&libc_pipe2, noescape((&p) as unsafe::Pointer) as uintptr, flags as uintptr)
+    return (p[0], p[1], e as int32)
+}
+
+//go:nosplit
+function fcntl(fd: int32, cmd: int32, arg: int32) -> (int32, int32) {
+    let (r1, err) = sysvicall3_err(&libc_fcntl, fd as uintptr, cmd as uintptr, arg as uintptr)
+    return (r1 as int32, err as int32)
+}
+
+extern function osyield1()
+
+//go:nosplit
+function osyield_no_g() {
+    osyield1()
+}
+
+//go:nosplit
+function osyield() {
+    sysvicall0(&libc_sched_yield)
+}
+
+//go:linkname executablePath os.executablePath
+let mutable executable_path: string = ""
+
+function sysargs(argc: int32, argv: &&byte) {
+    let mutable n = argc + 1
+    while argv_index(argv, n) != nil {
+        n += 1
+    }
+    n += 1
+    let auxvp = add(argv as unsafe::Pointer, (n as uintptr) * goarch::PTR_SIZE) as &[uintptr; 268435456]
+    let pairs = sysauxv(auxvp[..])
+    auxv = auxvp[..<pairs * 2].clip()
+}
+
+const AT_NULL = 0
+
+const AT_PAGESZ = 6
+
+const AT_SUN_EXECNAME = 2014
+
+function sysauxv(auxv: [uintptr]) -> integer {
+    let mutable i: integer = 0
+    {
+        i = 0
+        while auxv[i] != AT_NULL {
+            let tag = auxv[i]
+            let val = auxv[i + 1]
+            when tag is {
+                AT_PAGESZ => {
+                    phys_page_size = val
+                }
+                AT_SUN_EXECNAME => {
+                    executable_path = gostringnocopy(val as unsafe::Pointer as &byte)
+                }
+            }
+            i += 2
+        }
+    }
+    return i / 2
+}
+
+// SIG_PER_THREAD_SYSCALL is only used on linux, so we assign a bogus signal
+// number.
+const SIG_PER_THREAD_SYSCALL = 1 << 31
+
+//go:nosplit
+function run_per_thread_syscall() {
+    throw("runPerThreadSyscall only valid on linux")
+}
+
+//go:nowritebarrierrec
+//go:nosplit
+function libpreinit() {
+}
+
+//go:nowritebarrierrec
+//go:nosplit
+function newosproc0(stacksize: uintptr, fn: unsafe::Pointer) {
+    throw("bad newosproc0")
+}

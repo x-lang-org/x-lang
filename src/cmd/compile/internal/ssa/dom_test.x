@@ -1,0 +1,334 @@
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/cmd/compile/internal/ssa/dom_test.go
+module ssa
+
+import cmd.compile.internal.types
+import testing
+
+export function benchmark_dominators_linear(b: &testing::B) {
+    benchmark_dominators(b, 10000, gen_linear)
+}
+
+export function benchmark_dominators_fwd_back(b: &testing::B) {
+    benchmark_dominators(b, 10000, gen_fwd_back)
+}
+
+export function benchmark_dominators_many_pred(b: &testing::B) {
+    benchmark_dominators(b, 10000, gen_many_pred)
+}
+
+export function benchmark_dominators_max_pred(b: &testing::B) {
+    benchmark_dominators(b, 10000, gen_max_pred)
+}
+
+export function benchmark_dominators_max_pred_val(b: &testing::B) {
+    benchmark_dominators(b, 10000, gen_max_pred_value)
+}
+
+type BlockGen = (integer) -> [Bloc]
+
+// gen_linear creates an array of blocks that succeed one another
+// b_n -> [b_n+1].
+function gen_linear(size: integer) -> [Bloc] {
+    let mutable blocs: [Bloc] = nil
+    blocs = blocs.appending(bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto(blockn(0))))
+    {
+        let mutable i = 0
+        while i < size {
+            blocs = blocs.appending(bloc(blockn(i), goto(blockn(i + 1))))
+            i += 1
+        }
+    }
+    blocs = blocs.appending_all([bloc(blockn(size), goto("exit")), bloc("exit", exit("mem"))])
+    return blocs
+}
+
+// gen_fwd_back creates an array of blocks that alternate between
+// b_n -> [b_n+1], b_n -> [b_n+1, b_n-1] , b_n -> [b_n+1, b_n+2]
+function gen_fwd_back(size: integer) -> [Bloc] {
+    let mutable blocs: [Bloc] = nil
+    blocs = blocs.appending(bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto(blockn(0))))
+    {
+        let mutable i = 0
+        while i < size {
+            when i % 2 is {
+                0 => {
+                    blocs = blocs.appending(bloc(blockn(i), if_cond("p", blockn(i + 1), blockn(i + 2))))
+                }
+                1 => {
+                    blocs = blocs.appending(bloc(blockn(i), if_cond("p", blockn(i + 1), blockn(i - 1))))
+                }
+            }
+            i += 1
+        }
+    }
+    blocs = blocs.appending_all([bloc(blockn(size), goto("exit")), bloc("exit", exit("mem"))])
+    return blocs
+}
+
+// gen_many_pred creates an array of blocks where 1/3rd have a successor of the
+// first block, 1/3rd the last block, and the remaining third are plain.
+function gen_many_pred(size: integer) -> [Bloc] {
+    let mutable blocs: [Bloc] = nil
+    blocs = blocs.appending(bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto(blockn(0))))
+    {
+        let mutable i = 0
+        while i < size {
+            when i % 3 is {
+                0 => {
+                    blocs = blocs.appending(bloc(blockn(i), valu("a", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto(blockn(i + 1))))
+                }
+                1 => {
+                    blocs = blocs.appending(bloc(blockn(i), valu("a", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", blockn(i + 1), blockn(0))))
+                }
+                2 => {
+                    blocs = blocs.appending(bloc(blockn(i), valu("a", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", blockn(i + 1), blockn(size))))
+                }
+            }
+            i += 1
+        }
+    }
+    blocs = blocs.appending_all([bloc(blockn(size), goto("exit")), bloc("exit", exit("mem"))])
+    return blocs
+}
+
+// gen_max_pred maximizes the size of the 'exit' predecessor list.
+function gen_max_pred(size: integer) -> [Bloc] {
+    let mutable blocs: [Bloc] = nil
+    blocs = blocs.appending(bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto(blockn(0))))
+    {
+        let mutable i = 0
+        while i < size {
+            blocs = blocs.appending(bloc(blockn(i), if_cond("p", blockn(i + 1), "exit")))
+            i += 1
+        }
+    }
+    blocs = blocs.appending_all([bloc(blockn(size), goto("exit")), bloc("exit", exit("mem"))])
+    return blocs
+}
+
+// gen_max_pred_value is identical to genMaxPred but contains an
+// additional value.
+function gen_max_pred_value(size: integer) -> [Bloc] {
+    let mutable blocs: [Bloc] = nil
+    blocs = blocs.appending(bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto(blockn(0))))
+    {
+        let mutable i = 0
+        while i < size {
+            blocs = blocs.appending(bloc(blockn(i), valu("a", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", blockn(i + 1), "exit")))
+            i += 1
+        }
+    }
+    blocs = blocs.appending_all([bloc(blockn(size), goto("exit")), bloc("exit", exit("mem"))])
+    return blocs
+}
+
+// sink for benchmark
+let mutable dom_bench_res: [&Block] = nil
+
+function benchmark_dominators(mutable b: &testing::B, size: integer, bg: BlockGen) {
+    let mutable c = test_config(b)
+    let fun = c.fun("entry", bg(size)...)
+    check_func(fun.f)
+    b.set_bytes(size as int64)
+    b.reset_timer()
+    {
+        let mutable i = 0
+        while i < b.n {
+            dom_bench_res = dominators(fun.f)
+            i += 1
+        }
+    }
+}
+
+type DomFunc = (&Func) -> [&Block]
+
+// verify_dominators verifies that the dominators of fut (function under test)
+// as determined by domFn, match the map node->dominator
+function verify_dominators(mutable t: &testing::T, fut: Fun, dom_fn: DomFunc, doms: {string: string}) {
+    let mutable block_names = ({&Block: string})::new()
+    for (n, b) in fut.blocks {
+        block_names[b] = n
+    }
+    let mutable calc_dom = dom_fn(fut.f)
+    for (n, d) in doms {
+        let (nblk, mutable ok) = fut.blocks[n]
+        if not ok {
+            t.common.errorf("invalid block name %s", n)
+        }
+        let mutable dblk: &Block = nil
+        (dblk, ok) = fut.blocks[d]
+        if not ok {
+            t.common.errorf("invalid block name %s", d)
+        }
+        let dom_node = calc_dom[nblk.id]
+        when {
+            calc_dom[nblk.id] == dblk => {
+                calc_dom[nblk.id] = nil
+                continue
+            }
+            calc_dom[nblk.id] != dblk => {
+                t.common.errorf("expected %s as dominator of %s, found %s", d, n, block_names[dom_node])
+            }
+            _ => {
+                t.common.fatal("unexpected dominator condition")
+            }
+        }
+    }
+    for (id, d) in calc_dom {
+        if d == nil {
+            continue
+        }
+        for b in fut.blocks.values() {
+            if b.id as integer == id {
+                t.common.errorf("unexpected dominator of %s for %s", block_names[d], block_names[b])
+            }
+        }
+    }
+}
+
+export function test_dominators_single_block(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), exit("mem")))
+    let doms = ({string: string})::new()
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_dominators_simple(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), goto("a")), bloc("a", goto("b")), bloc("b", goto("c")), bloc("c", goto("exit")), bloc("exit", exit("mem")))
+    let doms = { "a": "entry", "b": "a", "c": "b", "exit": "c" }
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_dominators_mult_pred_fwd(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", "a", "c")), bloc("a", if_cond("p", "b", "c")), bloc("b", goto("c")), bloc("c", goto("exit")), bloc("exit", exit("mem")))
+    let doms = { "a": "entry", "b": "a", "c": "entry", "exit": "c" }
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_dominators_dead_code(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 0, nil), if_cond("p", "b3", "b5")), bloc("b2", exit("mem")), bloc("b3", goto("b2")), bloc("b4", goto("b2")), bloc("b5", goto("b2")))
+    let doms = { "b2": "entry", "b3": "entry", "b5": "entry" }
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_dominators_mult_pred_rev(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", goto("first")), bloc("first", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("a")), bloc("a", if_cond("p", "b", "first")), bloc("b", goto("c")), bloc("c", if_cond("p", "exit", "b")), bloc("exit", exit("mem")))
+    let doms = { "first": "entry", "a": "first", "b": "a", "c": "b", "exit": "c" }
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_dominators_mult_pred(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", "a", "c")), bloc("a", if_cond("p", "b", "c")), bloc("b", goto("c")), bloc("c", if_cond("p", "b", "exit")), bloc("exit", exit("mem")))
+    let doms = { "a": "entry", "b": "entry", "c": "entry", "exit": "c" }
+    check_func(fun.f)
+    verify_dominators(t, fun, dominators, doms)
+    verify_dominators(t, fun, dominators_simple, doms)
+}
+
+export function test_infinite_loop(t: &testing::T) {
+    let mutable c = test_config(t)
+    let fun = c.fun("entry", bloc("entry", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("a")), bloc("a", goto("b")), bloc("b", goto("a")))
+    check_func(fun.f)
+    let doms = { "a": "entry", "b": "a" }
+    verify_dominators(t, fun, dominators, doms)
+}
+
+export function test_dom_tricky(t: &testing::T) {
+    let doms = { "4": "1", "2": "4", "5": "4", "11": "4", "15": "4", "10": "15", "19": "15" }
+    let if4: [string; 2] = ["2", "5"]
+    let if5: [string; 2] = ["15", "11"]
+    let if15: [string; 2] = ["19", "10"]
+    {
+        let mutable i = 0
+        while i < 8 {
+            let a = 1 & i
+            let b = (1 & i) >> 1
+            let c = (1 & i) >> 2
+            let mutable cfg = test_config(t)
+            let fun = cfg.fun("1", bloc("1", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), goto("4")), bloc("2", goto("11")), bloc("4", if_cond("p", if4[a], if4[1 - a])), bloc("5", if_cond("p", if5[b], if5[1 - b])), bloc("10", exit("mem")), bloc("11", goto("15")), bloc("15", if_cond("p", if15[c], if15[1 - c])), bloc("19", goto("10")))
+            check_func(fun.f)
+            verify_dominators(t, fun, dominators, doms)
+            verify_dominators(t, fun, dominators_simple, doms)
+            i += 1
+        }
+    }
+}
+
+// generate_dominator_map uses dominatorsSimple to obtain a
+// reference dominator tree for testing faster algorithms.
+function generate_dominator_map(fut: Fun) -> {string: string} {
+    let mutable block_names = ({&Block: string})::new()
+    for (n, b) in fut.blocks {
+        block_names[b] = n
+    }
+    let reference_dom = dominators_simple(fut.f)
+    let mutable doms = ({string: string})::new()
+    for b in fut.f.blocks {
+        {
+            let d = reference_dom[b.id]
+            if d != nil {
+                doms[block_names[b]] = block_names[d]
+            }
+        }
+    }
+    return doms
+}
+
+export function test_dominators_post_tricky_a(t: &testing::T) {
+    test_dominators_post_tricky(t, "b8", "b11", "b10", "b8", "b14", "b15")
+}
+
+export function test_dominators_post_tricky_b(t: &testing::T) {
+    test_dominators_post_tricky(t, "b11", "b8", "b10", "b8", "b14", "b15")
+}
+
+export function test_dominators_post_tricky_c(t: &testing::T) {
+    test_dominators_post_tricky(t, "b8", "b11", "b8", "b10", "b14", "b15")
+}
+
+export function test_dominators_post_tricky_d(t: &testing::T) {
+    test_dominators_post_tricky(t, "b11", "b8", "b8", "b10", "b14", "b15")
+}
+
+export function test_dominators_post_tricky_e(t: &testing::T) {
+    test_dominators_post_tricky(t, "b8", "b11", "b10", "b8", "b15", "b14")
+}
+
+export function test_dominators_post_tricky_f(t: &testing::T) {
+    test_dominators_post_tricky(t, "b11", "b8", "b10", "b8", "b15", "b14")
+}
+
+export function test_dominators_post_tricky_g(t: &testing::T) {
+    test_dominators_post_tricky(t, "b8", "b11", "b8", "b10", "b15", "b14")
+}
+
+export function test_dominators_post_tricky_h(t: &testing::T) {
+    test_dominators_post_tricky(t, "b11", "b8", "b8", "b10", "b15", "b14")
+}
+
+function test_dominators_post_tricky(t: &testing::T, b7then: string, b7else: string, b12then: string, b12else: string, b13then: string, b13else: string) {
+    let mutable c = test_config(t)
+    let fun = c.fun("b1", bloc("b1", valu("mem", OP_INIT_MEM, types::type_mem, 0, nil), valu("p", OP_CONST_BOOL, types::types[types::TBOOL], 1, nil), if_cond("p", "b3", "b2")), bloc("b3", if_cond("p", "b5", "b6")), bloc("b5", goto("b7")), bloc("b7", if_cond("p", b7then, b7else)), bloc("b8", goto("b13")), bloc("b13", if_cond("p", b13then, b13else)), bloc("b14", goto("b10")), bloc("b15", goto("b16")), bloc("b16", goto("b9")), bloc("b9", goto("b7")), bloc("b11", goto("b12")), bloc("b12", if_cond("p", b12then, b12else)), bloc("b10", goto("b6")), bloc("b6", goto("b17")), bloc("b17", goto("b18")), bloc("b18", if_cond("p", "b22", "b19")), bloc("b22", goto("b23")), bloc("b23", if_cond("p", "b21", "b19")), bloc("b19", if_cond("p", "b24", "b25")), bloc("b24", goto("b26")), bloc("b26", goto("b25")), bloc("b25", if_cond("p", "b27", "b29")), bloc("b27", goto("b30")), bloc("b30", goto("b28")), bloc("b29", goto("b31")), bloc("b31", goto("b28")), bloc("b28", if_cond("p", "b32", "b33")), bloc("b32", goto("b21")), bloc("b21", goto("b47")), bloc("b47", if_cond("p", "b45", "b46")), bloc("b45", goto("b48")), bloc("b48", goto("b49")), bloc("b49", if_cond("p", "b50", "b51")), bloc("b50", goto("b52")), bloc("b52", goto("b53")), bloc("b53", goto("b51")), bloc("b51", goto("b54")), bloc("b54", goto("b46")), bloc("b46", exit("mem")), bloc("b33", goto("b34")), bloc("b34", goto("b37")), bloc("b37", if_cond("p", "b35", "b36")), bloc("b35", goto("b38")), bloc("b38", goto("b39")), bloc("b39", if_cond("p", "b40", "b41")), bloc("b40", goto("b42")), bloc("b42", goto("b43")), bloc("b43", goto("b41")), bloc("b41", goto("b44")), bloc("b44", goto("b36")), bloc("b36", goto("b20")), bloc("b20", goto("b18")), bloc("b2", goto("b4")), bloc("b4", exit("mem")))
+    check_func(fun.f)
+    let doms = generate_dominator_map(fun)
+    verify_dominators(t, fun, dominators, doms)
+}

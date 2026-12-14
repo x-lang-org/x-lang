@@ -1,0 +1,199 @@
+// Copyright 2020 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build darwin
+// Package macos provides cgo-less wrappers for Core Foundation and
+// Security.framework, similarly to how package syscall provides access to
+// libSystem.dylib.
+
+// Translated from go1.27.5 src/crypto/x509/internal/macos/corefoundation.go
+module macos
+
+import bytes
+import errors
+import internal.abi
+import runtime
+import time
+import unsafe
+
+// CFRef is an opaque reference to a Core Foundation object. It is a pointer,
+// but to memory not owned by Go, so not an unsafe.Pointer.
+export type CFRef = uintptr
+
+// cf_data_to_slice returns a copy of the contents of data as a bytes slice.
+export function cf_data_to_slice(data: CFRef) -> [byte] {
+    let length = cf_data_get_length(data)
+    let ptr = cf_data_get_byte_ptr(data)
+    let src = unsafe::slice(ptr as unsafe::Pointer as &byte, length)
+    return bytes::clone(src)
+}
+
+// cf_string_to_string returns a Go string representation of the passed
+// in CFString, or an empty string if it's invalid.
+export function cf_string_to_string(ref: CFRef) -> string {
+    let (data, err) = cf_string_create_external_representation(ref)
+    if err != nil {
+        return ""
+    }
+    let b = cf_data_to_slice(data)
+    cf_release(data)
+    return b as string
+}
+
+// time_to_cf_date_ref converts a time.Time into an apple CFDateRef.
+export function time_to_cf_date_ref(t: time::Time) -> CFRef {
+    let secs = t.sub(time::date(2001, 1, 1, 0, 0, 0, 0, time::utc)).seconds()
+    let ref = cf_date_create(secs)
+    return ref
+}
+
+export type CFString = CFRef
+
+const K_CF_ALLOCATOR_DEFAULT = 0
+
+const K_CF_STRING_ENCODING_UTF8 = 0x08000100
+
+export function bytes_to_cf_data(b: [byte]) -> CFRef {
+    let p = unsafe::slice_data(b) as unsafe::Pointer
+    let ret = syscall(abi::func_pcabi0(x509_cf_data_create_trampoline), K_CF_ALLOCATOR_DEFAULT, p as uintptr, b.length() as uintptr, 0, 0, 0)
+    runtime::keep_alive(p)
+    return ret as CFRef
+}
+
+extern function x509_cf_data_create_trampoline()
+
+// string_to_cf_string returns a copy of the UTF-8 contents of s as a new CFString.
+export function string_to_cf_string(s: string) -> CFString {
+    let p = unsafe::string_data(s) as unsafe::Pointer
+    let ret = syscall(abi::func_pcabi0(x509_cf_string_create_with_bytes_trampoline), K_CF_ALLOCATOR_DEFAULT, p as uintptr, s.length() as uintptr, K_CF_STRING_ENCODING_UTF8 as uintptr, 0, 0)
+    runtime::keep_alive(p)
+    return ret as CFString
+}
+
+extern function x509_cf_string_create_with_bytes_trampoline()
+
+export function cf_dictionary_get_value_if_present(dict: CFRef, key: CFString) -> (CFRef, boolean) {
+    let mutable value: CFRef = 0
+    let ret = syscall(abi::func_pcabi0(x509_cf_dictionary_get_value_if_present_trampoline), dict as uintptr, key as uintptr, (&value) as unsafe::Pointer as uintptr, 0, 0, 0)
+    if ret == 0 {
+        return (0, false)
+    }
+    return (value, true)
+}
+
+extern function x509_cf_dictionary_get_value_if_present_trampoline()
+
+const K_CF_NUMBER_S_INT32_TYPE = 3
+
+export function cf_number_get_value(num: CFRef) -> (int32, Error) {
+    let mutable value: int32 = 0
+    let ret = syscall(abi::func_pcabi0(x509_cf_number_get_value_trampoline), num as uintptr, K_CF_NUMBER_S_INT32_TYPE as uintptr, (&value) as unsafe::Pointer as uintptr, 0, 0, 0)
+    if ret == 0 {
+        return (0, errors::new("CFNumberGetValue call failed"))
+    }
+    return (value, nil)
+}
+
+extern function x509_cf_number_get_value_trampoline()
+
+export function cf_data_get_length(data: CFRef) -> integer {
+    let ret = syscall(abi::func_pcabi0(x509_cf_data_get_length_trampoline), data as uintptr, 0, 0, 0, 0, 0)
+    return ret as integer
+}
+
+extern function x509_cf_data_get_length_trampoline()
+
+export function cf_data_get_byte_ptr(data: CFRef) -> uintptr {
+    let ret = syscall(abi::func_pcabi0(x509_cf_data_get_byte_ptr_trampoline), data as uintptr, 0, 0, 0, 0, 0)
+    return ret
+}
+
+extern function x509_cf_data_get_byte_ptr_trampoline()
+
+export function cf_array_get_count(array: CFRef) -> integer {
+    let ret = syscall(abi::func_pcabi0(x509_cf_array_get_count_trampoline), array as uintptr, 0, 0, 0, 0, 0)
+    return ret as integer
+}
+
+extern function x509_cf_array_get_count_trampoline()
+
+export function cf_array_get_value_at_index(array: CFRef, index: integer) -> CFRef {
+    let ret = syscall(abi::func_pcabi0(x509_cf_array_get_value_at_index_trampoline), array as uintptr, index as uintptr, 0, 0, 0, 0)
+    return ret as CFRef
+}
+
+extern function x509_cf_array_get_value_at_index_trampoline()
+
+export function cf_equal(a: CFRef, b: CFRef) -> boolean {
+    let ret = syscall(abi::func_pcabi0(x509_cf_equal_trampoline), a as uintptr, b as uintptr, 0, 0, 0, 0)
+    return ret == 1
+}
+
+extern function x509_cf_equal_trampoline()
+
+export function cf_release(ref: CFRef) {
+    syscall(abi::func_pcabi0(x509_cf_release_trampoline), ref as uintptr, 0, 0, 0, 0, 0)
+}
+
+extern function x509_cf_release_trampoline()
+
+export function cf_array_create_mutable() -> CFRef {
+    let ret = syscall(abi::func_pcabi0(x509_cf_array_create_mutable_trampoline), K_CF_ALLOCATOR_DEFAULT, 0, 0, 0, 0, 0)
+    return ret as CFRef
+}
+
+extern function x509_cf_array_create_mutable_trampoline()
+
+export function cf_array_append_value(array: CFRef, val: CFRef) {
+    syscall(abi::func_pcabi0(x509_cf_array_append_value_trampoline), array as uintptr, val as uintptr, 0, 0, 0, 0)
+}
+
+extern function x509_cf_array_append_value_trampoline()
+
+export function cf_date_create(seconds: float) -> CFRef {
+    let ret = syscall(abi::func_pcabi0(x509_cf_date_create_trampoline), K_CF_ALLOCATOR_DEFAULT, 0, 0, 0, 0, seconds)
+    return ret as CFRef
+}
+
+extern function x509_cf_date_create_trampoline()
+
+export function cf_error_copy_description(err_ref: CFRef) -> CFRef {
+    let ret = syscall(abi::func_pcabi0(x509_cf_error_copy_description_trampoline), err_ref as uintptr, 0, 0, 0, 0, 0)
+    return ret as CFRef
+}
+
+extern function x509_cf_error_copy_description_trampoline()
+
+export function cf_error_get_code(err_ref: CFRef) -> integer {
+    return syscall(abi::func_pcabi0(x509_cf_error_get_code_trampoline), err_ref as uintptr, 0, 0, 0, 0, 0) as integer
+}
+
+extern function x509_cf_error_get_code_trampoline()
+
+export function cf_string_create_external_representation(str_ref: CFRef) -> (CFRef, Error) {
+    let ret = syscall(abi::func_pcabi0(x509_cf_string_create_external_representation_trampoline), K_CF_ALLOCATOR_DEFAULT, str_ref as uintptr, K_CF_STRING_ENCODING_UTF8, 0, 0, 0)
+    if ret == 0 {
+        return (0, errors::new("string can't be represented as UTF-8"))
+    }
+    return (ret as CFRef, nil)
+}
+
+extern function x509_cf_string_create_external_representation_trampoline()
+
+// syscall is implemented in the runtime package (runtime/sys_darwin.go)
+extern function syscall(fn: uintptr, a1: uintptr, a2: uintptr, a3: uintptr, a4: uintptr, a5: uintptr, f1: float) -> uintptr
+
+// release_cf_array iterates through an array, releasing its contents, and then
+// releases the array itself. This is necessary because we cannot, easily, set the
+// CFArrayCallBacks argument when creating CFArrays.
+export function release_cf_array(array: CFRef) {
+    {
+        let mutable i = 0
+        while i < cf_array_get_count(array) {
+            let ref = cf_array_get_value_at_index(array, i)
+            cf_release(ref)
+            i += 1
+        }
+    }
+    cf_release(array)
+}

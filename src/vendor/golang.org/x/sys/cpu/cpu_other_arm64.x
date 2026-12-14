@@ -1,0 +1,11 @@
+// Copyright 2019 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build !darwin && !linux && !netbsd && !openbsd && !windows && arm64
+
+// Translated from go1.27.5 src/vendor/golang.org/x/sys/cpu/cpu_other_arm64.go
+module cpu
+
+function doinit() {
+    set_minimal_features()
+}

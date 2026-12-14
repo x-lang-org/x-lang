@@ -1,0 +1,251 @@
+// Copyright 2019 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/runtime/mpagecache_test.go
+module runtime_test
+
+import internal.goos
+import math.rand
+import runtime as .
+import testing
+
+function check_page_cache(mutable t: &testing::T, got: PageCache, want: PageCache) {
+    if got.base() != want.base() {
+        t.common.errorf("bad pageCache base: got 0x%x, want 0x%x", got.base(), want.base())
+    }
+    if got.cache() != want.cache() {
+        t.common.errorf("bad pageCache bits: got %016x, want %016x", got.base(), want.base())
+    }
+    if got.scav() != want.scav() {
+        t.common.errorf("bad pageCache scav: got %016x, want %016x", got.scav(), want.scav())
+    }
+}
+
+export function test_page_cache_alloc(mutable t: &testing::T) {
+    let base = page_base(base_chunk_idx, 0)
+    struct Hit {
+        npages: uintptr,
+        base: uintptr,
+        scav: uintptr,
+    }
+    let tests = {
+        "Empty": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0, 0), hits: [
+            Hit { npages: 1, base: 0, scav: 0 }, Hit { npages: 2, base: 0, scav: 0 },
+            Hit { npages: 3, base: 0, scav: 0 }, Hit { npages: 4, base: 0, scav: 0 },
+            Hit { npages: 5, base: 0, scav: 0 }, Hit { npages: 11, base: 0, scav: 0 },
+            Hit { npages: 12, base: 0, scav: 0 }, Hit { npages: 16, base: 0, scav: 0 },
+            Hit { npages: 27, base: 0, scav: 0 }, Hit { npages: 32, base: 0, scav: 0 },
+            Hit { npages: 43, base: 0, scav: 0 }, Hit { npages: 57, base: 0, scav: 0 },
+            Hit { npages: 64, base: 0, scav: 0 }, Hit { npages: 121, base: 0, scav: 0 }
+        ] },
+        "Lo1": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x1, 0x1), hits: [Hit { npages: 1, base: base, scav: page_size }, Hit { npages: 1, base: 0, scav: 0 }, Hit { npages: 10, base: 0, scav: 0 }] },
+        "Hi1": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x1 << 63, 0x1), hits: [Hit { npages: 1, base: base + 63 * page_size, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }, Hit { npages: 10, base: 0, scav: 0 }] },
+        "Swiss1": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x20005555, 0x5505), hits: [
+            Hit { npages: 2, base: 0, scav: 0 }, Hit { npages: 1, base: base, scav: page_size },
+            Hit { npages: 1, base: base + 2 * page_size, scav: page_size },
+            Hit { npages: 1, base: base + 4 * page_size, scav: 0 },
+            Hit { npages: 1, base: base + 6 * page_size, scav: 0 },
+            Hit { npages: 1, base: base + 8 * page_size, scav: page_size },
+            Hit { npages: 1, base: base + 10 * page_size, scav: page_size },
+            Hit { npages: 1, base: base + 12 * page_size, scav: page_size },
+            Hit { npages: 1, base: base + 14 * page_size, scav: page_size },
+            Hit { npages: 1, base: base + 29 * page_size, scav: 0 },
+            Hit { npages: 1, base: 0, scav: 0 }, Hit { npages: 10, base: 0, scav: 0 }
+        ] },
+        "Lo2": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x3, 0x2 << 62), hits: [Hit { npages: 2, base: base, scav: 0 }, Hit { npages: 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }] },
+        "Hi2": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x3 << 62, 0x3 << 62), hits: [Hit { npages: 2, base: base + 62 * page_size, scav: 2 * page_size }, Hit { npages: 2, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }] },
+        "Swiss2": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, 0x3333 << 31, 0x3030 << 31), hits: [
+            Hit { npages: 2, base: base + 31 * page_size, scav: 0 },
+            Hit { npages: 2, base: base + 35 * page_size, scav: 2 * page_size },
+            Hit { npages: 2, base: base + 39 * page_size, scav: 0 },
+            Hit { npages: 2, base: base + 43 * page_size, scav: 2 * page_size },
+            Hit { npages: 2, base: 0, scav: 0 }
+        ] },
+        "Hi53": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, (((1 as uint64) << 53) - 1) << 10, (((1 as uint64) << 16) - 1) << 10), hits: [Hit { npages: 53, base: base + 10 * page_size, scav: 16 * page_size }, Hit { npages: 53, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }] },
+        "Full53": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, ~(0 as uint64), (((1 as uint64) << 16) - 1) << 10), hits: [Hit { npages: 53, base: base, scav: 16 * page_size }, Hit { npages: 53, base: 0, scav: 0 }, Hit { npages: 1, base: base + 53 * page_size, scav: 0 }] },
+        "Full64": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, ~(0 as uint64), ~(0 as uint64)), hits: [Hit { npages: 64, base: base, scav: 64 * page_size }, Hit { npages: 64, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }] },
+        "FullMixed": struct { cache: any, hits: [Hit] } { cache: new_page_cache(base, ~(0 as uint64), ~(0 as uint64)), hits: [
+            Hit { npages: 5, base: base, scav: 5 * page_size },
+            Hit { npages: 7, base: base + 5 * page_size, scav: 7 * page_size },
+            Hit { npages: 1, base: base + 12 * page_size, scav: 1 * page_size },
+            Hit { npages: 23, base: base + 13 * page_size, scav: 23 * page_size },
+            Hit { npages: 63, base: 0, scav: 0 },
+            Hit { npages: 3, base: base + 36 * page_size, scav: 3 * page_size },
+            Hit { npages: 3, base: base + 39 * page_size, scav: 3 * page_size },
+            Hit { npages: 3, base: base + 42 * page_size, scav: 3 * page_size },
+            Hit { npages: 12, base: base + 45 * page_size, scav: 12 * page_size },
+            Hit { npages: 11, base: 0, scav: 0 },
+            Hit { npages: 4, base: base + 57 * page_size, scav: 4 * page_size },
+            Hit { npages: 4, base: 0, scav: 0 }, Hit { npages: 6, base: 0, scav: 0 },
+            Hit { npages: 36, base: 0, scav: 0 },
+            Hit { npages: 2, base: base + 61 * page_size, scav: 2 * page_size },
+            Hit { npages: 3, base: 0, scav: 0 },
+            Hit { npages: 1, base: base + 63 * page_size, scav: 1 * page_size },
+            Hit { npages: 4, base: 0, scav: 0 }, Hit { npages: 2, base: 0, scav: 0 },
+            Hit { npages: 62, base: 0, scav: 0 }, Hit { npages: 1, base: 0, scav: 0 }
+        ] },
+    }
+    for (name, test) in tests {
+        t.run(name, function(mutable t: &testing::T) {
+            let c = test.cache
+            for (i, h) in test.hits {
+                let (b, s) = c.alloc(h.npages)
+                if b != h.base {
+                    t.common.fatalf("bad alloc base #%d: got 0x%x, want 0x%x", i, b, h.base)
+                }
+                if s != h.scav {
+                    t.common.fatalf("bad alloc scav #%d: got %d, want %d", i, s, h.scav)
+                }
+            }
+        })
+    }
+}
+
+export function test_page_cache_flush(mutable t: &testing::T) {
+    if GOOS == "openbsd" and testing::short() {
+        t.common.skip("skipping because virtual memory is limited; see #36210")
+    }
+    let bits64_to_bit_ranges = function(bits: uint64, base: uint) -> [BitRange] {
+        let mutable ranges: [BitRange] = nil
+        let mutable start = 0 as uint
+        let mutable size = 0 as uint
+        {
+            let mutable i = 0
+            while i < 64 {
+                if bits & (1 << i) != 0 {
+                    if size == 0 {
+                        start = (i as uint) + base
+                    }
+                    size += 1
+                } else {
+                    if size != 0 {
+                        ranges = ranges.appending(BitRange { start, size })
+                        size = 0
+                    }
+                }
+                i += 1
+            }
+        }
+        if size != 0 {
+            ranges = ranges.appending(BitRange { start, size })
+        }
+        return ranges
+    }
+    let run_test = function(mutable t: &testing::T, base: uint, cache: uint64, scav: uint64) {
+        let before_alloc = { base_chunk_idx: [any { base, 64 }] }
+        let before_scav = { base_chunk_idx: [] }
+        let b = new_page_alloc(before_alloc, before_scav)
+        defer free_page_alloc(b)
+        let c = new_page_cache(page_base(base_chunk_idx, base), cache, scav)
+        c.flush(b)
+        if not c.empty() {
+            t.common.errorf("pageCache flush did not clear cache")
+        }
+        let after_alloc = { base_chunk_idx: bits64_to_bit_ranges(~cache, base) }
+        let after_scav = { base_chunk_idx: bits64_to_bit_ranges(scav, base) }
+        let want = new_page_alloc(after_alloc, after_scav)
+        defer free_page_alloc(want)
+        check_page_alloc(t, want, b)
+    }
+    run_test(t, 0, 0, 0)
+    run_test(t, 0, ~(0 as uint64), ~(0 as uint64))
+    {
+        let mutable i = 0
+        while i < 100 {
+            let base = (rand::intn(palloc_chunk_pages / 64) as uint) * 64
+            let cache = rand::uint64()
+            let scav = rand::uint64() & cache
+            run_test(t, base, cache, scav)
+            i += 1
+        }
+    }
+}
+
+export function test_page_alloc_alloc_to_cache(mutable t: &testing::T) {
+    if GOOS == "openbsd" and testing::short() {
+        t.common.skip("skipping because virtual memory is limited; see #36210")
+    }
+    struct Test {
+        before_alloc: {ChunkIdx: [BitRange]},
+        before_scav: {ChunkIdx: [BitRange]},
+        hits: [PageCache],
+        after_alloc: {ChunkIdx: [BitRange]},
+        after_scav: {ChunkIdx: [BitRange]},
+    }
+    let mutable tests = {
+        "ManyArena": Test {
+            before_alloc: {
+                base_chunk_idx: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 2: [any { 0, palloc_chunk_pages - 64 }],
+            },
+            before_scav: {
+                base_chunk_idx: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 2: [],
+            },
+            hits: [new_page_cache(page_base(base_chunk_idx + 2, palloc_chunk_pages - 64), ~(0 as uint64), 0)],
+            after_alloc: {
+                base_chunk_idx: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 1: [any { 0, palloc_chunk_pages }],
+                base_chunk_idx + 2: [any { 0, palloc_chunk_pages }],
+            },
+        },
+        "Fail": Test { before_alloc: { base_chunk_idx: [any { 0, palloc_chunk_pages }] }, hits: [new_page_cache(0, 0, 0), new_page_cache(0, 0, 0), new_page_cache(0, 0, 0)], after_alloc: { base_chunk_idx: [any { 0, palloc_chunk_pages }] } },
+        "RetainScavBits": Test {
+            before_alloc: { base_chunk_idx: [any { 0, 1 }, any { 10, 2 }] },
+            before_scav: { base_chunk_idx: [any { 0, 4 }, any { 11, 1 }] },
+            hits: [new_page_cache(page_base(base_chunk_idx, 0), ~((0x1 | (0x3 << 10)) as uint64), 0x7 << 1)],
+            after_alloc: { base_chunk_idx: [any { 0, 64 }] },
+            after_scav: { base_chunk_idx: [any { 0, 1 }, any { 11, 1 }] },
+        },
+    }
+    if palloc_chunk_pages >= 512 {
+        tests["AllFree"] = Test {
+            before_alloc: { base_chunk_idx: [] },
+            before_scav: { base_chunk_idx: [any { 1, 1 }, any { 64, 64 }] },
+            hits: [new_page_cache(page_base(base_chunk_idx, 0), ~(0 as uint64), 0x2), new_page_cache(page_base(base_chunk_idx, 64), ~(0 as uint64), ~(0 as uint64)), new_page_cache(page_base(base_chunk_idx, 128), ~(0 as uint64), 0), new_page_cache(page_base(base_chunk_idx, 192), ~(0 as uint64), 0)],
+            after_alloc: { base_chunk_idx: [any { 0, 256 }] },
+        }
+        tests["NotContiguous"] = Test {
+            before_alloc: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 0, 0 }] },
+            before_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 31, 67 }] },
+            hits: [new_page_cache(page_base(base_chunk_idx + 0xff, 0), ~(0 as uint64), (((1 as uint64) << 33) - 1) << 31)],
+            after_alloc: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 0, 64 }] },
+            after_scav: { base_chunk_idx: [any { 0, palloc_chunk_pages }], base_chunk_idx + 0xff: [any { 64, 34 }] },
+        }
+        tests["First"] = Test {
+            before_alloc: { base_chunk_idx: [any { 0, 32 }, any { 33, 31 }, any { 96, 32 }] },
+            before_scav: { base_chunk_idx: [any { 1, 4 }, any { 31, 5 }, any { 66, 2 }] },
+            hits: [new_page_cache(page_base(base_chunk_idx, 0), 1 << 32, 1 << 32), new_page_cache(page_base(base_chunk_idx, 64), ((1 as uint64) << 32) - 1, 0x3 << 2)],
+            after_alloc: { base_chunk_idx: [any { 0, 128 }] },
+        }
+    }
+    if page_alloc64_bit != 0 and goos::IS_IOS == 0 {
+        const CHUNK_IDX_BIG_JUMP = 0x100000
+        let sums_per_phys_page = chunk_idx(phys_page_size / palloc_sum_bytes)
+        let base_chunk_idx = base_chunk_idx & ~(sums_per_phys_page - 1)
+        tests["DiscontiguousMappedSumBoundary"] = Test {
+            before_alloc: { base_chunk_idx + sums_per_phys_page - 1: [any { 0, palloc_chunk_pages - 1 }], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [any { 1, palloc_chunk_pages - 1 }] },
+            before_scav: { base_chunk_idx + sums_per_phys_page - 1: [], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [] },
+            hits: [new_page_cache(page_base(base_chunk_idx + sums_per_phys_page - 1, palloc_chunk_pages - 64), 1 << 63, 0), new_page_cache(page_base(base_chunk_idx + CHUNK_IDX_BIG_JUMP, 0), 1, 0), new_page_cache(0, 0, 0)],
+            after_alloc: { base_chunk_idx + sums_per_phys_page - 1: [any { 0, palloc_chunk_pages }], base_chunk_idx + CHUNK_IDX_BIG_JUMP: [any { 0, palloc_chunk_pages }] },
+        }
+    }
+    for (name, v) in tests {
+        t.run(name, function(mutable t: &testing::T) {
+            let b = new_page_alloc(v.before_alloc, v.before_scav)
+            defer free_page_alloc(b)
+            for expect in v.hits {
+                check_page_cache(t, b.alloc_to_cache(), expect)
+                if t.common.failed() {
+                    return
+                }
+            }
+            let want = new_page_alloc(v.after_alloc, v.after_scav)
+            defer free_page_alloc(want)
+            check_page_alloc(t, want, b)
+        })
+    }
+}

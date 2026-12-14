@@ -1,0 +1,2960 @@
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// Transport code.
+
+// Translated from go1.27.5 src/net/http/internal/http2/transport.go
+module http2
+
+import bufio
+import bytes
+import compress.flate
+import compress.gzip
+import context
+import crypto.rand
+import crypto.tls
+import errors
+import fmt
+import io
+import io.fs
+import log
+import math
+import math.bits
+import math.rand as mathrand
+import net
+import net.http.httptrace
+import net.http.internal
+import net.http.internal.httpcommon
+import net.textproto
+import slices
+import strconv
+import strings
+import sync
+import sync.atomic
+import time
+import "golang.org/x/net/http/httpguts"
+import "golang.org/x/net/http2/hpack"
+import "golang.org/x/net/idna"
+
+// TRANSPORT_DEFAULT_CONN_FLOW is how many connection-level flow control
+// tokens we give the server at start-up, past the default 64k.
+const TRANSPORT_DEFAULT_CONN_FLOW = 1 << 30
+
+// TRANSPORT_DEFAULT_STREAM_FLOW is how many stream-level flow
+// control tokens we announce to the peer, and how many bytes
+// we buffer per stream.
+const TRANSPORT_DEFAULT_STREAM_FLOW = 4 << 20
+
+const DEFAULT_USER_AGENT = "Go-http-client/2.0"
+
+// INITIAL_MAX_CONCURRENT_STREAMS is a connections maxConcurrentStreams until
+// it's received servers initial SETTINGS frame, which corresponds with the
+// spec's minimum recommended value.
+const INITIAL_MAX_CONCURRENT_STREAMS = 100
+
+// DEFAULT_MAX_CONCURRENT_STREAMS is a connections default maxConcurrentStreams
+// if the server doesn't include one in its initial SETTINGS frame.
+const DEFAULT_MAX_CONCURRENT_STREAMS = 1000
+
+// Transport is an HTTP/2 Transport.
+// A Transport internally caches connections to servers. It is safe
+// for concurrent use by multiple tasks.
+export struct Transport {
+    t1: TransportConfig,
+    conn_pool: NoDialClientConnPool,
+    transport_test_hooks: &TransportTestHooks,
+}
+
+struct TransportTestHooks {
+    newclientconn: (&ClientConn) -> unit,
+}
+
+function (t: &Transport).max_header_list_size() -> uint32 {
+    let mutable n = t.t1.max_header_list_size()
+    {
+        let b = t.t1.max_response_header_bytes()
+        if b != 0 {
+            n = b
+            if n > 0 {
+                n = adjust_http1_max_header_size(n)
+            }
+        }
+    }
+    if n <= 0 {
+        return 10 << 20
+    }
+    if n >= 0xffffffff {
+        return 0
+    }
+    return n as uint32
+}
+
+function (t: &Transport).disable_compression() -> boolean {
+    return t.t1 != nil and t.t1.disable_compression()
+}
+
+export function new_transport(t1: TransportConfig) -> &Transport {
+    let mutable conn_pool = &ClientConnPool {}
+    let t2 = &Transport { conn_pool: NoDialClientConnPool { client_conn_pool: conn_pool }, t1: t1 }
+    conn_pool.t = t2
+    return t2
+}
+
+export function (mutable t: &Transport).add_conn(scheme: string, authority: string, c: net::Conn) -> Error {
+    let addr = authority_addr(scheme, authority)
+    let (used, err) = t.conn_pool.client_conn_pool.add_conn_if_needed(addr, t, c)
+    if not used {
+        concurrently { c.close() }
+    }
+    return err
+}
+
+// UnencryptedTransport is a Transport with a RoundTrip method that
+// always permits http:// URLs.
+type UnencryptedTransport = Transport
+
+export function (t: &UnencryptedTransport).round_trip(req: &ClientRequest) -> (&ClientResponse, Error) {
+    return (t as &Transport).round_trip_opt(req, RoundTripOpt {})
+}
+
+// ClientConn is the state of a single HTTP/2 client connection to an
+// HTTP/2 server.
+export struct ClientConn {
+    t: &Transport,
+    tconn: net::Conn,
+    tls_state: &tls::ConnectionState,
+    atomic_reused: uint32,
+    single_use: boolean,
+    get_conn_called: boolean,
+    reader_done: Channel<struct {}>,
+    reader_err: Error,
+    idle_timeout: time::Duration,
+    idle_timer: &time::Timer,
+    mu: sync::Mutex,
+    cond: &sync::Cond,
+    flow: ConnOutflow,
+    inflow: Inflow,
+    do_not_reuse: boolean,
+    closing: boolean,
+    closed: boolean,
+    closed_on_idle: boolean,
+    seen_settings: boolean,
+    seen_settings_chan: Channel<struct {}>,
+    want_settings_ack: boolean,
+    go_away: &GoAwayFrame,
+    go_away_debug: string,
+    streams: {uint32: &ClientStream},
+    streams_reserved: integer,
+    next_stream_id: uint32,
+    pending_requests: integer,
+    pings: {[byte; 8]: Channel<struct {}>},
+    br: &bufio::Reader,
+    last_active: time::Time,
+    last_idle: time::Time,
+    max_frame_size: uint32,
+    max_concurrent_streams: uint32,
+    peer_max_header_list_size: uint64,
+    peer_max_header_table_size: uint32,
+    initial_stream_recv_window_size: int32,
+    read_idle_timeout: time::Duration,
+    ping_timeout: time::Duration,
+    extended_connect_allowed: boolean,
+    strict_max_concurrent_streams: boolean,
+    rst_stream_pings_blocked: boolean,
+    pending_resets: integer,
+    read_before_stream_id: uint32,
+    req_header_mu: Channel<struct {}>,
+    internal_state_hook: () -> unit,
+    wmu: sync::Mutex,
+    bw: &bufio::Writer,
+    fr: &Framer,
+    werr: Error,
+    hbuf: bytes::Buffer,
+    henc: &hpack::Encoder,
+}
+
+// ClientStream is the state for a single HTTP/2 stream. One of these
+// is created for each Transport.RoundTrip call.
+struct ClientStream {
+    cc: &ClientConn,
+    ctx: context::Context,
+    req_cancel: Channel<struct {}>,
+    trace: &httptrace::ClientTrace,
+    export id: uint32,
+    buf_pipe: Pipe,
+    requested_gzip: boolean,
+    is_head: boolean,
+    abort_once: sync::Once,
+    abort: Channel<struct {}>,
+    abort_err: Error,
+    peer_closed: Channel<struct {}>,
+    donec: Channel<struct {}>,
+    on100: Channel<struct {}>,
+    resp_header_recv: Channel<struct {}>,
+    res: &ClientResponse,
+    flow: Outflow,
+    inflow: Inflow,
+    bytes_remain: int64,
+    read_err: Error,
+    req_body: io::ReadCloser,
+    req_body_content_length: int64,
+    req_body_closed: Channel<struct {}>,
+    sent_end_stream: boolean,
+    sent_headers: boolean,
+    first_byte: boolean,
+    past_headers: boolean,
+    past_trailers: boolean,
+    read_closed: boolean,
+    read_aborted: boolean,
+    total_header_size: int64,
+    trailer: Header,
+    res_trailer: &Header,
+    static_resp: ClientResponse,
+}
+
+let mutable got1xx_func_for_tests: (integer, textproto::MIMEHeader) -> Error = nil
+
+// ClientStream.get1xx_trace_func returns the value of request's httptrace.ClientTrace.Got1xxResponse func,
+// if any. It returns nil if not set or if the Go version is too old.
+function (cs: &ClientStream).get1xx_trace_func() -> (integer, textproto::MIMEHeader) -> Error {
+    {
+        let fn = got1xx_func_for_tests
+        if fn != nil {
+            return fn
+        }
+    }
+    return trace_got1xx_response_func(cs.trace)
+}
+
+function (mutable cs: &ClientStream).abort_stream(err: Error) {
+    cs.cc.mu.lock()
+    defer cs.cc.mu.unlock()
+    cs.abort_stream_locked(err)
+}
+
+function (mutable cs: &ClientStream).abort_stream_locked(err: Error) {
+    cs.abort_once.do(function() {
+        cs.abort_err = err
+        cs.abort.close()
+    })
+    if cs.req_body != nil {
+        cs.close_req_body_locked()
+    }
+    if cs.cc.cond != nil {
+        cs.cc.cond.broadcast()
+    }
+}
+
+function (mutable cs: &ClientStream).abort_request_body_write() {
+    let mutable cc = cs.cc
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    if cs.req_body != nil and cs.req_body_closed == nil {
+        cs.close_req_body_locked()
+        cc.cond.broadcast()
+    }
+}
+
+function (mutable cs: &ClientStream).close_req_body_locked() {
+    if cs.req_body_closed != nil {
+        return
+    }
+    cs.req_body_closed = Channel<struct {}>::new()
+    let req_body_closed = cs.req_body_closed
+    concurrently { function() {
+        cs.req_body.close()
+        req_body_closed.close()
+    }() }
+}
+
+struct StickyErrWriter {
+    conn: net::Conn,
+    timeout: time::Duration,
+    err: &Error,
+}
+
+export function (mutable sew: StickyErrWriter).write(p: [byte]) -> (integer, Error) {
+    let mutable n: integer = 0
+    let mutable err: Error = nil
+    if *sew.err != nil {
+        return (0, *sew.err)
+    }
+    (n, err) = write_with_byte_timeout(sew.conn, sew.timeout, p)
+    *sew.err = err
+    return (n, err)
+}
+
+// NoCachedConnError is the concrete type of ErrNoCachedConn, which
+// needs to be detected by net/http regardless of whether it's its
+// bundled version (in h2_bundle.go with a rewritten type name) or
+// from a user's x/net/http2. As such, as it has a unique method name
+// (IsHTTP2NoCachedConnError) that net/http sniffs for via func
+// isNoCachedConnError.
+struct NoCachedConnError {}
+
+export function (NoCachedConnError).is_http2_no_cached_conn_error() {
+}
+
+export function (NoCachedConnError).error() -> string {
+    return "http2: no cached connection was available"
+}
+
+// is_no_cached_conn_error reports whether err is of type noCachedConnError
+// or its equivalent renamed type in net/http2's h2_bundle.go. Both types
+// may coexist in the same running program.
+function is_no_cached_conn_error(err: Error) -> boolean {
+    let (_, ok) = try_as<interface { function is_http2_no_cached_conn_error() }>(err)
+    return ok
+}
+
+export let err_no_cached_conn: Error = NoCachedConnError {}
+
+// RoundTripOpt are options for the Transport.RoundTripOpt method.
+export struct RoundTripOpt {
+    export only_cached_conn: boolean,
+}
+
+export function (mutable t: &Transport).round_trip(req: &ClientRequest) -> (&ClientResponse, Error) {
+    return t.round_trip_opt(req, RoundTripOpt {})
+}
+
+// authority_addr returns a given authority (a host/IP, or host:port / ip:port)
+// and returns a host:port. The port 443 is added if needed.
+function authority_addr(scheme: string, authority: string) -> string {
+    let (mutable host, mutable port, err) = net::split_host_port(authority)
+    if err != nil {
+        host = authority
+        port = ""
+    }
+    if port == "" {
+        port = "443"
+        if scheme == "http" {
+            port = "80"
+        }
+    }
+    {
+        let (a, err) = idna::to_ascii(host)
+        if err == nil {
+            host = a
+        }
+    }
+    if strings::has_prefix(host, "[") and strings::has_suffix(host, "]") {
+        return host + ":" + port
+    }
+    return net::join_host_port(host, port)
+}
+
+// Transport.round_trip_opt is like RoundTrip, but takes options.
+export function (mutable t: &Transport).round_trip_opt(mutable req: &ClientRequest, opt: RoundTripOpt) -> (&ClientResponse, Error) {
+    when req.url.scheme is {
+        "https" => {
+        }
+        "http" => {
+        }
+        _ => {
+            return (nil, errors::new("http2: unsupported scheme"))
+        }
+    }
+    let addr = authority_addr(req.url.scheme, req.url.host)
+    {
+        let mutable retry = 0
+        loop {
+            let (mutable cc, mutable err) = t.conn_pool.get_client_conn(req, addr)
+            if err != nil {
+                t.vlogf("http2: Transport failed to get client conn for %s: %v", addr, err)
+                return (nil, err)
+            }
+            let reused = not atomic::compare_and_swap_uint32(&cc.atomic_reused, 0, 1)
+            trace_got_conn(req, cc, reused)
+            let mutable res: &ClientResponse = nil
+            (res, err) = cc.round_trip(req)
+            if err != nil and retry <= 6 {
+                let round_trip_err = err
+                {
+                    (req, err) = should_retry_request(req, err)
+                    if err == nil {
+                        if retry == 0 {
+                            t.vlogf("RoundTrip retrying after failure: %v", round_trip_err)
+                            retry += 1
+                            continue
+                        }
+                        let mutable backoff = ((1 as uint) << ((retry as uint) - 1)) as float
+                        backoff += backoff * 0.1 * mathrand::float64()
+                        let d = time::SECOND * (backoff as time::Duration)
+                        let mutable tm = time::new_timer(d)
+                        wait race {
+                            tm.c.receive() => {
+                                t.vlogf("RoundTrip retrying after failure: %v", round_trip_err)
+                                continue
+                            }
+                            req.context.done().receive() => {
+                                tm.stop()
+                                err = req.context.err()
+                            }
+                        }
+                    }
+                }
+            }
+            if err == err_client_conn_not_established {
+                if cc.idle_timer != nil {
+                    cc.idle_timer.stop()
+                }
+                t.conn_pool.client_conn_pool.mark_dead(cc)
+            }
+            if err != nil {
+                t.vlogf("RoundTrip failure: %v", err)
+                return (nil, err)
+            }
+            return (res, nil)
+            retry += 1
+        }
+    }
+}
+
+export function (mutable t: &Transport).idle_conn_strs_for_testing() -> [string] {
+    let mutable ret: [string] = nil
+    t.conn_pool.client_conn_pool.mu.lock()
+    defer t.conn_pool.client_conn_pool.mu.unlock()
+    for (k, ccs) in t.conn_pool.client_conn_pool.conns {
+        for cc in ccs {
+            if cc.idle_state().can_take_new_request {
+                ret = ret.appending(k)
+            }
+        }
+    }
+    slices::sort(ret)
+    return ret
+}
+
+// Transport.close_idle_connections closes any connections which were previously
+// connected from previous requests but are now sitting idle.
+// It does not interrupt any connections currently in use.
+export function (mutable t: &Transport).close_idle_connections() {
+    t.conn_pool.client_conn_pool.close_idle_connections()
+}
+
+let err_client_conn_closed = errors::new("http2: client conn is closed")
+
+let err_client_conn_unusable = errors::new("http2: client conn not usable")
+
+let err_client_conn_not_established = errors::new("http2: client conn could not be established")
+
+let err_client_conn_got_go_away = errors::new("http2: Transport received Server's graceful shutdown GOAWAY")
+
+let err_client_conn_force_closed = errors::new("http2: client connection force closed via ClientConn.Close")
+
+// should_retry_request is called by RoundTrip when a request fails to get
+// response headers. It is always called with a non-nil error.
+// It returns either a request to retry or an error if the request can't be replayed.
+// If the request is retried, it always clones the request (since requests
+// contain an unreusable clientStream).
+function should_retry_request(mutable req: &ClientRequest, err: Error) -> (&ClientRequest, Error) {
+    if not can_retry_error(err) {
+        return (nil, err)
+    }
+    if req.body == nil or req.body == no_body {
+        return (req.clone(), nil)
+    }
+    if req.get_body != nil {
+        let (body, err) = req.get_body()
+        if err != nil {
+            return (nil, err)
+        }
+        let mutable new_req = req.clone()
+        new_req.body = body
+        return (new_req, nil)
+    }
+    if err == err_client_conn_unusable {
+        return (req.clone(), nil)
+    }
+    return (nil, fmt::errorf("http2: Transport: cannot retry err [%v] after Request.Body was written; define Request.GetBody to avoid this error", err))
+}
+
+function can_retry_error(err: Error) -> boolean {
+    if err == err_client_conn_unusable or err == err_client_conn_got_go_away {
+        return true
+    }
+    {
+        let (se, ok) = try_as<StreamError>(err)
+        if ok {
+            return se.code == ERR_CODE_REFUSED_STREAM
+        }
+    }
+    return false
+}
+
+function (mutable t: &Transport).dial_client_conn(ctx: context::Context, addr: string, single_use: boolean) -> (&ClientConn, Error) {
+    if t.transport_test_hooks != nil {
+        return t.new_client_conn_inner(nil, single_use, nil)
+    }
+    let (host, _, mutable err) = net::split_host_port(addr)
+    if err != nil {
+        return (nil, err)
+    }
+    let mutable tconn: net::Conn = nil
+    (tconn, err) = t.dial_tls(ctx, "tcp", addr, t.new_tls_config(host))
+    if err != nil {
+        return (nil, err)
+    }
+    return t.new_client_conn_inner(tconn, single_use, nil)
+}
+
+function (t: &Transport).new_tls_config(host: string) -> &tls::Config {
+    let mutable cfg = &tls::Config {}
+    if not slices::contains(cfg.next_protos, NEXT_PROTO_TLS) {
+        cfg.next_protos = [NEXT_PROTO_TLS].extend(cfg.next_protos)
+    }
+    if cfg.server_name == "" {
+        cfg.server_name = host
+    }
+    return cfg
+}
+
+function (mutable t: &Transport).dial_tls(ctx: context::Context, network: string, addr: string, tls_cfg: &tls::Config) -> (net::Conn, Error) {
+    let (mutable tls_cn, err) = t.dial_tls_with_context(ctx, network, addr, tls_cfg)
+    if err != nil {
+        return (nil, err)
+    }
+    let state = tls_cn.connection_state()
+    {
+        let p = state.negotiated_protocol
+        if p != NEXT_PROTO_TLS {
+            return (nil, fmt::errorf("http2: unexpected ALPN protocol %q; want %q", p, NEXT_PROTO_TLS))
+        }
+    }
+    if not state.negotiated_protocol_is_mutual {
+        return (nil, errors::new("http2: could not negotiate protocol mutually"))
+    }
+    return (tls_cn, nil)
+}
+
+// Transport.disable_keep_alives reports whether connections should be closed as
+// soon as possible after handling the first request.
+function (t: &Transport).disable_keep_alives() -> boolean {
+    return t.t1 != nil and t.t1.disable_keep_alives()
+}
+
+function (t: &Transport).expect_continue_timeout() -> time::Duration {
+    if t.t1 == nil {
+        return 0
+    }
+    return t.t1.expect_continue_timeout()
+}
+
+export function (mutable t: &Transport).new_client_conn(c: net::Conn, internal_state_hook: () -> unit) -> (NetHTTPClientConn, Error) {
+    let (mutable cc, err) = t.new_client_conn_inner(c, t.disable_keep_alives(), internal_state_hook)
+    if err != nil {
+        return (NetHTTPClientConn {}, err)
+    }
+    cc.strict_max_concurrent_streams = true
+    return (NetHTTPClientConn { cc: cc }, nil)
+}
+
+function (mutable t: &Transport).new_client_conn_inner(mutable c: net::Conn, single_use: boolean, internal_state_hook: () -> unit) -> (&ClientConn, Error) {
+    let conf = config_from_transport(t)
+    let mutable cc = &ClientConn {
+        t: t,
+        tconn: c,
+        reader_done: Channel<struct {}>::new(),
+        next_stream_id: 1,
+        max_frame_size: 16 << 10,
+        initial_stream_recv_window_size: conf.max_receive_buffer_per_stream as int32,
+        max_concurrent_streams: INITIAL_MAX_CONCURRENT_STREAMS,
+        strict_max_concurrent_streams: conf.strict_max_concurrent_requests,
+        peer_max_header_list_size: 0xffffffffffffffff,
+        streams: ({uint32: &ClientStream})::new(),
+        single_use: single_use,
+        seen_settings_chan: Channel<struct {}>::new(),
+        want_settings_ack: true,
+        read_idle_timeout: conf.send_ping_timeout,
+        ping_timeout: conf.ping_timeout,
+        pings: ({[byte; 8]: Channel<struct {}>})::new(),
+        req_header_mu: Channel<struct {}>::new(1),
+        last_active: time::now(),
+        internal_state_hook: internal_state_hook,
+    }
+    if t.transport_test_hooks != nil {
+        t.transport_test_hooks.newclientconn(cc)
+        c = cc.tconn
+    }
+    if verbose_logs {
+        t.vlogf("http2: Transport creating client conn %p to %v", cc, c.remote_addr())
+    }
+    cc.cond = sync::new_cond(&cc.mu)
+    cc.flow.init()
+    cc.bw = bufio::new_writer(StickyErrWriter { conn: c, timeout: conf.write_byte_timeout, err: &cc.werr })
+    cc.br = bufio::new_reader(c)
+    cc.fr = new_framer(cc.bw, cc.br)
+    cc.fr.set_max_read_frame_size(conf.max_read_frame_size as uint32)
+    if conf.count_error != nil {
+        cc.fr.count_error = conf.count_error
+    }
+    let max_header_table_size = conf.max_decoder_header_table_size as uint32
+    cc.fr.read_meta_headers = hpack::new_decoder(max_header_table_size, nil)
+    cc.fr.max_header_list_size = t.max_header_list_size()
+    cc.henc = hpack::new_encoder(&cc.hbuf)
+    cc.henc.set_max_dynamic_table_size_limit(conf.max_encoder_header_table_size as uint32)
+    cc.peer_max_header_table_size = INITIAL_HEADER_TABLE_SIZE
+    {
+        let (cs, ok) = try_as<ConnectionStater>(c)
+        if ok {
+            let mutable state = cs.connection_state()
+            cc.tls_state = &state
+        }
+    }
+    let mutable initial_settings: [Setting] = [Setting { id: SETTING_ENABLE_PUSH, val: 0 }, Setting { id: SETTING_INITIAL_WINDOW_SIZE, val: cc.initial_stream_recv_window_size as uint32 }]
+    initial_settings = initial_settings.appending(Setting { id: SETTING_MAX_FRAME_SIZE, val: conf.max_read_frame_size as uint32 })
+    {
+        let max = t.max_header_list_size()
+        if max != 0 {
+            initial_settings = initial_settings.appending(Setting { id: SETTING_MAX_HEADER_LIST_SIZE, val: max })
+        }
+    }
+    if max_header_table_size != INITIAL_HEADER_TABLE_SIZE {
+        initial_settings = initial_settings.appending(Setting { id: SETTING_HEADER_TABLE_SIZE, val: max_header_table_size })
+    }
+    cc.bw.write(client_preface)
+    cc.fr.write_settings(initial_settings...)
+    cc.fr.write_window_update(0, conf.max_receive_buffer_per_connection as uint32)
+    cc.inflow.init((conf.max_receive_buffer_per_connection as int32) + INITIAL_WINDOW_SIZE)
+    cc.bw.flush()
+    if cc.werr != nil {
+        cc.close()
+        return (nil, cc.werr)
+    }
+    {
+        let d = t.idle_conn_timeout()
+        if d != 0 {
+            cc.idle_timeout = d
+            cc.idle_timer = time::after_func(d, cc.on_idle_timeout)
+        }
+    }
+    concurrently { cc.read_loop() }
+    return (cc, nil)
+}
+
+function (mutable cc: &ClientConn).health_check() {
+    let ping_timeout = cc.ping_timeout
+    let (ctx, cancel) = context::with_timeout(context::background(), ping_timeout)
+    defer cancel()
+    cc.vlogf("http2: Transport sending health check")
+    let err = cc.ping(ctx)
+    if err != nil {
+        cc.vlogf("http2: Transport health check failure: %v", err)
+        cc.close_for_lost_ping()
+    } else {
+        cc.vlogf("http2: Transport health check success")
+    }
+}
+
+// ClientConn.set_do_not_reuse marks cc as not reusable for future HTTP requests.
+export function (mutable cc: &ClientConn).set_do_not_reuse() {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    cc.do_not_reuse = true
+}
+
+// ClientConn.can_take_new_request reports whether the connection can take a new request,
+// meaning it has not been closed or received or sent a GOAWAY.
+// If the caller is going to immediately make a new request on this
+// connection, use ReserveNewRequest instead.
+export function (mutable cc: &ClientConn).can_take_new_request() -> boolean {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    return cc.can_take_new_request_locked()
+}
+
+// ClientConn.reserve_new_request is like CanTakeNewRequest but also reserves a
+// concurrent stream in cc. The reservation is decremented on the
+// next call to RoundTrip.
+export function (mutable cc: &ClientConn).reserve_new_request() -> boolean {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    {
+        let st = cc.idle_state_locked()
+        if not st.can_take_new_request {
+            return false
+        }
+    }
+    cc.streams_reserved += 1
+    return true
+}
+
+// ClientConnState describes the state of a ClientConn.
+export struct ClientConnState {
+    export closed: boolean,
+    export closing: boolean,
+    export streams_active: integer,
+    export streams_reserved: integer,
+    export streams_pending: integer,
+    export max_concurrent_streams: uint32,
+    export last_idle: time::Time,
+}
+
+// ClientConn.state returns a snapshot of cc's state.
+export function (mutable cc: &ClientConn).state() -> ClientConnState {
+    cc.wmu.lock()
+    let mutable max_concurrent = cc.max_concurrent_streams
+    if not cc.seen_settings {
+        max_concurrent = 0
+    }
+    cc.wmu.unlock()
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    return ClientConnState {
+        closed: cc.closed,
+        closing: cc.closing or cc.single_use or cc.do_not_reuse or cc.go_away != nil,
+        streams_active: cc.streams.length() + cc.pending_resets,
+        streams_reserved: cc.streams_reserved,
+        streams_pending: cc.pending_requests,
+        last_idle: cc.last_idle,
+        max_concurrent_streams: max_concurrent,
+    }
+}
+
+// ClientConnIdleState describes the suitability of a client
+// connection to initiate a new RoundTrip request.
+struct ClientConnIdleState {
+    can_take_new_request: boolean,
+}
+
+function (mutable cc: &ClientConn).idle_state() -> ClientConnIdleState {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    return cc.idle_state_locked()
+}
+
+function (mutable cc: &ClientConn).idle_state_locked() -> ClientConnIdleState {
+    let mutable st = ClientConnIdleState {}
+    if cc.single_use and cc.next_stream_id > 1 {
+        return st
+    }
+    let mutable max_concurrent_okay: boolean = false
+    if cc.strict_max_concurrent_streams {
+        max_concurrent_okay = true
+    } else {
+        max_concurrent_okay = cc.current_request_count_locked() < cc.max_concurrent_streams as integer
+    }
+    st.can_take_new_request = max_concurrent_okay and cc.is_usable_locked()
+    if cc.next_stream_id == 1 and cc.streams_reserved == 0 and cc.closed and not cc.closed_on_idle {
+        st.can_take_new_request = true
+    }
+    return st
+}
+
+function (mutable cc: &ClientConn).is_usable_locked() -> boolean {
+    return cc.go_away == nil and not cc.closed and not cc.closing and not cc.do_not_reuse and (cc.next_stream_id as int64) + 2 * (cc.pending_requests as int64) < math::MAX_INT32 and not cc.too_idle_locked()
+}
+
+// ClientConn.can_reserve_locked reports whether a net/http.ClientConn can reserve a slot on this conn.
+// This follows slightly different rules than clientConnIdleState.canTakeNewRequest.
+// We only permit reservations up to the conn's concurrency limit.
+// This differs from ClientConn.ReserveNewRequest, which permits reservations
+// past the limit when StrictMaxConcurrentStreams is set.
+function (mutable cc: &ClientConn).can_reserve_locked() -> boolean {
+    if cc.current_request_count_locked() >= cc.max_concurrent_streams as integer {
+        return false
+    }
+    if not cc.is_usable_locked() {
+        return false
+    }
+    return true
+}
+
+// ClientConn.current_request_count_locked reports the number of concurrency slots currently in use,
+// including active streams, reserved slots, and reset streams waiting for acknowledgement.
+function (cc: &ClientConn).current_request_count_locked() -> integer {
+    return cc.streams.length() + cc.streams_reserved + cc.pending_resets
+}
+
+function (mutable cc: &ClientConn).can_take_new_request_locked() -> boolean {
+    let st = cc.idle_state_locked()
+    return st.can_take_new_request
+}
+
+// ClientConn.available_locked reports the number of concurrency slots available.
+function (mutable cc: &ClientConn).available_locked() -> integer {
+    if not cc.can_take_new_request_locked() {
+        return 0
+    }
+    return max(0, (cc.max_concurrent_streams as integer) - cc.current_request_count_locked())
+}
+
+// ClientConn.too_idle_locked reports whether this connection has been been sitting idle
+// for too much wall time.
+function (cc: &ClientConn).too_idle_locked() -> boolean {
+    return cc.idle_timeout != 0 and not cc.last_idle.is_zero() and time::since(cc.last_idle.round(0)) > cc.idle_timeout
+}
+
+// ClientConn.on_idle_timeout is called from a time.AfterFunc task. It will
+// only be called when we're idle, but because we're coming from a new
+// task, there could be a new request coming in at the same time,
+// so this simply calls the synchronized closeIfIdle to shut down this
+// connection. The timer could just call closeIfIdle, but this is more
+// clear.
+function (mutable cc: &ClientConn).on_idle_timeout() {
+    cc.close_if_idle()
+}
+
+function (mutable cc: &ClientConn).close_conn() {
+    let mutable t = time::after_func(250 * time::MILLISECOND, cc.force_close_conn)
+    defer t.stop()
+    cc.tconn.close()
+    cc.maybe_call_state_hook()
+}
+
+// A tls.Conn.Close can hang for a long time if the peer is unresponsive.
+// Try to shut it down more aggressively.
+function (cc: &ClientConn).force_close_conn() {
+    let (mutable tc, ok) = try_as<&tls::Conn>(cc.tconn)
+    if not ok {
+        return
+    }
+    {
+        let nc = tc.net_conn()
+        if nc != nil {
+            nc.close()
+        }
+    }
+}
+
+function (mutable cc: &ClientConn).close_if_idle() {
+    cc.mu.lock()
+    if cc.streams.length() > 0 or cc.streams_reserved > 0 {
+        cc.mu.unlock()
+        return
+    }
+    cc.closed = true
+    cc.closed_on_idle = true
+    let next_id = cc.next_stream_id
+    cc.mu.unlock()
+    if verbose_logs {
+        cc.vlogf("http2: Transport closing idle conn %p (forSingleUse=%v, maxStream=%v)", cc, cc.single_use, next_id - 2)
+    }
+    cc.close_conn()
+}
+
+function (mutable cc: &ClientConn).is_do_not_reuse_and_idle() -> boolean {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    return cc.do_not_reuse and cc.streams.length() == 0
+}
+
+let shutdown_enter_wait_state_hook = function() {
+}
+
+// ClientConn.shutdown gracefully closes the client connection, waiting for running streams to complete.
+export function (mutable cc: &ClientConn).shutdown(ctx: context::Context) -> Error {
+    {
+        let err = cc.send_go_away()
+        if err != nil {
+            return err
+        }
+    }
+    let done = Channel<struct {}>::new()
+    let mutable cancelled = false
+    concurrently { function() {
+        cc.mu.lock()
+        defer cc.mu.unlock()
+        loop {
+            if cc.streams.length() == 0 or cc.closed {
+                cc.closed = true
+                done.close()
+                break
+            }
+            if cancelled {
+                break
+            }
+            cc.cond.wait()
+        }
+    }() }
+    shutdown_enter_wait_state_hook()
+    wait race {
+        done.receive() => {
+            cc.close_conn()
+            return nil
+        }
+        ctx.done().receive() => {
+            cc.mu.lock()
+            cancelled = true
+            cc.cond.broadcast()
+            cc.mu.unlock()
+            return ctx.err()
+        }
+    }
+}
+
+function (mutable cc: &ClientConn).send_go_away() -> Error {
+    cc.mu.lock()
+    let closing = cc.closing
+    cc.closing = true
+    let max_stream_id = cc.next_stream_id
+    cc.mu.unlock()
+    if closing {
+        return nil
+    }
+    cc.wmu.lock()
+    defer cc.wmu.unlock()
+    {
+        let err = cc.fr.write_go_away(max_stream_id, ERR_CODE_NO, nil)
+        if err != nil {
+            return err
+        }
+    }
+    {
+        let err = cc.bw.flush()
+        if err != nil {
+            return err
+        }
+    }
+    return nil
+}
+
+// closes the client connection immediately. In-flight requests are interrupted.
+// err is sent to streams.
+function (mutable cc: &ClientConn).close_for_error(err: Error) {
+    cc.mu.lock()
+    cc.closed = true
+    for cs in cc.streams.values() {
+        cs.abort_stream_locked(err)
+    }
+    cc.cond.broadcast()
+    cc.mu.unlock()
+    cc.close_conn()
+}
+
+function (mutable cc: &ClientConn).go_away_and_close(code: ErrCode) {
+    cc.mu.lock()
+    let closed = cc.closed
+    cc.closing = true
+    cc.closed = true
+    cc.mu.unlock()
+    if closed {
+        return
+    }
+    {
+        let f = cc.fr.count_error
+        if f != nil {
+            f(fmt::sprintf("conn_close_error_%s", code.string_token()))
+        }
+    }
+    let done = Channel<struct {}>::new()
+    concurrently { function() {
+        defer done.close()
+        cc.wmu.lock()
+        cc.fr.write_go_away(0, code, nil)
+        cc.bw.flush()
+        cc.wmu.unlock()
+    }() }
+    wait race {
+        done.receive() => {
+        }
+        time::after(250 * time::MILLISECOND).receive() => {
+        }
+    }
+    cc.close_for_error(fmt::errorf("http2: closing connection with %v", code))
+}
+
+// ClientConn.close closes the client connection immediately.
+// In-flight requests are interrupted. For a graceful shutdown, use Shutdown instead.
+export function (mutable cc: &ClientConn).close() -> Error {
+    cc.close_for_error(err_client_conn_force_closed)
+    return nil
+}
+
+// closes the client connection immediately. In-flight requests are interrupted.
+function (mutable cc: &ClientConn).close_for_lost_ping() {
+    let err = errors::new("http2: client connection lost")
+    {
+        let f = cc.fr.count_error
+        if f != nil {
+            f("conn_close_lost_ping")
+        }
+    }
+    cc.close_for_error(err)
+}
+
+// err_request_canceled is a copy of net/http's errRequestCanceled because it's not
+// exported. At least they'll be DeepEqual for h1-vs-h2 comparisons tests.
+let err_request_canceled = internal::err_request_canceled
+
+function (cc: &ClientConn).response_header_timeout() -> time::Duration {
+    if cc.t.t1 != nil {
+        return cc.t.t1.response_header_timeout()
+    }
+    return 0
+}
+
+// actual_content_length returns a sanitized version of
+// req.ContentLength, where 0 actually means zero (not unknown) and -1
+// means unknown.
+function actual_content_length(req: &ClientRequest) -> int64 {
+    if req.body == nil or req.body == no_body {
+        return 0
+    }
+    if req.content_length != 0 {
+        return req.content_length
+    }
+    return -1
+}
+
+function (mutable cc: &ClientConn).decr_stream_reservations() {
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    cc.decr_stream_reservations_locked()
+}
+
+function (mutable cc: &ClientConn).decr_stream_reservations_locked() {
+    if cc.streams_reserved > 0 {
+        cc.streams_reserved -= 1
+    }
+}
+
+export function (mutable cc: &ClientConn).round_trip(req: &ClientRequest) -> (&ClientResponse, Error) {
+    return cc.round_trip_inner(req, nil)
+}
+
+function (mutable cc: &ClientConn).round_trip_inner(mutable req: &ClientRequest, streamf: (&ClientStream) -> unit) -> (&ClientResponse, Error) {
+    let ctx = req.context
+    req.stream = ClientStream {
+        cc: cc,
+        ctx: ctx,
+        req_cancel: req.cancel,
+        is_head: req.method == "HEAD",
+        req_body: req.body,
+        req_body_content_length: actual_content_length(req),
+        trace: httptrace::context_client_trace(ctx),
+        peer_closed: Channel<struct {}>::new(),
+        abort: Channel<struct {}>::new(),
+        resp_header_recv: Channel<struct {}>::new(),
+        donec: Channel<struct {}>::new(),
+        res_trailer: req.res_trailer,
+    }
+    let mutable cs = &req.stream
+    cs.requested_gzip = httpcommon::is_request_gzip(req.method, req.header, cc.t.disable_compression())
+    concurrently { cs.do_request(req, streamf) }
+    let wait_done = function() -> Error {
+        wait race {
+            cs.donec.receive() => {
+                return nil
+            }
+            ctx.done().receive() => {
+                return ctx.err()
+            }
+            cs.req_cancel.receive() => {
+                return err_request_canceled
+            }
+        }
+    }
+    let handle_response_headers = function() -> (&ClientResponse, Error) {
+        let mutable res = cs.res
+        if res.status_code > 299 {
+            cs.abort_request_body_write()
+        }
+        res.tls = cc.tls_state
+        if res.body == no_body and actual_content_length(req) == 0 {
+            {
+                let err = wait_done()
+                if err != nil {
+                    return (nil, err)
+                }
+            }
+        }
+        return (res, nil)
+    }
+    let cancel_request = function(mutable cs: &ClientStream, err: Error) -> Error {
+        cs.cc.mu.lock()
+        let body_closed = cs.req_body_closed
+        cs.cc.mu.unlock()
+        if body_closed != nil {
+            body_closed.receive()
+        }
+        return err
+    }
+    loop {
+        wait race {
+            cs.resp_header_recv.receive() => {
+                return handle_response_headers()
+            }
+            cs.abort.receive() => {
+                wait race {
+                    cs.resp_header_recv.receive() => {
+                        return handle_response_headers()
+                    }
+                    _ => {
+                        wait_done()
+                        return (nil, cs.abort_err)
+                    }
+                }
+            }
+            ctx.done().receive() => {
+                let err = ctx.err()
+                cs.abort_stream(err)
+                return (nil, cancel_request(cs, err))
+            }
+            cs.req_cancel.receive() => {
+                cs.abort_stream(err_request_canceled)
+                return (nil, cancel_request(cs, err_request_canceled))
+            }
+        }
+    }
+}
+
+// ClientStream.do_request runs for the duration of the request lifetime.
+// It sends the request and performs post-request cleanup (closing Request.Body, etc.).
+function (mutable cs: &ClientStream).do_request(req: &ClientRequest, streamf: (&ClientStream) -> unit) {
+    let err = cs.write_request(req, streamf)
+    cs.cleanup_write_request(err)
+}
+
+let err_extended_connect_not_supported = errors::new("net/http: extended connect not supported by peer")
+
+// ClientStream.write_request sends a request.
+// It returns nil after the request is written, the response read,
+// and the request stream is half-closed by the peer.
+// It returns non-nil if the request ends otherwise.
+// If the returned error is StreamError, the error Code may be used in resetting the stream.
+function (mutable cs: &ClientStream).write_request(req: &ClientRequest, streamf: (&ClientStream) -> unit) -> Error {
+    let mutable err: Error = nil
+    let mutable cc = cs.cc
+    let ctx = cs.ctx
+    let mutable is_extended_connect: boolean = false
+    if req.method == "CONNECT" and req.header.get(":protocol") != "" {
+        is_extended_connect = true
+    }
+    if cc.req_header_mu == nil {
+        panic("RoundTrip on uninitialized ClientConn")
+    }
+    if is_extended_connect {
+        wait race {
+            cs.req_cancel.receive() => {
+                return err_request_canceled
+            }
+            ctx.done().receive() => {
+                return ctx.err()
+            }
+            cc.seen_settings_chan.receive() => {
+                if not cc.extended_connect_allowed {
+                    return err_extended_connect_not_supported
+                }
+            }
+        }
+    }
+    wait race {
+        cc.req_header_mu.send(struct {}) => {
+        }
+        cs.req_cancel.receive() => {
+            return err_request_canceled
+        }
+        ctx.done().receive() => {
+            return ctx.err()
+        }
+    }
+    cc.mu.lock()
+    if cc.idle_timer != nil {
+        cc.idle_timer.stop()
+    }
+    cc.decr_stream_reservations_locked()
+    {
+        let err = cc.await_open_slot_for_stream_locked(cs)
+        if err != nil {
+            cc.mu.unlock()
+            cc.req_header_mu.receive()
+            return err
+        }
+    }
+    cc.add_stream_locked(cs)
+    if is_connection_close_request(req) {
+        cc.do_not_reuse = true
+    }
+    cc.mu.unlock()
+    if streamf != nil {
+        streamf(cs)
+    }
+    let mutable continue_timeout = cc.t.expect_continue_timeout()
+    if continue_timeout != 0 {
+        if not httpguts::header_values_contains_token(req.header["Expect"], "100-continue") {
+            continue_timeout = 0
+        } else {
+            cs.on100 = Channel<struct {}>::new(1)
+        }
+    }
+    err = cs.encode_and_write_headers(req)
+    cc.req_header_mu.receive()
+    if err != nil {
+        return err
+    }
+    let has_body = cs.req_body_content_length != 0
+    if not has_body {
+        cs.sent_end_stream = true
+    } else {
+        if continue_timeout != 0 {
+            trace_wait100_continue(cs.trace)
+            let mutable timer = time::new_timer(continue_timeout)
+            wait race {
+                timer.c.receive() => {
+                    err = nil
+                }
+                cs.on100.receive() => {
+                    err = nil
+                }
+                cs.abort.receive() => {
+                    err = cs.abort_err
+                }
+                ctx.done().receive() => {
+                    err = ctx.err()
+                }
+                cs.req_cancel.receive() => {
+                    err = err_request_canceled
+                }
+            }
+            timer.stop()
+            if err != nil {
+                trace_wrote_request(cs.trace, err)
+                return err
+            }
+        }
+        {
+            err = cs.write_request_body(req)
+            if err != nil {
+                if err != err_stop_req_body_write {
+                    trace_wrote_request(cs.trace, err)
+                    return err
+                }
+            } else {
+                cs.sent_end_stream = true
+            }
+        }
+    }
+    trace_wrote_request(cs.trace, err)
+    let mutable resp_header_timer: Channel<time::Time> = nil
+    let mutable resp_header_recv: Channel<struct {}> = nil
+    {
+        let d = cc.response_header_timeout()
+        if d != 0 {
+            let mutable timer = time::new_timer(d)
+            defer timer.stop()
+            resp_header_timer = timer.c
+            resp_header_recv = cs.resp_header_recv
+        }
+    }
+    loop {
+        wait race {
+            cs.peer_closed.receive() => {
+                return nil
+            }
+            resp_header_timer.receive() => {
+                return err_timeout
+            }
+            resp_header_recv.receive() => {
+                resp_header_recv = nil
+                resp_header_timer = nil
+            }
+            cs.abort.receive() => {
+                return cs.abort_err
+            }
+            ctx.done().receive() => {
+                return ctx.err()
+            }
+            cs.req_cancel.receive() => {
+                return err_request_canceled
+            }
+        }
+    }
+}
+
+function (mutable cs: &ClientStream).encode_and_write_headers(req: &ClientRequest) -> Error {
+    let mutable cc = cs.cc
+    let ctx = cs.ctx
+    cc.wmu.lock()
+    defer cc.wmu.unlock()
+    wait race {
+        cs.abort.receive() => {
+            return cs.abort_err
+        }
+        ctx.done().receive() => {
+            return ctx.err()
+        }
+        cs.req_cancel.receive() => {
+            return err_request_canceled
+        }
+        _ => {
+        }
+    }
+    cc.hbuf.reset()
+    let (res, mutable err) = encode_request_headers(req, cs.requested_gzip, cc.peer_max_header_list_size, function(name: string, value: string) {
+        cc.write_header(name, value)
+    })
+    if err != nil {
+        return fmt::errorf("http2: %w", err)
+    }
+    let hdrs = cc.hbuf.bytes()
+    let end_stream = not res.has_body and not res.has_trailers
+    cs.sent_headers = true
+    err = cc.write_headers(cs.id, end_stream, cc.max_frame_size as integer, hdrs)
+    trace_wrote_headers(cs.trace)
+    return err
+}
+
+function encode_request_headers(req: &ClientRequest, add_gzip_header: boolean, peer_max_header_list_size: uint64, headerf: (string, string) -> unit) -> (httpcommon::EncodeHeadersResult, Error) {
+    return httpcommon::encode_headers(req.context, httpcommon::EncodeHeadersParam {
+        request: httpcommon::Request {
+            header: req.header,
+            trailer: req.trailer,
+            url: req.url,
+            host: req.host,
+            method: req.method,
+            actual_content_length: actual_content_length(req),
+        },
+        add_gzip_header: add_gzip_header,
+        peer_max_header_list_size: peer_max_header_list_size,
+        default_user_agent: DEFAULT_USER_AGENT,
+    }, headerf)
+}
+
+// ClientStream.cleanup_write_request performs post-request tasks.
+// If err (the result of writeRequest) is non-nil and the stream is not closed,
+// cleanupWriteRequest will send a reset to the peer.
+function (mutable cs: &ClientStream).cleanup_write_request(mutable err: Error) {
+    let mutable cc = cs.cc
+    if cs.id == 0 {
+        cc.decr_stream_reservations()
+    }
+    cc.mu.lock()
+    let mutable must_close_body = false
+    if cs.req_body != nil and cs.req_body_closed == nil {
+        must_close_body = true
+        cs.req_body_closed = Channel<struct {}>::new()
+    }
+    let body_closed = cs.req_body_closed
+    let close_on_idle = cc.single_use or cc.do_not_reuse or cc.t.disable_keep_alives() or cc.go_away != nil
+    let read_since_stream = cc.read_before_stream_id > cs.id
+    cc.mu.unlock()
+    if must_close_body {
+        cs.req_body.close()
+        body_closed.close()
+    }
+    if body_closed != nil {
+        body_closed.receive()
+    }
+    if err != nil and cs.sent_end_stream {
+        wait race {
+            cs.peer_closed.receive() => {
+                err = nil
+            }
+            _ => {
+            }
+        }
+    }
+    if err != nil {
+        cs.abort_stream(err)
+        {
+            let (ce, ok) = try_as<ConnectionError>(err)
+            if ok {
+                cc.go_away_and_close(ce as ErrCode)
+            } else if cs.sent_headers {
+                {
+                    let (se, ok) = try_as<StreamError>(err)
+                    if ok {
+                        if se.cause != err_from_peer {
+                            cc.write_stream_reset(cs.id, se.code, false, err)
+                        }
+                    } else {
+                        let mutable ping = false
+                        if not close_on_idle and not read_since_stream {
+                            cc.mu.lock()
+                            if not cc.rst_stream_pings_blocked {
+                                if cc.pending_resets == 0 {
+                                    ping = true
+                                }
+                                cc.pending_resets += 1
+                            }
+                            cc.mu.unlock()
+                        }
+                        cc.write_stream_reset(cs.id, ERR_CODE_CANCEL, ping, err)
+                    }
+                }
+            }
+        }
+        cs.buf_pipe.close_with_error(err)
+    } else {
+        if cs.sent_headers and not cs.sent_end_stream {
+            cc.write_stream_reset(cs.id, ERR_CODE_NO, false, nil)
+        }
+        cs.buf_pipe.close_with_error(err_request_canceled)
+    }
+    if cs.id != 0 {
+        cc.forget_stream_id(cs.id)
+    }
+    cc.wmu.lock()
+    let werr = cc.werr
+    cc.wmu.unlock()
+    if werr != nil {
+        cc.close()
+    }
+    cs.donec.close()
+    cc.maybe_call_state_hook()
+}
+
+// ClientConn.await_open_slot_for_stream_locked waits until streams.length() < maxConcurrentStreams.
+// Must hold cc.mu.
+function (mutable cc: &ClientConn).await_open_slot_for_stream_locked(cs: &ClientStream) -> Error {
+    loop {
+        if cc.closed and cc.next_stream_id == 1 and cc.streams_reserved == 0 {
+            return err_client_conn_not_established
+        }
+        cc.last_active = time::now()
+        if cc.closed or not cc.can_take_new_request_locked() {
+            return err_client_conn_unusable
+        }
+        cc.last_idle = time::Time {}
+        if cc.current_request_count_locked() < cc.max_concurrent_streams as integer {
+            return nil
+        }
+        cc.pending_requests += 1
+        cc.cond.wait()
+        cc.pending_requests -= 1
+        wait race {
+            cs.abort.receive() => {
+                return cs.abort_err
+            }
+            _ => {
+            }
+        }
+    }
+}
+
+// requires cc.wmu be held
+function (mutable cc: &ClientConn).write_headers(stream_id: uint32, end_stream: boolean, max_frame_size: integer, mutable hdrs: [byte]) -> Error {
+    let mutable first = true
+    while hdrs.length() > 0 and cc.werr == nil {
+        let mutable chunk = hdrs
+        if chunk.length() > max_frame_size {
+            chunk = chunk[..<max_frame_size]
+        }
+        hdrs = hdrs[chunk.length()..]
+        let end_headers = hdrs.length() == 0
+        if first {
+            cc.fr.write_headers(HeadersFrameParam { stream_id: stream_id, block_fragment: chunk, end_stream: end_stream, end_headers: end_headers })
+            first = false
+        } else {
+            cc.fr.write_continuation(stream_id, end_headers, chunk)
+        }
+    }
+    cc.bw.flush()
+    return cc.werr
+}
+
+// abort request body write; don't send cancel
+let err_stop_req_body_write = errors::new("http2: aborting request body write")
+
+// abort request body write, but send stream reset of cancel.
+let err_stop_req_body_write_and_cancel = errors::new("http2: canceling request")
+
+let err_req_body_too_long = errors::new("http2: request body larger than specified content length")
+
+// ClientStream.frame_scratch_buffer_len returns the length of a buffer to use for
+// outgoing request bodies to read/write to/from.
+// It returns max(1, min(peer's advertised max frame size,
+// Request.ContentLength+1, 512KB)).
+function (cs: &ClientStream).frame_scratch_buffer_len(max_frame_size: integer) -> integer {
+    const MAX = 512 << 10
+    let mutable n = min(max_frame_size as int64, MAX)
+    {
+        let cl = cs.req_body_content_length
+        if cl != -1 and cl + 1 < n {
+            n = cl + 1
+        }
+    }
+    if n < 1 {
+        return 1
+    }
+    return n as integer
+}
+
+// Seven bufPools manage different frame sizes. This helps to avoid scenarios where long-running
+// streaming requests using small frame sizes occupy large buffers initially allocated for prior
+// requests needing big buffers. The size ranges are as follows:
+// {0 KB, 16 KB], {16 KB, 32 KB], {32 KB, 64 KB], {64 KB, 128 KB], {128 KB, 256 KB],
+// {256 KB, 512 KB], {512 KB, infinity}
+// In practice, the maximum scratch buffer size should not exceed 512 KB due to
+// frameScratchBufferLen(maxFrameSize), thus the "infinity pool" should never be used.
+// It exists mainly as a safety measure, for potential future increases in max buffer size.
+let mutable buf_pools: [sync::Pool; 7] = ([sync::Pool; 7])::zero()
+
+function buf_pool_index(mutable size: integer) -> integer {
+    if size <= 16384 {
+        return 0
+    }
+    size -= 1
+    let bits = bits::len(size as uint)
+    let index = bits - 14
+    if index >= buf_pools.length() {
+        return buf_pools.length() - 1
+    }
+    return index
+}
+
+function (mutable cs: &ClientStream).write_request_body(req: &ClientRequest) -> Error {
+    let mutable err: Error = nil
+    let mutable cc = cs.cc
+    let body = cs.req_body
+    let mutable sent_end = false
+    let has_trailers = req.trailer != nil
+    let mutable remain_len = cs.req_body_content_length
+    let has_content_len = remain_len != -1
+    cc.mu.lock()
+    let max_frame_size = cc.max_frame_size as integer
+    cc.mu.unlock()
+    let scratch_len = cs.frame_scratch_buffer_len(max_frame_size)
+    let mutable buf: [byte] = nil
+    let index = buf_pool_index(scratch_len)
+    {
+        let (bp, ok) = try_as<&[byte]>(buf_pools[index].get())
+        if ok and (*bp).length() >= scratch_len {
+            defer buf_pools[index].put(bp)
+            buf = *bp
+        } else {
+            buf = ([byte])::with_length(scratch_len)
+            defer buf_pools[index].put(&buf)
+        }
+    }
+    let mutable saw_eof: boolean = false
+    while not saw_eof {
+        let (n, mutable err) = body.read(buf)
+        if has_content_len {
+            remain_len -= n as int64
+            if remain_len == 0 and err == nil {
+                let scratch: [byte; 1] = ([byte; 1])::zero()
+                let mutable n1: integer = 0
+                (n1, err) = body.read(scratch[..])
+                remain_len -= n1 as int64
+            }
+            if remain_len < 0 {
+                err = err_req_body_too_long
+                return err
+            }
+        }
+        if err != nil {
+            cc.mu.lock()
+            let body_closed = cs.req_body_closed != nil
+            cc.mu.unlock()
+            when {
+                body_closed => {
+                    return err_stop_req_body_write
+                }
+                err == io::eof => {
+                    saw_eof = true
+                    err = nil
+                }
+                _ => {
+                    return err
+                }
+            }
+        }
+        let mutable remain = buf[..<n]
+        while remain.length() > 0 and err == nil {
+            let mutable allowed: int32 = 0
+            (allowed, err) = cs.await_flow_control(remain.length())
+            if err != nil {
+                return err
+            }
+            cc.wmu.lock()
+            let data = remain[..<allowed]
+            remain = remain[allowed..]
+            sent_end = saw_eof and remain.length() == 0 and not has_trailers
+            err = cc.fr.write_data(cs.id, sent_end, data)
+            if err == nil {
+                err = cc.bw.flush()
+            }
+            cc.wmu.unlock()
+        }
+        if err != nil {
+            return err
+        }
+    }
+    if sent_end {
+        return nil
+    }
+    cc.mu.lock()
+    let trailer = req.trailer
+    err = cs.abort_err
+    cc.mu.unlock()
+    if err != nil {
+        return err
+    }
+    cc.wmu.lock()
+    defer cc.wmu.unlock()
+    let mutable trls: [byte] = nil
+    if trailer.length() > 0 {
+        (trls, err) = cc.encode_trailers(trailer)
+        if err != nil {
+            return err
+        }
+    }
+    if trls.length() > 0 {
+        err = cc.write_headers(cs.id, true, max_frame_size, trls)
+    } else {
+        err = cc.fr.write_data(cs.id, true, nil)
+    }
+    {
+        let ferr = cc.bw.flush()
+        if ferr != nil and err == nil {
+            err = ferr
+        }
+    }
+    return err
+}
+
+// ClientStream.await_flow_control waits for [1, min(maxBytes, cc.cs.maxFrameSize)] flow
+// control tokens from the server.
+// It returns either the non-zero number of tokens taken or an error
+// if the stream is dead.
+function (mutable cs: &ClientStream).await_flow_control(max_bytes: integer) -> (int32, Error) {
+    let mutable cc = cs.cc
+    let ctx = cs.ctx
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    loop {
+        if cc.closed {
+            return (0, err_client_conn_closed)
+        }
+        if cs.req_body_closed != nil {
+            return (0, err_stop_req_body_write)
+        }
+        wait race {
+            cs.abort.receive() => {
+                return (0, cs.abort_err)
+            }
+            ctx.done().receive() => {
+                return (0, ctx.err())
+            }
+            cs.req_cancel.receive() => {
+                return (0, err_request_canceled)
+            }
+            _ => {
+            }
+        }
+        let (avail, ok) = cs.flow.available()
+        if not ok {
+            return (0, ERR_CODE_FLOW_CONTROL as ConnectionError)
+        }
+        if avail > 0 {
+            let mutable take = avail
+            if take as integer > max_bytes {
+                take = max_bytes as int32
+            }
+            if take > cc.max_frame_size as int32 {
+                take = cc.max_frame_size as int32
+            }
+            cs.flow.take(take)
+            return (take, nil)
+        }
+        cc.cond.wait()
+    }
+}
+
+// requires cc.wmu be held.
+function (mutable cc: &ClientConn).encode_trailers(trailer: Header) -> ([byte], Error) {
+    cc.hbuf.reset()
+    let mutable hl_size = 0 as uint64
+    for (k, vv) in trailer {
+        for v in vv {
+            let hf = hpack::HeaderField { name: k, value: v }
+            hl_size += hf.size() as uint64
+        }
+    }
+    if hl_size > cc.peer_max_header_list_size {
+        return (nil, err_request_header_list_size)
+    }
+    for (k, vv) in trailer {
+        let (low_key, ascii) = httpcommon::lower_header(k)
+        if not ascii {
+            continue
+        }
+        for v in vv {
+            cc.write_header(low_key, v)
+        }
+    }
+    return (cc.hbuf.bytes(), nil)
+}
+
+function (mutable cc: &ClientConn).write_header(name: string, value: string) {
+    if verbose_logs {
+        log::printf("http2: Transport encoding header %q = %q", name, value)
+    }
+    cc.henc.write_field(hpack::HeaderField { name: name, value: value })
+}
+
+struct ResAndError {
+    _incomparable: Incomparable,
+    res: &ClientResponse,
+    err: Error,
+}
+
+// requires cc.mu be held.
+function (mutable cc: &ClientConn).add_stream_locked(mutable cs: &ClientStream) {
+    cs.flow.conn = &cc.flow
+    cs.inflow.init(cc.initial_stream_recv_window_size)
+    cs.id = cc.next_stream_id
+    cc.next_stream_id += 2
+    cc.streams[cs.id] = cs
+    if cs.id == 0 {
+        panic("assigned stream ID 0")
+    }
+}
+
+function (mutable cc: &ClientConn).forget_stream_id(id: uint32) {
+    cc.mu.lock()
+    let slen = cc.streams.length()
+    cc.streams.remove(id)
+    if cc.streams.length() != slen - 1 {
+        panic("forgetting unknown stream id")
+    }
+    cc.last_active = time::now()
+    if cc.streams.length() == 0 and cc.idle_timer != nil {
+        cc.idle_timer.reset(cc.idle_timeout)
+        cc.last_idle = time::now()
+    }
+    cc.cond.broadcast()
+    let close_on_idle = cc.single_use or cc.do_not_reuse or cc.t.disable_keep_alives() or cc.go_away != nil
+    if close_on_idle and cc.streams_reserved == 0 and cc.streams.length() == 0 {
+        if verbose_logs {
+            cc.vlogf("http2: Transport closing idle conn %p (forSingleUse=%v, maxStream=%v)", cc, cc.single_use, cc.next_stream_id - 2)
+        }
+        cc.closed = true
+        defer cc.close_conn()
+    }
+    cc.mu.unlock()
+}
+
+// ClientConnReadLoop is the state owned by the clientConn's frame-reading readLoop.
+struct ClientConnReadLoop {
+    _incomparable: Incomparable,
+    cc: &ClientConn,
+}
+
+// ClientConn.read_loop runs in its own task and reads and dispatches frames.
+function (mutable cc: &ClientConn).read_loop() {
+    let mutable rl = &ClientConnReadLoop { cc: cc }
+    defer rl.cleanup()
+    cc.reader_err = rl.run()
+    {
+        let (ce, ok) = try_as<ConnectionError>(cc.reader_err)
+        if ok {
+            cc.wmu.lock()
+            cc.fr.write_go_away(0, ce as ErrCode, nil)
+            cc.wmu.unlock()
+        }
+    }
+}
+
+// GoAwayError is returned by the Transport when the server closes the
+// TCP connection after sending a GOAWAY frame.
+export struct GoAwayError {
+    export last_stream_id: uint32,
+    export err_code: ErrCode,
+    export debug_data: string,
+}
+
+export function (e: GoAwayError).error() -> string {
+    return fmt::sprintf("http2: server sent GOAWAY and closed the connection; LastStreamID=%v, ErrCode=%v, debug=%q", e.last_stream_id, e.err_code, e.debug_data)
+}
+
+function is_eof_or_net_read_error(err: Error) -> boolean {
+    if err == io::eof {
+        return true
+    }
+    let (ne, ok) = try_as<&net::OpError>(err)
+    return ok and ne.op == "read"
+}
+
+function (rl: &ClientConnReadLoop).cleanup() {
+    let mutable cc = rl.cc
+    defer cc.close_conn()
+    defer cc.reader_done.close()
+    if cc.idle_timer != nil {
+        cc.idle_timer.stop()
+    }
+    let mutable err = cc.reader_err
+    cc.mu.lock()
+    if cc.go_away != nil and is_eof_or_net_read_error(err) {
+        err = GoAwayError { last_stream_id: cc.go_away.last_stream_id, err_code: cc.go_away.err_code, debug_data: cc.go_away_debug }
+    } else if err == io::eof {
+        err = io::err_unexpected_eof
+    }
+    cc.closed = true
+    let mutable unused_wait_time = 5 * time::SECOND
+    if cc.idle_timeout > 0 and unused_wait_time > cc.idle_timeout {
+        unused_wait_time = cc.idle_timeout
+    }
+    let idle_time = time::now().sub(cc.last_active)
+    if atomic::load_uint32(&cc.atomic_reused) == 0 and idle_time < unused_wait_time and not cc.closed_on_idle {
+        cc.idle_timer = time::after_func(unused_wait_time - idle_time, function() {
+            cc.t.conn_pool.client_conn_pool.mark_dead(cc)
+        })
+    } else {
+        cc.mu.unlock()
+        cc.t.conn_pool.client_conn_pool.mark_dead(cc)
+        cc.mu.lock()
+    }
+    for cs in cc.streams.values() {
+        wait race {
+            cs.peer_closed.receive() => {
+            }
+            _ => {
+                cs.abort_stream_locked(err)
+            }
+        }
+    }
+    cc.cond.broadcast()
+    cc.mu.unlock()
+    if not cc.seen_settings {
+        cc.extended_connect_allowed = true
+        cc.seen_settings_chan.close()
+    }
+}
+
+// ClientConn.count_read_frame_error calls ClientConn.fr.countError with a string
+// representing err.
+function (cc: &ClientConn).count_read_frame_error(err: Error) {
+    let f = cc.fr.count_error
+    if f == nil or err == nil {
+        return
+    }
+    {
+        let (ce, ok) = try_as<ConnectionError>(err)
+        if ok {
+            let err_code = ce as ErrCode
+            f(fmt::sprintf("read_frame_conn_error_%s", err_code.string_token()))
+            return
+        }
+    }
+    if errors::is(err, io::eof) {
+        f("read_frame_eof")
+        return
+    }
+    if errors::is(err, io::err_unexpected_eof) {
+        f("read_frame_unexpected_eof")
+        return
+    }
+    if errors::is(err, err_frame_too_large) {
+        f("read_frame_too_large")
+        return
+    }
+    f("read_frame_other")
+}
+
+// err_stop_read_loop is an error which cleanly exits the client's read loop.
+let err_stop_read_loop = errors::new("client connection is closing (BUG: this is not user visible)")
+
+function (mutable rl: &ClientConnReadLoop).run() -> Error {
+    let mutable cc = rl.cc
+    let mutable got_settings = false
+    let read_idle_timeout = cc.read_idle_timeout
+    let mutable t: &time::Timer = nil
+    if read_idle_timeout != 0 {
+        t = time::after_func(read_idle_timeout, cc.health_check)
+    }
+    loop {
+        let (f, mutable err) = cc.fr.read_frame()
+        if t != nil {
+            t.reset(read_idle_timeout)
+        }
+        if err != nil {
+            cc.vlogf("http2: Transport readFrame error on conn %p: (%T) %v", cc, err, err)
+        }
+        {
+            let (mutable se, ok) = try_as<StreamError>(err)
+            if ok {
+                {
+                    let cs = rl.stream_by_id(se.stream_id, NOT_HEADER_OR_DATA_FRAME)
+                    if cs != nil {
+                        if se.cause == nil {
+                            se.cause = cc.fr.err_detail
+                        }
+                        rl.end_stream_error(cs, se)
+                    }
+                }
+                continue
+            } else if err != nil {
+                cc.count_read_frame_error(err)
+                return err
+            }
+        }
+        if verbose_logs {
+            cc.vlogf("http2: Transport received %s", summarize_frame(f))
+        }
+        if not got_settings {
+            {
+                let (_, ok) = try_as<&SettingsFrame>(f)
+                if not ok {
+                    cc.logf("protocol error: received %T before a SETTINGS frame", f)
+                    return ERR_CODE_PROTOCOL as ConnectionError
+                }
+            }
+            got_settings = true
+        }
+        when f is {
+            &MetaHeadersFrame as f => {
+                err = rl.process_headers(f)
+            }
+            &DataFrame as f => {
+                err = rl.process_data(f)
+            }
+            &GoAwayFrame as f => {
+                err = rl.process_go_away(f)
+            }
+            &RSTStreamFrame as f => {
+                err = rl.process_reset_stream(f)
+            }
+            &SettingsFrame as f => {
+                err = rl.process_settings(f)
+            }
+            &PushPromiseFrame as f => {
+                err = rl.process_push_promise(f)
+            }
+            &WindowUpdateFrame as f => {
+                err = rl.process_window_update(f)
+            }
+            &PingFrame as f => {
+                err = rl.process_ping(f)
+            }
+            _ => {
+                cc.logf("Transport: unhandled response frame type %T", f)
+            }
+        }
+        if err != nil {
+            if verbose_logs and err != err_stop_read_loop {
+                cc.vlogf("http2: Transport conn %p received error from processing frame %v: %v", cc, summarize_frame(f), err)
+            }
+            return err
+        }
+    }
+}
+
+function (mutable rl: &ClientConnReadLoop).process_headers(mutable f: &MetaHeadersFrame) -> Error {
+    let mutable cs = rl.stream_by_id(f.headers_frame.frame_header.stream_id, HEADER_OR_DATA_FRAME)
+    if cs == nil {
+        return nil
+    }
+    if cs.read_closed {
+        rl.end_stream_error(cs, StreamError { stream_id: f.headers_frame.frame_header.stream_id, code: ERR_CODE_PROTOCOL, cause: errors::new("protocol error: headers after END_STREAM") })
+        return nil
+    }
+    if not cs.first_byte {
+        if cs.trace != nil {
+            trace_first_response_byte(cs.trace)
+        }
+        cs.first_byte = true
+    }
+    if not cs.past_headers {
+        cs.past_headers = true
+    } else {
+        return rl.process_trailers(cs, f)
+    }
+    let (res, err) = rl.handle_response(cs, f)
+    if err != nil {
+        {
+            let (_, ok) = try_as<ConnectionError>(err)
+            if ok {
+                return err
+            }
+        }
+        rl.end_stream_error(cs, StreamError { stream_id: f.headers_frame.frame_header.stream_id, code: ERR_CODE_PROTOCOL, cause: err })
+        return nil
+    }
+    if res == nil {
+        return nil
+    }
+    cs.res = res
+    cs.resp_header_recv.close()
+    if f.headers_frame.stream_ended() {
+        rl.end_stream(cs)
+    }
+    return nil
+}
+
+// may return error types nil, or ConnectionError. Any other error value
+// is a StreamError of type ErrCodeProtocol. The returned error in that case
+// is the detail.
+// As a special case, handleResponse may return (nil, nil) to skip the
+// frame (currently only used for 1xx responses).
+function (rl: &ClientConnReadLoop).handle_response(mutable cs: &ClientStream, mutable f: &MetaHeadersFrame) -> (&ClientResponse, Error) {
+    if f.truncated {
+        return (nil, err_response_header_list_size)
+    }
+    let status = f.pseudo_value("status")
+    if status == "" {
+        return (nil, errors::new("malformed response from server: missing status pseudo header"))
+    }
+    let (status_code, err) = strconv::atoi(status)
+    if err != nil {
+        return (nil, errors::new("malformed response from server: malformed non-numeric status pseudo header"))
+    }
+    let regular_fields = f.regular_fields()
+    let mutable strs = ([string])::with_length(regular_fields.length())
+    let mutable header = Header::with_capacity(regular_fields.length())
+    let mutable res = &cs.static_resp
+    cs.static_resp = ClientResponse { header: header, status_code: status_code, status: status }
+    for hf in regular_fields {
+        let key = httpcommon::canonical_header(hf.name)
+        if key == "Trailer" {
+            let mutable t = res.trailer
+            if t == nil {
+                t = Header::new()
+                res.trailer = t
+            }
+            foreach_header_element(hf.value, function(v: string) {
+                t[httpcommon::canonical_header(v)] = nil
+            })
+        } else {
+            let mutable vv = header[key]
+            if vv == nil and strs.length() > 0 {
+                (vv, strs) = (strs[..<1].clip(), strs[1..])
+                vv[0] = hf.value
+                header[key] = vv
+            } else {
+                header[key] = vv.appending(hf.value)
+            }
+        }
+    }
+    if status_code >= 100 and status_code <= 199 {
+        if f.headers_frame.stream_ended() {
+            return (nil, errors::new("1xx informational response with END_STREAM flag"))
+        }
+        {
+            let fn = cs.get1xx_trace_func()
+            if fn != nil {
+                {
+                    let err = fn(status_code, header as textproto::MIMEHeader)
+                    if err != nil {
+                        return (nil, err)
+                    }
+                }
+            } else {
+                let mutable limit = cs.cc.t.max_header_list_size() as int64
+                {
+                    let t1 = cs.cc.t.t1
+                    if t1 != nil and t1.max_response_header_bytes() > limit {
+                        limit = t1.max_response_header_bytes()
+                    }
+                }
+                for h in f.fields {
+                    cs.total_header_size += h.size() as int64
+                }
+                if cs.total_header_size > limit {
+                    if verbose_logs {
+                        log::printf("http2: 1xx informational responses too large")
+                    }
+                    return (nil, errors::new("header list too large"))
+                }
+            }
+        }
+        if status_code == 100 {
+            trace_got100_continue(cs.trace)
+            wait race {
+                cs.on100.send(struct {}) => {
+                }
+                _ => {
+                }
+            }
+        }
+        cs.past_headers = false
+        return (nil, nil)
+    }
+    for k in conn_headers {
+        res.header.remove(k)
+    }
+    res.content_length = -1
+    {
+        let (clens, ok) = res.header["Content-Length"]
+        if ok {
+            let conflicting = slices::contains_func(clens[1..], function(clen: string) -> boolean {
+                return clen != clens[0]
+            })
+            let (cl, err) = strconv::parse_uint(clens[0], 10, 63)
+            if conflicting or err != nil {
+                res.header.remove("Content-Length")
+            } else {
+                res.header["Content-Length"] = clens[..<1]
+                res.content_length = cl as int64
+            }
+        }
+    }
+    if res.content_length < 0 and f.headers_frame.stream_ended() and not cs.is_head {
+        res.content_length = 0
+    }
+    if cs.is_head {
+        res.body = no_body
+        return (res, nil)
+    }
+    if f.headers_frame.stream_ended() {
+        if res.content_length > 0 {
+            res.body = MissingBody {}
+        } else {
+            res.body = no_body
+        }
+        return (res, nil)
+    }
+    cs.buf_pipe.set_buffer(&DataBuffer { expected: res.content_length })
+    cs.bytes_remain = res.content_length
+    res.body = TransportResponseBody { cs: cs }
+    if cs.requested_gzip and ascii_equal_fold(res.header.get("Content-Encoding"), "gzip") {
+        res.header.del("Content-Encoding")
+        res.header.del("Content-Length")
+        res.content_length = -1
+        res.body = &GzipReader { body: res.body }
+        res.uncompressed = true
+    }
+    return (res, nil)
+}
+
+function (mutable rl: &ClientConnReadLoop).process_trailers(mutable cs: &ClientStream, mutable f: &MetaHeadersFrame) -> Error {
+    if cs.past_trailers {
+        return ERR_CODE_PROTOCOL as ConnectionError
+    }
+    cs.past_trailers = true
+    if not f.headers_frame.stream_ended() {
+        return ERR_CODE_PROTOCOL as ConnectionError
+    }
+    if f.pseudo_fields().length() > 0 {
+        return ERR_CODE_PROTOCOL as ConnectionError
+    }
+    if f.truncated {
+        rl.end_stream_error(cs, StreamError { stream_id: f.headers_frame.frame_header.stream_id, code: ERR_CODE_PROTOCOL, cause: err_response_header_list_size })
+        return nil
+    }
+    let mutable trailer = Header::new()
+    for hf in f.regular_fields() {
+        let key = httpcommon::canonical_header(hf.name)
+        trailer[key] = trailer[key].appending(hf.value)
+    }
+    cs.trailer = trailer
+    rl.end_stream(cs)
+    return nil
+}
+
+// TransportResponseBody is the concrete type of Transport.RoundTrip's
+// Response.Body. It is an io.ReadCloser.
+struct TransportResponseBody {
+    cs: &ClientStream,
+}
+
+export function (mutable b: TransportResponseBody).read(p: [byte]) -> (integer, Error) {
+    let mutable n: integer = 0
+    let mutable err: Error = nil
+    let mutable cs = b.cs
+    let mutable cc = cs.cc
+    if cs.read_err != nil {
+        return (0, cs.read_err)
+    }
+    (n, err) = b.cs.buf_pipe.read(p)
+    if cs.bytes_remain != -1 {
+        if n as int64 > cs.bytes_remain {
+            n = cs.bytes_remain as integer
+            if err == nil {
+                err = errors::new("net/http: server replied with more than declared Content-Length; truncated")
+                cs.abort_stream(err)
+            }
+            cs.read_err = err
+            return (cs.bytes_remain as integer, err)
+        }
+        cs.bytes_remain -= n as int64
+        if err == io::eof and cs.bytes_remain > 0 {
+            err = io::err_unexpected_eof
+            cs.read_err = err
+            return (n, err)
+        }
+    }
+    if n == 0 {
+        return (n, err)
+    }
+    cc.mu.lock()
+    let conn_add = cc.inflow.add(n)
+    let mutable stream_add: int32 = 0
+    if err == nil {
+        stream_add = cs.inflow.add(n)
+    }
+    cc.mu.unlock()
+    if conn_add != 0 or stream_add != 0 {
+        cc.wmu.lock()
+        defer cc.wmu.unlock()
+        if conn_add != 0 {
+            cc.fr.write_window_update(0, must_uint31(conn_add))
+        }
+        if stream_add != 0 {
+            cc.fr.write_window_update(cs.id, must_uint31(stream_add))
+        }
+        cc.bw.flush()
+    }
+    return (n, err)
+}
+
+let err_closed_response_body = errors::new("http2: response body closed")
+
+export function (b: TransportResponseBody).close() -> Error {
+    let mutable cs = b.cs
+    let mutable cc = cs.cc
+    cs.buf_pipe.break_with_error(err_closed_response_body)
+    cs.abort_stream(err_closed_response_body)
+    let unread = cs.buf_pipe.len()
+    if unread > 0 {
+        cc.mu.lock()
+        let conn_add = cc.inflow.add(unread)
+        cc.mu.unlock()
+        cc.wmu.lock()
+        if conn_add > 0 {
+            cc.fr.write_window_update(0, conn_add as uint32)
+        }
+        cc.bw.flush()
+        cc.wmu.unlock()
+    }
+    wait race {
+        cs.donec.receive() => {
+        }
+        cs.ctx.done().receive() => {
+            return nil
+        }
+        cs.req_cancel.receive() => {
+            return err_request_canceled
+        }
+    }
+    return nil
+}
+
+function (mutable rl: &ClientConnReadLoop).process_data(mutable f: &DataFrame) -> Error {
+    let mutable cc = rl.cc
+    let mutable cs = rl.stream_by_id(f.frame_header.stream_id, HEADER_OR_DATA_FRAME)
+    let data = f.data()
+    if cs == nil {
+        cc.mu.lock()
+        let never_sent = cc.next_stream_id
+        cc.mu.unlock()
+        if f.frame_header.stream_id >= never_sent {
+            cc.logf("http2: Transport received unsolicited DATA frame; closing connection")
+            return ERR_CODE_PROTOCOL as ConnectionError
+        }
+        if f.frame_header.length > 0 {
+            cc.mu.lock()
+            let ok = cc.inflow.take(f.frame_header.length)
+            let conn_add = cc.inflow.add(f.frame_header.length as integer)
+            cc.mu.unlock()
+            if not ok {
+                return ERR_CODE_FLOW_CONTROL as ConnectionError
+            }
+            if conn_add > 0 {
+                cc.wmu.lock()
+                cc.fr.write_window_update(0, conn_add as uint32)
+                cc.bw.flush()
+                cc.wmu.unlock()
+            }
+        }
+        return nil
+    }
+    if cs.read_closed {
+        cc.logf("protocol error: received DATA after END_STREAM")
+        rl.end_stream_error(cs, StreamError { stream_id: f.frame_header.stream_id, code: ERR_CODE_PROTOCOL })
+        return nil
+    }
+    if not cs.past_headers {
+        cc.logf("protocol error: received DATA before a HEADERS frame")
+        rl.end_stream_error(cs, StreamError { stream_id: f.frame_header.stream_id, code: ERR_CODE_PROTOCOL })
+        return nil
+    }
+    if f.frame_header.length > 0 {
+        if cs.is_head and data.length() > 0 {
+            cc.logf("protocol error: received DATA on a HEAD request")
+            rl.end_stream_error(cs, StreamError { stream_id: f.frame_header.stream_id, code: ERR_CODE_PROTOCOL })
+            return nil
+        }
+        cc.mu.lock()
+        if not take_inflows(&cc.inflow, &cs.inflow, f.frame_header.length) {
+            cc.mu.unlock()
+            return ERR_CODE_FLOW_CONTROL as ConnectionError
+        }
+        let mutable refund: integer = 0
+        {
+            let pad = (f.frame_header.length as integer) - data.length()
+            if pad > 0 {
+                refund += pad
+            }
+        }
+        let mutable did_reset = false
+        let mutable err: Error = nil
+        if data.length() > 0 {
+            {
+                (_, err) = cs.buf_pipe.write(data)
+                if err != nil {
+                    did_reset = true
+                    refund += data.length()
+                }
+            }
+        }
+        let send_conn = cc.inflow.add(refund)
+        let mutable send_stream: int32 = 0
+        if not did_reset {
+            send_stream = cs.inflow.add(refund)
+        }
+        cc.mu.unlock()
+        if send_conn > 0 or send_stream > 0 {
+            cc.wmu.lock()
+            if send_conn > 0 {
+                cc.fr.write_window_update(0, send_conn as uint32)
+            }
+            if send_stream > 0 {
+                cc.fr.write_window_update(cs.id, send_stream as uint32)
+            }
+            cc.bw.flush()
+            cc.wmu.unlock()
+        }
+        if err != nil {
+            rl.end_stream_error(cs, err)
+            return nil
+        }
+    }
+    if f.stream_ended() {
+        rl.end_stream(cs)
+    }
+    return nil
+}
+
+function (mutable rl: &ClientConnReadLoop).end_stream(mutable cs: &ClientStream) {
+    if not cs.read_closed {
+        cs.read_closed = true
+        rl.cc.mu.lock()
+        defer rl.cc.mu.unlock()
+        cs.buf_pipe.close_with_error_and_code(io::eof, cs.copy_trailers)
+        cs.peer_closed.close()
+    }
+}
+
+function (rl: &ClientConnReadLoop).end_stream_error(mutable cs: &ClientStream, err: Error) {
+    cs.read_aborted = true
+    cs.abort_stream(err)
+}
+
+function (rl: &ClientConnReadLoop).end_stream_error_locked(mutable cs: &ClientStream, err: Error) {
+    cs.read_aborted = true
+    cs.abort_stream_locked(err)
+}
+
+const HEADER_OR_DATA_FRAME = true
+
+const NOT_HEADER_OR_DATA_FRAME = false
+
+// ClientConnReadLoop.stream_by_id returns the stream with the given id, or nil if no stream has that id.
+// If headerOrData is true, it clears rst.StreamPingsBlocked.
+function (mutable rl: &ClientConnReadLoop).stream_by_id(id: uint32, header_or_data: boolean) -> &ClientStream {
+    rl.cc.mu.lock()
+    defer rl.cc.mu.unlock()
+    return rl.stream_by_id_locked(id, header_or_data)
+}
+
+function (mutable rl: &ClientConnReadLoop).stream_by_id_locked(id: uint32, header_or_data: boolean) -> &ClientStream {
+    if header_or_data {
+        rl.cc.rst_stream_pings_blocked = false
+    }
+    rl.cc.read_before_stream_id = rl.cc.next_stream_id
+    let cs = rl.cc.streams[id]
+    if cs != nil and not cs.read_aborted {
+        return cs
+    }
+    return nil
+}
+
+function (cs: &ClientStream).copy_trailers() {
+    for (k, vv) in cs.trailer {
+        let mutable t = cs.res_trailer
+        if *t == nil {
+            *t = Header::new()
+        }
+        (*t)[k] = vv
+    }
+}
+
+function (rl: &ClientConnReadLoop).process_go_away(mutable f: &GoAwayFrame) -> Error {
+    let mutable cc = rl.cc
+    cc.t.conn_pool.client_conn_pool.mark_dead(cc)
+    if f.err_code != 0 {
+        cc.vlogf("transport got GOAWAY with error code = %v", f.err_code)
+        {
+            let fn = cc.fr.count_error
+            if fn != nil {
+                fn("recv_goaway_" + f.err_code.string_token())
+            }
+        }
+    }
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    let old = cc.go_away
+    cc.go_away = f
+    if cc.go_away_debug == "" {
+        cc.go_away_debug = f.debug_data() as string
+    }
+    if old != nil and old.err_code != ERR_CODE_NO {
+        cc.go_away.err_code = old.err_code
+    }
+    let last = f.last_stream_id
+    if cc.streams.length() == 0 {
+        return err_stop_read_loop
+    }
+    for (stream_id, cs) in cc.streams {
+        if stream_id <= last {
+            continue
+        }
+        if stream_id == 1 and cc.go_away.err_code != ERR_CODE_NO {
+            cs.abort_stream_locked(fmt::errorf("http2: Transport received GOAWAY from server ErrCode:%v", cc.go_away.err_code))
+        } else {
+            cs.abort_stream_locked(err_client_conn_got_go_away)
+        }
+    }
+    return nil
+}
+
+function (mutable rl: &ClientConnReadLoop).process_settings(mutable f: &SettingsFrame) -> Error {
+    let mutable cc = rl.cc
+    cc.wmu.lock()
+    defer cc.wmu.unlock()
+    {
+        let err = rl.process_settings_no_write(f)
+        if err != nil {
+            return err
+        }
+    }
+    if not f.is_ack() {
+        cc.fr.write_settings_ack()
+        cc.bw.flush()
+    }
+    return nil
+}
+
+function (rl: &ClientConnReadLoop).process_settings_no_write(mutable f: &SettingsFrame) -> Error {
+    let mutable cc = rl.cc
+    defer cc.maybe_call_state_hook()
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    if f.is_ack() {
+        if cc.want_settings_ack {
+            cc.want_settings_ack = false
+            return nil
+        }
+        return ERR_CODE_PROTOCOL as ConnectionError
+    }
+    let mutable seen_max_concurrent_streams: boolean = false
+    let err = f.foreach_setting(function(s: Setting) -> Error {
+        {
+            let err = s.valid()
+            if err != nil {
+                return err
+            }
+        }
+        when s.id is {
+            SETTING_MAX_FRAME_SIZE => {
+                cc.max_frame_size = s.val
+            }
+            SETTING_MAX_CONCURRENT_STREAMS => {
+                cc.max_concurrent_streams = s.val
+                seen_max_concurrent_streams = true
+            }
+            SETTING_MAX_HEADER_LIST_SIZE => {
+                cc.peer_max_header_list_size = s.val as uint64
+            }
+            SETTING_INITIAL_WINDOW_SIZE => {
+                if not cc.flow.change_initial_window_size(s.val as int64) {
+                    return ERR_CODE_FLOW_CONTROL as ConnectionError
+                }
+                cc.cond.broadcast()
+            }
+            SETTING_HEADER_TABLE_SIZE => {
+                cc.henc.set_max_dynamic_table_size(s.val)
+                cc.peer_max_header_table_size = s.val
+            }
+            SETTING_ENABLE_CONNECT_PROTOCOL => {
+                if not cc.seen_settings {
+                    cc.extended_connect_allowed = s.val == 1
+                }
+            }
+            _ => {
+                cc.vlogf("Unhandled Setting: %v", s)
+            }
+        }
+        return nil
+    })
+    if err != nil {
+        return err
+    }
+    if not cc.seen_settings {
+        if not seen_max_concurrent_streams {
+            cc.max_concurrent_streams = DEFAULT_MAX_CONCURRENT_STREAMS
+        }
+        cc.seen_settings_chan.close()
+        cc.seen_settings = true
+    }
+    return nil
+}
+
+function (mutable rl: &ClientConnReadLoop).process_window_update(f: &WindowUpdateFrame) -> Error {
+    let mutable cc = rl.cc
+    cc.mu.lock()
+    defer cc.mu.unlock()
+    if f.frame_header.stream_id == 0 {
+        if not cc.flow.add(f.increment as int32) {
+            return ERR_CODE_FLOW_CONTROL as ConnectionError
+        }
+    } else {
+        let mutable cs = rl.stream_by_id_locked(f.frame_header.stream_id, NOT_HEADER_OR_DATA_FRAME)
+        if cs == nil {
+            return nil
+        }
+        if not cs.flow.add(f.increment as int32) {
+            if cs.flow.conn.flow_err {
+                return ERR_CODE_FLOW_CONTROL as ConnectionError
+            }
+            rl.end_stream_error_locked(cs, StreamError { stream_id: f.frame_header.stream_id, code: ERR_CODE_FLOW_CONTROL })
+            return nil
+        }
+    }
+    cc.cond.broadcast()
+    return nil
+}
+
+function (mutable rl: &ClientConnReadLoop).process_reset_stream(f: &RSTStreamFrame) -> Error {
+    let mutable cs = rl.stream_by_id(f.frame_header.stream_id, NOT_HEADER_OR_DATA_FRAME)
+    if cs == nil {
+        return nil
+    }
+    let mutable serr = stream_error(cs.id, f.err_code)
+    serr.cause = err_from_peer
+    if f.err_code == ERR_CODE_PROTOCOL {
+        rl.cc.set_do_not_reuse()
+    }
+    {
+        let fn = cs.cc.fr.count_error
+        if fn != nil {
+            fn("recv_rststream_" + f.err_code.string_token())
+        }
+    }
+    cs.abort_stream(serr)
+    cs.buf_pipe.close_with_error(serr)
+    return nil
+}
+
+// ClientConn.ping sends a PING frame to the server and waits for the ack.
+export function (mutable cc: &ClientConn).ping(ctx: context::Context) -> Error {
+    let c = Channel<struct {}>::new()
+    let p: [byte; 8] = ([byte; 8])::zero()
+    loop {
+        {
+            let (_, err) = rand::read(p[..])
+            if err != nil {
+                return err
+            }
+        }
+        cc.mu.lock()
+        {
+            let (_, found) = cc.pings[p]
+            if not found {
+                cc.pings[p] = c
+                cc.mu.unlock()
+                break
+            }
+        }
+        cc.mu.unlock()
+    }
+    let mutable ping_error: Error = nil
+    let errc = Channel<struct {}>::new()
+    concurrently { function() {
+        cc.wmu.lock()
+        defer cc.wmu.unlock()
+        {
+            ping_error = cc.fr.write_ping(false, p)
+            if ping_error != nil {
+                errc.close()
+                return
+            }
+        }
+        {
+            ping_error = cc.bw.flush()
+            if ping_error != nil {
+                errc.close()
+                return
+            }
+        }
+    }() }
+    wait race {
+        c.receive() => {
+            return nil
+        }
+        errc.receive() => {
+            return ping_error
+        }
+        ctx.done().receive() => {
+            return ctx.err()
+        }
+        cc.reader_done.receive() => {
+            return cc.reader_err
+        }
+    }
+}
+
+function (rl: &ClientConnReadLoop).process_ping(mutable f: &PingFrame) -> Error {
+    if f.is_ack() {
+        let mutable cc = rl.cc
+        defer cc.maybe_call_state_hook()
+        cc.mu.lock()
+        defer cc.mu.unlock()
+        {
+            let (c, ok) = cc.pings[f.data]
+            if ok {
+                c.close()
+                cc.pings.remove(f.data)
+            }
+        }
+        if cc.pending_resets > 0 {
+            cc.pending_resets = 0
+            cc.rst_stream_pings_blocked = true
+            cc.cond.broadcast()
+        }
+        return nil
+    }
+    let mutable cc = rl.cc
+    cc.wmu.lock()
+    defer cc.wmu.unlock()
+    {
+        let err = cc.fr.write_ping(true, f.data)
+        if err != nil {
+            return err
+        }
+    }
+    return cc.bw.flush()
+}
+
+function (rl: &ClientConnReadLoop).process_push_promise(f: &PushPromiseFrame) -> Error {
+    return ERR_CODE_PROTOCOL as ConnectionError
+}
+
+// ClientConn.write_stream_reset sends a RST_STREAM frame.
+// When ping is true, it also sends a PING frame with a random payload.
+function (mutable cc: &ClientConn).write_stream_reset(stream_id: uint32, code: ErrCode, ping: boolean, err: Error) {
+    cc.wmu.lock()
+    cc.fr.write_rst_stream(stream_id, code)
+    if ping {
+        let payload: [byte; 8] = ([byte; 8])::zero()
+        rand::read(payload[..])
+        cc.fr.write_ping(false, payload)
+    }
+    cc.bw.flush()
+    cc.wmu.unlock()
+}
+
+let err_response_header_list_size = errors::new("http2: response header list larger than advertised limit")
+
+let err_request_header_list_size = httpcommon::err_request_header_list_size
+
+function (mutable cc: &ClientConn).logf(format: string, args: [any]...) {
+    cc.t.logf(format, args...)
+}
+
+function (mutable cc: &ClientConn).vlogf(format: string, args: [any]...) {
+    cc.t.vlogf(format, args...)
+}
+
+function (mutable t: &Transport).vlogf(format: string, args: [any]...) {
+    if verbose_logs {
+        t.logf(format, args...)
+    }
+}
+
+function (t: &Transport).logf(format: string, args: [any]...) {
+    log::printf(format, args...)
+}
+
+struct MissingBody {}
+
+export function (MissingBody).close() -> Error {
+    return nil
+}
+
+export function (MissingBody).read(_: [byte]) -> (integer, Error) {
+    return (0, io::err_unexpected_eof)
+}
+
+struct ErringRoundTripper {
+    err: Error,
+}
+
+export function (rt: ErringRoundTripper).round_trip_err() -> Error {
+    return rt.err
+}
+
+export function (rt: ErringRoundTripper).round_trip(_: &ClientRequest) -> (&ClientResponse, Error) {
+    return (nil, rt.err)
+}
+
+let err_concurrent_read_on_res_body = errors::new("http2: concurrent read on response body")
+
+// GzipReader wraps a response body so it can lazily
+// get gzip.Reader from the pool on the first call to Read.
+// After Close is called it puts gzip.Reader to the pool immediately
+// if there is no Read in progress or later when Read completes.
+struct GzipReader {
+    _incomparable: Incomparable,
+    body: io::ReadCloser,
+    mu: sync::Mutex,
+    zr: &gzip::Reader,
+    zerr: Error,
+}
+
+struct EofReader {}
+
+export function (EofReader).read(_: [byte]) -> (integer, Error) {
+    return (0, io::eof)
+}
+
+export function (EofReader).read_byte() -> (byte, Error) {
+    return (0, io::eof)
+}
+
+let mutable gzip_pool = sync::Pool { new: function() -> any {
+    return &gzip::Reader {}
+} }
+
+// gzip_pool_get gets a gzip.Reader from the pool and resets it to read from r.
+function gzip_pool_get(r: io::Reader) -> (&gzip::Reader, Error) {
+    let mutable zr = assert_as<&gzip::Reader>(gzip_pool.get())
+    {
+        let err = zr.reset(r)
+        if err != nil {
+            gzip_pool_put(zr)
+            return (nil, err)
+        }
+    }
+    return (zr, nil)
+}
+
+// gzip_pool_put puts a gzip.Reader back into the pool.
+function gzip_pool_put(mutable zr: &gzip::Reader) {
+    let r: flate::Reader = EofReader {}
+    zr.reset(r)
+    gzip_pool.put(zr)
+}
+
+// GzipReader.acquire returns a gzip.Reader for reading response body.
+// The reader must be released after use.
+function (mutable gz: &GzipReader).acquire() -> (&gzip::Reader, Error) {
+    gz.mu.lock()
+    defer gz.mu.unlock()
+    if gz.zerr != nil {
+        return (nil, gz.zerr)
+    }
+    if gz.zr == nil {
+        gz.zerr = err_concurrent_read_on_res_body
+        gz.mu.unlock()
+        let (zr, err) = gzip_pool_get(gz.body)
+        gz.mu.lock()
+        if gz.zerr != err_concurrent_read_on_res_body {
+            if zr != nil {
+                gzip_pool_put(zr)
+            }
+            return (nil, gz.zerr)
+        }
+        (gz.zr, gz.zerr) = (zr, err)
+        if gz.zerr != nil {
+            return (nil, gz.zerr)
+        }
+    }
+    let ret = gz.zr
+    (gz.zr, gz.zerr) = (nil, err_concurrent_read_on_res_body)
+    return (ret, nil)
+}
+
+// GzipReader.release returns the gzip.Reader to the pool if Close was called during Read.
+function (mutable gz: &GzipReader).release(zr: &gzip::Reader) {
+    gz.mu.lock()
+    defer gz.mu.unlock()
+    if gz.zerr == err_concurrent_read_on_res_body {
+        (gz.zr, gz.zerr) = (zr, nil)
+    } else {
+        gzip_pool_put(zr)
+    }
+}
+
+// GzipReader.close_inner returns the gzip.Reader to the pool immediately or
+// signals release to do so after Read completes.
+function (mutable gz: &GzipReader).close_inner() {
+    gz.mu.lock()
+    defer gz.mu.unlock()
+    if gz.zerr == nil and gz.zr != nil {
+        gzip_pool_put(gz.zr)
+        gz.zr = nil
+    }
+    gz.zerr = fs::err_closed
+}
+
+export function (mutable gz: &GzipReader).read(p: [byte]) -> (integer, Error) {
+    let mutable err: Error = nil
+    let mutable zr: &gzip::Reader = nil
+    (zr, err) = gz.acquire()
+    if err != nil {
+        return (0, err)
+    }
+    defer gz.release(zr)
+    return zr.read(p)
+}
+
+export function (mutable gz: &GzipReader).close() -> Error {
+    gz.close_inner()
+    return gz.body.close()
+}
+
+// is_connection_close_request reports whether req should use its own
+// connection for a single request and then close the connection.
+function is_connection_close_request(req: &ClientRequest) -> boolean {
+    return req.close or httpguts::header_values_contains_token(req.header["Connection"], "close")
+}
+
+// netHTTPClientConn wraps ClientConn and implements the interface net/http expects from
+// the RoundTripper returned by NewClientConn.
+export struct NetHTTPClientConn {
+    cc: &ClientConn,
+}
+
+export function (mutable cc: NetHTTPClientConn).round_trip(req: &ClientRequest) -> (&ClientResponse, Error) {
+    return cc.cc.round_trip(req)
+}
+
+export function (mutable cc: NetHTTPClientConn).close() -> Error {
+    return cc.cc.close()
+}
+
+export function (mutable cc: NetHTTPClientConn).err() -> Error {
+    cc.cc.mu.lock()
+    defer cc.cc.mu.unlock()
+    if cc.cc.closed {
+        return errors::new("connection closed")
+    }
+    return nil
+}
+
+export function (mutable cc: NetHTTPClientConn).reserve() -> Error {
+    defer cc.cc.maybe_call_state_hook()
+    cc.cc.mu.lock()
+    defer cc.cc.mu.unlock()
+    if not cc.cc.can_reserve_locked() {
+        return errors::new("connection is unavailable")
+    }
+    cc.cc.streams_reserved += 1
+    return nil
+}
+
+export function (mutable cc: NetHTTPClientConn).release() {
+    defer cc.cc.maybe_call_state_hook()
+    cc.cc.mu.lock()
+    defer cc.cc.mu.unlock()
+    if cc.cc.streams_reserved > 0 {
+        cc.cc.streams_reserved -= 1
+    }
+}
+
+export function (mutable cc: NetHTTPClientConn).available() -> integer {
+    cc.cc.mu.lock()
+    defer cc.cc.mu.unlock()
+    return cc.cc.available_locked()
+}
+
+export function (mutable cc: NetHTTPClientConn).in_flight() -> integer {
+    cc.cc.mu.lock()
+    defer cc.cc.mu.unlock()
+    return cc.cc.current_request_count_locked()
+}
+
+export function (mutable cc: NetHTTPClientConn).ping(ctx: context::Context) -> Error {
+    return cc.cc.ping(ctx)
+}
+
+function (cc: &ClientConn).maybe_call_state_hook() {
+    if cc.internal_state_hook != nil {
+        cc.internal_state_hook()
+    }
+}
+
+function (t: &Transport).idle_conn_timeout() -> time::Duration {
+    if t.t1 != nil {
+        return t.t1.idle_conn_timeout()
+    }
+    return 0
+}
+
+function trace_get_conn(req: &ClientRequest, host_port: string) {
+    let trace = httptrace::context_client_trace(req.context)
+    if trace == nil or trace.get_conn == nil {
+        return
+    }
+    trace.get_conn(host_port)
+}
+
+function trace_got_conn(req: &ClientRequest, mutable cc: &ClientConn, reused: boolean) {
+    let trace = httptrace::context_client_trace(req.context)
+    if trace == nil or trace.got_conn == nil {
+        return
+    }
+    let mutable ci = httptrace::GotConnInfo { conn: cc.tconn }
+    ci.reused = reused
+    cc.mu.lock()
+    ci.was_idle = cc.streams.length() == 0 and reused
+    if ci.was_idle and not cc.last_active.is_zero() {
+        ci.idle_time = time::since(cc.last_active)
+    }
+    cc.mu.unlock()
+    trace.got_conn(ci)
+}
+
+function trace_wrote_headers(trace: &httptrace::ClientTrace) {
+    if trace != nil and trace.wrote_headers != nil {
+        trace.wrote_headers()
+    }
+}
+
+function trace_got100_continue(trace: &httptrace::ClientTrace) {
+    if trace != nil and trace.got100_continue != nil {
+        trace.got100_continue()
+    }
+}
+
+function trace_wait100_continue(trace: &httptrace::ClientTrace) {
+    if trace != nil and trace.wait100_continue != nil {
+        trace.wait100_continue()
+    }
+}
+
+function trace_wrote_request(trace: &httptrace::ClientTrace, err: Error) {
+    if trace != nil and trace.wrote_request != nil {
+        trace.wrote_request(httptrace::WroteRequestInfo { err: err })
+    }
+}
+
+function trace_first_response_byte(trace: &httptrace::ClientTrace) {
+    if trace != nil and trace.got_first_response_byte != nil {
+        trace.got_first_response_byte()
+    }
+}
+
+function trace_got1xx_response_func(trace: &httptrace::ClientTrace) -> (integer, textproto::MIMEHeader) -> Error {
+    if trace != nil {
+        return trace.got1xx_response
+    }
+    return nil
+}
+
+// Transport.dial_tls_with_context uses tls.Dialer, added in Go 1.15, to open a TLS
+// connection.
+function (t: &Transport).dial_tls_with_context(ctx: context::Context, network: string, addr: string, cfg: &tls::Config) -> (&tls::Conn, Error) {
+    let mutable dialer = &tls::Dialer { config: cfg }
+    let (cn, err) = dialer.dial_context(ctx, network, addr)
+    if err != nil {
+        return (nil, err)
+    }
+    let tls_cn = assert_as<&tls::Conn>(cn)
+    return (tls_cn, nil)
+}

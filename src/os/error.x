@@ -1,0 +1,141 @@
+// Copyright 2009 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/os/error.go
+module os
+
+import internal.poll
+import io.fs
+
+// err_invalid indicates an invalid argument.
+// Methods on File will return this error when the receiver is nil.
+export let err_invalid = fs::err_invalid
+
+export let err_permission = fs::err_permission
+
+export let err_exist = fs::err_exist
+
+export let err_not_exist = fs::err_not_exist
+
+export let err_closed = fs::err_closed
+
+export let err_no_deadline = err_no_deadline_inner()
+
+export let err_deadline_exceeded = err_deadline_exceeded_inner()
+
+function err_no_deadline_inner() -> Error {
+    return poll::err_no_deadline
+}
+
+// err_deadline_exceeded_inner returns the value for os.ErrDeadlineExceeded.
+// This error comes from the internal/poll package, which is also
+// used by package net. Doing it this way ensures that the net
+// package will return os.ErrDeadlineExceeded for an exceeded deadline,
+// as documented by net.Conn.SetDeadline, without requiring any extra
+// work in the net package and without requiring the internal/poll
+// package to import os (which it can't, because that would be circular).
+function err_deadline_exceeded_inner() -> Error {
+    return poll::err_deadline_exceeded
+}
+
+interface Timeout {
+    function timeout() -> boolean
+}
+
+// PathError records an error and the operation and file path that caused it.
+export alias PathError = fs::PathError
+
+// SyscallError records an error from a specific system call.
+export struct SyscallError {
+    export syscall: string,
+    export err: Error,
+}
+
+export function (e: &SyscallError).error() -> string {
+    return e.syscall + ": " + e.err.error()
+}
+
+export function (e: &SyscallError).unwrap() -> Error {
+    return e.err
+}
+
+// SyscallError.timeout reports whether this error represents a timeout.
+export function (e: &SyscallError).timeout() -> boolean {
+    let (t, ok) = try_as<Timeout>(e.err)
+    return ok and t.timeout()
+}
+
+// new_syscall_error returns, as an error, a new `SyscallError`
+// with the given system call name and error details.
+// As a convenience, if err is nil, NewSyscallError returns nil.
+export function new_syscall_error(syscall: string, err: Error) -> Error {
+    if err == nil {
+        return nil
+    }
+    return &SyscallError { syscall: syscall, err: err }
+}
+
+// is_exist returns a boolean indicating whether its argument is known to report
+// that a file or directory already exists. It is satisfied by `err_exist` as
+// well as some syscall errors.
+// This function predates `errors::is`. It only supports errors returned by
+// the os package. New code should use errors.Is(err, fs.ErrExist).
+export function is_exist(err: Error) -> boolean {
+    return underlying_error_is(err, err_exist)
+}
+
+// is_not_exist returns a boolean indicating whether its argument is known to
+// report that a file or directory does not exist. It is satisfied by
+// `err_not_exist` as well as some syscall errors.
+// This function predates `errors::is`. It only supports errors returned by
+// the os package. New code should use errors.Is(err, fs.ErrNotExist).
+export function is_not_exist(err: Error) -> boolean {
+    return underlying_error_is(err, err_not_exist)
+}
+
+// is_permission returns a boolean indicating whether its argument is known to
+// report that permission is denied. It is satisfied by `err_permission` as well
+// as some syscall errors.
+// This function predates `errors::is`. It only supports errors returned by
+// the os package. New code should use errors.Is(err, fs.ErrPermission).
+export function is_permission(err: Error) -> boolean {
+    return underlying_error_is(err, err_permission)
+}
+
+// is_timeout returns a boolean indicating whether its argument is known
+// to report that a timeout occurred.
+// This function predates `errors::is`, and the notion of whether an
+// error indicates a timeout can be ambiguous. For example, the Unix
+// error EWOULDBLOCK sometimes indicates a timeout and sometimes does not.
+// New code should use errors.Is with a value appropriate to the call
+// returning the error, such as [os.ErrDeadlineExceeded].
+export function is_timeout(err: Error) -> boolean {
+    let (terr, ok) = try_as<Timeout>(underlying_error(err))
+    return ok and terr.timeout()
+}
+
+function underlying_error_is(mutable err: Error, target: Error) -> boolean {
+    err = underlying_error(err)
+    if err == target {
+        return true
+    }
+    let (e, ok) = try_as<SyscallErrorType>(err)
+    return ok and e.is(target)
+}
+
+// underlying_error returns the underlying error for known os error types.
+function underlying_error(err: Error) -> Error {
+    when err is {
+        &PathError as err => {
+            return err.err
+        }
+        &LinkError as err => {
+            return err.err
+        }
+        &SyscallError as err => {
+            return err.err
+        }
+    }
+    return err
+}

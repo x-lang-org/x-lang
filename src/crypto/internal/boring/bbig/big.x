@@ -1,0 +1,32 @@
+// Copyright 2022 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/crypto/internal/boring/bbig/big.go
+module bbig
+
+import crypto.internal.boring
+import math.big
+import unsafe
+
+export function enc(mutable b: &big::Int) -> boring::BigInt {
+    if b == nil {
+        return nil
+    }
+    let mutable x = b.bits()
+    if x.length() == 0 {
+        return []
+    }
+    return unsafe::slice((&x[0]) as &uint, x.length())
+}
+
+export function dec(mutable b: boring::BigInt) -> &big::Int {
+    if b == nil {
+        return nil
+    }
+    if b.length() == 0 {
+        return &big::Int {}
+    }
+    let x = unsafe::slice((&b[0]) as &big::Word, b.length())
+    return (&big::Int {}).set_bits(x)
+}

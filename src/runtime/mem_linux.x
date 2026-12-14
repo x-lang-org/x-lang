@@ -1,0 +1,173 @@
+// Copyright 2010 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/runtime/mem_linux.go
+module runtime
+
+import internal.runtime.atomic
+import unsafe
+
+const EACCES = 13
+
+const EINVAL = 22
+
+// Don't split the stack as this method may be invoked without a valid G, which
+// prevents us from allocating more stack.
+//go:nosplit
+function sys_alloc_os(n: uintptr, vma_name: string) -> unsafe::Pointer {
+    let (p, err) = mmap(nil, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    if err != 0 {
+        if err == EACCES {
+            print("runtime: mmap: access denied\n")
+            exit(2)
+        }
+        if err == EAGAIN {
+            print("runtime: mmap: too much locked memory (check 'ulimit -l').\n")
+            exit(2)
+        }
+        return nil
+    }
+    set_vma_name(p, n, vma_name)
+    return p
+}
+
+let mutable advise_unused = MADV_FREE as uint32
+
+const MADVISE_UNSUPPORTED = 0
+
+function sys_unused_os(v: unsafe::Pointer, n: uintptr) {
+    if (v as uintptr) & (phys_page_size - 1) != 0 or n & (phys_page_size - 1) != 0 {
+        throw("unaligned sysUnused")
+    }
+    let mutable advise = atomic::load(&advise_unused)
+    if debug.madvdontneed != 0 and advise != MADVISE_UNSUPPORTED {
+        advise = MADV_DONTNEED
+    }
+    when advise is {
+        MADV_FREE => {
+            if madvise(v, n, MADV_FREE) == 0 {
+                break
+            }
+            atomic::store(&advise_unused, MADV_DONTNEED)
+            {
+                if madvise(v, n, MADV_DONTNEED) == 0 {
+                    break
+                }
+                atomic::store(&advise_unused, MADVISE_UNSUPPORTED)
+            }
+            {
+                let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+                if err == 0 and p != nil {
+                    set_vma_name(p, n, "unused")
+                }
+            }
+        }
+        MADV_DONTNEED => {
+            if madvise(v, n, MADV_DONTNEED) == 0 {
+                break
+            }
+            atomic::store(&advise_unused, MADVISE_UNSUPPORTED)
+            {
+                let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+                if err == 0 and p != nil {
+                    set_vma_name(p, n, "unused")
+                }
+            }
+        }
+        MADVISE_UNSUPPORTED => {
+            let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+            if err == 0 and p != nil {
+                set_vma_name(p, n, "unused")
+            }
+        }
+    }
+    if debug.harddecommit > 0 {
+        let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+        if p != v or err != 0 {
+            throw("runtime: cannot disable permissions in address space")
+        }
+        set_vma_name(p, n, "unused")
+    }
+}
+
+function sys_used_os(v: unsafe::Pointer, n: uintptr) {
+    if debug.harddecommit > 0 {
+        let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+        if err == ENOMEM {
+            throw("runtime: out of memory")
+        }
+        if p != v or err != 0 {
+            throw("runtime: cannot remap pages in address space")
+        }
+        set_vma_name(p, n, "used")
+        return
+    }
+}
+
+function sys_huge_page_os(v: unsafe::Pointer, n: uintptr) {
+    if phys_huge_page_size != 0 {
+        let beg = align_up(v as uintptr, phys_huge_page_size)
+        let end = align_down((v as uintptr) + n, phys_huge_page_size)
+        if beg < end {
+            madvise(beg as unsafe::Pointer, end - beg, MADV_HUGEPAGE)
+        }
+    }
+}
+
+function sys_no_huge_page_os(v: unsafe::Pointer, n: uintptr) {
+    if (v as uintptr) & (phys_page_size - 1) != 0 {
+        throw("unaligned sysNoHugePageOS")
+    }
+    madvise(v, n, MADV_NOHUGEPAGE)
+}
+
+function sys_huge_page_collapse_os(v: unsafe::Pointer, n: uintptr) {
+    if (v as uintptr) & (phys_page_size - 1) != 0 {
+        throw("unaligned sysHugePageCollapseOS")
+    }
+    if phys_huge_page_size == 0 {
+        return
+    }
+    madvise(v, n, MADV_COLLAPSE)
+}
+
+// Don't split the stack as this function may be invoked without a valid G,
+// which prevents us from allocating more stack.
+//go:nosplit
+function sys_free_os(v: unsafe::Pointer, n: uintptr) {
+    munmap(v, n)
+}
+
+function sys_fault_os(v: unsafe::Pointer, n: uintptr) {
+    mprotect(v, n, PROT_NONE)
+    madvise(v, n, MADV_DONTNEED)
+}
+
+function sys_reserve_os(v: unsafe::Pointer, n: uintptr, vma_name: string) -> unsafe::Pointer {
+    let (p, err) = mmap(v, n, PROT_NONE, MAP_ANON | MAP_PRIVATE, -1, 0)
+    if err != 0 {
+        return nil
+    }
+    set_vma_name(p, n, vma_name)
+    return p
+}
+
+function sys_map_os(v: unsafe::Pointer, n: uintptr, vma_name: string) {
+    let (p, err) = mmap(v, n, PROT_READ | PROT_WRITE, MAP_ANON | MAP_FIXED | MAP_PRIVATE, -1, 0)
+    if err == ENOMEM {
+        throw("runtime: out of memory")
+    }
+    if p != v or err != 0 {
+        print("runtime: mmap(", v, ", ", n, ") returned ", p, ", ", err, "\n")
+        throw("runtime: cannot map pages in arena address space")
+    }
+    set_vma_name(p, n, vma_name)
+    if debug.disablethp != 0 {
+        sys_no_huge_page_os(v, n)
+    }
+}
+
+function need_zero_after_sys_unused_os() -> boolean {
+    return debug.madvdontneed == 0
+}

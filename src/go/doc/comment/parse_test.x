@@ -1,0 +1,13 @@
+// Copyright 2022 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/go/doc/comment/parse_test.go
+module comment
+
+import testing
+
+// See https://golang.org/issue/52353
+export function test52353(t: &testing::T) {
+    ident("𫕐ﯯ")
+}

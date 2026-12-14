@@ -1,0 +1,94 @@
+// Copyright 2015 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+// Package flags implements top-level flags and the usage message for the assembler.
+
+// Translated from go1.27.5 src/cmd/asm/internal/flags/flags.go
+module flags
+
+import cmd.internal.obj
+import cmd.internal.objabi
+import flag
+import fmt
+import os
+import path.filepath
+import strings
+
+export let debug = flag::bool("debug", false, "dump instructions as they are parsed")
+
+export let mutable output_file = flag::string("o", "", "output file; default foo.o for /a/b/c/foo.s as first argument")
+
+export let trim_path = flag::string("trimpath", "", "remove prefix from recorded source file paths")
+
+export let shared = flag::bool("shared", false, "generate code that can be linked into a shared library")
+
+export let dynlink = flag::bool("dynlink", false, "support references to Go symbols defined in other shared libraries")
+
+export let linkshared = flag::bool("linkshared", false, "generate code that will be linked against Go shared libraries")
+
+export let all_errors = flag::bool("e", false, "no limit on number of errors reported")
+
+export let sym_ab_is = flag::bool("gensymabis", false, "write symbol ABI information to output file, don't assemble")
+
+export let importpath = flag::string("p", obj::UNLINKABLE_PKG, "set expected package import to path")
+
+export let spectre = flag::string("spectre", "", "enable spectre mitigations in `list` (all, ret)")
+
+export let std = flag::bool("std", false, "building standard library")
+
+export let mutable debug_flags = struct { export compress_instructions: integer, export may_more_stack: string, export pc_tab: string } {}
+
+export let mutable d: MultiFlag = nil
+
+export let mutable i: MultiFlag = nil
+
+export let mutable print_out: integer = 0
+
+export let mutable debug_v: boolean = false
+
+function init() {
+    flag::var(&d, "D", "predefined symbol with optional simple value -D=identifier=value; can be set multiple times")
+    flag::var(&i, "I", "include directory; can be set multiple times")
+    flag::bool_var(&debug_v, "v", false, "print debug output")
+    flag::var(objabi::new_debug_flag(&debug_flags, nil), "d", "enable debugging settings; try -d help")
+    objabi::add_version_flag()
+    objabi::flagcount("S", "print assembly and machine code", &print_out)
+    debug_flags.compress_instructions = 1
+}
+
+// MultiFlag allows setting a value multiple times to collect a list, as in -I=dir1 -I=dir2.
+export type MultiFlag = [string]
+
+export function (m: &MultiFlag).string() -> string {
+    if (*m).length() == 0 {
+        return ""
+    }
+    return fmt::sprint(*m)
+}
+
+export function (mutable m: &MultiFlag).set(val: string) -> Error {
+    *m = (*m).appending(val)
+    return nil
+}
+
+export function usage() {
+    fmt::fprintf(os::stderr, "usage: asm [options] file.s ...\n")
+    fmt::fprintf(os::stderr, "Flags:\n")
+    flag::print_defaults()
+    os::exit(2)
+}
+
+export function parse() {
+    objabi::flagparse(usage)
+    if flag::n_arg() == 0 {
+        flag::usage()
+    }
+    if *output_file == "" {
+        if flag::n_arg() != 1 {
+            flag::usage()
+        }
+        let mutable input = filepath::base(flag::arg(0))
+        input = strings::trim_suffix(input, ".s")
+        *output_file = fmt::sprintf("%s.o", input)
+    }
+}

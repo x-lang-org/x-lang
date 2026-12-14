@@ -1,0 +1,95 @@
+// Copyright 2023 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+//go:build aix || darwin || dragonfly || freebsd || linux || netbsd || windows
+
+// Translated from go1.27.5 src/net/tcpconn_keepalive_posix_test.go
+module net
+
+import syscall
+import testing
+import time
+
+function get_current_keep_alive_settings(fd: FdType) -> (KeepAliveConfig, Error) {
+    let mutable cfg = KeepAliveConfig {}
+    let mutable err: Error = nil
+    let mutable tcp_keep_alive: integer = 0
+    (tcp_keep_alive, err) = syscall::getsockopt_int(fd, syscall::SOL_SOCKET, syscall::SO_KEEPALIVE)
+    if err != nil {
+        return (cfg, err)
+    }
+    let mutable tcp_keep_alive_idle: integer = 0
+    (tcp_keep_alive_idle, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    if err != nil {
+        return (cfg, err)
+    }
+    let mutable tcp_keep_alive_interval: integer = 0
+    (tcp_keep_alive_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    if err != nil {
+        return (cfg, err)
+    }
+    let mutable tcp_keep_alive_count: integer = 0
+    (tcp_keep_alive_count, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    if err != nil {
+        return (cfg, err)
+    }
+    cfg = KeepAliveConfig {
+        enable: tcp_keep_alive != 0,
+        idle: (tcp_keep_alive_idle as time::Duration) * time::SECOND,
+        interval: (tcp_keep_alive_interval as time::Duration) * time::SECOND,
+        count: tcp_keep_alive_count,
+    }
+    return (cfg, err)
+}
+
+function verify_keep_alive_settings(mutable t: &testing::T, fd: FdType, old_cfg: KeepAliveConfig, mutable cfg: KeepAliveConfig) {
+    if cfg.idle == 0 {
+        cfg.idle = DEFAULT_TCP_KEEP_ALIVE_IDLE
+    }
+    if cfg.interval == 0 {
+        cfg.interval = DEFAULT_TCP_KEEP_ALIVE_INTERVAL
+    }
+    if cfg.count == 0 {
+        cfg.count = DEFAULT_TCP_KEEP_ALIVE_COUNT
+    }
+    if cfg.idle == -1 {
+        cfg.idle = old_cfg.idle
+    }
+    if cfg.interval == -1 {
+        cfg.interval = old_cfg.interval
+    }
+    if cfg.count == -1 {
+        cfg.count = old_cfg.count
+    }
+    let (tcp_keep_alive, mutable err) = syscall::getsockopt_int(fd, syscall::SOL_SOCKET, syscall::SO_KEEPALIVE)
+    if err != nil {
+        t.common.fatal(err)
+    }
+    if (tcp_keep_alive != 0) != cfg.enable {
+        t.common.fatalf("SO_KEEPALIVE: got %t; want %t", tcp_keep_alive != 0, cfg.enable)
+    }
+    let mutable tcp_keep_alive_idle: integer = 0
+    (tcp_keep_alive_idle, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPIDLE)
+    if err != nil {
+        t.common.fatal(err)
+    }
+    if (tcp_keep_alive_idle as time::Duration) * time::SECOND != cfg.idle {
+        t.common.fatalf("TCP_KEEPIDLE: got %ds; want %v", tcp_keep_alive_idle, cfg.idle)
+    }
+    let mutable tcp_keep_alive_interval: integer = 0
+    (tcp_keep_alive_interval, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPINTVL)
+    if err != nil {
+        t.common.fatal(err)
+    }
+    if (tcp_keep_alive_interval as time::Duration) * time::SECOND != cfg.interval {
+        t.common.fatalf("TCP_KEEPINTVL: got %ds; want %v", tcp_keep_alive_interval, cfg.interval)
+    }
+    let mutable tcp_keep_alive_count: integer = 0
+    (tcp_keep_alive_count, err) = syscall::getsockopt_int(fd, syscall::IPPROTO_TCP, SYSCALL_TCP_KEEPCNT)
+    if err != nil {
+        t.common.fatal(err)
+    }
+    if tcp_keep_alive_count != cfg.count {
+        t.common.fatalf("TCP_KEEPCNT: got %d; want %d", tcp_keep_alive_count, cfg.count)
+    }
+}

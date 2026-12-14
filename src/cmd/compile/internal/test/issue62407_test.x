@@ -1,0 +1,75 @@
+// Copyright 2024 The Go Authors. All rights reserved.
+// Use of this source code is governed by a BSD-style
+// license that can be found in the LICENSE file.
+
+// Translated from go1.27.5 src/cmd/compile/internal/test/issue62407_test.go
+module test
+
+import reflect
+import testing
+
+//go:noinline
+function foo() -> string {
+    return "foofoofoofoofoofo"
+}
+
+//go:noinline
+function empty() -> string {
+    return ""
+}
+
+export function test_concat_bytes(mutable t: &testing::T) {
+    let empty = empty()
+    let s = foo()
+    let tests = {
+        "two empty elements": struct { got: [byte], want: [byte] } { got: (empty + empty) as [byte], want: [] },
+        "two nonempty elements": struct { got: [byte], want: [byte] } { got: (s + s) as [byte], want: (foo() as [byte]).extend(foo()) },
+        "one empty and one nonempty element": struct { got: [byte], want: [byte] } { got: (s + empty) as [byte], want: foo() as [byte] },
+        "multiple empty elements": struct { got: [byte], want: [byte] } { got: (empty + empty + empty + empty + empty + empty) as [byte], want: [] },
+        "multiple nonempty elements": struct { got: [byte], want: [byte] } { got: ("1" + "2" + "3" + "4" + "5" + "6") as [byte], want: "123456" as [byte] },
+    }
+    for (name, test) in tests {
+        if not reflect::deep_equal(test.got, test.want) {
+            t.common.errorf("[%s] got: %s, want: %s", name, test.got, test.want)
+        }
+    }
+}
+
+export function test_concat_bytes_allocations(mutable t: &testing::T) {
+    let empty = empty()
+    let s = foo()
+    let tests = {
+        "two empty elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (empty + empty) as [byte]
+        }, allocs: 0 },
+        "multiple empty elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (empty + empty + empty + empty + empty + empty) as [byte]
+        }, allocs: 0 },
+        "two elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + s) as [byte]
+        }, allocs: 1 },
+        "three elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + s + s) as [byte]
+        }, allocs: 1 },
+        "four elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + s + s + s) as [byte]
+        }, allocs: 1 },
+        "five elements": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + s + s + s + s) as [byte]
+        }, allocs: 1 },
+        "one empty and one nonempty element": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + empty) as [byte]
+        }, allocs: 1 },
+        "two empty and two nonempty element": struct { f: () -> [byte], allocs: float } { f: function() -> [byte] {
+            return (s + empty + s + empty) as [byte]
+        }, allocs: 1 },
+    }
+    for (name, test) in tests {
+        let allocs = testing::allocs_per_run(100, function() {
+            test.f()
+        })
+        if allocs != test.allocs {
+            t.common.errorf("concatbytes [%s]: %v allocs, want %v", name, allocs, test.allocs)
+        }
+    }
+}
