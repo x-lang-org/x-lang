@@ -32,7 +32,63 @@ func (check *Checker) rangeStmt(inner stmtContext, rangeStmt *syntax.ForStmt, no
 	// described situation.
 
 	check.hasCallOrRecv = false
+	if check.isXFile() {
+		if call, ok := syntax.Unparen(rangeVar).(*syntax.CallExpr); ok && len(call.ArgList) == 0 && !hasDots(call) {
+			if sel, ok := syntax.Unparen(call.Fun).(*syntax.SelectorExpr); ok && (sel.Sel.Value == "keys" || sel.Sel.Value == "values") {
+				var mx operand
+				check.expr(nil, &mx, sel.X)
+				if mx.isValid() {
+					if obj, _, indirect := lookupFieldOrMethod(mx.typ(), mx.mode() == variable, check.pkg, sel.Sel.Value, false); obj == nil && !indirect {
+						if u, _ := commonUnder(mx.typ(), nil); u != nil {
+							if _, isMap := u.(*Map); isMap {
+								rangeVar = sel.X
+								if rclause, _ := rangeStmt.Init.(*syntax.RangeClause); rclause != nil {
+									rclause.X = sel.X
+									if sel.Sel.Value == "values" && sKey != nil && sValue == nil {
+										sValue = sKey
+										blank := syntax.NewName(sKey.Pos(), "_")
+										sKey = blank
+										le := &syntax.ListExpr{ElemList: []syntax.Expr{blank, sValue}}
+										le.SetPos(sValue.Pos())
+										rclause.Lhs = le
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
 	check.expr(nil, &x, rangeVar)
+
+	if check.isXFile() && x.isValid() && sKey != nil && sValue == nil {
+		if ident, _ := syntax.Unparen(sKey).(*syntax.Name); ident == nil || ident.Value != "_" {
+			u, _ := commonUnder(x.typ(), nil)
+			if u != nil {
+				u = arrayPtrDeref(u)
+			}
+			isElemContainer := false
+			switch u.(type) {
+			case *Slice, *Array:
+				isElemContainer = true
+			default:
+				if isString(u) {
+					isElemContainer = true
+				}
+			}
+			if isElemContainer {
+				sValue = sKey
+				blank := syntax.NewName(sKey.Pos(), "_")
+				sKey = blank
+				if rclause, _ := rangeStmt.Init.(*syntax.RangeClause); rclause != nil {
+					le := &syntax.ListExpr{ElemList: []syntax.Expr{blank, sValue}}
+					le.SetPos(sValue.Pos())
+					rclause.Lhs = le
+				}
+			}
+		}
+	}
 
 	if isTypes2 && x.isValid() && sValue == nil && !check.hasCallOrRecv {
 		if t, ok := arrayPtrDeref(x.typ().Underlying()).(*Array); ok {

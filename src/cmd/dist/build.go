@@ -275,7 +275,7 @@ func xinit() {
 	tooldir = pathf("%s/pkg/tool/%s_%s", goroot, gohostos, gohostarch)
 
 	goversion := findgoversion()
-	isRelease = (strings.HasPrefix(goversion, "release.") || strings.HasPrefix(goversion, "go")) &&
+	isRelease = (strings.HasPrefix(goversion, "release.") || strings.HasPrefix(goversion, "go") || strings.HasPrefix(goversion, "x")) &&
 		!strings.Contains(goversion, "devel")
 }
 
@@ -1643,6 +1643,7 @@ func cmdbootstrap() {
 	}
 	goInstall(nil, goBootstrap, "std")
 	goInstall(toolenv(), goBootstrap, toolsToInstall...)
+	copyfile(pathf("%s/bin/x%s", goroot, exe), pathf("%s/bin/go%s", goroot, exe), writeExec)
 	checkNotStale(toolenv(), goBootstrap, toolchain...)
 	checkNotStale(nil, goBootstrap, "std")
 	checkNotStale(toolenv(), goBootstrap, toolsToInstall...)
@@ -1670,7 +1671,7 @@ func cmdbootstrap() {
 			continue // unfortunate but not unexpected
 		}
 		elem := strings.TrimSuffix(filepath.Base(f), ".exe")
-		if !ok[f] && elem != "go" && elem != "gofmt" && elem != goos+"_"+goarch {
+		if !ok[f] && elem != "go" && elem != "gofmt" && elem != "x" && elem != goos+"_"+goarch {
 			fatalf("unexpected new file in $GOROOT/bin: %s", elem)
 		}
 	}

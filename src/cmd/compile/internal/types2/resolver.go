@@ -306,13 +306,10 @@ func (check *Checker) collectObjects() {
 						check.dotImportMap = make(map[dotImportKey]*PkgName)
 					}
 					// merge imported scope with file scope
-					for name, obj := range imp.scope.elems {
+					for name, elem := range imp.scope.elems {
 						// Note: Avoid eager resolve(name, obj) here, so we only
 						// resolve dot-imported objects as needed.
-
-						// A package scope may contain non-exported objects,
-						// do not import them!
-						if isExported(name) {
+						if obj := resolve(name, elem); obj != nil && obj.Exported() {
 							// declare dot-imported object
 							// (Do not use check.declare because it modifies the object
 							// via Object.setScopePos, which leads to a race condition;
@@ -358,6 +355,7 @@ func (check *Checker) collectObjects() {
 				values := syntax.UnpackListExpr(last.Values)
 				for i, name := range s.NameList {
 					obj := NewConst(name.Pos(), pkg, name.Value, nil, iota)
+					obj.SetExportFlag(name.ExportFlag)
 
 					var init syntax.Expr
 					if i < len(values) {
@@ -389,6 +387,7 @@ func (check *Checker) collectObjects() {
 				values := syntax.UnpackListExpr(s.Values)
 				for i, name := range s.NameList {
 					obj := newVar(PackageVar, name.Pos(), pkg, name.Value, nil)
+					obj.SetExportFlag(name.ExportFlag)
 					lhs[i] = obj
 
 					d := d1
@@ -411,18 +410,21 @@ func (check *Checker) collectObjects() {
 
 			case *syntax.TypeDecl:
 				obj := NewTypeName(s.Name.Pos(), pkg, s.Name.Value, nil)
+				obj.SetExportFlag(s.Name.ExportFlag)
 				check.declarePkgObj(s.Name, obj, &declInfo{file: fileScope, version: check.version, tdecl: s})
 
 			case *syntax.FuncDecl:
 				name := s.Name.Value
 				obj := NewFunc(s.Name.Pos(), pkg, name, nil) // signature set later
+				obj.SetExportFlag(s.Name.ExportFlag)
 				var tparam0 *syntax.Field
 				if len(s.TParamList) > 0 {
 					tparam0 = s.TParamList[0]
 				}
 				if s.Recv == nil {
 					// regular function
-					if name == "init" || name == "main" && pkg.name == "main" {
+					isPackageInit := name == "init" && !(check.isXFile() && s.Name.ExportFlag == syntax.ExportPublic)
+					if isPackageInit || name == "main" && pkg.name == "main" {
 						// init and main functions must not declare type and ordinary parameters or results
 						code := InvalidInitDecl
 						if name == "main" {
@@ -438,7 +440,7 @@ func (check *Checker) collectObjects() {
 						_ = tparam0 != nil && check.verifyVersionf(tparam0, go1_18, "type parameter")
 					}
 					// don't declare init functions in the package scope - they are invisible
-					if name == "init" {
+					if isPackageInit {
 						obj.parent = pkg.scope
 						check.recordDef(s.Name, obj)
 						if s.Body == nil {
@@ -718,8 +720,21 @@ func (check *Checker) unusedImports() {
 	// any of its exported identifiers. To import a package solely for its side-effects
 	// (initialization), use the blank identifier as explicit package name."
 
+	var skippedBases map[*syntax.PosBase]bool
+	for _, f := range check.files {
+		if f.HasSkippedTargets {
+			if skippedBases == nil {
+				skippedBases = make(map[*syntax.PosBase]bool)
+			}
+			skippedBases[f.Pos().Base()] = true
+		}
+	}
+
 	for _, obj := range check.imports {
 		if obj.name != "_" && !check.usedPkgNames[obj] {
+			if skippedBases != nil && skippedBases[obj.pos.Base()] {
+				continue
+			}
 			check.errorUnusedPkg(obj)
 		}
 	}

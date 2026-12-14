@@ -417,8 +417,9 @@ func typecheckFiles(path string, filenames []string, importer Importer) (*Packag
 
 	// All Objects have a package, except predeclared ones.
 	errorError := Universe.Lookup("error").Type().Underlying().(*Interface).ExplicitMethod(0) // (error).Error
+	xErrorError := Universe.Lookup("Error").Type().Underlying().(*Interface).ExplicitMethod(0) // (Error).error
 	for id, obj := range info.Uses {
-		predeclared := obj == Universe.Lookup(obj.Name()) || obj == errorError
+		predeclared := obj == Universe.Lookup(obj.Name()) || obj == errorError || obj == xErrorError
 		if predeclared == (obj.Pkg() != nil) {
 			posn := id.Pos()
 			if predeclared {
@@ -449,6 +450,10 @@ func pkgFilenames(dir string, includeTest bool) ([]string, error) {
 	if slices.Contains(strings.Split(pkg.ImportPath, "/"), "_asm") {
 		// Submodules where not all dependencies are available.
 		// See go.dev/issue/46027.
+		return nil, nil
+	}
+	if pkg.ImportPath == "std" || strings.HasPrefix(pkg.ImportPath, "std/") {
+		// X stdlib packages under std/ are tested via syntax/x_parser_test.go and go test std/...
 		return nil, nil
 	}
 	var filenames []string

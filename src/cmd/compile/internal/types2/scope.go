@@ -75,8 +75,10 @@ func (s *Scope) Lookup(name string) Object { return resolve(name, s.elems[name])
 func (s *Scope) lookupIgnoringCase(name string, exported bool) []Object {
 	var matches []Object
 	for _, n := range s.Names() {
-		if (!exported || isExported(n)) && strings.EqualFold(n, name) {
-			matches = append(matches, s.Lookup(n))
+		if strings.EqualFold(n, name) {
+			if obj := s.Lookup(n); obj != nil && (!exported || obj.Exported()) {
+				matches = append(matches, obj)
+			}
 		}
 	}
 	return matches
@@ -200,6 +202,8 @@ func (*lazyObject) Pkg() *Package                      { panic("unreachable") }
 func (*lazyObject) Name() string                       { panic("unreachable") }
 func (*lazyObject) Type() Type                         { panic("unreachable") }
 func (*lazyObject) Exported() bool                     { panic("unreachable") }
+func (*lazyObject) SetExported(bool)                   { panic("unreachable") }
+func (*lazyObject) SetExportFlag(uint8)                { panic("unreachable") }
 func (*lazyObject) Id() string                         { panic("unreachable") }
 func (*lazyObject) String() string                     { panic("unreachable") }
 func (*lazyObject) order() uint32                      { panic("unreachable") }

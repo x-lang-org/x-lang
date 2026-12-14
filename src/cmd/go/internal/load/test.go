@@ -15,6 +15,7 @@ import (
 	"go/parser"
 	"go/token"
 	"internal/lazytemplate"
+	"io"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -730,6 +731,9 @@ type testFunc struct {
 var testFileSet = token.NewFileSet()
 
 func (t *testFuncs) load(filename, pkg string, doImport, seen *bool) error {
+	if strings.HasSuffix(filename, ".x") {
+		return t.loadX(filename, pkg, doImport, seen)
+	}
 	// Pass in the overlaid source if we have an overlay for this file.
 	src, err := fsys.Open(filename)
 	if err != nil {
@@ -798,6 +802,86 @@ func (t *testFuncs) load(filename, pkg string, doImport, seen *bool) error {
 		}
 		t.Examples = append(t.Examples, testFunc{pkg, "Example" + e.Name, e.Output, e.Unordered})
 		*seen = true
+	}
+	return nil
+}
+
+func (t *testFuncs) loadX(filename, pkg string, doImport, seen *bool) error {
+	src, err := fsys.Open(filename)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	data, err := io.ReadAll(src)
+	if err != nil {
+		return err
+	}
+
+	inBlockComment := false
+	lines := strings.Split(string(data), "\n")
+	for _, raw := range lines {
+		line := strings.TrimSpace(strings.TrimSuffix(raw, "\r"))
+		if inBlockComment {
+			if idx := strings.Index(line, "*/"); idx >= 0 {
+				line = strings.TrimSpace(line[idx+2:])
+				inBlockComment = false
+			} else {
+				continue
+			}
+		}
+		if strings.HasPrefix(line, "/*") {
+			if idx := strings.Index(line[2:], "*/"); idx >= 0 {
+				line = strings.TrimSpace(line[idx+4:])
+			} else {
+				inBlockComment = true
+				continue
+			}
+		}
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		rest, ok := strings.CutPrefix(line, "export function ")
+		if !ok {
+			rest, ok = strings.CutPrefix(line, "export\tfunction\t")
+			if !ok {
+				continue
+			}
+		}
+		rest = strings.TrimSpace(rest)
+		paren := strings.IndexByte(rest, '(')
+		if paren <= 0 {
+			continue
+		}
+		name := strings.TrimSpace(rest[:paren])
+		// Exclude methods (e.g. Type::foo) and generic test functions.
+		if strings.ContainsAny(name, ":< \t") {
+			continue
+		}
+		params := rest[paren+1:]
+		if end := strings.IndexByte(params, ')'); end >= 0 {
+			params = params[:end]
+		}
+		switch {
+		case name == "TestMain":
+			if strings.Contains(params, "M") {
+				if t.TestMain != nil {
+					return errors.New("multiple definitions of TestMain")
+				}
+				t.TestMain = &testFunc{pkg, name, "", false}
+			} else {
+				t.Tests = append(t.Tests, testFunc{pkg, name, "", false})
+			}
+			*doImport, *seen = true, true
+		case strings.HasPrefix(name, "test_") || isTest(name, "Test"):
+			t.Tests = append(t.Tests, testFunc{pkg, name, "", false})
+			*doImport, *seen = true, true
+		case strings.HasPrefix(name, "benchmark_") || isTest(name, "Benchmark"):
+			t.Benchmarks = append(t.Benchmarks, testFunc{pkg, name, "", false})
+			*doImport, *seen = true, true
+		case strings.HasPrefix(name, "fuzz_") || isTest(name, "Fuzz"):
+			t.FuzzTargets = append(t.FuzzTargets, testFunc{pkg, name, "", false})
+			*doImport, *seen = true, true
+		}
 	}
 	return nil
 }

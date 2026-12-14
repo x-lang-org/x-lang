@@ -85,7 +85,7 @@ func (check *Checker) funcInst(T *target, pos syntax.Pos, x *operand, inst *synt
 		var args []*operand
 		var params []*Var
 		var reverse bool
-		if T != nil && sig.tparams != nil {
+		if T != nil && T.sig != nil && sig.tparams != nil {
 			if !versionErr && !check.allowVersion(go1_21) {
 				if inst != nil {
 					check.versionErrorf(instErrPos, go1_21, "partially instantiated function in assignment")
@@ -169,6 +169,12 @@ func (check *Checker) instantiateSignature(pos syntax.Pos, expr syntax.Expr, typ
 }
 
 func (check *Checker) callExpr(x *operand, call *syntax.CallExpr) exprKind {
+	if check.isXFile() {
+		if kind, ok := check.tryXBuiltinMethodCall(x, call); ok {
+			return kind
+		}
+	}
+
 	var inst *syntax.IndexExpr // function instantiation, if any
 	if iexpr, _ := call.Fun.(*syntax.IndexExpr); iexpr != nil {
 		if check.indexExpr(x, iexpr) {
@@ -306,7 +312,13 @@ func (check *Checker) callExpr(x *operand, call *syntax.CallExpr) exprKind {
 	}
 
 	// evaluate arguments
-	args, atargs := check.genericExprList(call.ArgList)
+	var args []*operand
+	var atargs [][]Type
+	if check.isXFile() && sig.TypeParams().Len() == 0 && !hasDots(call) && sig.params != nil {
+		args, atargs = check.xGenericExprList(call.ArgList, sig)
+	} else {
+		args, atargs = check.genericExprList(call.ArgList)
+	}
 	sig = check.arguments(call, sig, targs, xlist, args, atargs)
 
 	if wasGeneric && sig.TypeParams().Len() == 0 {

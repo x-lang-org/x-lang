@@ -100,6 +100,25 @@ func defPredeclaredTypes() {
 		def(obj)
 	}
 
+	// X language: type Error interface{ error() string }
+	{
+		obj := NewTypeName(nopos, nil, "Error", nil)
+		typ := NewNamed(obj, nil, nil)
+
+		recv := newVar(RecvVar, nopos, nil, "", typ)
+		res := newVar(ResultVar, nopos, nil, "", Typ[String])
+		sig := NewSignatureType(recv, nil, nil, nil, NewTuple(res), false)
+		err := NewFunc(nopos, nil, "error", sig)
+		err.SetExported(true)
+
+		ityp := &Interface{methods: []*Func{err}, complete: true}
+		computeInterfaceTypeSet(nil, nopos, ityp)
+
+		typ.fromRHS = ityp
+		typ.Underlying()
+		Universe.Insert(obj)
+	}
+
 	// type any = interface{}
 	{
 		obj := NewTypeName(nopos, nil, "any", nil)

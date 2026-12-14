@@ -15,6 +15,8 @@ import (
 	"os"
 	"runtime"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // A PkgDecoder provides methods for decoding a package's Unified IR
@@ -494,9 +496,17 @@ func (pr *PkgDecoder) PeekPkgPath(idx RelElemIdx) string {
 // PeekObj returns the package path, object name, and CodeObj for the
 // specified object index.
 func (pr *PkgDecoder) PeekObj(idx RelElemIdx) (string, string, CodeObj) {
+	path, name, tag, _ := pr.PeekObjExported(idx)
+	return path, name, tag
+}
+
+// PeekObjExported returns the package path, object name, CodeObj, and explicit export bit.
+func (pr *PkgDecoder) PeekObjExported(idx RelElemIdx) (string, string, CodeObj, bool) {
 	var ridx RelElemIdx
 	var name string
 	var rcode int
+	var exported bool
+	hasExp := pr.version.Has(ExplicitExport)
 	{
 		r := pr.TempDecoder(SectionName, idx, SyncObject1)
 		r.Sync(SyncSym)
@@ -504,15 +514,22 @@ func (pr *PkgDecoder) PeekObj(idx RelElemIdx) (string, string, CodeObj) {
 		ridx = r.Reloc(SectionPkg)
 		name = r.String()
 		rcode = r.Code(SyncCodeObj)
+		if hasExp {
+			exported = r.Bool()
+		}
 		pr.RetireDecoder(&r)
 	}
 
 	path := pr.PeekPkgPath(ridx)
 	assert(name != "")
+	if !hasExp {
+		r, _ := utf8.DecodeRuneInString(name)
+		exported = unicode.IsUpper(r)
+	}
 
 	tag := CodeObj(rcode)
 
-	return path, name, tag
+	return path, name, tag, exported
 }
 
 // Version reports the version of the bitstream.

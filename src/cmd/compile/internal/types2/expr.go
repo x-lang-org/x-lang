@@ -957,6 +957,7 @@ const (
 // variable of an assignment, or of a function result variable.
 type target struct {
 	sig  *Signature
+	typ  Type
 	desc string
 }
 
@@ -966,9 +967,19 @@ func newTarget(typ Type, desc string) *target {
 	if typ != nil {
 		if u, _ := commonUnder(typ, nil); u != nil {
 			if sig, _ := u.(*Signature); sig != nil {
-				return &target{sig, desc}
+				return &target{sig: sig, typ: typ, desc: desc}
 			}
 		}
+	}
+	return nil
+}
+
+func (check *Checker) newXTarget(typ Type, desc string) *target {
+	if t := newTarget(typ, desc); t != nil {
+		return t
+	}
+	if check.isXFile() && typ != nil {
+		return &target{typ: typ, desc: desc}
 	}
 	return nil
 }
@@ -1016,7 +1027,7 @@ func (check *Checker) nonGeneric(T *target, x *operand) {
 		}
 	case *Signature:
 		if t.tparams != nil {
-			if enableReverseTypeInference && T != nil {
+			if enableReverseTypeInference && T != nil && T.sig != nil {
 				check.funcInst(T, x.Pos(), x, nil, true)
 				return
 			}
@@ -1070,7 +1081,11 @@ func (check *Checker) exprInternal(T *target, x *operand, e syntax.Expr, hint Ty
 		}
 
 	case *syntax.CompositeLit:
-		check.compositeLit(x, e, hint)
+		h := hint
+		if h == nil && check.isXFile() && T != nil {
+			h = T.typ
+		}
+		check.compositeLit(x, e, h)
 		if !x.isValid() {
 			goto Error
 		}

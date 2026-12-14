@@ -212,10 +212,10 @@ func dgopkgpathOff(c rttype.Cursor, pkg *types.Pkg) {
 
 // dnameField dumps a reflect.name for a struct field.
 func dnameField(c rttype.Cursor, spkg *types.Pkg, ft *types.Field) {
-	if !types.IsExported(ft.Sym.Name) && ft.Sym.Pkg != spkg {
+	if !ft.Sym.IsExported() && ft.Sym.Pkg != spkg {
 		base.Fatalf("package mismatch for %v", ft.Sym)
 	}
-	nsym := dname(ft.Sym.Name, ft.Note, nil, types.IsExported(ft.Sym.Name), ft.Embedded != 0)
+	nsym := dname(ft.Sym.Name, ft.Note, nil, ft.Sym.IsExported(), ft.Embedded != 0)
 	c.Field("Bytes").WritePtr(nsym)
 }
 
@@ -338,7 +338,7 @@ func dextratype(lsym *obj.LSym, off int64, t *types.Type, dataAdd int) {
 	if mcount != int(uint16(mcount)) {
 		base.Fatalf("too many methods on %v: %d", t, mcount)
 	}
-	xcount := sort.Search(mcount, func(i int) bool { return !types.IsExported(m[i].name.Name) })
+	xcount := sort.Search(mcount, func(i int) bool { return !m[i].name.IsExported() })
 	if dataAdd != int(uint32(dataAdd)) {
 		base.Fatalf("methods are too far away on %v: %d", t, dataAdd)
 	}
@@ -351,7 +351,7 @@ func dextratype(lsym *obj.LSym, off int64, t *types.Type, dataAdd int) {
 	// Write the backing array for the []method field.
 	array := rttype.NewArrayCursor(lsym, off+int64(dataAdd), rttype.Method, mcount)
 	for i, a := range m {
-		exported := types.IsExported(a.name.Name)
+		exported := a.name.IsExported()
 		var pkg *types.Pkg
 		if !exported && a.name.Pkg != typePkg(t) {
 			pkg = a.name.Pkg
@@ -489,11 +489,11 @@ func dcommontype(c rttype.Cursor, t *types.Type) {
 		p = "*" + p
 		tflag |= abi.TFlagExtraStar
 		if t.Sym() != nil {
-			exported = types.IsExported(t.Sym().Name)
+			exported = t.Sym().IsExported()
 		}
 	} else {
 		if t.Elem() != nil && t.Elem().Sym() != nil {
-			exported = types.IsExported(t.Elem().Sym().Name)
+			exported = t.Elem().Sym().IsExported()
 		}
 	}
 	if types.IsDirectIface(t) {
@@ -863,7 +863,7 @@ func writeType(t *types.Type) *obj.LSym {
 		}
 
 		var tpkg *types.Pkg
-		if t.Sym() != nil && t != types.Types[t.Kind()] && t != types.ErrorType {
+		if t.Sym() != nil && t != types.Types[t.Kind()] && t != types.ErrorType && t != types.XErrorType {
 			tpkg = t.Sym().Pkg
 		}
 		dgopkgpath(c.Field("PkgPath"), tpkg)
@@ -871,7 +871,7 @@ func writeType(t *types.Type) *obj.LSym {
 
 		array := rttype.NewArrayCursor(lsym, C, rttype.IMethod, n)
 		for i, a := range m {
-			exported := types.IsExported(a.name.Name)
+			exported := a.name.IsExported()
 			var pkg *types.Pkg
 			if !exported && a.name.Pkg != tpkg {
 				pkg = a.name.Pkg
@@ -909,7 +909,7 @@ func writeType(t *types.Type) *obj.LSym {
 		// information from the field descriptors.
 		var spkg *types.Pkg
 		for _, f := range fields {
-			if !types.IsExported(f.Sym.Name) {
+			if !f.Sym.IsExported() {
 				spkg = f.Sym.Pkg
 				break
 			}
@@ -1132,7 +1132,7 @@ func writtenByWriteBasicTypes(typ *types.Type) bool {
 		// func(error) string
 		if typ.NumRecvs() == 0 &&
 			typ.NumParams() == 1 && typ.NumResults() == 1 &&
-			typ.Param(0).Type == types.ErrorType &&
+			(typ.Param(0).Type == types.ErrorType || typ.Param(0).Type == types.XErrorType) &&
 			typ.Result(0).Type == types.Types[types.TSTRING] {
 			return true
 		}
@@ -1149,8 +1149,8 @@ func writtenByWriteBasicTypes(typ *types.Type) bool {
 	if sym != nil && (sym.Pkg == types.BuiltinPkg || sym.Pkg == types.UnsafePkg) {
 		return true
 	}
-	// any or error
-	return (sym == nil && typ.IsEmptyInterface()) || typ == types.ErrorType
+	// any, error, or X Error
+	return (sym == nil && typ.IsEmptyInterface()) || typ == types.ErrorType || typ == types.XErrorType
 }
 
 func WriteBasicTypes() {
@@ -1174,16 +1174,22 @@ func WriteBasicTypes() {
 		types.Types[types.TSTRING],
 		types.Types[types.TUNSAFEPTR],
 		types.AnyType,
-		types.ErrorType)
+		types.ErrorType,
+		types.XErrorType)
 	for _, t := range list {
 		writeType(types.NewPtr(t))
 		writeType(types.NewPtr(types.NewSlice(t)))
 	}
 
-	// emit type for func(error) string,
+	// emit type for func(error) string and func(Error) string,
 	// which is the type of an auto-generated wrapper.
 	writeType(types.NewPtr(types.NewSignature(nil, []*types.Field{
 		types.NewField(base.Pos, nil, types.ErrorType),
+	}, []*types.Field{
+		types.NewField(base.Pos, nil, types.Types[types.TSTRING]),
+	})))
+	writeType(types.NewPtr(types.NewSignature(nil, []*types.Field{
+		types.NewField(base.Pos, nil, types.XErrorType),
 	}, []*types.Field{
 		types.NewField(base.Pos, nil, types.Types[types.TSTRING]),
 	})))

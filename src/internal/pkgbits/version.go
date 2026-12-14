@@ -41,6 +41,9 @@ const (
 	// of nongeneric and generic methods (go.dev/issue/81188).
 	V5
 
+	// V6: encodes explicit export visibility bit on objects and selectors (for .x).
+	V6
+
 	numVersions = iota
 )
 
@@ -84,6 +87,9 @@ const (
 	// nongeneric and generic methods.
 	PreserveMethodOrder
 
+	// Explicit export bit is encoded on SectionName and SyncSelector.
+	ExplicitExport
+
 	numFields = iota
 )
 
@@ -94,6 +100,7 @@ var introduced = [numFields]Version{
 	CompactCompLiterals: V3,
 	GenericMethods:      V4,
 	PreserveMethodOrder: V5,
+	ExplicitExport:      V6,
 }
 
 // removed is the version a field was removed in or 0 for fields

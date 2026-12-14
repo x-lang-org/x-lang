@@ -136,6 +136,13 @@ func (check *Checker) compositeLit(x *operand, e *syntax.CompositeLit, hint Type
 		isElem = true
 
 	default:
+		if check.isXFile() && len(e.ElemList) > 0 {
+			if inferred := check.inferXCompositeLitType(e); inferred != nil {
+				typ = inferred
+				base = typ
+				break
+			}
+		}
 		// TODO(gri) provide better error messages depending on context
 		check.error(e, UntypedLit, "missing type in composite literal")
 		// continue with invalid type so that elements are "used" (go.dev/issue/69092)
@@ -170,7 +177,23 @@ func (check *Checker) compositeLit(x *operand, e *syntax.CompositeLit, hint Type
 				key, _ := kv.Key.(*syntax.Name)
 				// do all possible checks early (before exiting due to errors)
 				// so we don't drop information on the floor
-				check.genericExpr(x, kv.Value, nil)
+				var fldHint Type
+				if check.isXFile() && key != nil {
+					if lit, ok := syntax.Unparen(kv.Value).(*syntax.CompositeLit); ok && lit.Type == nil {
+						if obj, _, _ := lookupFieldOrMethod(utyp, false, check.pkg, key.Value, false); obj != nil {
+							if fv, _ := obj.(*Var); fv != nil {
+								fldHint = fv.typ
+							}
+						}
+					}
+				}
+				if fldHint != nil {
+					check.rawExpr(check.newXTarget(fldHint, key.Value), x, kv.Value, fldHint, true)
+					check.exclude(x, 1<<novalue|1<<builtin|1<<typexpr)
+					check.singleValue(x)
+				} else {
+					check.genericExpr(x, kv.Value, nil)
+				}
 				if key == nil {
 					check.errorf(kv, InvalidLitField, "invalid field name %s in struct literal", kv.Key)
 					continue
@@ -214,7 +237,19 @@ func (check *Checker) compositeLit(x *operand, e *syntax.CompositeLit, hint Type
 					check.error(kv, MixedStructLit, "mixture of field:value and value elements in struct literal")
 					continue
 				}
-				check.genericExpr(x, e, nil)
+				var posHint Type
+				if check.isXFile() && i < len(fields) {
+					if lit, ok := syntax.Unparen(e).(*syntax.CompositeLit); ok && lit.Type == nil {
+						posHint = fields[i].typ
+					}
+				}
+				if posHint != nil {
+					check.rawExpr(check.newXTarget(posHint, fields[i].name), x, e, posHint, true)
+					check.exclude(x, 1<<novalue|1<<builtin|1<<typexpr)
+					check.singleValue(x)
+				} else {
+					check.genericExpr(x, e, nil)
+				}
 				if i >= len(fields) {
 					check.errorf(x, InvalidStructLit, "too many values in struct literal of type %s", base)
 					break // cannot continue

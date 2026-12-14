@@ -219,6 +219,11 @@ func (check *Checker) lhsVar(lhs syntax.Expr) Type {
 		return Typ[Invalid]
 	}
 
+	if check.isXFile() && v != nil && v.immutable && x.mode() == variable {
+		check.errorf(lhs, UnassignableOperand, "cannot assign to immutable variable %s (declare with 'let mutable')", v.name)
+		return Typ[Invalid]
+	}
+
 	// spec: "Each left-hand side operand must be addressable, a map index
 	// expression, or the blank identifier. Operands may be parenthesized."
 	switch x.mode() {
@@ -260,8 +265,8 @@ func (check *Checker) assignVar(lhs, rhs syntax.Expr, x *operand, context string
 		var target *target
 		// avoid calling ExprString if not needed
 		if T != nil {
-			if _, ok := T.Underlying().(*Signature); ok {
-				target = newTarget(T, ExprString(lhs))
+			if _, ok := T.Underlying().(*Signature); ok || check.isXFile() {
+				target = check.newXTarget(T, ExprString(lhs))
 			}
 		}
 		x = new(operand)
@@ -407,7 +412,7 @@ func (check *Checker) initVars(lhs []*Var, orig_rhs []syntax.Expr, returnStmt sy
 			if returnStmt != nil && desc == "" {
 				desc = "result variable"
 			}
-			check.expr(newTarget(lhs.typ, desc), &x, orig_rhs[i])
+			check.expr(check.newXTarget(lhs.typ, desc), &x, orig_rhs[i])
 			check.initVar(lhs, &x, context)
 		}
 		return

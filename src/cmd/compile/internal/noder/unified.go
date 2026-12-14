@@ -25,8 +25,8 @@ import (
 )
 
 // uirVersion is the unified IR version to use for encoding/decoding.
-// Use V5 for generic method index ordering.
-const uirVersion = pkgbits.V5
+// Use V6 for explicit export visibility bits.
+const uirVersion = pkgbits.V6
 
 // localPkgReader holds the package reader used for reading the local
 // package. It exists so the unified IR linker can refer back to it
@@ -430,9 +430,13 @@ func readPackage(pr *pkgReader, importpkg *types.Pkg, localStub bool) {
 			idx := r.Reloc(pkgbits.SectionObj)
 			assert(r.Len() == 0)
 
-			path, name, code := r.p.PeekObj(idx)
+			path, name, code, exported := r.p.PeekObjExported(idx)
 			if code != pkgbits.ObjStub {
-				objReader[types.NewPkg(path, "").Lookup(name)] = pkgReaderIndex{pr, idx, nil, nil, nil}
+				sym := types.NewPkg(path, "").Lookup(name)
+				if r.Version().Has(pkgbits.ExplicitExport) {
+					sym.SetExported(exported)
+				}
+				objReader[sym] = pkgReaderIndex{pr, idx, nil, nil, nil}
 			}
 		}
 
@@ -507,11 +511,11 @@ func writeUnifiedExport(out io.Writer) {
 			idx := r.Reloc(pkgbits.SectionObj)
 			assert(r.Len() == 0)
 
-			xpath, xname, xtag := pr.PeekObj(idx)
+			xpath, _, xtag, xexp := pr.PeekObjExported(idx)
 			assert(xpath == pr.PkgPath())
 			assert(xtag != pkgbits.ObjStub)
 
-			if types.IsExported(xname) {
+			if xexp {
 				l.relocIdx(pr, pkgbits.SectionObj, idx)
 			}
 		}

@@ -91,6 +91,7 @@ func (check *Checker) structType(styp *Struct, e *syntax.StructType) {
 		pos := ident.Pos()
 		name := ident.Value
 		fld := NewField(pos, check.pkg, name, typ, embedded)
+		fld.SetExportFlag(ident.ExportFlag)
 		// spec: "Within a struct, non-blank field names must be unique."
 		if name == "_" || check.declareInSet(&fset, pos, fld) {
 			fields = append(fields, fld)

@@ -301,12 +301,16 @@ func (r *reader) structType() *types2.Struct {
 	var tags []string
 	for i := range fields {
 		pos := r.pos()
-		pkg, name := r.selector()
+		pkg, name, exp, hasExp := r.selectorExport()
 		ftyp := r.typ()
 		tag := r.String()
 		embedded := r.Bool()
 
-		fields[i] = types2.NewField(pos, pkg, name, ftyp, embedded)
+		fld := types2.NewField(pos, pkg, name, ftyp, embedded)
+		if hasExp {
+			fld.SetExported(exp)
+		}
+		fields[i] = fld
 		if tag != "" {
 			for len(tags) < i {
 				tags = append(tags, "")
@@ -332,9 +336,13 @@ func (r *reader) interfaceType() *types2.Interface {
 
 	for i := range methods {
 		pos := r.pos()
-		pkg, name := r.selector()
+		pkg, name, exp, hasExp := r.selectorExport()
 		mtyp := r.signature(nil, nil, nil)
-		methods[i] = types2.NewFunc(pos, pkg, name, mtyp)
+		fn := types2.NewFunc(pos, pkg, name, mtyp)
+		if hasExp {
+			fn.SetExported(exp)
+		}
+		methods[i] = fn
 	}
 
 	for i := range embeddeds {
@@ -401,6 +409,8 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 	var objPkg *types2.Package
 	var objName string
 	var tag pkgbits.CodeObj
+	var objExported bool
+	var hasExp bool
 	{
 		rname := pr.tempReader(pkgbits.SectionName, idx, pkgbits.SyncObject1)
 
@@ -408,6 +418,10 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 		assert(objName != "")
 
 		tag = pkgbits.CodeObj(rname.Code(pkgbits.SyncCodeObj))
+		hasExp = rname.Version().Has(pkgbits.ExplicitExport)
+		if hasExp {
+			objExported = rname.Bool()
+		}
 		pr.retireReader(rname)
 	}
 
@@ -422,6 +436,13 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 		r := pr.newReader(pkgbits.SectionObj, idx, pkgbits.SyncObject1)
 		r.dict = dict
 
+		finish := func(o types2.Object) types2.Object {
+			if hasExp {
+				o.SetExported(objExported)
+			}
+			return o
+		}
+
 		switch tag {
 		default:
 			panic("weird")
@@ -433,13 +454,13 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 				tparams = r.typeParamNames(false, false)
 			}
 			typ := r.typ()
-			return newAliasTypeName(pr.enableAlias, pos, objPkg, objName, typ, tparams)
+			return finish(newAliasTypeName(pr.enableAlias, pos, objPkg, objName, typ, tparams))
 
 		case pkgbits.ObjConst:
 			pos := r.pos()
 			typ := r.typ()
 			val := r.Value()
-			return types2.NewConst(pos, objPkg, objName, typ, val)
+			return finish(types2.NewConst(pos, objPkg, objName, typ, val))
 
 		case pkgbits.ObjFunc:
 			pos := r.pos()
@@ -448,12 +469,12 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 			}
 			tparams := r.typeParamNames(false, false)
 			sig := r.signature(nil, nil, tparams)
-			return types2.NewFunc(pos, objPkg, objName, sig)
+			return finish(types2.NewFunc(pos, objPkg, objName, sig))
 
 		case pkgbits.ObjType:
 			pos := r.pos()
 
-			return types2.NewTypeNameLazy(pos, objPkg, objName, func(_ *types2.Named) ([]*types2.TypeParam, types2.Type, []*types2.Func, []func()) {
+			return finish(types2.NewTypeNameLazy(pos, objPkg, objName, func(_ *types2.Named) ([]*types2.TypeParam, types2.Type, []*types2.Func, []func()) {
 				tparams := r.typeParamNames(true, false)
 
 				// TODO(mdempsky): Rewrite receiver types to underlying is an
@@ -493,7 +514,7 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 
 						pos := t.pos()
 						assert(t.Bool()) // generic method
-						pkg, name := t.selector()
+						pkg, name, mexp, mhasExp := t.selectorExport()
 						rtparams := t.typeParamNames(true, true)
 						recv := t.param()
 						methodIdx := -1
@@ -505,7 +526,11 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 
 						r.delayed = append(r.delayed, t.delayed...) // propagate before retiring
 						pr.retireReader(t)
-						methods = append(methods, indexedMethod{methodIdx, types2.NewFunc(pos, pkg, name, sig)})
+						mfn := types2.NewFunc(pos, pkg, name, sig)
+						if mhasExp {
+							mfn.SetExported(mexp)
+						}
+						methods = append(methods, indexedMethod{methodIdx, mfn})
 					}
 
 					if r.Version().Has(pkgbits.PreserveMethodOrder) {
@@ -526,12 +551,12 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types2.Package, string) {
 				}
 
 				return tparams, underlying, funcs, r.delayed
-			})
+			}))
 
 		case pkgbits.ObjVar:
 			pos := r.pos()
 			typ := r.typ()
-			return types2.NewVar(pos, objPkg, objName, typ)
+			return finish(types2.NewVar(pos, objPkg, objName, typ))
 		}
 	})
 
@@ -649,18 +674,30 @@ func (r *reader) method(isLazy bool) (int, *types2.Func) {
 		idx = r.Len()
 	}
 	pos := r.pos()
-	pkg, name := r.selector()
+	pkg, name, exp, hasExp := r.selectorExport()
 
 	rtparams := r.typeParamNames(isLazy, false)
 	sig := r.signature(r.param(), rtparams, nil)
 
 	_ = r.pos() // TODO(mdempsky): Remove; this is a hacker for linker.go.
-	return idx, types2.NewFunc(pos, pkg, name, sig)
+	fn := types2.NewFunc(pos, pkg, name, sig)
+	if hasExp {
+		fn.SetExported(exp)
+	}
+	return idx, fn
 }
 
 func (r *reader) qualifiedIdent() (*types2.Package, string) { return r.ident(pkgbits.SyncSym) }
 func (r *reader) localIdent() (*types2.Package, string)     { return r.ident(pkgbits.SyncLocalIdent) }
 func (r *reader) selector() (*types2.Package, string)       { return r.ident(pkgbits.SyncSelector) }
+
+func (r *reader) selectorExport() (*types2.Package, string, bool, bool) {
+	pkg, name := r.ident(pkgbits.SyncSelector)
+	if r.Version().Has(pkgbits.ExplicitExport) {
+		return pkg, name, r.Bool(), true
+	}
+	return pkg, name, false, false
+}
 
 func (r *reader) ident(marker pkgbits.SyncMarker) (*types2.Package, string) {
 	r.Sync(marker)

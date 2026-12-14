@@ -468,6 +468,9 @@ func (pr *pkgReader) objIdx(idx pkgbits.Index) (*types.Package, string) {
 		assert(objName != "")
 
 		tag = pkgbits.CodeObj(rname.Code(pkgbits.SyncCodeObj))
+		if rname.Version().Has(pkgbits.ExplicitExport) {
+			_ = rname.Bool()
+		}
 		pr.retireReader(rname)
 	}
 
@@ -750,7 +753,13 @@ func (r *reader) method() (int, *types.Func) {
 
 func (r *reader) qualifiedIdent() (*types.Package, string) { return r.ident(pkgbits.SyncSym) }
 func (r *reader) localIdent() (*types.Package, string)     { return r.ident(pkgbits.SyncLocalIdent) }
-func (r *reader) selector() (*types.Package, string)       { return r.ident(pkgbits.SyncSelector) }
+func (r *reader) selector() (*types.Package, string) {
+	pkg, name := r.ident(pkgbits.SyncSelector)
+	if r.Version().Has(pkgbits.ExplicitExport) {
+		_ = r.Bool()
+	}
+	return pkg, name
+}
 
 func (r *reader) ident(marker pkgbits.SyncMarker) (*types.Package, string) {
 	r.Sync(marker)

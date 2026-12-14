@@ -41,8 +41,10 @@ type File struct {
 	Pragma    Pragma
 	PkgName   *Name
 	DeclList  []Decl
-	EOF       Pos
-	GoVersion string
+	EOF               Pos
+	GoVersion         string
+	IsXFile           bool
+	HasSkippedTargets bool
 	node
 }
 
@@ -150,6 +152,13 @@ func NewName(pos Pos, value string) *Name {
 	return n
 }
 
+// Export visibility override on Name for languages with explicit export (e.g. .x).
+const (
+	ExportDefault uint8 = iota
+	ExportPublic
+	ExportPrivate
+)
+
 type (
 	Expr interface {
 		Node
@@ -165,7 +174,9 @@ type (
 
 	// Value
 	Name struct {
-		Value string
+		Value      string
+		ExportFlag uint8
+		Mutable    bool
 		expr
 	}
 

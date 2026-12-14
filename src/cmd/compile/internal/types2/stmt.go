@@ -437,6 +437,9 @@ func (check *Checker) stmt(ctxt stmtContext, s syntax.Stmt) {
 		check.stmt(ctxt, s.Stmt)
 
 	case *syntax.ExprStmt:
+		if check.isXFile() && check.tryXChanSendStmt(s) {
+			return
+		}
 		// spec: "With the exception of specific built-in functions,
 		// function and method calls and receive operations can appear
 		// in statement context. Such statements may be parenthesized."
@@ -616,6 +619,11 @@ func (check *Checker) stmt(ctxt stmtContext, s syntax.Stmt) {
 
 		if g, _ := s.Tag.(*syntax.TypeSwitchGuard); g != nil {
 			check.typeSwitchStmt(inner|inTypeSwitch, s, g)
+		} else if check.isXFile() && check.isXTypeSwitchTarget(s) {
+			g := &syntax.TypeSwitchGuard{X: s.Tag}
+			g.SetPos(syntax.StartPos(s.Tag))
+			s.Tag = g
+			check.typeSwitchStmt(inner|inTypeSwitch, s, g)
 		} else {
 			check.switchStmt(inner, s)
 		}
@@ -641,12 +649,18 @@ func (check *Checker) stmt(ctxt stmtContext, s syntax.Stmt) {
 					rhs = s.Rhs
 				}
 			case *syntax.ExprStmt:
-				rhs = s.X
+				if check.isXFile() && check.isXChanSendExpr(s.X) {
+					valid = true
+				} else {
+					rhs = s.X
+				}
 			}
 
 			// if present, rhs must be a receive operation
 			if rhs != nil {
 				if x, _ := syntax.Unparen(rhs).(*syntax.Operation); x != nil && x.Y == nil && x.Op == syntax.Recv {
+					valid = true
+				} else if check.isXFile() && check.isXChanRecvExpr(rhs) {
 					valid = true
 				}
 			}

@@ -159,6 +159,7 @@ func (check *Checker) interfaceType(ityp *Interface, iface *syntax.InterfaceType
 		sig.recv = newVar(RecvVar, f.Name.Pos(), check.pkg, "", recvTyp)
 
 		m := NewFunc(f.Name.Pos(), check.pkg, name, sig)
+		m.SetExportFlag(f.Name.ExportFlag)
 		check.recordDef(f.Name, m)
 		ityp.methods = append(ityp.methods, m)
 	}

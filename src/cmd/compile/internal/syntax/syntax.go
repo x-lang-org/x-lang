@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 )
 
 // Mode describes the parser mode.
@@ -73,6 +74,10 @@ func Parse(base *PosBase, src io.Reader, errh ErrorHandler, pragh PragmaHandler,
 			panic(p)
 		}
 	}()
+
+	if base != nil && strings.HasSuffix(base.Filename(), ".x") {
+		return parseX(base, src, errh, pragh, mode)
+	}
 
 	var p parser
 	p.init(base, src, errh, pragh, mode)

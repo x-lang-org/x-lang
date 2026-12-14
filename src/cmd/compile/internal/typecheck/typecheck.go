@@ -1126,12 +1126,12 @@ func typecheckarraylit(elemType *types.Type, bound int64, elts []ir.Node, ctx st
 
 // visible reports whether sym is exported or locally defined.
 func visible(sym *types.Sym) bool {
-	return sym != nil && (types.IsExported(sym.Name) || sym.Pkg == types.LocalPkg)
+	return sym != nil && (sym.IsExported() || sym.Pkg == types.LocalPkg)
 }
 
 // nonexported reports whether sym is an unexported field.
 func nonexported(sym *types.Sym) bool {
-	return sym != nil && !types.IsExported(sym.Name)
+	return sym != nil && !sym.IsExported()
 }
 
 func checklvalue(n ir.Node, verb string) {

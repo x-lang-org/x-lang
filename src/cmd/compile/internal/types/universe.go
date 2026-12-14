@@ -102,6 +102,12 @@ func InitTypes(defTypeName func(sym *Sym, typ *Type) Object) {
 	ErrorType.SetUnderlying(makeErrorInterface())
 	ResumeCheckSize()
 
+	// X language Error type
+	DeferCheckSize()
+	XErrorType = defBasic(TFORW, BuiltinPkg, "Error")
+	XErrorType.SetUnderlying(makeXErrorInterface())
+	ResumeCheckSize()
+
 	// comparable type (interface)
 	DeferCheckSize()
 	ComparableType = defBasic(TFORW, BuiltinPkg, "comparable")
@@ -144,6 +150,16 @@ func makeErrorInterface() *Type {
 		NewField(src.NoXPos, nil, Types[TSTRING]),
 	})
 	method := NewField(src.NoXPos, LocalPkg.Lookup("Error"), sig)
+	return NewInterface([]*Field{method})
+}
+
+func makeXErrorInterface() *Type {
+	sig := NewSignature(FakeRecv(), nil, []*Field{
+		NewField(src.NoXPos, nil, Types[TSTRING]),
+	})
+	sym := LocalPkg.Lookup("error")
+	sym.SetExported(true)
+	method := NewField(src.NoXPos, sym, sig)
 	return NewInterface([]*Field{method})
 }
 

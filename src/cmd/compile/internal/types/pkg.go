@@ -16,11 +16,12 @@ import (
 var pkgMap = make(map[string]*Pkg)
 
 type Pkg struct {
-	Path    string // string literal used in import statement, e.g. "internal/runtime/sys"
-	Name    string // package name, e.g. "sys"
-	Prefix  string // escaped path for use in symbol table
-	Syms    map[string]*Sym
-	Pathsym *obj.LSym
+	Path           string // string literal used in import statement, e.g. "internal/runtime/sys"
+	Name           string // package name, e.g. "sys"
+	Prefix         string // escaped path for use in symbol table
+	Syms           map[string]*Sym
+	unexportedSyms map[string]*Sym
+	Pathsym        *obj.LSym
 
 	Direct bool // imported directly
 }
@@ -83,6 +84,27 @@ func (pkg *Pkg) LookupOK(name string) (s *Sym, existed bool) {
 	}
 	pkg.Syms[name] = s
 	return s, false
+}
+
+// LookupUnexported returns a package-scoped unexported symbol for name in pkg,
+// keeping it distinct from exported selector symbols that may share LocalPkg.
+func (pkg *Pkg) LookupUnexported(name string) *Sym {
+	if pkg == nil {
+		pkg = nopkg
+	}
+	if pkg.unexportedSyms == nil {
+		pkg.unexportedSyms = make(map[string]*Sym)
+	}
+	if s := pkg.unexportedSyms[name]; s != nil {
+		return s
+	}
+	s := &Sym{
+		Name: name,
+		Pkg:  pkg,
+	}
+	s.SetExported(false)
+	pkg.unexportedSyms[name] = s
+	return s
 }
 
 func (pkg *Pkg) LookupBytes(name []byte) *Sym {

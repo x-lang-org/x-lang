@@ -382,7 +382,7 @@ func (check *Checker) varDecl(obj *Var, lhs []*Var, typ, init syntax.Expr) {
 	if lhs == nil || len(lhs) == 1 {
 		assert(lhs == nil || lhs[0] == obj)
 		var x operand
-		check.expr(newTarget(obj.typ, obj.name), &x, init)
+		check.expr(check.newXTarget(obj.typ, obj.name), &x, init)
 		check.initVar(obj, &x, "variable declaration")
 		return
 	}
@@ -775,7 +775,11 @@ func (check *Checker) declStmt(list []syntax.Decl) {
 
 			lhs0 := make([]*Var, len(s.NameList))
 			for i, name := range s.NameList {
-				lhs0[i] = newVar(LocalVar, name.Pos(), pkg, name.Value, nil)
+				v := newVar(LocalVar, name.Pos(), pkg, name.Value, nil)
+				if isXPos(name.Pos()) && !name.Mutable && name.Value != "_" {
+					v.immutable = true
+				}
+				lhs0[i] = v
 			}
 
 			// initialize all variables

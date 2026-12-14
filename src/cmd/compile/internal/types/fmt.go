@@ -301,6 +301,10 @@ func tconv2(b *bytes.Buffer, t *Type, verb rune, mode fmtMode, visited map[*Type
 		b.WriteString("error")
 		return
 	}
+	if t == XErrorType {
+		b.WriteString("Error")
+		return
+	}
 
 	// Unless the 'L' flag was specified, if the type has a name, just print that name.
 	if verb != 'L' && t.Sym() != nil && t != Types[t.Kind()] {
@@ -428,7 +432,7 @@ func tconv2(b *bytes.Buffer, t *Type, verb rune, mode fmtMode, visited map[*Type
 				// Check first that a symbol is defined for this type.
 				// Wrong interface definitions may have types lacking a symbol.
 				break
-			case IsExported(f.Sym.Name):
+			case f.Sym.IsExported():
 				sconv2(b, f.Sym, 'S', mode)
 			default:
 				smode := mode
@@ -580,7 +584,7 @@ func fldconv(b *bytes.Buffer, f *Field, verb rune, mode fmtMode, visited map[*Ty
 				// If the field name matches the embedded type's name, then
 				// suppress printing of the field name. For example, format
 				// "struct{ T }" as simply that instead of "struct{ T = T }".
-				if tsym != nil && (s == tsym || IsExported(tsym.Name) && s.Name == tsym.Name) {
+				if tsym != nil && (s == tsym || tsym.IsExported() && s.Name == tsym.Name) {
 					s = nil
 				}
 			} else {
@@ -596,7 +600,7 @@ func fldconv(b *bytes.Buffer, f *Field, verb rune, mode fmtMode, visited map[*Ty
 				name = fmt.Sprint(f.Nname)
 			} else if verb == 'L' {
 				name = s.Name
-				if !IsExported(name) && mode != fmtTypeIDName {
+				if !s.IsExported() && mode != fmtTypeIDName {
 					name = sconv(s, 0, mode) // qualify non-exported names (used on structs, not on funarg)
 				}
 			} else {

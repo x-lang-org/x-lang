@@ -12,6 +12,7 @@ import (
 	"go/constant"
 	. "internal/types/errors"
 	"os"
+	"strings"
 )
 
 // nopos indicates an unknown position
@@ -162,6 +163,20 @@ type Checker struct {
 	// debugging
 	posStack []syntax.Pos // stack of source positions seen; used for panic tracing
 	indent   int          // indentation for tracing
+}
+
+func (check *Checker) isXFile() bool {
+	for _, f := range check.files {
+		if f.IsXFile {
+			return true
+		}
+	}
+	return false
+}
+
+func isXPos(pos syntax.Pos) bool {
+	base := pos.Base()
+	return base != nil && strings.HasSuffix(base.Filename(), ".x")
 }
 
 // addDeclDep adds the dependency edge (check.decl -> to) if check.decl exists

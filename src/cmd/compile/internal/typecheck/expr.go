@@ -240,7 +240,7 @@ func tcCompLit(n *ir.CompLitExpr) (res ir.Node) {
 				// function is compiled as if in the source
 				// package of the generic function.
 				if !(ir.CurFunc != nil && strings.Contains(ir.CurFunc.Nname.Sym().Name, "[")) {
-					if s != nil && !types.IsExported(s.Name) && s.Pkg != types.LocalPkg {
+					if s != nil && !s.IsExported() && s.Pkg != types.LocalPkg {
 						base.Errorf("implicit assignment of unexported field '%s' in %v literal", s.Name, t)
 					}
 				}

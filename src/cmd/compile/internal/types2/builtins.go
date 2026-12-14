@@ -49,6 +49,13 @@ func (check *Checker) builtin(x *operand, call *syntax.CallExpr, id builtinId) (
 	var nargs int
 	switch id {
 	default:
+		if id == _Append && check.isXFile() && len(argList) >= 2 && hasUntypedCompositeLit(argList[1:]) {
+			args, nargs = check.xAppendExprList(argList)
+			if nargs > 0 {
+				*x = *args[0]
+			}
+			break
+		}
 		// check all arguments
 		args = check.exprList(argList)
 		nargs = len(args)

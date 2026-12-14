@@ -29,7 +29,9 @@ type Object interface {
 	Pkg() *Package   // package to which this object belongs; nil for labels and objects in the Universe scope
 	Name() string    // package local object name
 	Type() Type      // object type
-	Exported() bool  // reports whether the name starts with a capital letter
+	Exported() bool  // reports whether the object is exported
+	SetExported(bool)
+	SetExportFlag(uint8)
 	Id() string      // object name if exported, qualified name if not exported (see func Id)
 
 	// String returns a human-readable string of the object.
@@ -90,13 +92,14 @@ func Id(pkg *Package, name string) string {
 
 // An object implements the common parts of an Object.
 type object struct {
-	parent    *Scope
-	pos       syntax.Pos
-	pkg       *Package
-	name      string
-	typ       Type
-	order_    uint32
-	scopePos_ syntax.Pos
+	parent      *Scope
+	pos         syntax.Pos
+	pkg         *Package
+	name        string
+	typ         Type
+	order_      uint32
+	exportState uint8 // 0 = default Go rule (IsUpper), 1 = explicitly exported, 2 = explicitly unexported
+	scopePos_   syntax.Pos
 }
 
 // Parent returns the scope in which the object is declared.
@@ -116,13 +119,44 @@ func (obj *object) Name() string { return obj.name }
 // Type returns the object's type.
 func (obj *object) Type() Type { return obj.typ }
 
-// Exported reports whether the object is exported (starts with a capital letter).
-// It doesn't take into account whether the object is in a local (function) scope
-// or not.
-func (obj *object) Exported() bool { return isExported(obj.name) }
+// Exported reports whether the object is exported (explicitly via X `export`
+// override or by starting with a capital letter in Go).
+func (obj *object) Exported() bool {
+	switch obj.exportState {
+	case syntax.ExportPublic:
+		return true
+	case syntax.ExportPrivate:
+		return false
+	default:
+		return isExported(obj.name)
+	}
+}
 
-// Id is a wrapper for Id(obj.Pkg(), obj.Name()).
-func (obj *object) Id() string { return Id(obj.pkg, obj.name) }
+func (obj *object) SetExported(b bool) {
+	if b {
+		obj.exportState = syntax.ExportPublic
+	} else {
+		obj.exportState = syntax.ExportPrivate
+	}
+}
+
+func (obj *object) SetExportFlag(flag uint8) {
+	if flag != syntax.ExportDefault {
+		obj.exportState = flag
+	}
+}
+
+// Id is a wrapper for Id(obj.Pkg(), obj.Name()), respecting explicit export overrides.
+func (obj *object) Id() string {
+	if obj.Exported() {
+		return obj.name
+	}
+	path := "_"
+	if obj.pkg != nil && obj.pkg.path != "" {
+		path = obj.pkg.path
+	}
+	return path + "." + obj.name
+}
 
 func (obj *object) String() string       { panic("abstract") }
 func (obj *object) order() uint32        { return obj.order_ }
@@ -177,8 +211,8 @@ func (a *object) cmp(b *object) int {
 	}
 
 	// Exported functions before non-exported.
-	ea := isExported(a.name)
-	eb := isExported(b.name)
+	ea := a.Exported()
+	eb := b.Exported()
 	if ea != eb {
 		if ea {
 			return -1
@@ -207,7 +241,7 @@ type PkgName struct {
 // NewPkgName returns a new PkgName object representing an imported package.
 // The remaining arguments set the attributes found with all Objects.
 func NewPkgName(pos syntax.Pos, pkg *Package, name string, imported *Package) *PkgName {
-	return &PkgName{object{nil, pos, pkg, name, Typ[Invalid], 0, nopos}, imported}
+	return &PkgName{object{nil, pos, pkg, name, Typ[Invalid], 0, 0, nopos}, imported}
 }
 
 // Imported returns the package that was imported.
@@ -223,7 +257,7 @@ type Const struct {
 // NewConst returns a new constant with value val.
 // The remaining arguments set the attributes found with all Objects.
 func NewConst(pos syntax.Pos, pkg *Package, name string, typ Type, val constant.Value) *Const {
-	return &Const{object{nil, pos, pkg, name, typ, 0, nopos}, val}
+	return &Const{object{nil, pos, pkg, name, typ, 0, 0, nopos}, val}
 }
 
 // Val returns the constant's value.
@@ -248,7 +282,7 @@ type TypeName struct {
 // argument for NewNamed, which will set the TypeName's type as a side-
 // effect.
 func NewTypeName(pos syntax.Pos, pkg *Package, name string, typ Type) *TypeName {
-	return &TypeName{object{nil, pos, pkg, name, typ, 0, nopos}}
+	return &TypeName{object{nil, pos, pkg, name, typ, 0, 0, nopos}}
 }
 
 // NewTypeNameLazy returns a new defined type like NewTypeName, but it
@@ -291,9 +325,10 @@ func (obj *TypeName) IsAlias() bool {
 // A Var represents a declared variable (including function parameters and results, and struct fields).
 type Var struct {
 	object
-	origin   *Var // if non-nil, the Var from which this one was instantiated
-	kind     VarKind
-	embedded bool // if set, the variable is an embedded struct field, and name is the type name
+	origin    *Var // if non-nil, the Var from which this one was instantiated
+	kind      VarKind
+	embedded  bool // if set, the variable is an embedded struct field, and name is the type name
+	immutable bool // if set (in X files), local variable declared without 'mutable'
 }
 
 // A VarKind discriminates the various kinds of variables.
@@ -362,7 +397,7 @@ func NewField(pos syntax.Pos, pkg *Package, name string, typ Type, embedded bool
 // newVar returns a new variable.
 // The arguments set the attributes found with all Objects.
 func newVar(kind VarKind, pos syntax.Pos, pkg *Package, name string, typ Type) *Var {
-	return &Var{object: object{nil, pos, pkg, name, typ, 0, nopos}, kind: kind}
+	return &Var{object: object{nil, pos, pkg, name, typ, 0, 0, nopos}, kind: kind}
 }
 
 // Anonymous reports whether the variable is an embedded field.
@@ -413,7 +448,7 @@ func NewFunc(pos syntax.Pos, pkg *Package, name string, sig *Signature) *Func {
 		// as this would violate object.{Type,color} invariants.
 		// TODO(adonovan): propose to disallow NewFunc with nil *Signature.
 	}
-	return &Func{object{nil, pos, pkg, name, typ, 0, nopos}, nil, false, false}
+	return &Func{object{nil, pos, pkg, name, typ, 0, 0, nopos}, nil, false, false}
 }
 
 // Signature returns the signature (type) of the function or method.

@@ -1220,7 +1220,7 @@ func MethodSymSuffix(recv *types.Type, msym *types.Sym, suffix string) *types.Sy
 	// methods with the same name. To disambiguate them, include a
 	// package qualifier for names that came from a different
 	// package than the receiver type.
-	if !types.IsExported(msym.Name) && msym.Pkg != rpkg {
+	if !msym.IsExported() && msym.Pkg != rpkg {
 		b.WriteString(".")
 		b.WriteString(msym.Pkg.Prefix)
 	}

@@ -279,8 +279,9 @@ type objInfo struct {
 // name (i.e., objects that can only be accessed using selector
 // expressions).
 type selectorInfo struct {
-	pkgIdx  index
-	nameIdx index
+	pkgIdx   index
+	nameIdx  index
+	exported bool
 }
 
 // anyDerived reports whether any of info's explicit type arguments
@@ -835,6 +836,9 @@ func (pw *pkgWriter) objIdx(obj types2.Object) index {
 
 	wname.qualifiedIdent(obj)
 	wname.Code(code)
+	if wname.Version().Has(pkgbits.ExplicitExport) {
+		wname.Bool(obj.Exported())
+	}
 	wname.Flush()
 
 	wdict.objDict(obj, w.dict)
@@ -1140,12 +1144,15 @@ func (w *writer) selectorInfo(info selectorInfo) {
 	w.Sync(pkgbits.SyncSelector)
 	w.pkgRef(info.pkgIdx)
 	w.StringRef(info.nameIdx)
+	if w.Version().Has(pkgbits.ExplicitExport) {
+		w.Bool(info.exported)
+	}
 }
 
 func (pw *pkgWriter) selectorIdx(obj types2.Object) selectorInfo {
 	pkgIdx := pw.pkgIdx(obj.Pkg())
 	nameIdx := pw.StringIdx(obj.Name())
-	return selectorInfo{pkgIdx: pkgIdx, nameIdx: nameIdx}
+	return selectorInfo{pkgIdx: pkgIdx, nameIdx: nameIdx, exported: obj.Exported()}
 }
 
 // @@@ Compiler extensions
@@ -1189,7 +1196,7 @@ func (w *writer) funcExt(obj *types2.Func) {
 			w.p.errorf(decl, "go:uintptrkeepalive requires go:nosplit")
 		}
 	} else {
-		if base.Flag.Complete || decl.Name.Value == "init" {
+		if base.Flag.Complete || (decl.Name.Value == "init" && decl.Name.ExportFlag != syntax.ExportPublic) {
 			// Linknamed functions are allowed to have no body. Hopefully
 			// the linkname target has a body. See issue 23311.
 			// Wasmimport functions are also allowed to have no body.
@@ -1457,6 +1464,19 @@ func (w *writer) stmt1(stmt syntax.Stmt) {
 		}
 
 	case *syntax.ExprStmt:
+		if call, ok := syntax.Unparen(stmt.X).(*syntax.CallExpr); ok && len(call.ArgList) == 1 && !call.HasDots {
+			if sel, ok := syntax.Unparen(call.Fun).(*syntax.SelectorExpr); ok && sel.Sel.Value == "send" {
+				if _, isSel := w.p.info.Selections[sel]; !isSel {
+					if chanType, ok := types2.CoreType(w.p.typeOf(sel.X)).(*types2.Chan); ok {
+						w.Code(stmtSend)
+						w.pos(stmt)
+						w.expr(sel.X)
+						w.implicitConvExpr(chanType.Elem(), call.ArgList[0])
+						return
+					}
+				}
+			}
+		}
 		w.Code(stmtExpr)
 		w.expr(stmt.X)
 
@@ -2086,6 +2106,17 @@ func (w *writer) expr(expr syntax.Expr) {
 		w.implicitConvExpr(commonType, expr.Y)
 
 	case *syntax.CallExpr:
+		if sel, ok := syntax.Unparen(expr.Fun).(*syntax.SelectorExpr); ok && sel.Sel.Value == "receive" && len(expr.ArgList) == 0 && !expr.HasDots {
+			if _, isSel := w.p.info.Selections[sel]; !isSel {
+				if _, isChan := types2.CoreType(w.p.typeOf(sel.X)).(*types2.Chan); isChan {
+					w.Code(exprUnaryOp)
+					w.op(ir.ORECV)
+					w.pos(expr)
+					w.expr(sel.X)
+					return
+				}
+			}
+		}
 		tv := w.p.typeAndValue(expr.Fun)
 		if tv.IsType() {
 			assert(len(expr.ArgList) == 1)

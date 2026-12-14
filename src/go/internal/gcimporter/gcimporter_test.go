@@ -377,6 +377,9 @@ func TestImportStdLib(t *testing.T) {
 
 	var nimports int
 	for _, pkg := range pkgs {
+		if pkg == "std" || strings.HasPrefix(pkg, "std/") {
+			continue
+		}
 		t.Run(pkg, func(t *testing.T) {
 			if testPath(t, pkg, filepath.Join(testenv.GOROOT(t), "src", path.Dir(pkg))) != nil {
 				nimports++

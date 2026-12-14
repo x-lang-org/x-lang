@@ -697,6 +697,12 @@ func (pr *pkgReader) objIdxMayFail(idx index, implicits, explicits []*types.Type
 	rname := pr.newReader(pkgbits.SectionName, idx, pkgbits.SyncObject1)
 	_, sym := rname.qualifiedIdent()
 	tag := pkgbits.CodeObj(rname.Code(pkgbits.SyncCodeObj))
+	if rname.Version().Has(pkgbits.ExplicitExport) {
+		exp := rname.Bool()
+		if exp || sym.Pkg != types.LocalPkg {
+			sym.SetExported(exp)
+		}
+	}
 
 	if tag == pkgbits.ObjStub {
 		assert(!sym.IsBlank())
@@ -803,7 +809,7 @@ func (pr *pkgReader) objIdxMayFail(idx index, implicits, explicits []*types.Type
 				_ = r.Len() // method index not needed in compiler
 			}
 		} else {
-			if sym.Name == "init" {
+			if sym.Name == "init" && !sym.IsExported() {
 				sym = Renameinit()
 			}
 		}
@@ -1185,6 +1191,15 @@ func (r *reader) selector() *types.Sym {
 	r.Sync(pkgbits.SyncSelector)
 	pkg := r.pkg()
 	name := r.String()
+	if r.Version().Has(pkgbits.ExplicitExport) {
+		exported := r.Bool()
+		if exported {
+			sym := types.LocalPkg.Lookup(name)
+			sym.SetExported(true)
+			return sym
+		}
+		return pkg.LookupUnexported(name)
+	}
 	if types.IsExported(name) {
 		pkg = types.LocalPkg
 	}
@@ -2718,6 +2733,12 @@ func (pr *pkgReader) objDictName(idx index, implicits, explicits []*types.Type) 
 	rname := pr.newReader(pkgbits.SectionName, idx, pkgbits.SyncObject1)
 	_, sym := rname.qualifiedIdent()
 	tag := pkgbits.CodeObj(rname.Code(pkgbits.SyncCodeObj))
+	if rname.Version().Has(pkgbits.ExplicitExport) {
+		exp := rname.Bool()
+		if exp || sym.Pkg != types.LocalPkg {
+			sym.SetExported(exp)
+		}
+	}
 
 	if tag == pkgbits.ObjStub {
 		assert(!sym.IsBlank())
@@ -3668,7 +3689,7 @@ func (r *reader) pkgObjs(target *ir.Package) []*ir.Name {
 			}
 		}
 
-		if base.Ctxt.Flag_dynlink && types.LocalPkg.Name == "main" && types.IsExported(sym.Name) && name.Op() == ir.ONAME {
+		if base.Ctxt.Flag_dynlink && types.LocalPkg.Name == "main" && sym.IsExported() && name.Op() == ir.ONAME {
 			assert(!sym.OnExportList())
 			target.PluginExports = append(target.PluginExports, name)
 			sym.SetOnExportList(true)
@@ -4008,7 +4029,7 @@ func (r *reader) needWrapper(typ *types.Type) {
 	}
 
 	// Special case: runtime must define error even if imported packages mention it (#29304).
-	forceNeed := typ == types.ErrorType && base.Ctxt.Pkgpath == "runtime"
+	forceNeed := (typ == types.ErrorType || typ == types.XErrorType) && base.Ctxt.Pkgpath == "runtime"
 
 	// If a type was found in an imported package, then we can assume
 	// that package (or one of its transitive dependencies) already
@@ -4041,8 +4062,8 @@ func (r *reader) importedDef() bool {
 // MakeWrappers constructs all wrapper methods needed for the target
 // compilation unit.
 func MakeWrappers(target *ir.Package) {
-	// always generate a wrapper for error.Error (#29304)
-	needWrapperTypes = append(needWrapperTypes, types.ErrorType)
+	// always generate a wrapper for error.Error (#29304) and X Error.error
+	needWrapperTypes = append(needWrapperTypes, types.ErrorType, types.XErrorType)
 
 	seen := make(map[string]*types.Type)
 

@@ -115,6 +115,8 @@ var (
 
 	// Predeclared error interface type.
 	ErrorType *Type
+	// Predeclared X Error interface type.
+	XErrorType *Type
 	// Predeclared comparable interface type.
 	ComparableType *Type
 

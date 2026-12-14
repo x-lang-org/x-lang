@@ -14,6 +14,7 @@ import (
 	"go/scanner"
 	"go/token"
 	"io"
+	"path"
 	"strconv"
 	"strings"
 	"unicode"
@@ -270,6 +271,9 @@ func readComments(f io.Reader) ([]byte, error) {
 // It only returns an error if there are problems reading the file,
 // not for syntax errors in the file itself.
 func readGoInfo(f io.Reader, info *fileInfo) error {
+	if strings.HasSuffix(info.name, ".x") {
+		return readXInfo(f, info)
+	}
 	r := newImportReader(info.name, f)
 
 	r.readKeyword("package")
@@ -427,4 +431,242 @@ func parseGoEmbed(fset *token.FileSet, pos token.Pos, comment string) ([]fileEmb
 		list = append(list, fileEmbed{arg.Arg, fset.Position(arg.Pos)})
 	}
 	return list, nil
+}
+
+// normalizeXModulePath converts a dotted X module/import path (e.g., "std.unsafe"
+// or "std.golang.org.x.net.dns.dnsmessage") into a Go import path and package name,
+// matching cmd/compile/internal/syntax/x_parser.go.
+func normalizeXModulePath(raw string) (importPath, pkgName string) {
+	if raw == "" {
+		return "", ""
+	}
+	segs := strings.Split(raw, ".")
+	if len(segs) == 2 && segs[0] == "std" && segs[1] == "unsafe" {
+		return "unsafe", "unsafe"
+	}
+	var normalized []string
+	for i := 0; i < len(segs); i++ {
+		seg := segs[i]
+		if seg == "golang" && i+1 < len(segs) && segs[i+1] == "org" {
+			normalized = append(normalized, "golang.org")
+			i++
+			continue
+		}
+		if len(seg) > 0 && seg[0] == 'v' && i+1 < len(segs) && len(segs[i+1]) > 0 && '0' <= segs[i+1][0] && segs[i+1][0] <= '9' {
+			v := seg
+			for i+1 < len(segs) && len(segs[i+1]) > 0 && '0' <= segs[i+1][0] && segs[i+1][0] <= '9' {
+				i++
+				v += "." + segs[i]
+			}
+			normalized = append(normalized, v)
+			continue
+		}
+		if seg != "" {
+			normalized = append(normalized, seg)
+		}
+	}
+	if len(normalized) == 0 {
+		return "", ""
+	}
+	importPath = path.Join(normalized...)
+	last := normalized[len(normalized)-1]
+	last = strings.NewReplacer(".", "_", "-", "_").Replace(last)
+	return importPath, last
+}
+
+// readXInfo reads an X source file's module/import header and directive comments,
+// constructing a synthetic Go header in info.header and populating info.parsed,
+// info.imports, info.directives, and info.embeds.
+func readXInfo(f io.Reader, info *fileInfo) error {
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return err
+	}
+	// Strip UTF-8 BOM if present.
+	if bytes.HasPrefix(data, bom) {
+		data = data[len(bom):]
+	}
+
+	var hdr bytes.Buffer
+	pkgEmitted := false
+	inBlockComment := false
+	hasEmbed := false
+
+	lines := strings.Split(string(data), "\n")
+	for _, rawLine := range lines {
+		line := strings.TrimSuffix(rawLine, "\r")
+		trimmed := strings.TrimSpace(line)
+
+		if !pkgEmitted {
+			if strings.HasPrefix(trimmed, "//") {
+				hdr.WriteString(line)
+				hdr.WriteByte('\n')
+				continue
+			}
+			if inBlockComment {
+				if idx := strings.Index(trimmed, "*/"); idx >= 0 {
+					inBlockComment = false
+				}
+				continue
+			}
+			if strings.HasPrefix(trimmed, "/*") {
+				if !strings.Contains(trimmed[2:], "*/") {
+					inBlockComment = true
+				}
+				continue
+			}
+			if trimmed == "" {
+				hdr.WriteByte('\n')
+				continue
+			}
+			if strings.HasPrefix(trimmed, "module ") || strings.HasPrefix(trimmed, "module\t") {
+				rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "module"))
+				if idx := strings.Index(rest, "//"); idx >= 0 {
+					rest = strings.TrimSpace(rest[:idx])
+				}
+				_, pkgName := normalizeXModulePath(rest)
+				if pkgName == "" {
+					pkgName = "_"
+				}
+				hdr.WriteString("package ")
+				hdr.WriteString(pkgName)
+				hdr.WriteByte('\n')
+				pkgEmitted = true
+				continue
+			}
+			// No module declaration at top of file.
+			break
+		}
+
+		if inBlockComment {
+			if strings.Contains(trimmed, "*/") {
+				inBlockComment = false
+			}
+			continue
+		}
+		if strings.HasPrefix(trimmed, "/*") {
+			if !strings.Contains(trimmed[2:], "*/") {
+				inBlockComment = true
+			}
+			continue
+		}
+		if trimmed == "" || strings.HasPrefix(trimmed, "//") {
+			if strings.HasPrefix(trimmed, "//go:embed") || strings.HasPrefix(trimmed, "// go:embed") {
+				hasEmbed = true
+			}
+			continue
+		}
+		if strings.HasPrefix(trimmed, "import ") || strings.HasPrefix(trimmed, "import\t") {
+			rest := strings.TrimSpace(strings.TrimPrefix(trimmed, "import"))
+			if idx := strings.Index(rest, "//"); idx >= 0 {
+				rest = strings.TrimSpace(rest[:idx])
+			}
+			alias := ""
+			if asIdx := strings.Index(rest, " as "); asIdx >= 0 {
+				alias = strings.TrimSpace(rest[asIdx+4:])
+				rest = strings.TrimSpace(rest[:asIdx])
+			}
+			var impPath string
+			if strings.HasPrefix(rest, `"`) {
+				if u, err := strconv.Unquote(rest); err == nil {
+					impPath = u
+				}
+			} else {
+				impPath, _ = normalizeXModulePath(rest)
+			}
+			if impPath != "" {
+				if impPath == "embed" || impPath == "std/embed" {
+					hasEmbed = true
+				}
+				hdr.WriteString("import ")
+				if alias != "" {
+					hdr.WriteString(alias)
+					hdr.WriteByte(' ')
+				}
+				hdr.WriteString(strconv.Quote(impPath))
+				hdr.WriteByte('\n')
+			}
+			continue
+		}
+		// Any other top-level token ends the header; check rest of file for embed if needed.
+		if strings.Contains(trimmed, "//go:embed") || strings.Contains(trimmed, "// go:embed") {
+			hasEmbed = true
+		}
+		break
+	}
+
+	info.header = hdr.Bytes()
+	if info.fset == nil {
+		return nil
+	}
+	info.parsed, info.parseErr = parser.ParseFile(info.fset, info.name, info.header, parser.ImportsOnly|parser.ParseComments|parser.SkipObjectResolution)
+	if info.parseErr != nil {
+		return nil
+	}
+
+	for _, decl := range info.parsed.Decls {
+		d, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, dspec := range d.Specs {
+			spec, ok := dspec.(*ast.ImportSpec)
+			if !ok {
+				continue
+			}
+			quoted := spec.Path.Value
+			p, err := strconv.Unquote(quoted)
+			if err != nil {
+				return fmt.Errorf("parser returned invalid quoted string: <%s>", quoted)
+			}
+			if !isValidImport(p) {
+				info.parseErr = &scanner.Error{Pos: info.fset.Position(spec.Pos()), Msg: "invalid import path: " + p}
+				info.imports = nil
+				return nil
+			}
+			if p == "embed" {
+				hasEmbed = true
+			}
+			doc := spec.Doc
+			if doc == nil && len(d.Specs) == 1 {
+				doc = d.Doc
+			}
+			info.imports = append(info.imports, fileImport{p, spec.Pos(), doc})
+		}
+	}
+
+	for _, group := range info.parsed.Comments {
+		if group.Pos() >= info.parsed.Package {
+			break
+		}
+		for _, c := range group.List {
+			if strings.HasPrefix(c.Text, "//go:") {
+				info.directives = append(info.directives, Directive{c.Text, info.fset.Position(c.Slash)})
+			}
+		}
+	}
+
+	if hasEmbed || bytes.Contains(data, []byte("//go:embed")) || bytes.Contains(data, []byte("// go:embed")) {
+		fset := token.NewFileSet()
+		file := fset.AddFile(info.name, -1, len(data))
+		for i, rawLine := range lines {
+			trimmed := strings.TrimSpace(strings.TrimSuffix(rawLine, "\r"))
+			if strings.HasPrefix(trimmed, "// go:embed") {
+				trimmed = "//go:embed" + strings.TrimPrefix(trimmed, "// go:embed")
+			}
+			if strings.HasPrefix(trimmed, "//go:embed") {
+				offset := 0
+				for j := 0; j < i; j++ {
+					offset += len(lines[j]) + 1
+				}
+				if offset < len(data) {
+					if embs, err := parseGoEmbed(fset, file.Pos(offset), trimmed); err == nil {
+						info.embeds = append(info.embeds, embs...)
+					}
+				}
+			}
+		}
+	}
+
+	return nil
 }

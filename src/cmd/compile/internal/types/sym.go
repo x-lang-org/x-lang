@@ -49,6 +49,8 @@ const (
 	symSiggen // type symbol has been generated
 	symAsm    // on asmlist, for writing to -asmhdr
 	symFunc   // function symbol
+	symExportOverride
+	symExportValue
 )
 
 func (sym *Sym) OnExportList() bool { return sym.flags&symOnExportList != 0 }
@@ -62,6 +64,18 @@ func (sym *Sym) SetUniq(b bool)         { sym.flags.set(symUniq, b) }
 func (sym *Sym) SetSiggen(b bool)       { sym.flags.set(symSiggen, b) }
 func (sym *Sym) SetAsm(b bool)          { sym.flags.set(symAsm, b) }
 func (sym *Sym) SetFunc(b bool)         { sym.flags.set(symFunc, b) }
+
+func (sym *Sym) SetExported(b bool) {
+	sym.flags.set(symExportOverride, true)
+	sym.flags.set(symExportValue, b)
+}
+
+func (sym *Sym) IsExported() bool {
+	if sym.flags&symExportOverride != 0 {
+		return sym.flags&symExportValue != 0
+	}
+	return IsExported(sym.Name)
+}
 
 func (sym *Sym) IsBlank() bool {
 	return sym != nil && sym.Name == "_"
@@ -111,8 +125,8 @@ func CompareSyms(a, b *Sym) int {
 	}
 
 	// Exported symbols before non-exported.
-	ea := IsExported(a.Name)
-	eb := IsExported(b.Name)
+	ea := a.IsExported()
+	eb := b.IsExported()
 	if ea != eb {
 		if ea {
 			return -1

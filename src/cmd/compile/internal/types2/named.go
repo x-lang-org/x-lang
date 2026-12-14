@@ -690,13 +690,11 @@ func (n *Named) resolveUnderlying() {
 
 func (n *Named) lookupMethod(pkg *Package, name string, foldCase bool) (int, *Func) {
 	n.unpack()
-	if samePkg(n.obj.pkg, pkg) || isExported(name) || foldCase {
-		// If n is an instance, we may not have yet instantiated all of its methods.
-		// Look up the method index in orig, and only instantiate method at the
-		// matching index (if any).
-		if i := n.Origin().methodIndex(name, foldCase); i >= 0 {
+	if i := n.Origin().methodIndex(name, foldCase); i >= 0 {
+		m := n.Method(i)
+		if samePkg(n.obj.pkg, pkg) || m.Exported() || foldCase {
 			// For instances, m.Method(i) will be different from the orig method.
-			return i, n.Method(i)
+			return i, m
 		}
 	}
 	return -1, nil

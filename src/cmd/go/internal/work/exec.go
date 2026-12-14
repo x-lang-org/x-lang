@@ -106,7 +106,7 @@ func (b *Builder) Do(ctx context.Context, root *Action) {
 	// Write action graph, without timing information, in case we fail and exit early.
 	writeActionGraph := func() {
 		if file := cfg.DebugActiongraph; file != "" {
-			if strings.HasSuffix(file, ".go") {
+			if strings.HasSuffix(file, ".go") || strings.HasSuffix(file, ".x") {
 				// Do not overwrite Go source code in:
 				//	go build -debug-actiongraph x.go
 				base.Fatalf("go: refusing to write action graph to %v\n", file)
@@ -1172,7 +1172,7 @@ func (b *Builder) loadCachedCompiledGoFiles(a *Action) error {
 	for name := range strings.SplitSeq(string(list), "\n") {
 		if name == "" { // end of list
 			continue
-		} else if !strings.HasSuffix(name, ".go") {
+		} else if !strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, ".x") {
 			continue
 		}
 		if strings.HasPrefix(name, "./") {
@@ -1340,6 +1340,9 @@ func (b *Builder) vet(ctx context.Context, a *Action) error {
 	if vcfg == nil {
 		// Vet config should only be missing if the build failed.
 		return fmt.Errorf("vet config not found")
+	}
+	if len(vcfg.GoFiles) == 0 {
+		return nil
 	}
 
 	sh := b.Shell(a)
